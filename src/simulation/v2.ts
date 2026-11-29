@@ -12,6 +12,9 @@ import { v2Matches } from '../tournament/v2calendar';
 
 export function isV2(s: Pick<GameState, 'flags'>): boolean { return s.flags.v2 === true; }
 
+/** whether the player has done the training bout against Master Corvin (the operator's EN-1 to EN-9, journal Passe EN1): the mark `V2State.$trained`, a « $ » key kept with the save and outside its fingerprint */
+export const trained = (s: Pick<GameState, 'flags' | 'v2'>): boolean => isV2(s) && !!s.v2?.$trained;
+
 /** marks a state as a version 2 game (a new game, or a named state for reviews and proofs): the flag and the dynamic rules it implies */
 export function makeV2(s: GameState): GameState {
   s.flags.v2 = true;

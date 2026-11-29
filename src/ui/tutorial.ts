@@ -23,7 +23,7 @@ import { SIGNATURE_DAY } from '../combat/skillbook';
 import { REHEARSAL } from '../simulation/v2prep';
 import { LESSON, SAND_LESSON, TRAIN_CAP, lessonPrice } from '../simulation/v2skills';
 import { autoOrderView } from '../simulation/preview';
-import { v2KitOf } from '../simulation/v2';
+import { trained, v2KitOf } from '../simulation/v2';
 import { forgetLessons } from './duelTutorial';
 import { arrowKeys, closeLabel, el, esc, fillFoot, footBtn, pickRow, scrollFade } from './style';
 import { bindCap, keyCap } from '../input/caps';
@@ -120,6 +120,7 @@ export const TOUR: Array<{ title: TextKey; body: TextKey; at?: 'status' | 'figs'
 ];
 /** a band's text, its numbers from the game */
 function tourText(s: GameState, k: TextKey): string {
+  if (k.startsWith('train.')) return tx(k, { corvin: nameOf('corvin') });
   return k === 'tut.tour.figs.body' ? tx(k, { max: LAW.wanted }) : k === 'tut.tour.end.body' ? tx(k, { day: firstBout(s) }) : k === 'tut.tour.clock.body' ? tx(k, { slot: tx('ui.oneSlot') }) : tx(k);
 }
 
@@ -127,7 +128,7 @@ export interface TourStep { title: TextKey; body: TextKey; target?: () => Elemen
 
 /** the tour: one band per step at the foot of the screen, the element it speaks of lit by a one-pixel rule and the rest of the screen veiled (the light appears
  *  at its place, it does not slide); Enter (A) goes on, Esc (B) leaves the tour. Resolves with whether it was seen to its end. */
-export function runTour(s: GameState, steps: TourStep[]): Promise<boolean> {
+export function runTour(s: GameState, steps: TourStep[], words: { step: TextKey; next: TextKey; skip: TextKey; end: TextKey } = { step: 'tut.tour.step', next: 'tut.tour.next', skip: 'tut.tour.skip', end: 'tut.tour.end' }, solid = false): Promise<boolean> {
   style();
   const spot = el('div', 'pm tu-spot');
   document.body.appendChild(spot);
@@ -146,13 +147,13 @@ export function runTour(s: GameState, steps: TourStep[]): Promise<boolean> {
     const show = (): void => {
       band?.remove();
       const st = steps[i], last = i === steps.length - 1;
-      band = el('div', 'pm pm-overlay pm-band tu-band');
+      band = el('div', `pm pm-overlay pm-band tu-band${solid ? ' tu-solid' : ''}`);
       const card = el('div', 'pm-card'), body = el('div', 'pm-body');
       card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', tx(st.title));
-      body.innerHTML = `<p class="tu-step">${tx('tut.tour.step', { n: i + 1, of: steps.length })}</p><h2 class="pm-h">${tx(st.title)}</h2>${rich(tourText(s, st.body))}`;
+      body.innerHTML = `<p class="tu-step">${tx(words.step, { n: i + 1, of: steps.length })}</p><h2 class="pm-h">${tx(st.title)}</h2>${rich(tourText(s, st.body))}`;
       // a key held from the page before (the news' Enter) does not press the band's first button: a press counts after 0.25 s
-      const next = footBtn('Enter', last ? tx('tut.tour.end') : tx('tut.tour.next'), () => { if (performance.now() - since < 250) return; if (last) finish(true); else { i++; show(); } }, true);
-      const skip = last ? null : footBtn('Esc', tx('tut.tour.skip'), () => finish(false));
+      const next = footBtn('Enter', last ? tx(words.end) : tx(words.next), () => { if (performance.now() - since < 250) return; if (last) finish(true); else { i++; show(); } }, true);
+      const skip = last ? null : footBtn('Esc', tx(words.skip), () => finish(false));
       const foot = el('div', 'pm-foot'); fillFoot(foot, next, skip);
       card.append(body, foot); band.appendChild(card);
       band.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (skip) skip.click(); else { since = 0; next.click(); } } });
@@ -218,7 +219,8 @@ function hintText(s: GameState, id: HintId, who?: string): string {
   if (id === 'mark') return tx(k, { n: marksOf(s), max: LAW.wanted, hale: nameOf('hale') });
   if (id === 'challenge') return tx(k, { name: nameOf(who ?? '') });
   if (id === 'hurt') return tx(k, { wound: pct(INJURY_HP), anwen: nameOf('anwen') });
-  if (id === 'eve') return tx(k, { odo: nameOf('odo'), room: STRONGROOM });
+  // (the operator's EN-8 « Une ligne sur la fiche et le conseil de la veille »: a player who has not done the training is told where it is)
+  if (id === 'eve') return `${tx(k, { odo: nameOf('odo'), room: STRONGROOM })}${trained(s) ? '' : `\n${tx('tut.hint.eve.train', { corvin: nameOf('corvin') })}`}`;
   if (id === 'evening') return tx(k, { lio: RUMOUR.lio.coins, stranger: RUMOUR.stranger.coins });
   if (id === 'poor') return tx(k, { pay: WORK.pay, jobs: jobsLine(), mara: nameOf('mara') });
   if (id === 'vigour') return tx(k, { n: VIGOUR_HP, train: TRAIN_HP });
@@ -250,6 +252,35 @@ export function showHint(s: GameState, id: HintId, who?: string): Promise<'ok' |
     ok.focus({ preventScroll: true });
   });
 }
+
+/** the offer of the training bout (the operator's EN-4 « Proposé à la fin de la visite, passable », journal Passe EN1): a band at the foot of the screen after the tour, Enter (A) begins the
+ *  training, Esc (B) leaves it for later (Master Corvin gives it again: EN-7); resolves with whether it was accepted */
+export function offerTraining(): Promise<boolean> {
+  style();
+  const back = document.activeElement as HTMLElement | null;
+  const root = el('div', 'pm pm-overlay pm-band tu-band'), card = el('div', 'pm-card'), body = el('div', 'pm-body');
+  card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', tx('train.offer.title'));
+  body.innerHTML = `<p class="tu-step">${tx('train.offer.step')}</p><h2 class="pm-h">${tx('train.offer.title')}</h2>${rich(tx('train.offer.body', { corvin: nameOf('corvin') }))}`;
+  return new Promise((done) => {
+    let since = 0;
+    const end = (yes: boolean): void => { if (performance.now() - since < 250) return; root.remove(); back?.focus?.({ preventScroll: true }); done(yes); };
+    const go = footBtn('Enter', tx('train.offer.go'), () => end(true), true), later = footBtn('Esc', tx('train.offer.later'), () => end(false));
+    const foot = el('div', 'pm-foot'); fillFoot(foot, go, later);
+    card.append(body, foot); root.appendChild(card);
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); since = 0; later.click(); } });
+    document.body.appendChild(root);
+    since = performance.now();
+    go.focus({ preventScroll: true });
+  });
+}
+
+/** the training's preparation on the match sheet (the operator's EN-5 « Trois temps : la fiche et le plan, le duel seul, une manche à la main »): five bands lighting the sheet's own elements */
+export const TRAIN_STEPS: Array<{ title: TextKey; body: TextKey; at?: string }> = [
+  { title: 'train.s1.title', body: 'train.s1.body', at: '.pm-vs' }, { title: 'train.s2.title', body: 'train.s2.body', at: '.sk-places' },
+  { title: 'train.s3.title', body: 'train.s3.body', at: '.sk-tiles' }, { title: 'train.s4.title', body: 'train.s4.body', at: '.sk-modebox' },
+  { title: 'train.s5.title', body: 'train.s5.body' },
+];
+export const TRAIN_WORDS = { step: 'train.step', next: 'tut.tour.next', skip: 'train.skip', end: 'train.end' } as const;
 
 // ------------------------------------------------------------------------------------------------ the guide (TU-1, TU-4, TU-6, TU-7)
 
@@ -302,6 +333,7 @@ export function chapterText(s: GameState, c: Chapter): string {
 ${tx('tut.ch.events.sabotage', { eves: list([...EVES]), odo: nameOf('odo'), lock: SAB.lockFrom, tool: SAB.toolCoins, acc: SAB.accompliceCoins, watch: pct(SAB.accomplice), sa: pct(SAB.seen[EVES[0]]), sb: pct(SAB.seen[EVES[1]]), sc: pct(SAB.seen[EVES[2]]), da: EVES[0], db: EVES[1], dc: EVES[2], pulse: SAB.pulse, pct: forcePct(), blade: bladePct(), both: pct(SAB.both), rel: -SAB.grudgeRel, atk: num(grudgeAttack()), stepA: Math.round((STAGE_PRICE[0].k - 1) * 100), dayA: STAGE_PRICE[0].from, stepB: Math.round((STAGE_PRICE[1].k - 1) * 100), dayB: STAGE_PRICE[1].from })}`;
     // the duel played by the computer (lot 3, journal Passe LC5): the order of the four, the match sheet, the health of a bout (AUTO_RULES.hpScale, DB5)
     case 'prepare': return `${tx(c.body, { train: TRAIN_POINT, trainHp: TRAIN_HP, base: REN_BASE.hp, vigour: VIGOUR_HP, sessions: TRAIN_MAX, hp: AUTO_RULES.hpScale, wound: pct(INJURY_HP), anwen: nameOf('anwen'), rehearse: REHEARSAL.n, cap: SAND_LESSON.cap, sday: SIGNATURE_DAY, lday: LESSON.day, pnext: lessonPrice(4), plast: lessonPrice(5) })}
+${tx('tut.ch.prepare.train', { corvin: nameOf('corvin') })}
 ${tx('tut.ch.prepare.cards', { offered: CARD_RULES.offered, point: CARD.point, cap: CARD_RULES.levelCap, picks: CARD_RULES.picks, chal: CARD_RULES.challengeOffered })}`;
     // its numbers the duel's own (src/combat/auto.ts AUTO_RULES, src/combat/autoData.ts: the cooldown, the weapons' chains of blows)
     case 'duel': {
@@ -435,6 +467,8 @@ body.tu-on #pm-hints{z-index:41}
 .tu-band .pm-foot,.tu-hint .pm-foot{padding-top:14px}
 .tu-band .pm-foot .out{margin-left:0}
 .pm-overlay.pm-band.tu-band{animation:ds-fade .2s ease-out}
+/* a band over a page that has text of its own (the training's sheet, journal Passe EN1): a plain ground, so the two never mix */
+.pm-overlay.pm-band.tu-band.tu-solid{background:var(--ds-ink);border-top:1px solid color-mix(in srgb,var(--ds-accent) 55%,transparent);padding-top:22px}
 /* a phone held sideways (A-04, journal Passe IA5): the town's two keys (the list, the menu) lie along the foot of the screen, over the band's own buttons; the band clears them */
 @media (max-height:480px) and (max-width:700px){.pm-overlay.pm-band.tu-band:not(.tu-duel){padding:14px 16px 52px}.tu-band:not(.tu-duel) .pm-foot{padding-top:6px}.tu-band:not(.tu-duel) .pm-h{margin:0 0 3px}.tu-band:not(.tu-duel) p{margin:3px 0}}
 .pm-overlay.pm-band.tu-hint{inset:0 0 auto 0;z-index:42;padding:28px var(--ds-gutter) 72px;background:linear-gradient(to bottom,var(--ds-veil-strong) 0,var(--ds-veil) calc(100% - 72px),transparent 100%);animation:ds-fade .2s ease-out}

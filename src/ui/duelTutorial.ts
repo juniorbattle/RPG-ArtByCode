@@ -107,6 +107,11 @@ export interface CoachArena {
   data(): LessonDuel | null;
 }
 
+/** how a coach differs in the training bout (the operator's EN-1 to EN-9, journal Passe EN1, src/ui/trainingBout.ts): `always` says each lesson whatever this browser has seen (EN-9
+ *  « L’entraînement dit tout, toujours »; what it says is marked seen, as ever, so the first real bout holds only what the training did not reach: EN-6), `only` the lessons it may say (the
+ *  second part, played by hand, says the first and the manual one alone), `step` the band's heading */
+export interface CoachOptions { always?: boolean; only?: readonly LessonId[]; step?: TextKey }
+
 /** the coach of a duel: fed the replay's events and clock, it holds the bout at a first and says it */
 export class DuelCoach {
   private open: HTMLElement | null = null;
@@ -116,7 +121,7 @@ export class DuelCoach {
   private off = false;
   private ended = false;
   private unspot: (() => void) | null = null;
-  constructor(private arena: CoachArena, params: URLSearchParams = new URLSearchParams(location.search)) { this.off = !tutorialOn(params); }
+  constructor(private arena: CoachArena, params: URLSearchParams = new URLSearchParams(location.search), private opts: CoachOptions = {}) { this.off = !tutorialOn(params); }
 
   /** the bout starts (after « Fight »): its first lesson */
   begin(): void { this.want('start'); if (this.arena.data()?.ren.hand) this.want('hand'); }
@@ -134,7 +139,7 @@ export class DuelCoach {
   get reading(): boolean { return !!this.open; }
 
   private want(id: LessonId, e?: DuelEvent): void {
-    if (this.off || this.ended || this.said.has(id) || lessonSeen(id) || this.queue.some((q) => q.id === id)) return;
+    if (this.off || this.ended || this.said.has(id) || (!this.opts.always && lessonSeen(id)) || (this.opts.only && !this.opts.only.includes(id)) || this.queue.some((q) => q.id === id)) return;
     this.queue.push({ id, e });
     if (!this.open) this.next();
   }
@@ -149,7 +154,7 @@ export class DuelCoach {
     this.arena.hold(true);
     const root = el('div', 'pm pm-overlay pm-band tu-band tu-duel'), card = el('div', 'pm-card'), body = el('div', 'pm-body');
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', tx(LESSON[id].title));
-    body.innerHTML = `<p class="tu-step">${tx('tut.duel.step')}</p><h2 class="pm-h">${tx(LESSON[id].title)}</h2>${rich(lessonText(id, D, e))}`;
+    body.innerHTML = `<p class="tu-step">${tx(this.opts.step ?? 'tut.duel.step')}</p><h2 class="pm-h">${tx(LESSON[id].title)}</h2>${rich(lessonText(id, D, e))}`;
     const since = performance.now();
     const close = (skip: boolean): void => {
       if (!skip && performance.now() - since < 250) return;

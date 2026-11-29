@@ -1,0 +1,29 @@
+// The training bout measured (journal Passe EN1; Node alone): for a game at the start and later (a stronger Ren), Master Corvin at a pupil's strength against Ren by the plan:
+// how often Ren wins over many seeds, how long it lasts, and how many seeds of the first 200 reach every lesson the training teaches (the pick of EN-2).
+//   node tools/training-lab.mjs [--seeds=120]
+import { createServer } from 'vite';
+import path from 'node:path';
+const ROOT = path.resolve(import.meta.dirname, '..');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? Number(a.split('=')[1]) : d; };
+const server = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+const G = await server.ssrLoadModule('/src/simulation/index.ts');
+const TB = await server.ssrLoadModule('/src/ui/trainingBout.ts');
+const AU = await server.ssrLoadModule('/src/combat/auto.ts');
+// (TRAIN_MIRROR is a constant: change it in src/ui/trainingBout.ts and run again)
+const N = arg('seeds', 120);
+for (const seed of [1842, 7, 9, 21, 33]) {
+  const s = G.newGameV2 ? G.newGame(seed, 'Ren') : null; G.makeV2(s);
+  const { ren, foe } = TB.trainingFighters(s);
+  let wins = 0, len = 0, all = 0; const reach = {};
+  for (let i = 1; i <= N; i++) {
+    const r = AU.autoDuel(ren, foe, i * 7919 + seed, { log: true, trace: true });
+    if (AU.autoWinner(r) === 0) wins++;
+    len += r.t ?? r.log.at(-1).t;
+    const got = TB.lessonsInScript(r, ren, foe);
+    if (TB.TRAIN_LESSONS.every((l) => l in got)) all++;
+    for (const l of TB.TRAIN_LESSONS) if (l in got) reach[l] = (reach[l] ?? 0) + 1;
+  }
+  const pick = TB.pickTrainingSeed(s, ren, foe);
+  console.log(`game ${seed}: Ren wins ${(100 * wins / N).toFixed(0)}%, mean ${(len / N).toFixed(0)} s, all lessons in ${all}/${N}; picked seed ${pick.seed}: ${pick.reached.length}/${TB.TRAIN_LESSONS.length}`, JSON.stringify(reach));
+}
+await server.close();

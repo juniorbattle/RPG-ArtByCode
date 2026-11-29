@@ -151,7 +151,10 @@ try {
   }
   check(lit.join() === 'lit,lit,lit,lit,-', `bands 2 to 5 light the real clock, figures, list and menu: ${lit.join(', ')}`);
   await sleep(320); await press(BTN.A);
-  check(!!(await until(() => !document.querySelector('.tu-band') && !document.querySelector('.tu-spot'), 5000, 'the tour to end')), 'the last band plays on: the tour ends');
+  // the training bout is offered once the tour is done (the operator's EN-4, journal Passe EN1): B at the pad leaves it for later (tools/training-flow.mjs pad plays it)
+  check(!!(await until(() => /\S/.test(document.querySelector('.tu-band .pm-h')?.textContent ?? '') && !document.querySelector('.tu-band .tu-step')?.textContent?.includes('/') && document.querySelector('.tu-band .pm-foot'), 5000, 'the training offer')), 'the tour ends on the offer of the training bout');
+  await sleep(320); await press(BTN.B);
+  check(!!(await until(() => !document.querySelector('.tu-band') && !document.querySelector('.tu-spot'), 5000, 'the tour to end')), 'the offer left for later: the tour is over');
   // the people marked on the quay: no hint falls as the tour ends (journal Passe IA6, IA-10, A-07); the marks' hint comes next to a person the diamond marks (the operator's
   // MK-11, journal Passe MK3), A closes it
   await sleep(3500);

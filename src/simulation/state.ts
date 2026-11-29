@@ -160,6 +160,9 @@ export interface V2State {
   /** the last rehearsal against each rival (lot 3 of « La Brute », src/simulation/v2prep.ts): its chances, a win and a loss to watch again; a « $ » key, saved with the game and
    *  left out of its fingerprint (the rehearsal's line in the log says its chances) */
   $rehearsals?: Record<string, Rehearsal>;
+  /** the training bout against Master Corvin was done (the operator's request of 2026-11-29 and his sheet EN-1 to EN-9, journal Passe EN1; src/ui/trainingBout.ts): nothing is at stake in it (EN-3), so
+   *  this mark is all it leaves: a « $ » key, saved with the game and left out of its fingerprint (an older save has none and is offered it) */
+  $trained?: boolean;
   /** the gear carried (lot V3): the weapon and its tier, the armour, the two accessories, the bag of what is owned and not worn */
   gear?: V2Gear;
   /** the shops' day-long states (lot V4): a bargain or a grudge of the day, closed to the player for the day, a markup until a day */

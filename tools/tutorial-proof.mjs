@@ -192,7 +192,9 @@ try {
     await key(page, 'Enter');
   }
   check(steps.filter((x) => x.endsWith('(lit)')).length === 4, `the clock, figures, list and menu lit: ${steps.join(' | ')}`);
-  check(await page.evaluate(() => !document.querySelector('.tu-band') && !document.querySelector('.tu-spot') && !document.body.classList.contains('tu-on')), 'Enter on the last band: the tour ends, nothing left');
+  // the training bout is offered once the tour is done (the operator's EN-4, journal Passe EN1): Esc leaves it for later (tools/training-flow.mjs plays it)
+  { const o = await until(page, () => document.querySelector('.tu-band .pm-h')?.textContent ?? null, 5000, ''); check(o === t('train.offer.title'), `the tour's end: the training bout is offered (« ${o} »)`); await key(page, 'Escape'); await sleep(500); }
+  check(await page.evaluate(() => !document.querySelector('.tu-band') && !document.querySelector('.tu-spot') && !document.body.classList.contains('tu-on')), 'Enter on the last band: the tour ends, the offer left for later, nothing left');
   // the people marked on the quay (Mara, her stall and her crates): no hint falls as the tour ends (journal Passe IA6, IA-10, A-07); the marks' hint comes next to a person the
   // diamond marks (the operator's MK-11, journal Passe MK3), then away
   await sleep(3500);

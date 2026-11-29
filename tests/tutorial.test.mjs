@@ -128,7 +128,9 @@ test('where it shows: the tour of a new game, the line of a game begun before, e
   const ui = src('src/ui/townUi.ts'), town = src('src/ui/playTown.ts'), plaza = src('src/ui/playPlaza.ts');
   assert.match(town, /if \(isV2\(st\) && tutorialOn\(b\.params\)\) \{ void ui\.welcome\(b\.opening \?\? b\.params\.has\('new'\)\);/);  // the opening: `new` in the address, or the page reloaded after it (journal Passe IA3, IA-01)
   assert.match(plaza, /if \(tutorialOn\(b\.params\)\) \{ keepPlace\(st\.place, .*\); await ui\.welcome\(false\); ui\.hint\('square'\); \}/);
-  assert.match(ui, /if \(fresh\) await this\.tour\(\);\n\s*else if \(!told\(\)\) \{ this\.hint\('guide'\); markTold\(\); \}/);
+  // (the training bout's offer follows the tour since journal Passe EN1: tests/training.test.mjs)
+  assert.match(ui, /if \(fresh\) \{\n\s*await this\.tour\(\);/);
+  assert.match(ui, /\} else if \(!told\(\)\) \{ this\.hint\('guide'\); markTold\(\); \}/);
   assert.match(ui, /if \(next === s\.day \+ 1 && s\.slot === 'afternoon'\) this\.hint\('eve'\);/);
   assert.match(ui, /if \(s\.slot === 'evening'\) this\.hint\('evening'\);/);
   assert.match(ui, /if \(grp === 'steal' && o\.ok\) b\.addEventListener\('focus', \(\) => this\.hint\(isSabotage\(o\.action\.type\) \? 'sabotage' : 'steal'\), \{ once: true \}\);/);

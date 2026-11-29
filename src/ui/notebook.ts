@@ -47,8 +47,9 @@ const timeOf = (t: number): string => { const s = Math.round(t); return tx('note
 
 /** a note's lines: the result and its length, Ren's damage by source, the openings, the uses, the advice */
 const sum = (o: Partial<Record<string, number>>): number => Object.values(o).reduce((x: number, y) => x + (y ?? 0), 0);
-export function noteLines(n: BoutNote): string[] {
-  const name = fighterName(n.foe), [a, b, c] = shares(n.dmg), total = n.dmg[0] + n.dmg[1] + n.dmg[2];
+export function noteLines(n: BoutNote, as?: string): string[] {
+  // `as`: the name the opponent goes by here (the training bout names Master Corvin himself, where a fight with him on the sand is his champion's: journal Passe EN1)
+  const name = as ?? fighterName(n.foe), [a, b, c] = shares(n.dmg), total = n.dmg[0] + n.dmg[1] + n.dmg[2];
   const used = n.skills.reduce((x, s) => x + s.used, 0), max = n.skills.reduce((x, s) => x + s.max, 0), wasted = n.skills.reduce((x, s) => x + s.void, 0);
   return [
     tx(n.kind === 'challenge' ? 'note.head.challenge' : 'note.head.bout', { day: n.day, result: tx(n.won ? 'note.won' : 'note.lost'), time: timeOf(n.t) }),

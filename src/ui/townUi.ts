@@ -1,4 +1,4 @@
-import { actions, placeName, standings, dusk, type Action, type ActionOption, type GameEvent, type GameState } from '../simulation';
+import { actions, advance, placeName, standings, dusk, type Action, type ActionOption, type GameEvent, type GameState } from '../simulation';
 import { offeredBy, scoutable, whoAt } from '../simulation/roles';
 import { heardLine, strapCut } from '../simulation/v2intel';
 import { sandRefusal } from '../simulation/v2rivals';
@@ -22,7 +22,8 @@ import { cap, itemText, lang, num, said, shortName, skillName, tx, word, type Te
 import { groupHere, isSabotage } from './listModel';
 import { bladePct, foeBlunted, foeGrudge, forcePct, grudgeAttack, weaponState } from '../simulation/v2sabotage';
 import { STATE_NAME } from '../simulation/v2scout';
-import { isV2 } from '../simulation/v2';
+import { isV2, trained } from '../simulation/v2';
+import { TRAIN_FOE, keepTrainKit, trainingFighters } from './trainingBout';
 import { pendingFinal, stageName, v2EndLine, v2Ranking } from '../tournament/v2calendar';
 import { healthParts, itemName, weaponTier } from '../simulation/v2gear';
 import { duelStats } from '../simulation/preview';
@@ -44,7 +45,7 @@ import { roleName } from './skills';
 import { bare, costTag, isGoods, isWare, shortLabel, waresPage } from './wares';
 import { gearPage } from './gearPage';
 import { tabTo } from '../input/pad';
-import { guidePage, hintChapter, hintSeen, markHint, markTold, runTour, showHint, told, TOUR, type HintId } from './tutorial';
+import { guidePage, hintChapter, hintSeen, markHint, markTold, offerTraining, runTour, showHint, told, TOUR, TRAIN_STEPS, TRAIN_WORDS, type HintId } from './tutorial';
 import { settingsPage, type SettingsSection } from './settings';
 import { TodoCue } from './todo';
 import { actsOf, onSettings } from '../settings/settings';
@@ -632,6 +633,8 @@ export class TownUi {
     for (const o of first) list.appendChild(this.optionButton(o, again));
     if (who === 'corvin' && isV2(st)) { const b = el('button', 'pm-btn', `<span>${tx('nb.see')}</span>`); b.addEventListener('click', () => { this.openNotebook(); this.back = () => this.openPerson(who); }); list.appendChild(b); }
     // the plan against the next opponent, which his rehearsal plays (GP-12 « La fiche dès que l’adversaire est connu »)
+    // the training bout on the lists: no slot, nothing at stake, at will (the operator's EN-7 « À volonté chez Corvin, sans créneau », journal Passe EN1)
+    if (who === 'corvin' && isV2(st)) { const b = el('button', 'pm-btn', `<span>${esc(tx('train.corvin'))}</span>`); b.addEventListener('click', () => this.openTraining(() => this.openPerson(who))); list.appendChild(b); }
     const nb = who === 'corvin' && isV2(st) ? autoNextBout(st) : null;
     if (nb) { const b = el('button', 'pm-btn', `<span>${esc(tx('prep.sheet.corvin', { name: fighterName(nb.foeId) }))}</span>`); b.addEventListener('click', () => this.openMatchSheet(() => this.openPerson(who))); list.appendChild(b); }
     // a sale asks first (IA-07, B-08)
@@ -672,6 +675,42 @@ export class TownUi {
     this.back = back ?? null;
   }
 
+  /** The training bout's first part (the operator's EN-5 « Trois temps : la fiche et le plan, le duel seul, une manche à la main », journal Passe EN1): the match sheet of the bout against
+   *  Master Corvin, with five bands lighting its elements; the page works on a COPY of the game (what the player sets is kept for the training only, never in the game: EN-3), Enter goes
+   *  onto the lists (the arena's part 1), Esc back where it was opened from */
+  openTraining(back?: () => void): void {
+    if (!isV2(this.st)) return;
+    let scratch: GameState = structuredClone(this.st);
+    const act = (a: Action): unknown => {
+      const r = advance(scratch, a);
+      if (!r.ok) return { ok: false, reason: r.reason, $reason: r.$reason };
+      scratch = r.state;
+      return { ok: true, events: r.events, reload: false };
+    };
+    this.page();
+    this.show(skillsPage({
+      state: () => scratch, act, close: () => this.leave(),
+      foe: TRAIN_FOE, foeName: fighterName(TRAIN_FOE), enterLabel: tx('train.sheet.enter'), pickLabel: tx('train.sheet.pick'),
+      vs: () => trainingFighters(scratch),
+      enter: () => { keepTrainKit(scratch); this.closeModal(); this.host.reload({ scene: 'arena', train: '1' }); },
+    }, this.trainingSheetHtml(scratch)));
+    this.back = back ?? null;
+    // the bands, over the sheet once it is drawn: a tutorial's, so a browser driven by a tool keeps the sheet alone unless the address asks for it
+    if (this.host.tutorial) setTimeout(() => void runTour(scratch, TRAIN_STEPS.map((x) => ({ title: x.title, body: x.body, target: x.at ? () => document.querySelector(x.at as string) : undefined })), TRAIN_WORDS, true), 0);
+  }
+
+  /** the training's sheet: its head (Master Corvin), what is at stake (nothing), the table of the two fighters as the duel will build them */
+  private trainingSheetHtml(s: GameState): string {
+    const { ren, foe } = trainingFighters(s), name = cap(fighterName(TRAIN_FOE)), url = portraitUrl(TRAIN_FOE);
+    return `<p class="pm-sub">${esc(tx('train.title'))} · ${esc(tx('ui.dayN', { day: s.day }))}</p><div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(titleOf(PEOPLE[TRAIN_FOE], true))}</p></div></div>`
+      + `<p class="pm-sub">${esc(tx('train.sheet.note'))}</p>` + this.autoVsHtml(ren, foe, null, name, true) + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p>`;
+  }
+
+  /** the line of the operator's EN-8 « Une ligne sur la fiche et le conseil de la veille »: on the match sheet of a bout or a challenge while the training has not been done and no bout has been fought */
+  private trainReminder(s: GameState): string {
+    return !trained(s) && !s.v2?.$notes?.length ? `<p class="pm-sub">${esc(tx('train.reminder', { corvin: fighterName(TRAIN_FOE) }))}</p>` : '';
+  }
+
   /** the short sheet before a fight on the sand (the operator's GP-13 « Une fiche courte avant un défi », journal Passe GP2): the opponent, both fighters as the duel
    *  builds them, whose model a fighter of the town fights on, what is at stake and what a win gives, and a plan for them, kept for them; Enter goes onto the sand.
    *  Any fight waiting on the sand (`s.v2.challenge`: a challenge, a reprisal's muscle, the holder of a theft caught and a passer-by's piece demanded by force, journal
@@ -710,7 +749,7 @@ export class TownUi {
     return `<p class="pm-sub">${esc(tx(ch.kind === 'caught' ? 'v2.caught.title' : ch.kind === 'seize' ? 'v2.seize.title' : ch.kind === 'encounter' ? 'v2.encounter.fightTitle' : ch.reprisal ? 'v2.challenge.reprisal' : 'v2.challenge.title'))} · ${esc(tx('ui.dayN', { day: s.day }))}</p><div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(title)}</p></div></div>`
       // what is at stake and what a win gives come first, before the table and what is known (C-12 of journal Passe IA1: the stake was the last thing the column held, under its fade)
       + (like ? `<p class="pm-sub">${esc(like)}</p>` : '')
-      + `<p class="pm-sub">${esc(stake)}</p>${win ? `<p class="pm-sub">${esc(win)}</p>` : ''}${ch.reprisal || ch.kind ? '' : `<p class="pm-sub">${esc(tx('prep.challenge.cards', { n: CARD_RULES.challengeOffered }))}</p><p class="pm-sub">${esc(tx('v2.result.noVigour'))}</p>`}`
+      + this.trainReminder(s) + `<p class="pm-sub">${esc(stake)}</p>${win ? `<p class="pm-sub">${esc(win)}</p>` : ''}${ch.reprisal || ch.kind ? '' : `<p class="pm-sub">${esc(tx('prep.challenge.cards', { n: CARD_RULES.challengeOffered }))}</p><p class="pm-sub">${esc(tx('v2.result.noVigour'))}</p>`}`
       + vs + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p>`;
   }
 
@@ -736,7 +775,7 @@ export class TownUi {
     const from = [tx('v2.sheet.hp.base', { n: hp.base }), hp.vigour ? tx('v2.sheet.hp.vigour', { n: hp.vigour, per: VIGOUR_HP }) : '', hp.gear ? tx('v2.sheet.hp.gear', { n: hp.gear }) : '',
       hp.train ? tx('v2.sheet.hp.train', { n: hp.train }) : '', hp.draught ? tx('v2.sheet.hp.draught', { n: hp.draught }) : '', hp.wound ? tx('v2.sheet.hp.wound', { n: hp.wound }) : ''].filter(Boolean).join(', ') + '.';
     const gear = !g ? '' : g.armour ? tx('v2.sheet.gear', { weapon: itemName(g.weapon), tier: weaponTier(s), armour: itemName(g.armour) }) : tx('v2.sheet.gearBare', { weapon: itemName(g.weapon), tier: weaponTier(s) });
-    return `<p class="pm-sub">${esc(stage)} · ${esc(tx('ui.dayN', { day: nb.day }))}</p>${ahead ? `<p class="pm-sub">${esc(ahead)}</p>` : ''}<div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(r.name)}</h2><p class="pm-sub">${esc(r.epithet)}</p></div></div><p>${esc(r.bio)}</p>`
+    return `<p class="pm-sub">${esc(stage)} · ${esc(tx('ui.dayN', { day: nb.day }))}</p>${ahead ? `<p class="pm-sub">${esc(ahead)}</p>` : ''}${this.trainReminder(s)}<div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(r.name)}</h2><p class="pm-sub">${esc(r.epithet)}</p></div></div><p>${esc(r.bio)}</p>`
       + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>${s.v2?.kit.mode === 'manual' ? `<p class="pm-sub">${esc(tx('prep.sheet.rehearsalHand'))}</p>` : ''}` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy'))}</p><p class="pm-sub">${esc(from)}</p>`
       + `${heard ? `<p class="pm-sub">${esc(heard)}</p>` : ''}<p class="pm-sub">${esc(gear)}</p>${strap ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.strap'))}</p>` : ''}${(b.foe.taken ?? 1) > 1 ? `<p class="pm-sub">${esc(tx('v2.sheet.foeStrap', { name: r.name, n: forcePct() }))}</p>` : ''}${foeBlunted(s, nb.day, id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBlade', { name: r.name, n: bladePct() }))}</p>${weaponState(id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBladeState', { state: tx(STATE_NAME[weaponState(id)!]!) }))}</p>` : ''}` : ''}${foeGrudge(s, nb.day, id) > 0 ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.foeGrudge', { name: r.name, n: num(grudgeAttack()) }))}</p>` : ''}${s.facts.includes('orla-recruited') ? `<p class="pm-sub">${tx('v2.sheet.ally')}</p>` : ''}`;
   }
@@ -854,8 +893,16 @@ export class TownUi {
   async welcome(fresh: boolean): Promise<void> {
     if (!this.host.tutorial || !isV2(this.st)) return;
     await this.newsRead;
-    if (fresh) await this.tour();
-    else if (!told()) { this.hint('guide'); markTold(); }
+    if (fresh) {
+      await this.tour();
+      // the training bout, offered once the tour is done or left (the operator's EN-4 « Proposé à la fin de la visite, passable », journal Passe EN1)
+      if (!trained(this.st)) {
+        this.modal = true; this.prompt.classList.remove('on');
+        const yes = await offerTraining();
+        this.modal = false;
+        if (yes) { this.welcomed = true; this.openTraining(); return; }
+      }
+    } else if (!told()) { this.hint('guide'); markTold(); }
     this.welcomed = true;
     this.todo?.arrive(this.st, this.boutNow());
     this.momentHints();
