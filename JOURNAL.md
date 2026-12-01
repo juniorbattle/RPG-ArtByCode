@@ -836,6 +836,26 @@ La fusion des déplacements (`6039712`) avait mangé le journal : les passes SB1
 - **Écart consigné** : le contrat projet § 6.1 dit « un nombre d'usages par combat selon leur niveau » et « selon le mode choisi par le joueur » ; le texte n'est pas modifié ; texte à proposer à l'opérateur : « …un nombre d'usages de suite selon leur niveau, puis un souffle qui les rend entiers, et un délai entre deux ; lancés, dans les combats du tournoi, à la main, et hors tournoi selon le mode choisi par le joueur… ».
 - La poule tombe à 1 min 43 (SL1-2 : environ 2 min) avec la puissance par usage gardée (SF-4 A) : à signaler à l'opérateur.
 
+## Passe OV1 — La cinématique d'ouverture du jeu : enquête, fiche publiée (2026-12-01)
+
+### La demande — mot pour mot
+- L'opérateur (30/11/2026, relayée par la séance de coordination) : « nous allons aussi prevoir une cinematique runtime d'ouverture du jeu afin d'avoir une introduction concrete avant de mettre le focus sur notre scene de depart par la suie ».
+- Une enquête et une fiche d'arbitrages. **Rien du jeu (`src/`) n'a changé** ; la construction attend les réponses (Passe OV2).
+
+### Ce que le code fait aujourd'hui — [OK]
+- Le chemin d'une nouvelle partie : « New game » (`src/ui/title.ts`, le nom) → `leavePage('?play=1&new=1&name=…')` (le rideau noir, `src/ui/curtain.ts`) → `startPlay` (`src/ui/play.ts`) → la quay au matin du jour 1 (`startPlayTown`, `src/ui/playTown.ts` : `newGameV2` met `place: 'district'`, `slot: 'morning'`), sur la vue large d'arrivée tenue jusqu'au premier pas (`CameraGraph.arrival`) → les actualités (« Ren arrive dans la Cité du Tournoi... », `clock.arrival`) → la visite de six bandes puis l'offre du combat d'entraînement (`TownUi.welcome`, `src/ui/tutorial.ts`). Aucune introduction racontée ; la musique « titre » est reprise par la première page (`pieceFor`, `opening: true`).
+- Les scènes vivantes (`src/narrative/v2story.ts` `CUTSCENES`, jouées par `playCutscene`, `src/ui/cutscene.ts`) : données `{ cam, walk, say }` jouées sur une place (`PlazaApp.lookAt`, `walkTo`), la bande de dialogue, Échap passe, `watched` posé comme drapeau d'état. **La visibilité des places échantillonne chaque `cam` de chaque scène** (`PlazaVisibility.ts`, `CUTSCENES` parcourues) : une scène neuve sur une place a ses plans cuits sans rien de plus. Le district de la quay est gelé (son bake ne connaît que ses cadrages A à D et leurs fondus) : une caméra neuve y exposerait des parties coupées. L'heure d'une page ne change pas en marche (choix G2) : une ouverture de nuit est une page à elle.
+- Une scène d'arrivée existe déjà au parvis (jour 1, hors soirée : Odo annonce la poule, Marek, Ren « Alors j'écrirai ma propre chanson ») : une ouverture ne doit pas la répéter. Les captures du parvis de nuit, du parvis du matin et de la quay au départ (outils `plaza-shots.mjs` et `detshots.mjs`, Chrome sans son) sont sur la fiche.
+
+### La fiche — publiée, en attente de l'opérateur
+- https://claude.ai/artifact/PrCDwgzMvH7TeE4Cj59ywM (`briefs/fiche-ouverture.html`, huit cartes OU-1 à OU-8, la base `decisions` vide au départ, aucune décision A3). Recommandations : OU-1 A la veille (Ren arrive au parvis de nuit, Odo prend son nom, Wren chante ; environ 45 s, quatre plans) · OU-2 A le parvis la veille au soir puis la quay au matin · OU-3 environ 45 s · OU-4 A légendes minutées, sans appui (Entrée accélère, Échap passe) · OU-5 A « titre » continue, rien de neuf · OU-6 A passable partout, une fois par nouvelle partie, rejouable depuis le menu et le guide (trace `$opening` hors empreinte) · OU-7 A version calme sous le mouvement réduit du jeu · OU-8 A la visite et l'offre d'entraînement inchangées.
+
+### Reste — [?]
+- Lire la fiche relue (`ArtifactData`, `decisions`), la consigner mot pour mot, puis construire (Passe OV2) : une page d'ouverture (`startPlayOpening`), le rideau noir avant et après, anglais et français, clavier et manette, tests et `tools/opening-flow.mjs` joué avec les réglages par défaut et avec le mouvement réduit du jeu.
+
+### Pensée
+- **Choisir la page avant le plan** : la caméra libre des places, avec sa visibilité déjà cuite pour les scènes, et le district gelé, qui n'a que ses cadrages, décident où une introduction peut se jouer ; le dire sur la fiche avec des captures épargne à l'opérateur de choisir un lieu que la caméra ne sait pas filmer.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 18/10 (Passe M3) : seul le travail ouvert reste, regroupé par thème ; ce qui est fait vit dans sa passe. Les anciens repères

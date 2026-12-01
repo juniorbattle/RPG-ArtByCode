@@ -1,0 +1,346 @@
+<title>Fiche d'arbitrages — Cinématique d'ouverture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.quote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--brass); background: var(--brass-soft); max-width: 68ch; font-size: 15px; }
+.today { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+.today h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 0; }
+.today p, .today ol { margin: 0; max-width: 68ch; }
+.today ol { padding-left: 20px; color: var(--muted); }
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+.board h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 0; }
+.board p { margin: 0; max-width: 68ch; }
+.board table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.board th, .board td { text-align: left; vertical-align: top; padding: 5px 8px; border-top: 1px solid var(--line); }
+.board th { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.board .scroll { overflow-x: auto; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.optlist { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; max-width: 68ch; font-size: 15px; }
+.optlist li { color: var(--muted); }
+.optlist li b { color: var(--fg); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.shots.one { grid-template-columns: 1fr; }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #000; display: block; width: 100%; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot figcaption { font-size: 13px; color: var(--muted); }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+dialog { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .82); }
+dialog img { display: block; max-width: 96vw; max-height: 88vh; width: auto; height: auto; border-radius: 6px; }
+dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions de l’opérateur · 01/12/2026</span>
+    <h1>Fiche d’arbitrages — la cinématique d’ouverture</h1>
+    <p class="quote">Ta demande du 30/11/2026, mot pour mot : « nous allons aussi prevoir une cinematique runtime d'ouverture du jeu afin d'avoir une introduction concrete avant de mettre le focus sur notre scene de depart par la suie ».</p>
+    <p class="lede">Huit cartes, une recommandation par carte. Clique ton choix ; une note est facultative. Tes choix sont enregistrés au fur et à mesure et je les relis directement. <b>Rien n’est construit avant ta réponse.</b> Cette cinématique n’ajoute aucune règle, ne touche ni au combat ni à l’empreinte d’une partie, et n’emploie que des personnages, des sons et des lieux déjà approuvés (aucune image neuve).</p>
+  </header>
+
+  <section class="today" aria-labelledby="today-h">
+    <h2 id="today-h">Ce que le jeu fait aujourd’hui</h2>
+    <p>Une nouvelle partie n’a aucune introduction racontée. Le chemin de l’écran titre à la première minute de jeu :</p>
+    <ol>
+      <li>« New game » : le nom, puis le rideau noir.</li>
+      <li>La quay au matin du jour 1, sur la vue large d’arrivée (tenue jusqu’au premier pas).</li>
+      <li>Les actualités (« Ren arrive dans la Cité du Tournoi pour le grand tournoi. »).</li>
+      <li>La visite de six bandes (la première : « Bienvenue dans la Cité du Tournoi »), puis l’offre du combat d’entraînement.</li>
+    </ol>
+    <p>La seule scène racontée d’emblée est celle du parvis, quand Ren y va le jour 1 : le greffier Odo annonce la poule, Marek le raille, Ren répond « Alors j’écrirai ma propre chanson ». L’ouverture proposée ne la répète pas.</p>
+  </section>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je te les cite mot pour mot, je les consigne dans le journal et dans AGENTS.md, puis je construis : jeu par défaut, anglais et français, clavier et manette, rideau noir avant et après, aucune coupe franche. Les preuves se jouent dans un navigateur avec les réglages par défaut et avec le mouvement réduit du jeu.</p>
+    <p class="src">Sources : <code>JOURNAL.md</code> (Passes EN1, MV1 et SO2 pour les conventions), <code>src/narrative/v2story.ts</code> (les scènes vivantes), <code>src/ui/cutscene.ts</code>, <code>src/ui/curtain.ts</code>, <code>src/world/PlazaCamera.ts</code> et <code>PlazaVisibility.ts</code> (la caméra des places et sa visibilité), <code>src/ui/tutorial.ts</code> (la visite).</p>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-cap"></p></dialog>
+
+<script>
+// Apostrophes : l’apostrophe typographique ’ (ou \') ; une ' droite dans une chaîne entre ' ' arrête tout le script.
+const GROUPS = [
+  { id: 'recit', title: 'Ce qu’elle raconte, où, combien de temps', sub: 'Le contenu. Les répliques sont « proposées », à relire.', fam: 'var(--astre)', items: [
+    { id: 'OU-1', tag: 'récit', title: 'Que raconte l’introduction ?',
+      ctx: 'Option A, en plan par plan (environ 45 s). 0:00, noir, puis le parvis de nuit en plan large, la porte de l’arène, les bannières, la fontaine : Wren, en légende, « Chaque année, quand la Cité allume ses lanternes, huit épées marchent vers une seule couronne. » 0:10, la caméra glisse vers Odo, à son registre au pied de la porte : Wren, « Dix jours. Un tableau. Et un nom de plus à y inscrire. » 0:22, Ren entre par la porte de la quay et traverse le parvis : Odo, « Le registre ferme à la cloche du matin. Ton nom, voyageur ? », Ren, « Ren. », Odo, « Dors, Ren. Demain, tu signes devant tous. » (ce qui prépare l’annonce du matin, sans la répéter). 0:36, plan large, l’arène sous la lune, Wren, « Quelque part dans la nuit, une chanson attendait un nom. », le carton-titre « Cité du Tournoi », le rideau noir. Personnages : Ren, Odo, Wren (feuilles approuvées), la foule de la place. Marek et les rivaux gardent leur première apparition du lendemain.',
+      rec: 'A : un geste concret (Ren donne son nom, la veille du tournoi), les trois voix déjà connues du joueur (Odo, Wren, lui), et un raccord avec la scène du matin au lieu d’un doublon.',
+      opts: ['A · La veille : Ren arrive, Odo prend son nom, Wren chante', 'B · La légende de Wren : elle raconte le tournoi sur des vues de la Cité, Ren n’y paraît pas', 'C · Le titre seul : un lent survol du parvis et le carton-titre, sans voix (environ 20 s)'], recIdx: 0,
+      src: '<code>src/narrative/v2story.ts</code> (les scènes d’arrivée, d’Odo et de Wren) ; <code>src/narrative/text/en.ts</code> (« v2.scene.arrival.* », « v2.scene.eve.1 »)' },
+    { id: 'OU-2', tag: 'lieu', title: 'Où et à quelle heure se joue-t-elle ?',
+      ctx: 'Chaque page du jeu a son jour : on ne change pas l’heure d’une page en marche. L’introduction est donc une page à elle (le rideau noir couvre le changement, comme entre deux lieux). Les places du jeu savent déjà cadrer une scène à volonté (leur caméra est calculée pour chaque plan d’une scène, et la visibilité des décors avec). Le district de la quay est gelé : sa caméra n’a que ses cadrages, sa vue large d’arrivée est déjà dans le jeu.',
+      shots: [['img/forecourt-night.png', 'Le parvis de nuit : la porte de l’arène, les bannières, la fontaine et ses braises (option A)'], ['img/forecourt-morning.png', 'Le parvis au matin du jour 1 (option B)'], ['img/quay-start.png', 'La quay au matin du jour 1 : la scène de départ actuelle, où le jeu reprend après l’introduction (option C la jouerait ici)']],
+      rec: 'A : la nuit est le décor le plus marqué du jeu (lanternes, brasiers, la porte éclairée), le lever du jour sur la quay en devient le contraste, et le parvis est le lieu du récit (Odo, le tableau, l’arène). Coût : une seconde page à charger (le rideau noir et l’écran de chargement la couvrent).',
+      opts: ['A · Le parvis de l’arène, la veille au soir ; puis le rideau noir, la quay au matin du jour 1', 'B · Le parvis de l’arène, le matin du jour 1 (même lumière que la partie)', 'C · La quay seule, sans changer de page, sur sa vue large d’arrivée (caméra limitée aux cadrages du district)'], recIdx: 0,
+      src: '<code>src/world/PlazaCamera.ts</code> (<code>lookPose</code>), <code>src/world/PlazaVisibility.ts</code> (le bake couvre les plans de chaque scène), <code>src/app/CameraGraph.ts</code> (la vue d’arrivée)' },
+    { id: 'OU-3', tag: 'durée', title: 'Combien de temps dure-t-elle ?',
+      ctx: 'Tu as dit « concrète » et « avant de mettre le focus sur notre scène de départ » : assez longue pour installer le lieu et un geste, assez courte pour qu’une seconde partie ne lasse pas. Elle est passable à tout moment (carte OU-6) ; la durée est celle d’un joueur qui ne la passe pas.',
+      rec: 'Environ 45 s : 30 s n’installe pas le geste de Ren, 60 s répète ce que dit la scène du matin. 45 s tient les quatre plans de l’option A de OU-1.',
+      opts: ['Environ 30 s', 'Environ 45 s', 'Environ 60 s'], recIdx: 1,
+      src: 'Passe MV1 et EN1 (les durées retenues pour les autres pages d’entrée)' },
+  ]},
+  { id: 'jeu', title: 'Comment elle se joue', sub: 'Texte, son, passage, mouvement réduit, enchaînement.', fam: 'var(--voile)', items: [
+    { id: 'OU-4', tag: 'texte', title: 'Comment le texte se lit-il ?',
+      ctx: 'Aucune voix dans aucune option. Les scènes vivantes du jeu montrent le portrait, le nom et la réplique dans une bande, et attendent Entrée à chaque réplique ; elles passent avec Échap.',
+      rec: 'A : une introduction se regarde comme un film et ne bloque jamais ; chaque légende reste le temps de se lire (3 à 5 s selon sa longueur), Entrée ou A la fait passer plus vite, Échap ou B passe tout. Lisible au clavier et à la manette, sans appui obligatoire.',
+      opts: ['A · Des légendes minutées au pied de l’écran (le nom de qui parle et sa ligne), sans appui ; Entrée ou A passe à la suivante, Échap ou B passe tout', 'B · La bande de dialogue des scènes vivantes : le portrait et une réplique à la fois, Entrée à chaque réplique', 'C · Aucun texte : la caméra, la musique et le carton-titre seuls'], recIdx: 0,
+      src: '<code>src/ui/cutscene.ts</code> (la bande des scènes), <code>src/ui/zoneCard.ts</code> (le carton-titre)' },
+    { id: 'OU-5', tag: 'son', title: 'Quelle musique et quels sons ?',
+      ctx: 'Seuls les morceaux et les sons déjà approuvés. Aujourd’hui « titre » joue sur l’écran titre, et la première page d’une nouvelle partie le reprend là où il en était.',
+      rec: 'A : « titre » est le thème du jeu (le motif entier) ; qu’il continue sans coupure de l’écran titre à l’introduction donne l’unité que tu demandes, et la pièce du matin vient avec la quay. Rien de neuf à approuver.',
+      opts: ['A · « titre » continue pendant toute l’introduction, l’ambiance du parvis de nuit dessous ; puis la pièce du matin à la quay', 'B · La pièce du parvis la nuit à la place de « titre »', 'C · Pas de musique : l’ambiance du parvis seule, « titre » ne revenant qu’au carton-titre'], recIdx: 0,
+      src: '<code>src/audio/plan.ts</code> (<code>pieceFor</code>, « titre » sur la première page), Passes SN10 et SN3' },
+    { id: 'OU-6', tag: 'passage', title: 'Passer, une seule fois, rejouer',
+      ctx: 'Règle du dépôt pour les introductions : jamais bloquante, jamais redite sans qu’on le veuille. La trace d’avoir vu l’introduction est une clé « $ » de la partie, hors empreinte (comme l’entraînement, Passe EN1) : les outils et les rejeux de l’empreinte ne changent pas. Un navigateur piloté par un outil la saute, comme l’écran titre, sauf si l’adresse la demande.',
+      rec: 'A : passable dès la première image (Échap, B, ou un bouton « Passer »), jouée une seule fois par nouvelle partie, rejouable depuis le menu (Échap) et le guide ; jamais pour « Continue » ni « Explore the district » ; une partie d’avant n’est pas concernée.',
+      opts: ['A · Passable partout, une fois par nouvelle partie, rejouable depuis le menu et le guide', 'B · Comme A, avec en plus une ligne « Introduction » sur l’écran titre', 'C · Comme A, sans rejeu'], recIdx: 0,
+      src: 'Passe EN1 (<code>$trained</code>, le rappel au menu et au guide), AGENTS.md (l’écran titre et les navigateurs pilotés)' },
+    { id: 'OU-7', tag: 'mouvement', title: 'Sous le mouvement réduit du jeu',
+      ctx: 'Ta règle du 03/11 : le mouvement réduit est un réglage du jeu, jamais lu depuis le système, et les fondus restent. Pour les cinématiques d’ultime tu as retenu une version calme (CI-8). Les preuves se jouent des deux façons.',
+      rec: 'A : même histoire, même durée, même texte et même musique ; mais la caméra reste fixe à chaque plan, les plans s’enchaînent par de courts fondus au noir, les personnages sont déjà à leur place. La caméra qui glisse est le seul vrai mouvement de l’introduction, donc ce qui se retire.',
+      opts: ['A · La version calme : caméra fixe par plan, fondus courts entre les plans, personnages posés', 'B · La même introduction, mouvement compris (le réglage ne concerne que l’interface)', 'C · Pas d’introduction sous le mouvement réduit : le carton-titre seul'], recIdx: 0,
+      src: 'AGENTS.md (« The reduced motion », CI-8 « version calme »), règle 6 bis du dépôt' },
+    { id: 'OU-8', tag: 'suite', title: 'Et ensuite : les actualités et la visite',
+      ctx: 'Après l’introduction, le rideau noir puis la quay au matin du jour 1, comme aujourd’hui : les actualités, la visite de six bandes dont la première dit « Bienvenue dans la Cité du Tournoi », l’offre d’entraînement.',
+      rec: 'A : ne rien changer au tutoriel. La bande de bienvenue explique la visite (ce qui se trouve où à l’écran), pas l’histoire, donc elle ne fait pas doublon avec l’introduction.',
+      opts: ['A · La suite inchangée : actualités, visite de six bandes, offre d’entraînement', 'B · L’introduction remplace la bande de bienvenue : la visite passe à cinq bandes'], recIdx: 0,
+      src: '<code>src/ui/townUi.ts</code> (<code>welcome</code>), <code>src/ui/tutorial.ts</code> (<code>TOUR</code>)' },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  if (it.shots) {
+    const grid = el('div', { class: 'shots' + (it.one ? ' one' : '') });
+    for (const [src, cap] of it.shots) {
+      grid.append(el('figure', { class: 'shot' },
+        el('button', { type: 'button', 'aria-label': 'Agrandir : ' + cap, onclick: () => zoom(src, cap) }, el('img', { src, alt: cap, loading: 'lazy' })),
+        el('figcaption', {}, cap)));
+    }
+    c.append(grid);
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  const s = el('p', { class: 'src' }); s.innerHTML = 'Source : ' + it.src; c.append(s);
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+const dlg = document.getElementById('zoom');
+function zoom(src, cap) { document.getElementById('zoom-img').src = src; document.getElementById('zoom-img').alt = cap; document.getElementById('zoom-cap').textContent = cap; dlg.showModal(); }
+dlg.addEventListener('click', () => dlg.close());
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>
