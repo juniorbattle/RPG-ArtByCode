@@ -153,10 +153,12 @@ async function firstBout(page, sheet, tag) {
   console.log(`   said in the bout: ${said.map((x) => `${x.id} ${x.t.toFixed(2)}`).join(' | ')}`);
   check(new Set(said.map((x) => x.id)).size === said.length, 'no lesson said twice');
   // against the script
-  const duel = await page.evaluate(() => { const a = window.__arena.auto; return { log: a.result.log, ids: { ren: a.fighters.ren.id, renLight: a.fighters.ren.light.id, light: [a.fighters.ren.light.id, a.fighters.marek.light.id].filter(Boolean), acts: Object.fromEntries([a.fighters.ren, a.fighters.marek].flatMap((f) => [f.light, f.heavy, ...f.skills]).map((x) => [x.id, { role: x.role, kind: x.kind }])) }, dt: a.D.dt }; });
+  const duel = await page.evaluate(() => { const a = window.__arena.auto; return { hand: !!a.fighters.ren.hand, log: a.result.log, ids: { ren: a.fighters.ren.id, renLight: a.fighters.ren.light.id, light: [a.fighters.ren.light.id, a.fighters.marek.light.id].filter(Boolean), acts: Object.fromEntries([a.fighters.ren, a.fighters.marek].flatMap((f) => [f.light, f.heavy, ...f.skills]).map((x) => [x.id, { role: x.role, kind: x.kind }])) }, dt: a.D.dt }; });
   const want = oracle(duel.log, duel.ids);
+  // a bout of the tournament is by hand since journal Passe SO2 (MS-2): the manual lesson comes right after the first (CM-14), at the bout's start
+  if (duel.hand) want.hand = 0;
   check(JSON.stringify(said.map((x) => x.id).sort()) === JSON.stringify(Object.keys(want).sort()), `the lessons the bout reaches before its K.O.: ${Object.keys(want).join(', ')}`);
-  const off = said.filter((x) => x.id !== 'start' && !(x.t >= want[x.id] - 1e-9 && x.t - want[x.id] <= duel.dt + 1e-6));
+  const off = said.filter((x) => x.id !== 'start' && x.id !== 'hand' && !(x.t >= want[x.id] - 1e-9 && x.t - want[x.id] <= duel.dt + 1e-6));
   check(off.length === 0, `each at the line that opens it (within the arena's step)${off.length ? `: ${off.map((x) => `${x.id} ${x.t} / ${want[x.id]}`).join('; ')}` : ''}`);
   // its numbers the match sheet's: the chances to dodge and guard, the forms of the day
   const num = (s) => +String(s).replace(',', '.').match(/\d+(?:\.\d+)?/)[0];

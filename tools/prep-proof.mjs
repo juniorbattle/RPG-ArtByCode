@@ -74,9 +74,11 @@ try {
   check(norm(fromMenu.text).includes(norm(tx('prep.sheet.ahead', { day: 2, name: 'Vessa Lark' }))), 'the sheet of the bout to come: its day, the plan kept for her, the rehearsal playing it');
   check(norm(fromMenu.text).includes(norm(tx('prep.sheet.formDay'))), `the form of the day « ${tx('prep.sheet.formDay')} »`);
   check(!fromMenu.foot.some((t) => t.includes(tx('v2.skills.keep'))), `no way into the arena before the day: ${fromMenu.foot.join(' | ')}`);
-  // (a plan is set on a place since journal Passe CM2, the operator's CM-04: C lists the conditions of the first place's role, Down the next one, Enter keeps it)
-  await page.evaluate(() => document.querySelector('.pm-skills [data-fk="slot:0"]')?.focus());
-  await page.keyboard.press('c'); await new Promise((r) => setTimeout(r, 200)); await page.keyboard.press('ArrowDown'); await new Promise((r) => setTimeout(r, 150)); await page.keyboard.press('Enter');
+  // a bout of the tournament is always fought by hand (journal Passe SO2, the operator's MS-2): its sheet shows the keys and no condition, so the plan kept for Vessa, which the rehearsal and « Skip »
+  // play, is set here by the game's own action (the plan is the skills page's in auto, a challenge's sheet, or this action)
+  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 0 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4 && document.querySelector('.sk-mode')?.disabled === true), 'the sheet of a bout of the tournament shows the keys and no condition, its mode switch off (MS-2)');
+  const planAct = { type: 'setTactic', skill: 'd1', cond: 'incoming', foe: 'vessa' };
+  check((await page.evaluate((a) => window.__ui.run(a), planAct)).ok, 'the plan kept for Vessa set by the action');
   const planned = await page.evaluate(() => window.__game.state().v2.kit.plans?.vessa ?? null), pk = planned?.tactic ? Object.keys(planned.tactic)[0] : null;
   check(!!pk, `a plan set on the sheet, kept for Vessa: ${JSON.stringify(planned)}`);
   if (pk) done.push({ type: 'setTactic', skill: pk, cond: planned.tactic[pk], foe: 'vessa' });

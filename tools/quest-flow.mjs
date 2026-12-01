@@ -38,6 +38,8 @@ if (LANG === 'fr') T.useLanguage('fr', (await server.ssrLoadModule('/src/narrati
 const tx = T.tx;
 // the starting state, built in Node by the game's own actions
 let s0 = G.namedState(kind === 'cargo' ? 'v2-day1-morning' : 'v2-quest-sharps');
+// a game starts in manual since journal Passe SO2 (MS-1): a fight on the sand outside the tournament is played in AUTO here (MS-2), the mode these flows set, so the duel is the plan's, as Node decides it
+if (kind === 'fight' || kind === 'qfight') delete s0.v2.kit.mode;
 if (kind === 'encounter' || kind === 'fight') {
   // the card sharps strike where the player is (GP-10, Q-08), their chance passed: the state the game writes at the evening's end, the next morning on the square
   s0 = G.advance(s0, { type: 'talk', who: 'lio' }).state;

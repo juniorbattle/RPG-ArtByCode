@@ -241,9 +241,10 @@ try {
   check(/scene=arena/.test(to ?? ''), `the sheet enters the arena: ${to}`);
   await open(to);
   const a = await page.evaluate(() => { const A = window.__arena; return { rules: A.rules, order: A.auto.fighters.ren.skills.map((x) => x.id), end: A.auto.end, hp: A.auto.result.hp }; });
-  const node = AM.autoOutcome(G.advance(st0, actions[0]).state);
+  // (a bout of the tournament is by hand since journal Passe SO2, MS-2: the arena opens on the duel with no press, Node's `hand` duel; « Skip » at the first instant gives the plan the rest: Node's plan)
+  const node = AM.autoOutcome(G.advance(st0, actions[0]).state), nodeHand = AM.autoOutcome(G.advance(st0, actions[0]).state, 'bout', { hand: true });
   check(a.rules === 'auto' && a.order.join() === order.join(), `the arena plays the order set: ${a.order.join(', ')}`);
-  check(a.end === node.duel.t && a.hp.join() === [node.playerHp, node.opponentHp].join(), `the arena's duel is Node's on that state (${a.end} s, ${a.hp.join(' / ')})`);
+  check(a.end === nodeHand.duel.t && a.hp.join() === [nodeHand.playerHp, nodeHand.opponentHp].join(), `the arena's duel is Node's on that state (${a.end} s, ${a.hp.join(' / ')})`);
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
   await page.evaluate(() => { const A = window.__arena; A.update(1 / 60); A.action('dodge', true); for (let i = 0; i < 400 && !document.querySelector('.pm-overlay .pm-btn'); i++) A.update(1 / 60); });
   await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 20000 });

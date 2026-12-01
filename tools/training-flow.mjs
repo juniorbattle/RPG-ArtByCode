@@ -161,11 +161,11 @@ try {
       await press('Enter'); // understood
       await sleep(400);
       check(!(await page.$('.tu-band')), 'the five bands done');
-      // a change of mode on the sheet: kept for the training only, never in the game
+      // a change of mode on the sheet (its copy opens in auto, the game itself is in manual: MS-1): kept for the training only, never in the game
       await page.evaluate(() => document.querySelector('.sk-mode')?.click());
       await sleep(300);
       check(await page.evaluate(() => document.querySelector('.sk-mode')?.getAttribute('aria-pressed') === 'true'), 'manual set on the sheet (the training\'s copy)');
-      check((await state()).v2.kit.mode === undefined && (await hash()) === h0, 'the game\'s own kit untouched, its fingerprint the same');
+      check((await state()).v2.kit.mode === 'manual' && (await hash()) === h0, 'the game\'s own kit untouched, its fingerprint the same');
       // Enter goes onto the lists (the foot's primary button)
       await page.evaluate(() => document.activeElement?.blur?.());
       await page.focus('.pm-foot .pm-btn.primary');
@@ -186,7 +186,7 @@ try {
       const sMid = await page.evaluate(() => window.__game.state());
       check(sMid.v2.$trained === true, 'the mark $trained is written when part 1 ends');
       check((await hash()) === h0, 'the fingerprint is still the one before the training (the mark is a « $ » key)');
-      check(sMid.v2.kit.mode === undefined && sMid.player.coins === s0.player.coins && !(sMid.v2.cards) && !(sMid.v2.$notes?.length) && sMid.log.length === s0.log.length, 'no coin, card, note, health or log line');
+      check(sMid.v2.kit.mode === 'manual' && sMid.player.coins === s0.player.coins && !(sMid.v2.cards) && !(sMid.v2.$notes?.length) && sMid.log.length === s0.log.length, 'no coin, card, note, health or log line');
       await press('Enter'); // « Now by hand »
       await nextPage('the arena (part 2)');
       const info2 = await page.evaluate(() => window.__training);

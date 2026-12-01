@@ -45,6 +45,8 @@ function build(seed) {
   const pre = [];
   let s = G.makeV2(G.newGame(seed >>> 0, 'Aster'));
   const step = (a, rng) => { const r = G.advance(s, a, rng); if (!r.ok) throw new Error(`${a.type}: ${r.reason}`); s = r.state; pre.push(a); };
+  // a game starts in manual since journal Passe SO2 (MS-1): the flow sets AUTO, the mode a fight on the sand outside the tournament takes (MS-2), so the duel is the plan's, as Node decides it
+  step({ type: 'setMode', mode: 'auto' });
   const [where, slot] = kind === 'caught' ? STALL[who].slice(1) : [PEOPLE[who].place, (PEOPLE[who].hours ?? ['morning'])[0]];
   while (s.slot !== slot) step({ type: 'wait' });
   if (s.place !== where) step({ type: 'move', to: where });

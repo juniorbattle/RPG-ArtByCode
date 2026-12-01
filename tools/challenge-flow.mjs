@@ -43,6 +43,9 @@ const LOSE = { next: () => 0.999, fork() { return this; } };
 const pre = [];
 let s0 = G.makeV2(G.newGame(+seedS >>> 0, 'Aster'));
 const step = (a, rng) => { const r = G.advance(s0, a, rng); if (!r.ok) throw new Error(`${a.type}: ${r.reason}`); s0 = r.state; pre.push({ a, forced: !!rng }); };
+// a game starts in manual since journal Passe SO2 (MS-1): the flow sets AUTO first, the mode a challenge's or a reprisal's sand takes (MS-2: only the tournament's bouts are always by hand), so the sheet's plan is set
+// and the duel is the plan's, as Node decides it
+step({ type: 'setMode', mode: 'auto' });
 // (the day's bout, when the slot to reach comes after it, is won as the reprisal's wait wins it)
 const boutDue = () => s0.slot === 'afternoon' && s0.tournament.matches.some((m) => m.day === s0.day && !m.winner && (m.a === 'player' || m.b === 'player'));
 if (kind === 'challenge') while (s0.slot !== AT[who][1]) step(boutDue() ? { type: 'fight', outcome: { winner: 'player', playerHp: 120, playerMaxHp: 200, opponentHp: 0, opponentMaxHp: 600, finisher: 'tech' } } : { type: 'wait' });
