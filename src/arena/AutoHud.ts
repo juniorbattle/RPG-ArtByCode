@@ -87,9 +87,9 @@ body.pm-pad #ah-pause .kb{display:none}
 .ah-b.slot .pips i{display:block;width:7px;height:7px;background:var(--ds-ivory);border:1px solid var(--ds-ivory)}
 .ah-b.slot .pips i.x{background:none;border-color:var(--ds-muted)}
 .ah-b.slot.spent b,.ah-b.slot.spent .ord{color:var(--ds-muted)}
-/* an ultimate and a super stand out on the bar (journal Passe SO2): the rank's tab straddling the tile's top edge, a diamond before the name (filled for the ultimate, hollow for the super), a ring
+/* an ultimate and a super stand out on the bar (journal Passe SO2): the rank's tab standing on the tile's top edge, a diamond before the name (filled for the ultimate, hollow for the super), a ring
    (the accent for the ultimate, ivory for the super) that brightens, and for the ultimate pulses, once it is ready; muted again while it charges its breath */
-.ah-b.slot .rk{display:none;position:absolute;top:-10px;left:8px;padding:1px 7px;font:400 var(--ds-fs-small)/1.1 var(--ds-title);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;background:var(--ds-ink);border:1px solid currentColor}
+.ah-b.slot .rk{display:none;position:absolute;bottom:100%;left:8px;padding:1px 7px;font:400 var(--ds-fs-small)/1.1 var(--ds-title);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;background:var(--ds-ink);border:1px solid currentColor}
 .ah-b.slot.rk-ultimate .rk,.ah-b.slot.rk-super .rk{display:block}
 .ah-b.slot.rk-ultimate,.ah-b.slot.rk-super{overflow:visible}
 .ah-b.slot.rk-ultimate{box-shadow:inset 0 0 0 1px var(--ds-accent)}.ah-b.slot.rk-ultimate .rk{color:var(--ds-accent)}
