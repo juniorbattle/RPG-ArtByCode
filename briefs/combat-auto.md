@@ -1955,7 +1955,7 @@ Statut : **construit** dans le jeu par défaut (anglais et français). Aucun con
 - **MS-3 A** : aucun bonus à la main, la course recalée sur le plan de l'auto avec le souffle (la course est calée sur le planificateur : PB-3).
 
 ### 47.4 Écarts consignés (non tranchés par un agent)
-- Le contrat projet § 6.1 dit « un nombre d'usages par combat selon leur niveau et un délai entre deux » et « selon le mode choisi par le joueur » : le jeu joue maintenant des usages par souffle et, pour les combats du tournoi, la main sans choix. Le texte du contrat n'est pas modifié ; le texte proposé à l'opérateur est au journal (Passe SO2).
+- Le contrat projet § 6.1 dit « un nombre d'usages par combat selon leur niveau et un délai entre deux » et « selon le mode choisi par le joueur » : le jeu joue maintenant des usages par souffle et, pour les combats du tournoi, la main sans choix. **Amendé le 01/12/2026** : le texte du contrat a été proposé à l'opérateur, qui a répondu « Oui, l'amender » (décision A3, citée mot pour mot dans l'en-tête du contrat) ; l'en-tête porte l'amendement et le texte d'avant, le § 6.1 dit maintenant « un nombre d'usages de suite selon leur niveau et un délai entre deux, puis un souffle après le dernier usage qui les rend entières », les compétences lancées à la main, toujours dans les combats du tournoi et, hors tournoi, selon le mode choisi.
 
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 
