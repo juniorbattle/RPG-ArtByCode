@@ -1,0 +1,345 @@
+<title>Fiche du souffle et de la main</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.tblw { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+table.tbl { border-collapse: collapse; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; }
+table.tbl caption { text-align: left; font-size: 13px; color: var(--muted); padding: 6px 10px; }
+table.tbl th, table.tbl td { text-align: right; padding: 5px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+table.tbl th:first-child, table.tbl td:first-child { text-align: left; white-space: normal; min-width: 14em; }
+table.tbl thead th { border-top: none; color: var(--muted); font-weight: 600; font-size: 13px; }
+table.tbl tr.hl td { background: var(--rec-soft); font-weight: 600; }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.shots.one { grid-template-columns: 1fr; }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #000; display: block; width: 100%; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot figcaption { font-size: 13px; color: var(--muted); }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+dialog { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .82); }
+dialog img { display: block; max-width: 96vw; max-height: 88vh; width: auto; height: auto; border-radius: 6px; }
+dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions de l’opérateur · 30/11/2026</span>
+    <h1>Le combat à la main et le souffle des compétences</h1>
+    <p class="lede">Deux changements demandés le 30/11 : le mode manuel par défaut, et des compétences qui reprennent leur souffle au lieu de s’épuiser. Huit cartes, ma recommandation en premier, les mesures du laboratoire sous chaque carte. Clique ton choix, une note est facultative ; tes choix sont enregistrés au fur et à mesure et je les relis directement. Deux cartes portent une décision A3 (MS-1, SF-1) ; rien ne se construit avant ta réponse.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je consigne chaque choix mot pour mot au journal et dans briefs/combat-auto.md (les A3 d’abord), puis je construis dans le jeu par défaut, en anglais et en français : le mode manuel de départ (la partie neuve, les combats hors écran et le laboratoire qui jouent le plan), le souffle dans le duel, la fenêtre de rejeu de l’arène, la HUD (les carrés d’usages et un compte à rebours du souffle), la page des compétences, la fiche de match, les notes de maître Corvin, le tutoriel, le guide, le combat d’entraînement, la course recalée (PB-3), les tests et les outils de preuve.</p>
+    <p class="src">Sources : briefs/combat-auto.md §§ 32-42, briefs/audit-competences-modes-cm1.md, tools/auto-lab.mjs (crochet --breath), tools/auto-manual.mjs, JOURNAL.md Passes BL1, BE1, CM2, EN1.</p>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-cap"></p></dialog>
+
+<script>
+// Remplacer entièrement : un groupe par famille de décisions, une entrée par décision.
+// fam : une variable de couleur (--astre, --voile, --ronce, --cendre). shots : captures publiées via `files` (facultatif).
+// Apostrophes : l’apostrophe typographique ’ (ou \') ; une ' droite dans une chaîne entre ' ' arrête tout le script.
+const GROUPS = [
+  { id: 'main', title: `Le combat à la main par défaut`, sub: `Ce que change le mode manuel de départ.`, fam: 'var(--voile)', items: [
+    { id: 'MS-1', tag: `mode · décision A3`, title: `Le manuel pour toute partie neuve`,
+      ctx: [`Aujourd’hui une partie neuve joue en auto : le plan lance les compétences, et tu passes au manuel d’un clic sur la page des compétences, la fiche de match ou la porte de l’arène. Le mode est un champ du kit (kit.mode, absent = auto) : deux modes, l’attaque simple, le coup puissant, la garde et l’esquive restant à l’auto dans les deux (CM-07, décision A3).`,
+        `Ta demande change le départ : une partie neuve est en manuel, l’auto reste un réglage. Rien d’autre ne change dans le duel. Ce que cela touche : la répétition de maître Corvin, les aperçus et le laboratoire continuent de jouer le plan (ils n’ont pas de main) ; le combat d’entraînement garde sa première partie en auto (la fiche et le duel qui se joue seul) puis sa manche à la main ; le tutoriel du premier combat, le guide et les textes se disent en manuel d’abord. Le § 6.1 du contrat dit « selon le mode choisi par le joueur » sans nommer de défaut : son texte ne change pas.`],
+      rec: `Une partie neuve en manuel ; une partie déjà commencée garde son mode, auto (CM-08 changé, A3). Une sauvegarde d’avant ne change pas sous les pieds du joueur.`,
+      opts: [`A · Manuel pour toute partie neuve ; une partie déjà commencée garde son mode (décision A3 : change CM-08)`, `B · Manuel aussi pour les parties déjà commencées`], recIdx: 0,
+      src: `briefs/combat-auto.md § 42 (CM-07, CM-08), briefs/audit-competences-modes-cm1.md, src/simulation/v2.ts` },
+    { id: 'MS-2', tag: `auto · limites`, title: `Où l’auto se règle, et ce que veulent dire « les limites hors tournoi »`,
+      ctx: [`Ta phrase : « on peut configurer par la suite des combats auto ( peut etre meme les limites pour les combats hors tournoi ) ». Je la lis de deux façons, et je ne choisis pas à ta place : (1) des limites sur l’auto, par exemple l’auto interdit ou permis selon le combat ; (2) des limites sur les compétences (le souffle de la deuxième demande) différentes hors tournoi.`,
+        `Aujourd’hui un seul interrupteur vaut pour tous les combats où Ren est dans l’arène : un combat du tournoi, un défi en ville, un voleur pris, un événement. Le plus simple est de le garder ainsi ; les autres lectures sont des règles de plus à expliquer au joueur.`],
+      rec: `Un seul réglage pour tous les combats, comme aujourd’hui. Si ton essai montre un besoin (l’auto en ville pour aller vite, la main pour les combats qui comptent), on le règle ensuite sur une fiche ; ta note ci-dessous me dit dans quel sens.`,
+      opts: [`A · Un seul réglage de mode pour tous les combats ; les limites hors tournoi, après mon essai`, `B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main`, `C · Un réglage par catégorie (tournoi, hors tournoi), chacun avec son mode de départ`, `D · Autre lecture (je l’explique en note)`], recIdx: 0,
+      src: `AGENTS.md (CM-07, CM-13), src/ui/skills.ts, src/combat/autoMatch.ts` },
+    { id: 'MS-3', tag: `difficulté`, title: `La difficulté ressentie : la course reste calée sur le plan`,
+      ctx: [`La course des rivaux est calée sur le planificateur, qui joue le plan de l’auto (PB-3, A3). Un joueur à la main n’est pas le planificateur : le laboratoire le modélise (jugement du plan, appuis oubliés, un choix de retard de une à trois secondes, ou « dès que prêt » du débutant), 100 parties tenues à part. Le tableau donne les titres en %, la course d’aujourd’hui non recalée.`,
+        `À lire : sans le souffle, la main n’est jamais plus facile que l’auto (à temps, elle fait l’auto ; en retard, 14 % contre 20 %). Avec le souffle, une main qui appuie dès que c’est prêt bat très largement le plan (55 à 68 % contre 20 à 43 %) : les compétences reviennent, attendre une condition coûte plus qu’appuyer. Une main hésitante reste près du plan (28 à 44 %, un choix de retard : 14 à 17 %).`],
+      tables: [{ cap: `Titres de joueurs modélisés, planificateur, parties 101 à 200, course d’aujourd’hui sans recalage`, head: [`Joueur modélisé`, `Aujourd’hui`, `Souffle 30 s`, `Souffle 30 s, puissance ×0,6`],
+        rows: [[`Le plan de l’auto (ou la main à temps, même jugement)`, `20 %`, `43 %`, `20 %`], [`Main : un choix de Ren de retard (1 à 3 s)`, `14 %`, `14 %`, `17 %`], [`Main : un appui oublié sur quatre`, `22 %`, `30 %`, `14 %`], [`Main : appuie dès que c’est prêt (le débutant)`, `13 %`, `68 %`, `55 %`], [`Main : dès que prêt, un choix de retard`, `8 %`, `44 %`, `28 %`]] }],
+      rec: `Neutre, comme CM-11 l’a décidé : aucun bonus à la main, la course recalée sur le plan de l’auto avec le souffle. La main fluide gagne plus que le plan, la main hésitante autant : c’est la récompense de jouer à la main, et l’auto reste le mode tranquille.`,
+      opts: [`A · Neutre : aucun bonus, la course recalée sur le plan de l’auto`, `B · Un bonus aux compétences lancées à la main (par exemple ×1,15)`, `C · Caler la course sur la main fluide (rivaux bien plus durs, l’auto devient le mode difficile)`], recIdx: 0,
+      src: `tools/auto-manual.mjs (journal Passe SO1), briefs/audit-competences-modes-cm1.md § 5, PB-3` },
+  ]},
+  { id: 'souffle', title: `Le souffle des compétences`, sub: `Une compétence ne s’épuise plus : elle reprend son souffle.`, fam: 'var(--ronce)', items: [
+    { id: 'SF-1', tag: `souffle · décision A3`, title: `Le principe : un rechargement complet après chaque série d’usages`,
+      ctx: [`Aujourd’hui chaque compétence a un nombre d’usages PAR COMBAT selon son niveau (2, 2, 3, 3, 4 : PB-2), un écart entre deux (8, 16 ou 28 s selon sa classe), puis elle est épuisée. Ta demande : plus de plafond par combat ; après 2 usages, un rechargement complet, « un nouveau souffle ».`,
+        `Je le construis ainsi : après le dernier usage d’une série, la compétence revient entière au bout du temps de souffle (SF-2) ; entre deux usages d’une même série l’écart actuel reste. Le laboratoire a mesuré les deux nombres : « 2 pour toutes » ou « 2, 2, 3, 3, 4 par souffle » ne change rien aux niveaux que le jeu donne (1 à 3 : titres 44 % contre 43 %, 13 compétences par combat), la différence ne se voit qu’aux niveaux 4 et 5 de maître Corvin.`],
+      rec: `Le nombre d’usages d’aujourd’hui, par souffle : 2, 2, 3, 3, 4 selon le niveau (donc 2 aux premiers niveaux, comme tu le dis). Monter une compétence continue d’avoir un effet que le joueur voit, et la page et la HUD gardent leur ligne « usages ». Décision A3 : change PB-1 et PB-2, le plafond par combat.`,
+      opts: [`A · Par souffle : 2, 2, 3, 3, 4 selon le niveau (décision A3 : change PB-1 et PB-2)`, `B · Toujours 2 par souffle, à tous les niveaux (le niveau ne change plus que la puissance et la charge)`], recIdx: 0,
+      src: `briefs/combat-auto.md §§ 32-34 (PB-1, PB-2), src/combat/autoData.ts AUTO_BRUTE` },
+    { id: 'SF-2', tag: `souffle · durée`, title: `La durée du souffle`,
+      ctx: [`Le temps entre le dernier usage d’une série et le retour entier de la compétence. Un combat dure 1 min 40 à 4 min ; 30 s est un cinquième d’un combat du tableau. Plus il est court, plus les compétences reviennent vite et plus les combats raccourcissent (les rivaux soufflent aussi, SF-3). L’écart entre deux usages reste (8, 16 ou 28 s) ; l’ajouter au souffle au lieu de le remplacer ne change rien (30 s : titres 40 % contre 43 %, 12 compétences contre 13).`,
+        `Mesures, planificateur et référence, 100 parties, course d’aujourd’hui non recalée (le recalage vient sur la carte SF-4) :`],
+      tables: [{ cap: `Le souffle seul, la puissance par usage d’aujourd’hui`, head: [`Souffle`, `Titres planif. / réf.`, `Compétences par combat`, `Durées poule / tableau / finale`],
+        rows: [[`Aucun (aujourd’hui)`, `20 % / 27 %`, `8`, `139 / 187 / 174 s`], [`15 s`, `36 % / 42 %`, `15`, `102 / 141 / 162 s`], [`20 s`, `31 % / 40 %`, `15`, `106 / 144 / 158 s`], [`30 s`, `43 % / 53 %`, `13`, `115 / 152 / 171 s`], [`45 s`, `47 % / 57 %`, `13`, `124 / 164 / 179 s`]], hl: 3 }],
+      rec: `30 s : de 8 à 13 compétences par combat (le joueur à la main appuie plus souvent) et le temps d’un souffle assez long pour que « attendre qu’il revienne » compte. 20 s raccourcit trop les combats (la poule à 1 min 46 avant recalage), 45 s ressemble au plafond d’avant.`,
+      opts: [`A · 30 secondes`, `B · 20 secondes`, `C · 45 secondes`], recIdx: 0,
+      src: `tools/auto-lab.mjs games --breath=lv:<s> (journal Passe SO1)` },
+    { id: 'SF-3', tag: `souffle · rivaux`, title: `Les rivaux soufflent-ils aussi ?`,
+      ctx: [`SY-02 (A3) a voulu les mêmes règles pour Ren et les rivaux. Un souffle pour Ren seul le rend beaucoup plus fort : 74 % de titres au lieu de 43 % (30 s) ; le recalage devrait alors durcir les rivaux d’autant, avec des compétences que Ren seul relance.`],
+      rec: `Les mêmes règles pour tous les combattants : le souffle des rivaux est le leur, ils relancent leurs compétences de la même façon, et le recalage reste petit (la poule presque inchangée, l’étape du tableau ×1,35 contre ×1,23).`,
+      opts: [`A · Tous les combattants soufflent`, `B · Ren seul`], recIdx: 0,
+      src: `SY-02, tools/auto-lab.mjs games --breath=lv:30:replace:ren` },
+    { id: 'SF-4', tag: `souffle · équilibre`, title: `La puissance de chaque usage, la part des compétences et la durée des combats`,
+      ctx: [`Avec le souffle, une compétence part plus souvent : si chaque usage garde sa puissance, les compétences font les deux tiers des dégâts de Ren (60 à 70 %) au lieu de 38 à 49 % aujourd’hui. C’est ta question du 13/11 (« 300-400 dégâts quand les attaques simples font 10-20 »), que BE1 avait ramenée vers la moitié. Baisser la puissance par usage ramène la part, mais allonge les combats une fois la course recalée (les rivaux gagnent de la santé pour tenir la barre des 50 %).`,
+        `Les trois options, souffle de 30 s pour tous, la course recalée sur le planificateur (PB-3, A3), parties 101 à 200 :`],
+      tables: [{ cap: `Souffle de 30 s pour tous, course recalée`, head: [`Puissance par usage`, `Part des compétences dans les dégâts de Ren`, `Compétences par combat`, `Durées poule / tableau / finale`, `Titres planif. / réf.`],
+        rows: [[`Aujourd’hui (aucun souffle)`, `49 / 38 / 39 %`, `8`, `139 / 187 / 174 s`, `20 % / 27 %`],
+               [`A · ×1 (inchangée)`, `70 / 62 / 60 %`, `12`, `103 / 162 / 210 s`, `22 % / 29 %`],
+               [`B · ×0,8`, `65 / 56 / 54 %`, `14`, `121 / 179 / 263 s`, `16 % / 13 %`],
+               [`C · ×0,6`, `57 / 49 / 48 %`, `17`, `141 / 207 / 255 s`, `14 % / 13 %`]], hl: 2 }],
+      rec: `B, ×0,8 : la poule revient à 2 min (121 s) et le tableau à 3 min, la part des compétences passe de 70 à 65 % en poule et de 60 à 54 % en finale. Plus bas (×0,6) la part est celle d’aujourd’hui mais le tableau dure 3 min 27 et la finale 4 min 15 ; plus haut (×1) la poule tombe à 1 min 43. La finale dépasse 4 min dans B et C (une quarantaine de finales mesurées, ±30 s) : je la ramène sous 4 min en réglant la course de la finale si tu le demandes. Les titres des parties de contrôle (13 à 29 %) restent près de ceux d’aujourd’hui (20 % et 27 %), au bruit près de 100 parties (±5 points).`,
+      opts: [`A · Garder la puissance par usage (compétences : deux tiers des dégâts)`, `B · Puissance par usage ×0,8`, `C · Puissance par usage ×0,6 (la part d’aujourd’hui, mais une finale de plus de 4 minutes)`], recIdx: 1,
+      src: `BE1 (BE-2), tools/auto-lab.mjs fit / damage --breath=lv:30 --set=BRUTE.usePower=<n>, journal Passe SO1` },
+    { id: 'SF-5', tag: `souffle · ultimes`, title: `Les ultimes, les supers et leurs cinématiques`,
+      ctx: [`Rien n’oblige à y toucher : une ultime et une super au plus par kit, la cinématique de l’ultime à chaque réussite, celle de la super trois fois par 20 s au plus (SK-5, CI). Les ultimes ont l’écart le plus long (28 s) : le souffle leur laisse peu de relances. Le laboratoire compte les cinématiques par combat (poule / tableau / finale) : 1,55 / 2,03 / 2,73 aujourd’hui, 1,55 / 2,16 / 2,60 avec un souffle de 30 s pour la seule ultime ; avec la règle entière (K.O. et supers compris) 1,55 / 2,43 / 2,96 contre 1,55 / 2,77 / 3,14.`],
+      rec: `Inchangé : la règle des cinématiques et le nombre d’ultimes ne bougent pas, le souffle les traite comme les autres compétences. Un combat reçoit une cinématique de plus en moyenne au tableau et en finale, pas davantage.`,
+      opts: [`A · Inchangé : l’ultime souffle comme les autres`, `B · L’ultime garde son plafond de 2 usages par combat, sans souffle (non mesuré)`], recIdx: 0,
+      src: `tools/auto-lab.mjs cinematics --breath=lv:30, briefs/combat-auto.md §§ 38-39` },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.tag), el('h3', {}, it.title)));
+  for (const para of [].concat(it.ctx)) c.append(el('p', { class: 'ctx' }, para));
+  for (const t of it.tables || []) {
+    const tb = el('table', { class: 'tbl' }, el('caption', {}, t.cap), el('thead', {}, el('tr', {}, ...t.head.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...t.rows.map((r, ri) => el('tr', { class: t.hl === ri ? 'hl' : '' }, ...r.map((v, i) => el(i ? 'td' : 'th', i ? {} : { scope: 'row' }, String(v)))))));
+    c.append(el('div', { class: 'tblw' }, tb));
+  }
+  if (it.shots) {
+    const grid = el('div', { class: 'shots' + (it.one ? ' one' : '') });
+    for (const [src, cap] of it.shots) {
+      grid.append(el('figure', { class: 'shot' },
+        el('button', { type: 'button', 'aria-label': 'Agrandir : ' + cap, onclick: () => zoom(src, cap) }, el('img', { src, alt: cap, loading: 'lazy' })),
+        el('figcaption', {}, cap)));
+    }
+    c.append(grid);
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.tag });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+const dlg = document.getElementById('zoom');
+function zoom(src, cap) { document.getElementById('zoom-img').src = src; document.getElementById('zoom-img').alt = cap; document.getElementById('zoom-cap').textContent = cap; dlg.showModal(); }
+dlg.addEventListener('click', () => dlg.close());
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>

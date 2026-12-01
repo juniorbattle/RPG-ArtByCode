@@ -47,7 +47,27 @@ const q = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) =>
 const med = (a) => q(a, 0.5);
 const pct = (w, n) => (n ? Math.round((100 * w) / n) : NaN);
 
-const server = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+// the breath (the operator's request of 2026-11-30, journal Passe SO1): `--breath=<uses>:<seconds>[:<mode>[:<who>]]` plays the game's duel with a skill's uses given back whole after
+// every `uses` (a number, or `lv` the skill's own uses by its level: 2, 2, 3, 3, 4), the skill waiting `seconds` after the last of them (`mode` `replace`: that wait instead of its gap;
+// `add`: its gap and that wait), for `who` `all` fighters or `ren` alone. A laboratory transform of src/combat/auto.ts at load, nothing in src/ reads it; the game's duel is unchanged without it.
+const BREATH = (() => { const a = process.argv.find((x) => x.startsWith('--breath=')); if (!a) return null; const [n, dur, mode = 'replace', who = 'all'] = a.slice(9).split(':'); return { n: n === 'lv' ? null : +n, dur: +dur, mode, who }; })();
+globalThis.__breath = BREATH && { n: (ac) => BREATH.n ?? ac.uses, dur: BREATH.dur, add: BREATH.mode === 'add', renOnly: BREATH.who === 'ren' };
+// `--autoready=<role>[,<role>...]` makes the automatic (every fighter's 'auto' line: autoRole) launch a skill of those roles as soon as it is ready (the same transform)
+const READY = (() => { const a = process.argv.find((x) => x.startsWith('--autoready=')); return a ? a.slice(12).split(',') : null; })();
+globalThis.__autoReady = READY && new Set(READY);
+const breathPlugin = { name: 'breath', enforce: 'post', transform(code, id) {
+  if ((!BREATH && !READY) || !id.replace(/\\/g, '/').endsWith('/src/combat/auto.ts')) return null;
+  if (READY) {
+    const head = 'export function autoRole(v, x, s) {';
+    if (!code.includes(head)) throw new Error('autoRole was not found');
+    code = code.replace(head, head + ' if (globalThis.__autoReady?.has(s.role)) return true;');
+  }
+  if (!BREATH) return code;
+  const line = 'if (a.cooldown) f.cd[a.id] = t + a.cooldown * (f.gfx.cd ?? 1);';
+  if (!code.includes(line)) throw new Error('the cooldown line of start() was not found');
+  return code.replace(line, line + " { const B = globalThis.__breath; if (B && a.kind === 'skill' && a.uses && !(B.renOnly && f.i !== 0) && f.used[a.id] >= Math.min(B.n(a), a.uses)) { f.used[a.id] = 0; f.cd[a.id] = t + ((B.add ? (a.cooldown ?? 0) : 0) + B.dur) * (f.gfx.cd ?? 1); } }");
+} };
+const server = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', plugins: [breathPlugin], server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const load = (f) => server.ssrLoadModule(f);
 const AU = await load('/src/combat/auto.ts'), AD = await load('/src/combat/autoData.ts'), AM = await load('/src/combat/autoMatch.ts');
 const PR = await load('/src/simulation/v2prep.ts');
