@@ -45,7 +45,7 @@ async function capture(url, file, viaTitle, save, keys = '', quiet = false) {
     if (viaTitle) await page.evaluateOnNewDocument(HUMAN);
     if (save) {
       // a save in this origin's storage, then the bare address again: « Continue » must show
-      await page.goto(`${url}?play=1&noreload=1&new=1&name=Aster&vis=0`, { waitUntil: 'load' });
+      await page.goto(`${url}?play=1&noreload=1&new=1&name=Aster&vis=0&opening=0`, { waitUntil: 'load' });
       await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY });
     }
     await page.goto(url, { waitUntil: 'load' });

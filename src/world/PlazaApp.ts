@@ -169,6 +169,7 @@ export class PlazaApp {
    *  walk and its run; read only while no movement key is held */
   pad: { x: number; y: number; speed: number; run: boolean } | null = null;
   private readonly ndc = new THREE.Vector3();
+  private readonly tgt = new THREE.Vector3();
   /** the hero walked this frame (a key held, not locked) */
   moving = false;
   /** a cutscene's camera focus (x, z, distance) and its walkers (lot V6); the hero's keys held off while one plays */
@@ -189,6 +190,14 @@ export class PlazaApp {
   private midVel: Record<'yaw' | 'pitch' | 'dist' | 'fov' | 'tx' | 'ty' | 'tz', number> = { yaw: 0, pitch: 0, dist: 0, fov: 0, tx: 0, ty: 0, tz: 0 };
   private lastT = performance.now();
   private cast: Map<string, CastMember> | null = null;
+  /** the opening's camera (the operator's OV-1 / OV-2, journal Passe OV2, src/ui/playOpening.ts): a pose the director sets each frame, taken as it is (no follow, no spring: its
+   *  own path eases); null = the square's framing as always */
+  cinema: CamPose | null = null;
+  /** the moon's or the sun's shadow matrix of this page, kept: the uniforms of the shadow and of the lights' grid are shared by every scene of the page (SceneUniforms), set when
+   *  a scene is built, so two squares alive together (the opening's cross-fade) each give theirs back before drawing (`bindShared`) */
+  private shadowVP = new THREE.Matrix4();
+  private readonly off: Array<() => void> = [];
+  private disposed = false;
 
   constructor(private opts: PlazaOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas: opts.canvas, antialias: false, powerPreference: 'high-performance', stencil: false, alpha: false });
@@ -240,11 +249,32 @@ export class PlazaApp {
     if (this.look) { U.uMoonCol.value.multiplyScalar(PLAZA_SUN.key); U.uSkyAmb.value.multiplyScalar(PLAZA_SUN.sky); U.uGroundAmb.value.multiplyScalar(PLAZA_SUN.ground); U.uFillCol.value.multiplyScalar(PLAZA_SUN.sky); this.post.params.saturation *= PLAZA_SUN.sat; }
     // after the day state: the weather scales the day's values it finds (as the town's, App.setWeather)
     if (wp && (wp.rain > 0 || wp.snow > 0 || wp.storm > 0 || wp.wind !== 1)) { this.weather = new Weather(wp, { day: !!this.look, post: this.post.params }); this.scene.add(this.weather.group); }
-    window.addEventListener('resize', () => this.resize());
+    // (the listeners are kept to be taken off by `dispose`: the opening builds three squares one after another on one page)
+    const on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void): void => { window.addEventListener(type, f); this.off.push(() => window.removeEventListener(type, f)); };
+    on('resize', () => this.resize());
     // the game's keys (journal Passe RG2, RG-7): on AZERTY, Z Q S D walk where QWERTY's W A S D do
-    window.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLInputElement)) this.keys.add(keyId(e)); });
-    window.addEventListener('keyup', (e) => this.keys.delete(keyId(e)));
-    window.addEventListener('blur', () => this.keys.clear());
+    on('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLInputElement)) this.keys.add(keyId(e)); });
+    on('keyup', (e) => this.keys.delete(keyId(e)));
+    on('blur', () => this.keys.clear());
+  }
+
+  /** the opening's squares leave one after another: the listeners off, the context given back (a context lost frees the targets, the textures and the buffers at once) */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const f of this.off) f();
+    this.off.length = 0;
+    this.weather?.group.removeFromParent();
+    try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch { /* a context already lost */ }
+  }
+
+  /** gives the page's shared uniforms this scene's own values before it draws (see `shadowVP`) */
+  private bindShared(): void {
+    U.uShadowMap.value = this.shadow.rt.depthTexture;
+    U.uShadowTexel.value = 1 / this.shadow.size;
+    U.uShadowVP.value.copy(this.shadowVP);
+    U.uLightGrid.value = this.lights.grid;
+    U.uMoonDir.value.copy(this.keyDir);
   }
 
   async init(): Promise<void> {
@@ -346,6 +376,7 @@ export class PlazaApp {
     this.lights.update(this.time, 0, this.camera);
     const sh = SHADOW[this.opts.kind];
     this.shadow.update(this.renderer, this.scene, new THREE.Vector3(...sh.c), this.keyDir, sh.half, sh.half);
+    this.shadowVP.copy(U.uShadowVP.value);
     const prev = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.post.sceneRT);
     const linked = this.renderer.compileAsync(this.scene, this.camera);
@@ -375,6 +406,13 @@ export class PlazaApp {
   /** the square's framing (journal Passe VP7): the one of the zone the hero stands in (src/world/PlazaCamera.ts), its pivot following them by
    *  its gain, or a dialogue's or a cutscene's look; the page eases every field of the pose toward it (a framing's change glides, no cut) */
   private applyCamera(dt: number | null): void {
+    // the opening's camera: the director's pose as it is, the lens shift of a narrow window keeping its target in view
+    if (this.cinema) {
+      const c = this.cinema, P = this.pose, M = this.poseMid;
+      for (const key of ['yaw', 'pitch', 'dist', 'fov', 'tx', 'ty', 'tz'] as const) { P[key] = M[key] = c[key]; this.poseVel[key] = this.midVel[key] = 0; }
+      applyFrame(this.camera, c, window.innerWidth / Math.max(1, window.innerHeight), PLAZA_FRAME, this.tgt.set(c.tx, c.ty, c.tz));
+      return;
+    }
     const f = this.focus, p = this.player?.pos ?? new THREE.Vector3(0, 0, 1.5);
     this.framing = framingAt(this.opts.kind, p.x, p.z, this.framing?.id ?? null);
     const want = f ? lookPose(this.opts.kind, f.x, f.z, f.dist) : framingPose(this.framing, p.x, p.z);
@@ -545,7 +583,8 @@ export class PlazaApp {
     this.camera.updateMatrixWorld();
     for (const a of this.people) if (a.role === 'crowd') { this.ndc.copy(a.pos).project(this.camera); a.hidden = this.ndc.y < -0.97 || Math.abs(this.ndc.x) > 0.95; }
     const v = this.player.pos.clone().applyMatrix4(this.camera.matrixWorldInverse);
-    this.post.params.dofFocus = THREE.MathUtils.clamp(-v.z, 6, 40);
+    // (the opening's camera focuses at its own distance: the hero is out of the picture)
+    this.post.params.dofFocus = THREE.MathUtils.clamp(this.cinema ? this.cinema.dist : -v.z, 6, 40);
     this.lights.update(this.time, dt, this.camera);
     this.sprites.update([this.player, ...this.people], this.lights, this.camera, this.keyDir, null, this.player);
     this.particles.update(dt, this.time, this.camera, this.post.height, this.lights, null);
@@ -553,7 +592,9 @@ export class PlazaApp {
   }
 
   render(): void {
+    if (this.disposed) return;
     const r = this.renderer, gpu = this.perf.gpu;
+    this.bindShared();
     this.perf.beginFrame();
     r.info.reset();
     gpu.begin('reflection');

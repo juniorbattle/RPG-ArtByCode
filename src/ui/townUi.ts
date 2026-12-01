@@ -859,7 +859,7 @@ export class TownUi {
   /** the guide (journal Passe TU1, src/ui/tutorial.ts): a page of the menu, H */
   openGuide(first?: string): void {
     this.page();
-    this.show(guidePage({ state: () => this.st, snapshot: this.host.snapshot, replay: () => void this.tour() }, () => this.leave(), first));
+    this.show(guidePage({ state: () => this.st, snapshot: this.host.snapshot, replay: () => void this.tour(), opening: () => this.host.reload({ scene: 'opening' }) }, () => this.leave(), first));
     markTold();
   }
 
@@ -976,6 +976,8 @@ export class TownUi {
     if (isV2(s)) { add(tx('v2.skills.view'), () => this.openSkills(false), 'skills'); add(tx('v2.gear.view'), () => this.openGear(), 'gear'); add(tx('set.open'), () => this.openSettings('sound'), 'settings'); }
     // the guide (journal Passe TU3, TU-7): a line of its own
     if (isV2(s)) add(tx('tut.guide'), () => this.openGuide(), 'guide');
+    // the opening of the game again (the operator's OV-6 « rejouable depuis le menu et le guide », journal Passe OV2): its own page, then back to the game where it stands
+    if (isV2(s)) add(tx('open.menu'), () => this.host.reload({ scene: 'opening' }));
     body.appendChild(el('p', 'pm-sub pm-gap', tx('ui.menu.saves')));
     add(tx('ui.menu.saveFile'), () => downloadSave(s));
     add(tx('ui.menu.loadFile'), () => {

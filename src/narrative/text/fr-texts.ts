@@ -2347,4 +2347,11 @@ export const FR_TEXTS: Record<string, string> = {
   "v2.sab.both.logWith": "Corra Dunmere tient le couloir pendant que vous trouvez le casier de {name}, coupez une sangle à moitié et ôtez le fil de la lame sur son râtelier. Personne ne voit. Demain {name} subira {n} % de dégâts en plus et frappera {m} % moins fort.{extra}",
   "v2.sheet.foeBlade": "La lame de {name} est émoussée : {n} % d’Attaque en moins dans ce combat.",
   "v2.sheet.foeBladeState": "Son arme ne porte plus son état : {state}.",
+  // l'ouverture du jeu (OV-1 à OV-7, journal Passe OV2)
+  "open.skip": "Passer l’introduction",
+  "open.menu": "Revoir l’introduction",
+  "open.card.forecourt": "La porte de l’arène et le tableau du greffier",
+  "open.card.training": "Là où les combattants s’entraînent",
+  "open.card.festival": "La halle, les fanions et la fête",
+  "tut.guide.opening": "Revoir l’introduction",
 };

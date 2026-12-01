@@ -290,6 +290,8 @@ export interface GuideHost {
   snapshot?(): string | null;
   /** the tour again, from the guide (TU-7) */
   replay?(): void;
+  /** the opening of the game again, from the guide's chapter on the places (the operator's OV-6 « rejouable depuis le menu et le guide », journal Passe OV2) */
+  opening?(): void;
 }
 
 type Fig = 'days' | 'moments' | 'scene' | 'places' | 'odds' | 'marks' | 'fame' | 'order' | 'none';
@@ -424,7 +426,7 @@ export function guidePage(host: GuideHost, close: () => void, first?: string): {
   root.appendChild(card);
   const list = card.querySelector('.pm-glist') as HTMLElement, detail = card.querySelector('.pm-detail') as HTMLElement, title = card.querySelector('section:last-child .pm-h') as HTMLElement;
   const out = footBtn('Esc', closeLabel(), close), fit = scrollFade(detail);
-  const replay = host.replay ? footBtn('Space', tx('tut.guide.replay'), () => { if (at.id === 'duel') { forgetLessons(); detail.insertAdjacentHTML('beforeend', `<p class="tu-done" role="status">${tx('tut.duel.again.done')}</p>`); fit(); } else host.replay!(); }) : null;
+  const replay = host.replay ? footBtn('Space', tx('tut.guide.replay'), () => { if (at.id === 'duel') { forgetLessons(); detail.insertAdjacentHTML('beforeend', `<p class="tu-done" role="status">${tx('tut.duel.again.done')}</p>`); fit(); } else if (at.id === 'places' && host.opening) host.opening(); else host.replay!(); }) : null;
   fillFoot(card.querySelector('.pm-foot') as HTMLElement, replay, out);
   // the live scene, taken once when a chapter first asks for it
   let scene: string | null | undefined;
@@ -433,7 +435,8 @@ export function guidePage(host: GuideHost, close: () => void, first?: string): {
   const show = (c: Chapter): void => {
     at = c;
     // the duel's chapter: Space teaches the duel again at the next bout (journal Passe TU4); elsewhere it replays the tour
-    if (replay) replay.querySelector('span')!.textContent = tx(c.id === 'duel' ? 'tut.duel.again' : 'tut.guide.replay');
+    // (the places' chapter: Space watches the opening of the game, which shows them)
+    if (replay) replay.querySelector('span')!.textContent = tx(c.id === 'duel' ? 'tut.duel.again' : c.id === 'places' && host.opening ? 'tut.guide.opening' : 'tut.guide.replay');
     title.textContent = tx(c.title);
     detail.innerHTML = figure(s, c.fig, here) + rich(chapterText(s, c), 'tu-lead') + (c.keys ? keysHtml(c.keys) : '');
     detail.scrollTop = 0; fit();

@@ -234,7 +234,8 @@ test('the wiring: loaded on demand by the version 2\'s pages and the title scree
   const users = files.filter((f) => /import\(['"][./]*input\/PadInput['"]\)|from ['"][./]*input\/PadInput['"]/.test(src(`src/${f}`))).sort();
   // main.ts: Explore walks with the pad since the version 2 is the default game (VD-3, journal Passe VD2), the title screen's layer given the walk
   // the settings page shows the pad's caps and its vibration's switch, in place of lot V8's sound page in townUi.ts (journal Passe RG2, RG-1 / RG-6)
-  assert.deepEqual(users, ['arena/ArenaApp.ts', 'main.ts', 'ui/playPlaza.ts', 'ui/playTown.ts', 'ui/settings.ts', 'ui/title.ts']);
+  // the opening of the game's page: the pad's B passes it (journal Passe OV2)
+  assert.deepEqual(users, ['arena/ArenaApp.ts', 'main.ts', 'ui/playOpening.ts', 'ui/playPlaza.ts', 'ui/playTown.ts', 'ui/settings.ts', 'ui/title.ts']);
   assert.ok(/function exploreInputs\(look: TimeOfDay\): void \{[\s\S]*?p\.installPad\(\{ walk: \(w\) => \{ const a = \(window as \{ __app\?: App \}\)\.__app; if \(a\) a\.actors\.pad = w; \}, sound: \(\) => snd \}\)/.test(src('src/main.ts')), 'Explore: the walk and the sound');
   assert.ok(/m\.installPad\(\{ sound: \(\) => snd \}\)/.test(src('src/ui/title.ts')) && !/dispose\(\)/.test(src('src/ui/title.ts')), 'the title: its layer stays for Explore');
   for (const f of users) assert.ok(!/^import [^;]*from '[^']*input\/PadInput'/m.test(src(`src/${f}`)), `${f}: no static import`);

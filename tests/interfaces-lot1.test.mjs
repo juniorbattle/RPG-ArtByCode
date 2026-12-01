@@ -33,8 +33,9 @@ test('IA-01: the address of a game\'s first page loses `new` and keeps the rest,
 test('IA-01: the game is created once; the page consumes `new` only after its save is written, and a reload plays the opening again without making the game anew', () => {
   const s = src('src/ui/play.ts');
   assert.match(s, /const saved = writeSave\(state\);/, 'the save\'s success is read');
-  assert.match(s, /if \(b\.params\.has\('new'\) && saved\) keepOpening\(\);/, 'never consumed when the save failed (a reload would have nothing to read)');
-  assert.match(s, /b\.opening = b\.params\.has\('new'\) \|\| openingKept\(\);/, 'the opening (tour, title music) follows `new` or the history entry\'s memory');
+  assert.match(s, /if \(fresh && saved\) keepOpening\(\);/, 'never consumed when the save failed (a reload would have nothing to read)');
+  assert.match(s, /const fresh = b\.params\.has\('new'\) \|\| b\.params\.has\('welcome'\);/, '`welcome`, the page the opening of the game leads to (journal Passe OV2), is a fresh page as `new` is');
+  assert.match(s, /b\.opening = fresh \|\| openingKept\(\);/, 'the opening (tour, title music) follows `new` (or `welcome`) or the history entry\'s memory');
   assert.match(s, /history\.replaceState\(\{ \.\.\.\(\(history\.state/, 'the entry remembers the opening');
   assert.match(s, /if \(params\.has\('new'\)\) return \{ state: withRules\(newGame/, 'a game is made anew only by an address that says `new`');
   const town = src('src/ui/playTown.ts');

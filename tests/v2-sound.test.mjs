@@ -126,7 +126,8 @@ test('no sound before a gesture; only the version 2\'s pages load the engine', (
   const users = files.filter((f) => !f.includes(`${path.sep}audio${path.sep}`) && /audio\/Sound/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(fileURLToPath(new URL('..', import.meta.url)), f).split(path.sep).join('/')).sort();
   // since the version 2 is the default game, the title screen and Explore too (VD-3, VD-5, journal Passe VD2)
   // and the settings page, reached from the title, the version 2's menu and its duel's pause (journal Passe RG2, RG-1 / RG-2)
-  assert.deepEqual(users, ['src/arena/ArenaApp.ts', 'src/main.ts', 'src/ui/playPlaza.ts', 'src/ui/playTown.ts', 'src/ui/settings.ts', 'src/ui/title.ts', 'src/ui/townUi.ts']);
+  // and the opening of the game's page (« titre » throughout, the operator's OV-5, journal Passe OV2)
+  assert.deepEqual(users, ['src/arena/ArenaApp.ts', 'src/main.ts', 'src/ui/playOpening.ts', 'src/ui/playPlaza.ts', 'src/ui/playTown.ts', 'src/ui/settings.ts', 'src/ui/title.ts', 'src/ui/townUi.ts']);
   for (const f of users) { const t = src(f); assert.doesNotMatch(t, /^import .*audio\/Sound/m, `${f}: no static import`); }
   assert.match(src('src/ui/playTown.ts'), /if \(isV2\(st\)\) void import\('\.\.\/audio\/Sound'\)/);
   assert.match(src('src/arena/ArenaApp.ts'), /else if \(v2Rules\(this\.rules\)\) \{[^]*?import\('\.\.\/audio\/Sound'\)/);

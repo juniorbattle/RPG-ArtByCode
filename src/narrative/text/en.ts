@@ -2132,6 +2132,13 @@ export const EN = {
   'v2.sab.both.noSecond': 'Doing both takes two of the stranger\'s blades: buy a second one the evening before.',
   'v2.sab.both.log': 'In the dark you find {name}\'s locker, cut a strap halfway through and take the edge off the blade in its rack. Nobody sees. Tomorrow {name} will take {n} % more damage and hit {m} % less hard.{extra}',
   'v2.sab.both.logWith': 'Corra Dunmere keeps the passage while you find {name}\'s locker, cut a strap halfway through and take the edge off the blade in its rack. Nobody sees. Tomorrow {name} will take {n} % more damage and hit {m} % less hard.{extra}',
+  // the opening of the game (the operator's OV-1 to OV-7, journal Passe OV2; src/ui/playOpening.ts): the districts' cards, the skip, the replay (« proposé »)
+  'open.skip': 'Skip the opening',
+  'open.menu': 'Watch the opening',
+  'open.card.forecourt': 'The arena\'s gate and the registrar\'s board',
+  'open.card.training': 'Where the fighters train',
+  'open.card.festival': 'The hall, the flags and the festival',
+  'tut.guide.opening': 'Watch the opening',
 } as const;
 
 export type TextKey = keyof typeof EN;

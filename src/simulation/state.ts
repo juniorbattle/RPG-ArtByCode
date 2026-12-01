@@ -163,6 +163,10 @@ export interface V2State {
   /** the training bout against Master Corvin was done (the operator's request of 2026-11-29 and his sheet EN-1 to EN-9, journal Passe EN1; src/ui/trainingBout.ts): nothing is at stake in it (EN-3), so
    *  this mark is all it leaves: a « $ » key, saved with the game and left out of its fingerprint (an older save has none and is offered it) */
   $trained?: boolean;
+  /** the opening of the game was played or passed (the operator's OV-6 « Passable partout, une fois par nouvelle partie, rejouable depuis le menu et le guide », journal Passe OV2;
+   *  src/ui/opening.ts, playOpening.ts): nothing is at stake in it, so this mark is all it leaves, a « $ » key saved with the game and left out of its fingerprint (an older save
+   *  has none and is never offered the opening on its own: only a new game's first page plays it, the menu and the guide replay it) */
+  $opening?: boolean;
   /** the gear carried (lot V3): the weapon and its tier, the armour, the two accessories, the bag of what is owned and not worn */
   gear?: V2Gear;
   /** the shops' day-long states (lot V4): a bargain or a grudge of the day, closed to the player for the day, a markup until a day */

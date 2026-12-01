@@ -22,6 +22,7 @@ import { Hails, type HailWalker } from './hails';
 import { keepPlace, tutorialOn } from './tutorial';
 import { showZoneCard } from './zoneCard';
 import { PeopleLayer } from './peopleLayer';
+import { reducedMotion } from '../settings/settings';
 
 /** The city in the play mode (journal Passes L3 / L4): the frozen Merchant District as it is, its day state, forge, crowd and weather taken
  *  from the game state (choice P4: game layers only, no geometry, framing, cast or look change), and the play mode's interface over it.
@@ -43,6 +44,10 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string): Pro
   if (isV2(st)) { q.set('heraldry', 'tournament'); q.set('skyline', 'arena'); }
   // and Ren under his look (journal Passe PR3, HeroLookCast: the approved look; DEV, the address's `herolook` review); today's game keeps today's Ren
   if (isV2(st)) q.set('herolook', '1');
+  // the page the opening of the game leads to opens on the district's establishing view (the arrival hold, which the play mode's pages leave out: `intro=0`), which then comes down on
+  // Ren by itself (the operator's OV-3, journal Passe OV2); under the game's reduced motion it opens on his framing as every page does
+  const welcome = isV2(st) && b.params.has('welcome') && !reducedMotion();
+  if (welcome) q.delete('intro');
   // and takes the address's weather as the squares do (lot S2: heard as well as seen); today's game keeps only the day's rain
   if (isV2(st)) for (const k of ['rain', 'snow', 'storm', 'wind']) if (b.params.has(k)) q.set(k, b.params.get(k)!);
   // arriving by a way in (journal Passe VP5): from the forecourt at the quay's east end past the guards, from the festival at its west end
@@ -184,8 +189,15 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string): Pro
   };
   app.start();
   // the version 2's sound (lot V8): the district's ambience and its piece of the band (journal Passe SN10: a new game's first page opens on the title); today's game makes none
-  if (isV2(st)) void import('../audio/Sound').then((m) => m.sound().setScene('district', lookOf(st), st.slot === 'afternoon', st.seed, { opening: b.opening ?? b.params.has('new') }, parseWeather(q)));
+  // (after the opening of the game « titre » has played its part: the quay takes the morning's piece, the operator's OV-5)
+  if (isV2(st)) void import('../audio/Sound').then((m) => m.sound().setScene('district', lookOf(st), st.slot === 'afternoon', st.seed, { opening: (b.opening ?? b.params.has('new')) && !b.params.has('welcome') }, parseWeather(q)));
   frame();
+  // the district's name and the moment on a card as the curtain lifts on the arrival view, which comes down on Ren after a breath, without waiting for his first step (the
+  // district's own blend from the establishing shot to his framing, 1.3 s)
+  if (isV2(st) && b.params.has('welcome')) {
+    if (welcome) setTimeout(() => { app.graph.arrival = false; }, 2300);
+    setTimeout(() => showZoneCard(shortName(placeName(st.place, true)), `${cap(word(st.slot))} · ${tx('ui.clockDay', { day: st.day })}`), 600);
+  }
   // a version 2 game: the casting's approved faces (journal Passe CA3)
   const faces: Parameters<typeof preloadPortraits>[0] = isV2(st) ? (await import('../characters/PlazaCast')).plazaFaces() : undefined;
   // a version 2 game's Ren under his look (journal Passe PR3): his face in the dialogues, his figure on the gear page

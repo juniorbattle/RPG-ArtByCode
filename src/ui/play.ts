@@ -5,6 +5,7 @@ import { readSave, writeSave } from './save';
 import { lang, useLanguage } from '../narrative/text';
 import { pageInEnglish } from '../settings/language';
 import { leavePage } from './curtain';
+import { openingPlan } from './opening';
 
 /** The play mode's entry (journal Passe L3; `?play=1`, the tools' way in, and later the title screen's « New game » / « Continue »): the game
  *  state comes from the save (or a new game), and the page shows the scene of the state's place: the district (the town, App), or the
@@ -21,7 +22,7 @@ export interface Boot { canvas: HTMLCanvasElement; params: URLSearchParams; labe
  *  game is created and saved, the address loses `new`, and the page's history entry remembers that it was the opening, so a reload reads the save and still plays the
  *  tour. Another page's address never carried `new` (`playUrl`). */
 export function withoutNew(search: string): string {
-  const q = new URLSearchParams(search); q.delete('new');
+  const q = new URLSearchParams(search); q.delete('new'); q.delete('welcome');
   const s = q.toString();
   return s ? `?${s}` : '';
 }
@@ -32,7 +33,7 @@ function keepOpening(): void {
 }
 
 /** the tools' parameters carried from the address into every play-mode page (measurements, captures, culling checks) */
-const CARRY = ['fps', 'vis', 'viscache', 'painters', 'res', 'msaa', 'refl', 'camera', 'player', 'static', 'occ', 'freeze', 'gpuprof', 'noreload', 'spriteedge', 'npcfacing', 'dyn', 'input', 'cutscene', 'tutorial', 'lang', 'fx'];
+const CARRY = ['fps', 'vis', 'viscache', 'painters', 'res', 'msaa', 'refl', 'camera', 'player', 'static', 'occ', 'freeze', 'gpuprof', 'noreload', 'spriteedge', 'npcfacing', 'dyn', 'input', 'cutscene', 'tutorial', 'opening', 'lang', 'fx'];
 
 /** the address of a play-mode page, the carried parameters kept */
 export function playUrl(params: URLSearchParams, extra: Record<string, string> = {}): string {
@@ -107,9 +108,14 @@ export async function startPlay(b: Boot): Promise<void> {
     toneLoading(b.label, pageTone(b.params, state));
     const saved = writeSave(state);
     // a new game's address is consumed once it is saved (IA-01): never when the save failed (a reload would then have nothing to read)
-    b.opening = b.params.has('new') || openingKept();
-    if (b.params.has('new') && saved) keepOpening();
-    if (b.params.get('scene') === 'arena') await (await import('./playArena')).startPlayArena(b, state);
+    // (`welcome`: the page the opening of the game sends a new game to, journal Passe OV2: its tour is still to come, and a reload of it still plays the tour)
+    const fresh = b.params.has('new') || b.params.has('welcome');
+    b.opening = fresh || openingKept();
+    if (fresh && saved) keepOpening();
+    // the opening of the game (the operator's OV-1 to OV-7, src/ui/opening.ts): a new game's first page plays it once, the menu and the guide replay it (`scene=opening`)
+    const open = openingPlan(b.params, state, b.opening, !!navigator.webdriver);
+    if (open) await (await import('./playOpening')).startPlayOpening(b, state, open);
+    else if (b.params.get('scene') === 'arena') await (await import('./playArena')).startPlayArena(b, state);
     // the version 2's open places (lot V5): the forecourt, the training ground, the festival square
     else if (isV2(state) && state.place !== 'district') await (await import('./playPlaza')).startPlayPlaza(b, state);
     else if (state.place === 'forecourt') await (await import('./playForecourt')).startPlayForecourt(b, state);

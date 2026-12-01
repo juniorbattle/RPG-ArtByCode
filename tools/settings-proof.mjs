@@ -256,7 +256,7 @@ try {
   await title();
   check((await lang()) === 'fr' && (await stored()) === null && (await label('new')) === 'Nouvelle partie', 'a French browser, nothing stored: the game speaks French');
   // a version 2 game in French: the town, then a duel whose pause keeps a new language for the next page
-  await page.goto(`${BASE}?play=1&new=1&name=Ren&noreload=1&tutorial=0`, { waitUntil: 'load', timeout: READY });
+  await page.goto(`${BASE}?play=1&new=1&name=Ren&noreload=1&tutorial=0&opening=0`, { waitUntil: 'load', timeout: READY });
   await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY }); await sleep(800);
   check(await page.evaluate(() => /Jour 1/.test(document.body.innerText) && !/Day 1/.test(document.body.innerText)), 'a new game in French: « Jour 1 »');
   await page.goto(`${BASE}?play=1&state=v2-day2-afternoon&scene=arena&noreload=1&tutorial=0`, { waitUntil: 'load', timeout: READY });

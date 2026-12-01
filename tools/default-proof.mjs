@@ -112,8 +112,6 @@ try {
   check(st.v2 === true && st.combat === 'dynamic' && st.kit, `a version 2 game: ${JSON.stringify(st)}`);
   check(st.day === 1 && st.slot === 'morning' && st.place === 'district' && st.name === 'Aster' && st.foe === 2, `the first morning on the quay, the first bout on day 2 (the pool of the ten days): day ${st.day}, ${st.slot}, ${st.place}, bout on day ${st.foe}`);
   check(await page.evaluate(() => !!window.__pad), 'the version 2 pad layer is installed in its town');
-  const clock = await page.evaluate(() => document.querySelector('#pm-state')?.textContent ?? document.body.innerText.slice(0, 200));
-  check(clock.replace(/\s+/g, ' ').includes(`${t('ui.clockDay', { day: 1 })} ${t('ui.clockOf', { days: 10 })}`), `the clock says ten days: ${clock.replace(/\s+/g, ' ').slice(0, 120)}`);
   check(await page.evaluate(() => document.documentElement.lang || 'en') === L && (await page.evaluate(() => document.documentElement.classList.contains('cdt-reduced'))) === REDUCED, `the page in ${L}, the game's reduced motion ${REDUCED ? 'on' : 'off'} whatever the system says`);
 
   // 3. the sound on the game's first page: « titre » taken up where the title left it, no intro again (SA-15)
@@ -128,6 +126,13 @@ try {
   h = await heard();
   check(h.s.ctx === 'running' && h.db > -60, `it is heard: ${h.db.toFixed(1)} dB at the output`);
   await page.screenshot({ path: path.join(outDir, '2-new-game.png') });
+
+  // the opening of the game plays first on a new game's first page, in a browser a person uses (journal Passe OV2): « titre » plays through it (checked above); B at the pad
+  // passes it, the curtain, and the quay's page follows with its news, its tour and the morning's piece
+  check(await page.evaluate(() => !!window.__opening), 'a new game opens on the opening of the game');
+  { const toQuay = page.waitForNavigation({ waitUntil: 'load', timeout: READY }); await press(BTN.B); await toQuay; await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY }); await sleep(800); }
+  const clock = await page.evaluate(() => document.querySelector('#pm-state')?.textContent ?? document.body.innerText.slice(0, 200));
+  check(clock.replace(/\s+/g, ' ').includes(`${t('ui.clockDay', { day: 1 })} ${t('ui.clockOf', { days: 10 })}`), `the clock says ten days: ${clock.replace(/\s+/g, ' ').slice(0, 120)}`);
 
   // 4. the gamepad: A wakes it (or closes the news), the caps change, the stick walks the hero
   await press(BTN.A);
@@ -186,7 +191,8 @@ try {
   const dd = await until(() => document.querySelector('.tu-guide .tu-done')?.textContent ?? null, 5000, 'the lessons forgotten');
   check(dd === t('tut.duel.again.done') && !(await page.evaluate(() => document.querySelector('.tu-band'))), `X there teaches the duel again, no tour: « ${dd} »`);
   await page.screenshot({ path: path.join(outDir, '3-guide-duel.png') });
-  for (let k = 0; k < 9; k++) await press(12);
+  // up to « Walking and talking » (journal Passe OV2: the chapter on the places, below it, plays the opening again on X; the tour is replayed from the others)
+  for (let k = 0; k < 10; k++) await press(12);
   await sleep(320); await press(2);
   check((await until(() => document.querySelector('.tu-band .tu-step')?.textContent ?? null, 5000, 'the tour replayed')) === t('tut.tour.step', { n: 1, of: 6 }), 'X replays the tour from the guide');
   await sleep(320); await press(BTN.B);
