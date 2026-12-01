@@ -1,5 +1,5 @@
-// The two combat modes in a browser (journal Passes CM1, CM2; the operator's CM-07 to CM-14, the sheet https://claude.ai/artifact/KKxYTXc7z2Tvm1rhwYwC6J): a version 2 game's
-// bout of the first afternoon, once in each mode, through the page's interface:
+// The two combat modes in a browser (journal Passes CM1, CM2; the operator's CM-07 to CM-14, the sheet https://claude.ai/artifact/KKxYTXc7z2Tvm1rhwYwC6J), as the hand by default of journal Passe SO2 made them (MS-1: a new game starts in MANUAL; MS-2:
+// a bout of the tournament is always by hand, the mode applies to the fights outside it): a version 2 game's bout of the first afternoon in either kit mode, and Orla's challenge in each mode, through the page's interface:
 //   - the skills page (K): four places in a row, the mode's switch, the catalogue; a place taken out stays free on the screen (the game keeps its skill) and Esc keeps it; a skill that
 //     replaces another takes its place; Space works on a square (the training ground: the squares' talk key no longer eats it, CM-01);
 //   - the match sheet and the arena's gate: the mode said, « leaving the bout counts as a defeat » said (CM-13);
@@ -45,7 +45,7 @@ try {
   const s0 = await slots();
   check(s0.length === 4 && s0.every((x) => x !== '·'), `K opens four places in a row of cards: ${s0.join(', ')}`);
   check(await page.evaluate(() => !!document.querySelector('.pm-skills.pm-solo') && document.querySelectorAll('.pm-skills .sk-tile').length >= 5 && !!document.querySelector('.pm-skills .sk-mode') && !!document.querySelector('.pm-skills .sk-filters')), 'the page is the mock-up\'s: the whole width, the catalogue of tiles, the filters, the mode switch');
-  await page.screenshot({ path: path.join(outDir, '1-skills-auto.png') });
+  await page.screenshot({ path: path.join(outDir, '1-skills-manual.png') });
   // Space on a place (on a square: CM-01): the place is free on the screen, the game keeps its skill; Esc keeps it, the page stays open
   await page.focus('[data-fk="slot:0"]');
   const k0 = (await kit()).loadout.join();
@@ -64,69 +64,79 @@ try {
   // one ultimate at most, said on the tile and refused with its reason
   const ult = await page.evaluate(() => [...document.querySelectorAll('.pm-skills .sk-tile.warn .st')].map((x) => x.textContent));
   check(ult.length >= 1 && /\d/.test(ult[0]), `a skill that cannot come says why before any click: ${ult[0]}`);
-  // the mode switch
+  // ---- the mode switch (the operator's MS-1, journal Passe SO2: a new game starts in MANUAL; auto is the setting one chooses, for the fights outside the tournament)
+  // (the page opened again: no message of what was just done takes the mode's line's place)
+  await page.evaluate(() => window.__ui.openSkills(false)); await sleep(600);
   await page.evaluate(() => document.querySelector('[data-fk="mode"]')?.focus());
+  check((await kit()).mode === 'manual' && await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4), 'a new game starts in manual: the four places show their key');
   await key(page, ' ');
-  check((await kit()).mode === 'manual' && await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4), 'Space on the mode switch: manual, the four places show their key');
-  await page.screenshot({ path: path.join(outDir, '2-skills-manual.png') });
+  check((await kit()).mode === undefined && await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 4 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 0), 'Space on the mode switch: auto (the game\'s kit holds no mode), the four places show their condition');
+  check(await page.evaluate(() => /outside the tournament|hors tournoi/.test(document.querySelector('.pm-skills .sk-modeline')?.textContent ?? '')), 'the mode\'s line says that auto is for the fights outside the tournament');
+  await page.screenshot({ path: path.join(outDir, '2-skills-auto.png') });
   await key(page, ' ');
-  check((await kit()).mode === undefined, 'and back to auto: the game\'s kit holds no mode');
+  check((await kit()).mode === 'manual', 'and back to manual');
   await page.close();
 
-  // ---- one bout in each mode
-  for (const mode of ['auto', 'manual']) {
+  // ---- a bout of the tournament: always by hand, whatever the kit's mode (MS-2 « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main »)
+  for (const kitMode of ['auto', 'manual']) {
+    const mode = 'manual', tag = `tournament, kit ${kitMode}`;
     page = await newPage();
     await page.goto(`${BASE}?play=1&noreload=1&state=v2-day2-afternoon&name=Ren&${q}`, { waitUntil: 'load', timeout: 600000 });
     await ready(page);
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
-    await page.evaluate((m) => { window.__game.act({ type: 'setMode', mode: m }); window.__ui.openMatchSheet(); }, mode);
+    await page.evaluate((m) => { window.__game.act({ type: 'setMode', mode: m }); window.__ui.openMatchSheet(); }, kitMode);
     await sleep(800);
-    check(await page.evaluate((m) => document.querySelector('.sk-mode')?.getAttribute('aria-pressed') === String(m === 'manual'), mode), `${mode}: the match sheet's switch says the mode`);
+    check(await page.evaluate(() => { const b = document.querySelector('.sk-mode'); return !!b && b.disabled && b.getAttribute('aria-pressed') === 'true'; }), `${tag}: the match sheet's switch is off and says manual`);
     const sheet = await page.evaluate(() => ({ caps: document.querySelectorAll('.pm-skills .sk-slot .n kbd').length, chips: document.querySelectorAll('.pm-skills .sk-slot .chip').length, text: document.querySelector('.pm-skills')?.textContent ?? '' }));
-    check(mode === 'manual' ? sheet.caps === 4 && sheet.chips === 0 : sheet.caps === 0 && sheet.chips === 4, `${mode}: the places show ${mode === 'manual' ? 'their key and no condition' : 'their condition and no key'}`);
-    if (mode === 'manual') check(/rehearsal plays your plan, not your hand|répétition joue votre plan, pas votre main/.test(sheet.text) || !/rehearsal|répétition/i.test(sheet.text), 'manual: the sheet says the rehearsal plays the plan (when a rehearsal is on it)');
-    await page.screenshot({ path: path.join(outDir, `3-sheet-${mode}.png`) });
+    check(sheet.caps === 4 && sheet.chips === 0, `${tag}: the places show their key and no condition`);
+    check(/always fought by hand|toujours à la main/.test(sheet.text), `${tag}: the sheet says that a bout of the tournament is always fought by hand`);
+    check(/rehearsal plays your plan, not your hand|répétition joue votre plan, pas votre main/.test(sheet.text) || !/rehearsal|répétition/i.test(sheet.text), `${tag}: the sheet says the rehearsal plays the plan (when a rehearsal is on it)`);
+    await page.screenshot({ path: path.join(outDir, `3-sheet-tournament-${kitMode}.png`) });
     await key(page, 'Enter');
     const to = await page.evaluate(() => window.__go);
-    check(/scene=arena/.test(to ?? ''), `${mode}: Enter on the sheet enters the arena: ${to}`);
+    check(/scene=arena/.test(to ?? ''), `${tag}: Enter on the sheet enters the arena: ${to}`);
     await page.goto(new URL(to, `${BASE}`).href, { waitUntil: 'load', timeout: 600000 });
     await ready(page);
     const gate = await page.evaluate(() => document.querySelector('.pm-overlay')?.textContent ?? '');
-    check(/defeat|défaite/.test(gate) && new RegExp(mode === 'manual' ? 'Manual|Manuel' : 'Auto').test(gate), `${mode}: the gate says the mode and that leaving the bout is a defeat`);
+    check(/defeat|défaite/.test(gate) && /Manual|Manuel/.test(gate), `${tag}: the gate says manual and that leaving the bout is a defeat`);
     await key(page, 'Enter');
     await sleep(600);
-    const a = await page.evaluate(() => ({ hand: !!window.__arena.auto.fighters.ren.hand, hudHand: document.querySelector('#arena-hud')?.classList.contains('hand') ?? false, caps: document.querySelectorAll('#ah-bar .ah-b.slot .ord kbd').length, conds: document.querySelectorAll('#ah-bar .ah-b.slot .cond').length, pending: window.__game.state().v2.$pending?.outcome?.winner ?? null }));
-    check(a.hand === (mode === 'manual') && a.hudHand === (mode === 'manual'), `${mode}: Ren is ${mode === 'manual' ? 'a hand fighter, the bar in its manual form' : 'the plan\'s, the bar in its auto form'}`);
-    check(mode === 'manual' ? a.caps === 4 && a.conds === 0 : a.caps === 0 && a.conds === 4, `${mode}: the bar shows ${mode === 'manual' ? 'the four keys' : 'the four conditions'}`);
-    check(a.pending === 'opponent', 'the result written when the fight starts is a defeat (CM-13)');
-    await sleep(4000);
-    const n0 = await page.evaluate(() => window.__arena.presses.length);
-    await key(page, '1');
-    const n1 = await page.evaluate(() => window.__arena.presses.length);
-    check(mode === 'manual' ? n1 === n0 + 1 : n1 === n0, `${mode}: the key 1 ${mode === 'manual' ? 'is a press' : 'does nothing (no semi-automatic)'}`);
-    if (mode === 'manual') {
-      const first = await page.evaluate(() => window.__arena.auto.fighters.ren.skills[0].id);
-      await sleep(5000);
-      const launched = await page.evaluate((id) => window.__arena.auto.result.log.some((e) => e.who === 'ren' && e.ev === 'charge' && e.act === id), first);
-      check(launched, 'manual: the skill pressed leaves');
-      // a press while the bout is paused is taken too (CM-10)
-      await page.evaluate(() => { window.__arena.paused = true; });
-      await key(page, '2');
-      check(await page.evaluate(() => window.__arena.presses.length === 2), 'manual: a press in the pause is taken (the tactical pause)');
-      await page.evaluate(() => { window.__arena.paused = false; });
-      check(await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"] em')?.textContent?.length > 0), 'manual: « Skip » says that the auto plays on');
-    }
-    await page.screenshot({ path: path.join(outDir, `4-arena-${mode}.png`) });
-    // « Skip »: the result, then the game applies it and the pending result goes
-    await key(page, 'l');
-    await page.waitForFunction(() => window.__outcome, { timeout: 120000 }).catch(() => null);
-    await sleep(800);
-    const done = await page.evaluate(() => ({ outcome: window.__outcome ?? null, pending: window.__game.state().v2.$pending ?? null }));
-    check(!!done.outcome && done.pending === null, `${mode}: « Skip » reaches the result (${done.outcome?.winner}), the game applies it, the pending defeat is gone`);
+    await fightChecks(page, mode, tag, outDir);
     await page.close();
   }
 
-  // ---- a bout left before its end is lost, in both modes (CM-13)
+  // ---- a challenge in town: the mode applies (auto: the plan launches the skills, the keys do nothing; manual: the hand), the kit's mode set on the page
+  for (const mode of ['auto', 'manual']) {
+    const tag = `challenge, ${mode}`;
+    page = await newPage();
+    await page.goto(`${BASE}?play=1&noreload=1&state=v2-training-morning&name=Ren&${q}`, { waitUntil: 'load', timeout: 600000 });
+    await ready(page);
+    await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
+    const ran = await page.evaluate(async (m) => {
+      const a = await window.__ui.run({ type: 'setMode', mode: m }), t = await window.__ui.run({ type: 'talk', who: 'orla' }), c = await window.__ui.run({ type: 'challenge', who: 'orla', stake: 'coins' });
+      return { a: a.ok, t: t.ok, c: c.ok, reason: c.reason };
+    }, mode);
+    check(ran.a && ran.t && ran.c, `${tag}: Orla's challenge put (${ran.reason ?? 'ok'})`);
+    await page.evaluate(() => { window.__ui.openHere(); const b = [...document.querySelectorAll('.pm-talk .pm-btn.primary')].find((x) => /sand/.test(x.textContent)); b?.click(); });
+    await sleep(800);
+    const sheet = await page.evaluate(() => ({ caps: document.querySelectorAll('.pm-skills .sk-slot .n kbd').length, chips: document.querySelectorAll('.pm-skills .sk-slot .chip').length, on: document.querySelector('.sk-mode')?.getAttribute('aria-pressed'), off: document.querySelector('.sk-mode')?.disabled }));
+    check(sheet.on === String(mode === 'manual') && sheet.off === false, `${tag}: the sheet's switch says the mode and can be moved`);
+    check(mode === 'manual' ? sheet.caps === 4 && sheet.chips === 0 : sheet.caps === 0 && sheet.chips === 4, `${tag}: the places show ${mode === 'manual' ? 'their key and no condition' : 'their condition and no key'}`);
+    await page.screenshot({ path: path.join(outDir, `5-sheet-${tag.replace(/\W+/g, '-')}.png`) });
+    await key(page, 'Enter');
+    const to = await page.evaluate(() => window.__go);
+    check(/scene=arena/.test(to ?? '') && /challenge=1/.test(to ?? ''), `${tag}: Enter on the sheet enters the sand: ${to}`);
+    await page.goto(new URL(to, BASE).href, { waitUntil: 'load', timeout: 600000 });
+    await ready(page);
+    const gate = await page.evaluate(() => document.querySelector('.pm-overlay')?.textContent ?? '');
+    check(/defeat|défaite/.test(gate) && new RegExp(mode === 'manual' ? 'Manual|Manuel' : 'Auto').test(gate), `${tag}: the gate says the mode and that leaving the bout is a defeat`);
+    await key(page, 'Enter');
+    await sleep(600);
+    await fightChecks(page, mode, tag, outDir);
+    await page.close();
+  }
+
+  // ---- a bout left before its end is lost, in both modes (CM-13): the tournament's bout (by hand, the kit in either mode)
   for (const mode of ['auto', 'manual']) {
     page = await newPage();
     await page.goto(`${BASE}?play=1&noreload=1&state=v2-day2-afternoon&name=Ren&${q}`, { waitUntil: 'load', timeout: 600000 });
@@ -143,10 +153,45 @@ try {
     await ready(page);
     const st = await page.evaluate(() => window.__game.state());
     const m = st.tournament.matches.find((x) => x.day === 2 && (x.a === 'player' || x.b === 'player'));
-    check(!!m && m.winner && m.winner !== 'player' && !st.v2.$pending, `${mode}: the bout left is lost (${m?.winner}), nothing pending`);
-    check(!JSON.stringify(st.player).includes('wound'), `${mode}: a left bout never wounds`);
+    check(!!m && m.winner && m.winner !== 'player' && !st.v2.$pending, `kit ${mode}: the bout left is lost (${m?.winner}), nothing pending`);
+    check(!JSON.stringify(st.player).includes('wound'), `kit ${mode}: a left bout never wounds`);
     await page.close();
   }
 } finally { await b.close(); }
 console.log(fails ? `${fails} check(s) failed` : 'all checks passed');
 process.exit(fails ? 1 : 0);
+
+/** a fight in the arena, from its first instant: Ren is a hand fighter or the plan's (`mode`), the bar in its form, the key 1, the press, the pause, « Skip », the result the game applies */
+async function fightChecks(page, mode, tag, outDir) {
+  const a = await page.evaluate(() => ({ hand: !!window.__arena.auto.fighters.ren.hand, hudHand: document.querySelector('#arena-hud')?.classList.contains('hand') ?? false, caps: document.querySelectorAll('#ah-bar .ah-b.slot .ord kbd').length, conds: document.querySelectorAll('#ah-bar .ah-b.slot .cond').length, pending: window.__game.state().v2.$pending?.outcome?.winner ?? null }));
+  check(a.hand === (mode === 'manual') && a.hudHand === (mode === 'manual'), `${tag}: Ren is ${mode === 'manual' ? 'a hand fighter, the bar in its manual form' : 'the plan\'s, the bar in its auto form'}`);
+  check(mode === 'manual' ? a.caps === 4 && a.conds === 0 : a.caps === 0 && a.conds === 4, `${tag}: the bar shows ${mode === 'manual' ? 'the four keys' : 'the four conditions'}`);
+  check(a.pending === 'opponent', `${tag}: the result written when the fight starts is a defeat (CM-13)`);
+  // an ultimate or a super stands out on the bar (the operator's request of 01/12/2026): the rank's tab and the slot's class, when Ren brings one
+  const ranks = await page.evaluate(() => [...document.querySelectorAll('#ah-bar .ah-b.slot')].map((b) => ({ id: b.dataset.slot, cls: [...b.classList].filter((c) => c.startsWith('rk-')).join(), tab: b.querySelector('.rk')?.textContent ?? '' })));
+  check(ranks.every((r) => (r.cls === '') === (r.tab === '')) && ranks.some((r) => r.cls !== ''), `${tag}: a skill of rank stands out (${ranks.filter((r) => r.cls).map((r) => `${r.id} ${r.cls} « ${r.tab} »`).join(', ') || 'none brought'})`);
+  await sleep(4000);
+  const n0 = await page.evaluate(() => window.__arena.presses.length);
+  await key(page, '1');
+  const n1 = await page.evaluate(() => window.__arena.presses.length);
+  check(mode === 'manual' ? n1 === n0 + 1 : n1 === n0, `${tag}: the key 1 ${mode === 'manual' ? 'is a press' : 'does nothing (no semi-automatic)'}`);
+  if (mode === 'manual') {
+    const first = await page.evaluate(() => window.__arena.auto.fighters.ren.skills[0].id);
+    await sleep(5000);
+    const launched = await page.evaluate((id) => window.__arena.auto.result.log.some((e) => e.who === 'ren' && e.ev === 'charge' && e.act === id), first);
+    check(launched, `${tag}: the skill pressed leaves`);
+    // a press while the bout is paused is taken too (CM-10)
+    await page.evaluate(() => { window.__arena.paused = true; });
+    await key(page, '2');
+    check(await page.evaluate(() => window.__arena.presses.length === 2), `${tag}: a press in the pause is taken (the tactical pause)`);
+    await page.evaluate(() => { window.__arena.paused = false; });
+    check(await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"] em')?.textContent?.length > 0), `${tag}: « Skip » says that the auto plays on`);
+  }
+  await page.screenshot({ path: path.join(outDir, `4-arena-${tag.replace(/\W+/g, '-')}.png`) });
+  // « Skip »: the result, then the game applies it and the pending result goes
+  await key(page, 'l');
+  await page.waitForFunction(() => window.__outcome, { timeout: 120000 }).catch(() => null);
+  await sleep(800);
+  const done = await page.evaluate(() => ({ outcome: window.__outcome ?? null, pending: window.__game.state().v2.$pending ?? null }));
+  check(!!done.outcome && done.pending === null, `${tag}: « Skip » reaches the result (${done.outcome?.winner}), the game applies it, the pending defeat is gone`);
+}

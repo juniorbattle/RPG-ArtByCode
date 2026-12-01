@@ -91,6 +91,7 @@ body.pm-pad #ah-pause .kb{display:none}
    (the accent for the ultimate, ivory for the super) that brightens, and for the ultimate pulses, once it is ready; muted again while it charges its breath */
 .ah-b.slot .rk{display:none;position:absolute;top:-10px;left:8px;padding:1px 7px;font:400 var(--ds-fs-small)/1.1 var(--ds-title);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;background:var(--ds-ink);border:1px solid currentColor}
 .ah-b.slot.rk-ultimate .rk,.ah-b.slot.rk-super .rk{display:block}
+.ah-b.slot.rk-ultimate,.ah-b.slot.rk-super{overflow:visible}
 .ah-b.slot.rk-ultimate{box-shadow:inset 0 0 0 1px var(--ds-accent)}.ah-b.slot.rk-ultimate .rk{color:var(--ds-accent)}
 .ah-b.slot.rk-super{box-shadow:inset 0 0 0 1px var(--ds-ivory)}.ah-b.slot.rk-super .rk{color:var(--ds-ivory)}
 .ah-b.slot.rk-ultimate b::before,.ah-b.slot.rk-super b::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;vertical-align:1px;transform:rotate(45deg)}
