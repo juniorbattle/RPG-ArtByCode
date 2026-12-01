@@ -51,15 +51,9 @@ h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 
 .quote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--brass); background: var(--brass-soft); max-width: 68ch; font-size: 15px; }
 .today { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
 .today h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 0; }
-.today p, .today ol { margin: 0; max-width: 68ch; }
-.today ol { padding-left: 20px; color: var(--muted); }
-.board { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
-.board h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 0; }
-.board p { margin: 0; max-width: 68ch; }
-.board table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.board th, .board td { text-align: left; vertical-align: top; padding: 5px 8px; border-top: 1px solid var(--line); }
-.board th { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
-.board .scroll { overflow-x: auto; }
+.today p, .today ul { margin: 0; max-width: 68ch; }
+.today ul { padding-left: 20px; color: var(--muted); }
+.today li b { color: var(--fg); }
 .progress {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
   padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
@@ -89,9 +83,6 @@ section.group { display: flex; flex-direction: column; gap: 14px; }
 .src code { font-family: var(--font-mono); font-size: 12px; }
 .rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
 .rec b { color: var(--rec); }
-.optlist { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; max-width: 68ch; font-size: 15px; }
-.optlist li { color: var(--muted); }
-.optlist li b { color: var(--fg); }
 .opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .opt {
   font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
@@ -125,22 +116,21 @@ dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center;
 
 <div class="wrap">
   <header class="top">
-    <span class="eyebrow">Cité du Tournoi · décisions de l’opérateur · 01/12/2026</span>
+    <span class="eyebrow">Cité du Tournoi · décisions de l’opérateur · 01/12/2026 · version 2 de la fiche</span>
     <h1>Fiche d’arbitrages — la cinématique d’ouverture</h1>
-    <p class="quote">Ta demande du 30/11/2026, mot pour mot : « nous allons aussi prevoir une cinematique runtime d'ouverture du jeu afin d'avoir une introduction concrete avant de mettre le focus sur notre scene de depart par la suie ».</p>
-    <p class="lede">Huit cartes, une recommandation par carte. Clique ton choix ; une note est facultative. Tes choix sont enregistrés au fur et à mesure et je les relis directement. <b>Rien n’est construit avant ta réponse.</b> Cette cinématique n’ajoute aucune règle, ne touche ni au combat ni à l’empreinte d’une partie, et n’emploie que des personnages, des sons et des lieux déjà approuvés (aucune image neuve).</p>
+    <p class="quote">Ta demande du 30/11, mot pour mot : « nous allons aussi prevoir une cinematique runtime d'ouverture du jeu afin d'avoir une introduction concrete avant de mettre le focus sur notre scene de depart par la suie ».</p>
+    <p class="quote">Ta réponse du 01/12 à ma première fiche, mot pour mot : « j'aimerai plutot un plan sur la ville festif vu de dessus avec l'apercu de la populace dynamaque avec un jeu de camera qui navigue et des transitions vers les divers districts. une inspiration comme final fantasy 9 avec la ville d'alexandrie et son cote festif avant de rencentrer sur le protagoniste vivi ». Puis : « moins haut ». Puis, sur mes captures : « je trouve qu"il y a trop de pnj dans les screenshoots, est ce nornal ? il faut que ce soit coherent et adaptes avec ce que nous allons jouer ».</p>
+    <p class="lede">Ton idée <b>remplace</b> ma première proposition (la veille au soir au parvis) : elle est le point de départ de cette version de la fiche, elle n’est plus discutée. Les sept cartes ci-dessous sont ce qu’elle laisse ouvert, une recommandation par carte. Clique ton choix ; une note est facultative. <b>Rien n’est construit avant ta réponse.</b> Aucune règle ajoutée, rien du combat, aucune image neuve : les lieux, la foule et Ren sont ceux du jeu.</p>
   </header>
 
   <section class="today" aria-labelledby="today-h">
-    <h2 id="today-h">Ce que le jeu fait aujourd’hui</h2>
-    <p>Une nouvelle partie n’a aucune introduction racontée. Le chemin de l’écran titre à la première minute de jeu :</p>
-    <ol>
-      <li>« New game » : le nom, puis le rideau noir.</li>
-      <li>La quay au matin du jour 1, sur la vue large d’arrivée (tenue jusqu’au premier pas).</li>
-      <li>Les actualités (« Ren arrive dans la Cité du Tournoi pour le grand tournoi. »).</li>
-      <li>La visite de six bandes (la première : « Bienvenue dans la Cité du Tournoi »), puis l’offre du combat d’entraînement.</li>
-    </ol>
-    <p>La seule scène racontée d’emblée est celle du parvis, quand Ren y va le jour 1 : le greffier Odo annonce la poule, Marek le raille, Ren répond « Alors j’écrirai ma propre chanson ». L’ouverture proposée ne la répète pas.</p>
+    <h2 id="today-h">Ce que je retiens de ta demande, et ce que le moteur sait faire</h2>
+    <ul>
+      <li><b>Ta demande</b> : la ville en fête vue d’en haut, la foule qui bouge, une caméra qui circule, des passages d’un district à l’autre, puis le recentrage sur Ren, comme Alexandrie puis Vivi. « Moins haut » : plus bas que mon premier essai (36° d’inclinaison, 50 m), que je n’ai pas gardé. La foule : <b>celle du jeu, pas plus</b>, pour que l’ouverture montre ce que le joueur verra ensuite.</li>
+      <li><b>Les lieux</b> : le jeu a quatre lieux, chacun sa propre scène : le parvis de l’arène, les lices, la place de la halle, et la quay, où une nouvelle partie commence. Chacun charge en 2 à 4 s (mesuré). Aucune scène ne les montre ensemble.</li>
+      <li><b>La vue de dessus marche</b> : les trois places filmées d’en haut donnent les captures ci-dessous. Elles viennent des vraies scènes, sans rien de neuf à dessiner, avec la foule que le jeu met au plus fort : 15 passants qui marchent (son plafond, les jours de fête), plus les gens debout à leur poste, et les fanions du palier le plus haut. <b>Mes premières captures avaient 46 passants, ce qui n’était pas normal</b> : c’était mon script de test. Elles sont refaites à la densité du jeu.</li>
+      <li><b>Le départ</b> : une nouvelle partie ouvre sur la quay le matin du jour 1 (la vue large d’arrivée, puis les actualités, la visite de six bandes et l’offre d’entraînement). Ces dernières étapes ne changent pas, sauf avis contraire en note.</li>
+    </ul>
   </section>
 
   <div class="progress" role="status" aria-live="polite">
@@ -155,7 +145,7 @@ dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center;
   <section class="after">
     <h2>Une fois la fiche remplie</h2>
     <p>Dis-le dans la conversation. Je relis tes choix, je te les cite mot pour mot, je les consigne dans le journal et dans AGENTS.md, puis je construis : jeu par défaut, anglais et français, clavier et manette, rideau noir avant et après, aucune coupe franche. Les preuves se jouent dans un navigateur avec les réglages par défaut et avec le mouvement réduit du jeu.</p>
-    <p class="src">Sources : <code>JOURNAL.md</code> (Passes EN1, MV1 et SO2 pour les conventions), <code>src/narrative/v2story.ts</code> (les scènes vivantes), <code>src/ui/cutscene.ts</code>, <code>src/ui/curtain.ts</code>, <code>src/world/PlazaCamera.ts</code> et <code>PlazaVisibility.ts</code> (la caméra des places et sa visibilité), <code>src/ui/tutorial.ts</code> (la visite).</p>
+    <p class="src">Sources : <code>JOURNAL.md</code> (Passes EN1, MV1 et SO2 pour les conventions), <code>src/world/PlazaApp.ts</code> et <code>PlazaCamera.ts</code> (la caméra des places), <code>src/ui/playPlaza.ts</code>, <code>src/ui/playTown.ts</code>, <code>src/ui/curtain.ts</code>, <code>src/ui/zoneCard.ts</code>, <code>src/ui/tutorial.ts</code>.</p>
   </section>
 </div>
 
@@ -164,50 +154,47 @@ dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center;
 <script>
 // Apostrophes : l’apostrophe typographique ’ (ou \') ; une ' droite dans une chaîne entre ' ' arrête tout le script.
 const GROUPS = [
-  { id: 'recit', title: 'Ce qu’elle raconte, où, combien de temps', sub: 'Le contenu. Les répliques sont « proposées », à relire.', fam: 'var(--astre)', items: [
-    { id: 'OU-1', tag: 'récit', title: 'Que raconte l’introduction ?',
-      ctx: 'Option A, en plan par plan (environ 45 s). 0:00, noir, puis le parvis de nuit en plan large, la porte de l’arène, les bannières, la fontaine : Wren, en légende, « Chaque année, quand la Cité allume ses lanternes, huit épées marchent vers une seule couronne. » 0:10, la caméra glisse vers Odo, à son registre au pied de la porte : Wren, « Dix jours. Un tableau. Et un nom de plus à y inscrire. » 0:22, Ren entre par la porte de la quay et traverse le parvis : Odo, « Le registre ferme à la cloche du matin. Ton nom, voyageur ? », Ren, « Ren. », Odo, « Dors, Ren. Demain, tu signes devant tous. » (ce qui prépare l’annonce du matin, sans la répéter). 0:36, plan large, l’arène sous la lune, Wren, « Quelque part dans la nuit, une chanson attendait un nom. », le carton-titre « Cité du Tournoi », le rideau noir. Personnages : Ren, Odo, Wren (feuilles approuvées), la foule de la place. Marek et les rivaux gardent leur première apparition du lendemain.',
-      rec: 'A : un geste concret (Ren donne son nom, la veille du tournoi), les trois voix déjà connues du joueur (Odo, Wren, lui), et un raccord avec la scène du matin au lieu d’un doublon.',
-      opts: ['A · La veille : Ren arrive, Odo prend son nom, Wren chante', 'B · La légende de Wren : elle raconte le tournoi sur des vues de la Cité, Ren n’y paraît pas', 'C · Le titre seul : un lent survol du parvis et le carton-titre, sans voix (environ 20 s)'], recIdx: 0,
-      src: '<code>src/narrative/v2story.ts</code> (les scènes d’arrivée, d’Odo et de Wren) ; <code>src/narrative/text/en.ts</code> (« v2.scene.arrival.* », « v2.scene.eve.1 »)' },
-    { id: 'OU-2', tag: 'lieu', title: 'Où et à quelle heure se joue-t-elle ?',
-      ctx: 'Chaque page du jeu a son jour : on ne change pas l’heure d’une page en marche. L’introduction est donc une page à elle (le rideau noir couvre le changement, comme entre deux lieux). Les places du jeu savent déjà cadrer une scène à volonté (leur caméra est calculée pour chaque plan d’une scène, et la visibilité des décors avec). Le district de la quay est gelé : sa caméra n’a que ses cadrages, sa vue large d’arrivée est déjà dans le jeu.',
-      shots: [['img/forecourt-night.png', 'Le parvis de nuit : la porte de l’arène, les bannières, la fontaine et ses braises (option A)'], ['img/forecourt-morning.png', 'Le parvis au matin du jour 1 (option B)'], ['img/quay-start.png', 'La quay au matin du jour 1 : la scène de départ actuelle, où le jeu reprend après l’introduction (option C la jouerait ici)']],
-      rec: 'A : la nuit est le décor le plus marqué du jeu (lanternes, brasiers, la porte éclairée), le lever du jour sur la quay en devient le contraste, et le parvis est le lieu du récit (Odo, le tableau, l’arène). Coût : une seconde page à charger (le rideau noir et l’écran de chargement la couvrent).',
-      opts: ['A · Le parvis de l’arène, la veille au soir ; puis le rideau noir, la quay au matin du jour 1', 'B · Le parvis de l’arène, le matin du jour 1 (même lumière que la partie)', 'C · La quay seule, sans changer de page, sur sa vue large d’arrivée (caméra limitée aux cadrages du district)'], recIdx: 0,
-      src: '<code>src/world/PlazaCamera.ts</code> (<code>lookPose</code>), <code>src/world/PlazaVisibility.ts</code> (le bake couvre les plans de chaque scène), <code>src/app/CameraGraph.ts</code> (la vue d’arrivée)' },
-    { id: 'OU-3', tag: 'durée', title: 'Combien de temps dure-t-elle ?',
-      ctx: 'Tu as dit « concrète » et « avant de mettre le focus sur notre scène de départ » : assez longue pour installer le lieu et un geste, assez courte pour qu’une seconde partie ne lasse pas. Elle est passable à tout moment (carte OU-6) ; la durée est celle d’un joueur qui ne la passe pas.',
-      rec: 'Environ 45 s : 30 s n’installe pas le geste de Ren, 60 s répète ce que dit la scène du matin. 45 s tient les quatre plans de l’option A de OU-1.',
-      opts: ['Environ 30 s', 'Environ 45 s', 'Environ 60 s'], recIdx: 1,
-      src: 'Passe MV1 et EN1 (les durées retenues pour les autres pages d’entrée)' },
+  { id: 'voyage', title: 'Le survol : le voyage, la hauteur, la lumière', sub: 'Ce que montre la caméra et comment elle passe d’un lieu à l’autre.', fam: 'var(--astre)', items: [
+    { id: 'OV-1', tag: 'voyage', title: 'Comment la caméra voyage d’un district à l’autre ?',
+      ctx: 'L’itinéraire que je propose suit les passages réels de la Cité : le parvis de l’arène, les lices, la place de la halle, puis la quay. Les trois premiers lieux sont des plans de survol avec la foule et les fanions du jeu, tels que le joueur les verra ensuite. Le quatrième est la quay, la scène de départ elle-même, où la caméra se pose sur Ren (carte OV-3).',
+      shots: [['img/aerial-forecourt-24.png', 'Le parvis de l’arène vu d’en haut, la foule du jeu au plus fort (essai à 24°)'], ['img/aerial-lists-24.png', 'Les lices (essai à 24°)'], ['img/aerial-festival-24.png', 'La place de la halle, fanions et foule (essai à 24°)']],
+      rec: 'A : chaque lieu est une vraie scène du jeu, déjà au point ; la caméra de chacun glisse au-dessus de sa place, puis un fondu enchaîné passe au suivant. Le prochain lieu se prépare pendant le plan en cours (2 à 4 s de chargement chacun) : de petites saccades sont possibles à ce moment, je les mesurerai ; si elles se voient, un fondu par le noir de deux secondes les couvre. C reste possible plus tard : les plans, la caméra et la foule de A y servent.',
+      opts: ['A · Trois plans de survol, un par lieu (parvis, lices, place de la halle), liés par des fondus enchaînés, puis la quay : environ 50 s', 'B · Un seul lieu en survol (la place de la halle, la plus festive), la caméra y circule, puis la quay : environ 30 s, sans voyage entre districts', 'C · Une ville continue : les trois places posées côte à côte dans une seule scène, la caméra vole de l’une à l’autre : le plus fidèle à ta demande, mais le jeu n’a aucune scène qui les montre ensemble ; lumières, ombres, foule, chemins et mémoire de la carte graphique sont à assembler et à prouver, le plus lourd et le plus risqué'], recIdx: 0,
+      src: '<code>src/world/PlazaApp.ts</code> (une scène par place), <code>src/simulation/v2places.ts</code> (les passages), mesures de chargement : 2,0 à 3,7 s par lieu' },
+    { id: 'OV-2', tag: 'hauteur', title: 'À quelle hauteur la caméra survole-t-elle ?',
+      ctx: 'Ton « moins haut » écarte mon essai à 36°. Les captures de la carte OV-1 sont à 24° et 36 m ; la quatrième est la place de la halle à 14° et 30 m. Pour comparaison, la caméra de jeu des places est à 4,5° et 21 m.',
+      shots: [['img/aerial-festival-24.png', 'Place de la halle à 24° : un décor de théâtre vu de haut'], ['img/aerial-festival-14.png', 'Place de la halle à 14° : presque à hauteur de balcon']],
+      rec: 'C : la caméra part à 24° pour montrer la place, puis descend peu à peu vers 14° au niveau de la foule avant de se laisser croiser avec le lieu suivant. C’est le geste « on entre dans la ville » d’Alexandrie, et elle ne dépasse jamais 24°.',
+      opts: ['A · 24° tenu pendant tout le plan', 'B · 14° tenu pendant tout le plan', 'C · Elle part de 24° et descend vers 14° au fil du plan'], recIdx: 2,
+      src: '<code>src/world/PlazaCamera.ts</code> (cadrages des places, 4,5° à 12°)' },
+    { id: 'OV-3', tag: 'lumière', title: 'Quelle lumière pour le survol, et comment arrive-t-on sur Ren ?',
+      ctx: 'Chaque page du jeu a son heure et on ne la change pas en marche : le survol est une page à lui, le rideau noir couvre le passage à la quay, comme entre deux lieux. La quay s’ouvre le matin du jour 1 sur sa vue large d’arrivée, qui aujourd’hui attend le premier pas.',
+      shots: [['img/quay-start.png', 'La quay au matin du jour 1 : la scène de départ où le jeu reprend']],
+      rec: 'A : le survol à midi (le ciel bleu, les toits saturés, les fanions : le jour du lancement du tournoi dans ta direction artistique), le rideau noir, puis la quay du matin où la vue d’arrivée descend sur Ren d’elle-même, sans attendre qu’il bouge : c’est le recentrage sur le protagoniste, par le geste même du jeu.',
+      opts: ['A · Survol à midi ; puis la quay, dont la vue d’arrivée descend sur Ren d’elle-même', 'B · Survol le matin du jour 1 (la lumière de la quay, plus pâle) ; même arrivée', 'C · Survol à midi ; Ren paraît déjà dans le dernier plan, à travers la foule du parvis ; puis la quay'], recIdx: 0,
+      src: '<code>src/app/CameraGraph.ts</code> (la vue d’arrivée), <code>src/atmosphere/DayState.ts</code> (midi, matin, fin de journée), AGENTS.md (« Day »)' },
   ]},
-  { id: 'jeu', title: 'Comment elle se joue', sub: 'Texte, son, passage, mouvement réduit, enchaînement.', fam: 'var(--voile)', items: [
-    { id: 'OU-4', tag: 'texte', title: 'Comment le texte se lit-il ?',
-      ctx: 'Aucune voix dans aucune option. Les scènes vivantes du jeu montrent le portrait, le nom et la réplique dans une bande, et attendent Entrée à chaque réplique ; elles passent avec Échap.',
-      rec: 'A : une introduction se regarde comme un film et ne bloque jamais ; chaque légende reste le temps de se lire (3 à 5 s selon sa longueur), Entrée ou A la fait passer plus vite, Échap ou B passe tout. Lisible au clavier et à la manette, sans appui obligatoire.',
-      opts: ['A · Des légendes minutées au pied de l’écran (le nom de qui parle et sa ligne), sans appui ; Entrée ou A passe à la suivante, Échap ou B passe tout', 'B · La bande de dialogue des scènes vivantes : le portrait et une réplique à la fois, Entrée à chaque réplique', 'C · Aucun texte : la caméra, la musique et le carton-titre seuls'], recIdx: 0,
-      src: '<code>src/ui/cutscene.ts</code> (la bande des scènes), <code>src/ui/zoneCard.ts</code> (le carton-titre)' },
-    { id: 'OU-5', tag: 'son', title: 'Quelle musique et quels sons ?',
-      ctx: 'Seuls les morceaux et les sons déjà approuvés. Aujourd’hui « titre » joue sur l’écran titre, et la première page d’une nouvelle partie le reprend là où il en était.',
-      rec: 'A : « titre » est le thème du jeu (le motif entier) ; qu’il continue sans coupure de l’écran titre à l’introduction donne l’unité que tu demandes, et la pièce du matin vient avec la quay. Rien de neuf à approuver.',
-      opts: ['A · « titre » continue pendant toute l’introduction, l’ambiance du parvis de nuit dessous ; puis la pièce du matin à la quay', 'B · La pièce du parvis la nuit à la place de « titre »', 'C · Pas de musique : l’ambiance du parvis seule, « titre » ne revenant qu’au carton-titre'], recIdx: 0,
-      src: '<code>src/audio/plan.ts</code> (<code>pieceFor</code>, « titre » sur la première page), Passes SN10 et SN3' },
-    { id: 'OU-6', tag: 'passage', title: 'Passer, une seule fois, rejouer',
-      ctx: 'Règle du dépôt pour les introductions : jamais bloquante, jamais redite sans qu’on le veuille. La trace d’avoir vu l’introduction est une clé « $ » de la partie, hors empreinte (comme l’entraînement, Passe EN1) : les outils et les rejeux de l’empreinte ne changent pas. Un navigateur piloté par un outil la saute, comme l’écran titre, sauf si l’adresse la demande.',
+  { id: 'jeu', title: 'Comment elle se joue', sub: 'Texte, son, passage, mouvement réduit.', fam: 'var(--voile)', items: [
+    { id: 'OV-4', tag: 'cartons', title: 'Quels cartons, quel texte ?',
+      ctx: 'Aucune voix dans aucune option. Quand le jeu arrive dans un lieu par un passage, il pose le nom du lieu en carton (le nom, un filet, le jour et le moment), puis le retire par un fondu.',
+      rec: 'A : le nom de chaque district paraît en petit carton quand la caméra y arrive (la quay avec « Jour 1 · Matin »), et le carton-titre « Cité du Tournoi » ouvre le plan de départ. Le survol apprend ainsi la carte de la Cité sans une ligne de dialogue.',
+      opts: ['A · Les noms des districts en cartons, le titre du jeu au début, aucun dialogue', 'B · Comme A, avec deux ou trois lignes de Wren en légende', 'C · Le titre seul, sans les noms des districts'], recIdx: 0,
+      src: '<code>src/ui/zoneCard.ts</code> (le carton d’arrivée), <code>src/narrative/people.ts</code> (Wren)' },
+    { id: 'OV-5', tag: 'son', title: 'Quelle musique ?',
+      ctx: 'Seuls les morceaux déjà approuvés. Aujourd’hui « titre » joue sur l’écran titre et la première page d’une nouvelle partie le reprend là où il en était. L’ambiance de la place (la foule) joue dessous.',
+      rec: 'A : « titre » est le thème du jeu (le motif entier) ; qu’il continue sans coupure de l’écran titre au survol donne l’unité d’une ouverture, et la pièce du matin vient avec la quay. Rien de neuf à approuver.',
+      opts: ['A · « titre » continue pendant tout le survol ; la pièce du matin à la quay', 'B · « midi », la pièce du jour du tournoi, à la place de « titre »', 'C · « valse », la pièce de la place de la halle, la plus festive'], recIdx: 0,
+      src: '<code>src/audio/plan.ts</code> (<code>pieceFor</code>), Passes SN10 et SN3' },
+    { id: 'OV-6', tag: 'passage', title: 'Passer, une seule fois, rejouer',
+      ctx: 'Jamais bloquante, jamais redite sans qu’on le veuille. La trace d’avoir vu l’ouverture est une clé « $ » de la partie, hors empreinte (comme l’entraînement, Passe EN1) : les outils et les rejeux de l’empreinte ne changent pas. Un navigateur piloté par un outil la saute, comme l’écran titre, sauf si l’adresse la demande.',
       rec: 'A : passable dès la première image (Échap, B, ou un bouton « Passer »), jouée une seule fois par nouvelle partie, rejouable depuis le menu (Échap) et le guide ; jamais pour « Continue » ni « Explore the district » ; une partie d’avant n’est pas concernée.',
       opts: ['A · Passable partout, une fois par nouvelle partie, rejouable depuis le menu et le guide', 'B · Comme A, avec en plus une ligne « Introduction » sur l’écran titre', 'C · Comme A, sans rejeu'], recIdx: 0,
       src: 'Passe EN1 (<code>$trained</code>, le rappel au menu et au guide), AGENTS.md (l’écran titre et les navigateurs pilotés)' },
-    { id: 'OU-7', tag: 'mouvement', title: 'Sous le mouvement réduit du jeu',
-      ctx: 'Ta règle du 03/11 : le mouvement réduit est un réglage du jeu, jamais lu depuis le système, et les fondus restent. Pour les cinématiques d’ultime tu as retenu une version calme (CI-8). Les preuves se jouent des deux façons.',
-      rec: 'A : même histoire, même durée, même texte et même musique ; mais la caméra reste fixe à chaque plan, les plans s’enchaînent par de courts fondus au noir, les personnages sont déjà à leur place. La caméra qui glisse est le seul vrai mouvement de l’introduction, donc ce qui se retire.',
-      opts: ['A · La version calme : caméra fixe par plan, fondus courts entre les plans, personnages posés', 'B · La même introduction, mouvement compris (le réglage ne concerne que l’interface)', 'C · Pas d’introduction sous le mouvement réduit : le carton-titre seul'], recIdx: 0,
+    { id: 'OV-7', tag: 'mouvement', title: 'Sous le mouvement réduit du jeu',
+      ctx: 'Ta règle du 03/11 : le mouvement réduit est un réglage du jeu, jamais lu depuis le système, et les fondus restent. Ici le mouvement de la caméra est le contenu même du survol ; la foule marche partout dans le jeu, réglage ou non.',
+      rec: 'A : même passage par les mêmes lieux, même durée, même musique ; la caméra reste fixe à 24° pendant chaque plan, les passages d’un lieu à l’autre restent des fondus, la foule marche comme dans le reste du jeu. Ce qui se retire est la caméra qui glisse et descend, le seul vrai mouvement de l’ouverture.',
+      opts: ['A · La version calme : caméra fixe à 24° par plan, fondus gardés', 'B · Le même survol, caméra mobile comprise (le réglage ne concerne que l’interface)', 'C · Pas de survol sous le mouvement réduit : le carton-titre seul'], recIdx: 0,
       src: 'AGENTS.md (« The reduced motion », CI-8 « version calme »), règle 6 bis du dépôt' },
-    { id: 'OU-8', tag: 'suite', title: 'Et ensuite : les actualités et la visite',
-      ctx: 'Après l’introduction, le rideau noir puis la quay au matin du jour 1, comme aujourd’hui : les actualités, la visite de six bandes dont la première dit « Bienvenue dans la Cité du Tournoi », l’offre d’entraînement.',
-      rec: 'A : ne rien changer au tutoriel. La bande de bienvenue explique la visite (ce qui se trouve où à l’écran), pas l’histoire, donc elle ne fait pas doublon avec l’introduction.',
-      opts: ['A · La suite inchangée : actualités, visite de six bandes, offre d’entraînement', 'B · L’introduction remplace la bande de bienvenue : la visite passe à cinq bandes'], recIdx: 0,
-      src: '<code>src/ui/townUi.ts</code> (<code>welcome</code>), <code>src/ui/tutorial.ts</code> (<code>TOUR</code>)' },
   ]},
 ];
 const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
