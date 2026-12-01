@@ -82,8 +82,8 @@ test('IA-06: « Take out » says what it does (it frees the place, the game keep
   const k = src('src/ui/skills.ts');
   assert.match(k, /S\.free === slotOf\(fk\) \? 'ui\.sk\.keepHere' : 'ui\.sk\.remove'/, 'on a place already freed Space keeps its skill');
   assert.match(k, /said\(tx\('ui\.sk\.freed', \{ n: k \+ 1, name: skillName\(was\) \}\)\)/, 'freeing a place says so, and that Esc keeps the skill');
-  assert.match(k, /pend \? `<p class="sk-say" role="status">[\s\S]*?: `<p class="sk-say sk-modeline" role="status">\$\{esc\(tx\(manual\(\) \? 'ui\.sk\.modeManual' : 'ui\.sk\.modeAuto'\)\)\}<\/p>`/, 'the mode\'s line takes the line a message uses when there is none');
-  for (const key of ['ui.sk.remove', 'ui.sk.keepHere', 'ui.sk.freed', 'ui.sk.modeAuto', 'ui.sk.modeManual']) {
+  assert.match(k, /pend \? `<p class="sk-say" role="status">[\s\S]*?: `<p class="sk-say sk-modeline" role="status">\$\{esc\(tx\(host\.tournament \? 'ui\.sk\.modeTournament' : manual\(\) \? 'ui\.sk\.modeManual' : 'ui\.sk\.modeAuto'\)\)\}<\/p>`/, 'the mode\'s line takes the line a message uses when there is none');
+  for (const key of ['ui.sk.remove', 'ui.sk.keepHere', 'ui.sk.freed', 'ui.sk.modeAuto', 'ui.sk.modeManual', 'ui.sk.modeTournament']) {
     assert.ok(EN[key] && FR_TEXTS[key], `${key} in both languages`);
     assert.equal(EN[key].match(/\{[a-z]+\}/g)?.sort().join() ?? '', FR_TEXTS[key].match(/\{[a-z]+\}/g)?.sort().join() ?? '', `${key}: the same slots`);
   }

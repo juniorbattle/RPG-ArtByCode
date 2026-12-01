@@ -359,7 +359,8 @@ test('the blunted blade: one gesture a night, the rival\'s Attack −20 % and th
 test('a blade blunted and seen: nothing is blunted, and the penalty is the strap\'s (SA-4, SA-5, SF-4); the rehearsal\'s shadow reads the blunted blade', () => {
   const seed = seedWith('seen'), st = eve5(seed, false, true, true), foe = result(st).foe;
   assert.equal(result(st).result, 'seen'); assert.equal(S.foeBlunted(st, 6, foe), false); assert.equal(S.foeCut(st, 6, foe), false);
-  assert.equal(AM.autoNextBout(st).foe.atk - AM.autoNextBout(eve5(seed, false, false)).foe.atk, 2, 'the grudge: two points of Attack, as for the strap');
+  // (two points to the float: the race's factors of the breath make the sheet's Attack a value whose difference is 1.9999999999999964)
+  assert.ok(Math.abs(AM.autoNextBout(st).foe.atk - AM.autoNextBout(eve5(seed, false, false)).foe.atk - 2) < 1e-9, 'the grudge: two points of Attack, as for the strap');
   assert.equal(S.purseHalved(st, 6), true); assert.ok(st.competitors[foe].knownFacts.includes('sabotaged-by:player:5'));
   // the shadow of the rehearsal: a blunted blade changes its key; a night seen or a plain game does not add the field
   const cutSeed = seedWith('cut'), a = eve5Against(cutSeed, 'marek'), b = run(a, [{ type: 'cutStrap', blade: true }]);

@@ -109,8 +109,13 @@ export const AUTO_COOLDOWN = 5;
  *  medium or long (the operator's « la recharge sera rapide,moyen,longue »); every skill's charge × (rare now, they come out faster), the exploits' × more
  *  (they hold in an opening); every offensive skill's power × (fewer uses, each heavier); a rival's skills' level at the pool, the bracket, the final. */
 export const AUTO_BRUTE = {
+  // the uses of a SERIES, by the skill's level (PB-2); since the breath (the operator's SF-1 « Par souffle : 2, 2, 3, 3, 4 selon le niveau (décision A3 : change PB-1 et PB-2) »,
+  // journal Passe SO2) no longer a cap per duel: after the last use of a series the skill comes back whole
   uses: [2, 2, 3, 3, 4] as readonly number[],
   gap: { R: 8, M: 16, L: 28 },
+  /** the breath (SF-2 « A · 30 secondes », SF-3 « A · Tous les combattants soufflent »): s after the last use of a series before the skill is whole again, in place of its gap
+   *  (the gear's and the advice's delays scale it as they scale the gap); 0 = no breath, the cap per duel of PB-2 (the laboratory's `--set=BRUTE.breath=0`) */
+  breath: 30,
   // the exploits ×0.36 since journal Passe BE1 (×0.4 in the model: with the opener's opening of 4 s, the Estoc still fits in it)
   // the finisher, an ultimate, charges as the exploits (NC-3: « la charge et le délai de l’Estoc »)
   charge: 0.6, roleCharge: { exploit: 0.6, finisher: 0.6 } as Partial<Record<AutoRole, number>>,
@@ -319,7 +324,7 @@ export function autoBrute(a: AutoAction, level: number, o: { parry?: boolean } =
   const R = AUTO_ROLES[a.id];
   if (!R) throw new Error(`no role for the skill "${a.id}"`);
   const role: AutoRole = o.parry ? 'parry' : R.role, B = AUTO_BRUTE, U = AUTO_RULES;
-  const b: AutoAction = { ...a, role, uses: B.uses[clampLevel(level) - 1], cooldown: B.gap[R.gap] };
+  const b: AutoAction = { ...a, role, uses: B.uses[clampLevel(level) - 1], cooldown: B.gap[R.gap], ...(B.breath > 0 ? { breath: B.breath } : {}) };
   if (R.undodge) b.undodge = true;
   if (R.pierce) b.pierce = true;
   if (R.pierceWard) b.pierceWard = true;
@@ -547,11 +552,11 @@ export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; br
  *  held out, seeds 101 to 300); then once more, last, with the gold and the gear of the operator's chantier 5 (the sheet https://claude.ai/artifact/Eg4nNbYLtAaCfngnEKZLGs read
  *  back fourteen of fourteen at the recommendation, EQ-12 « Le planificateur, la référence et le curieux ; recaler la course (PB-3 appliquée) », journal Passes GP5-2 / GP5-3: the
  *  catalogue revised, the shops' prices by stage that make the planner's later purchases dearer, the pieces of the end and Clerk Odo's advance in the laboratory's policies): the
- *  pool's factors rose with the planner's day-2 gear, the bracket's and the final's fell with its dearer day-6 purchases; PB-3 applied, not changed); then once more with the winner's cards of the operator's CL-2 (journal Passe CV1: three cards offered, one taken, the planner taking it at random; only the bracket's and the final's factors moved, 1.164 to 1.232 and 1.464 to 1.554: the pool's day-2 fit reads the planner's bouts before any card and its slope is SL1-1's; 1.232 / 1.583 for two cards, 1.242 / 1.583 for four, `tools/auto-cards.mjs fit`; PB-3 applied, not changed). */
+ *  pool's factors rose with the planner's day-2 gear, the bracket's and the final's fell with its dearer day-6 purchases; PB-3 applied, not changed); then once more with the winner's cards of the operator's CL-2 (journal Passe CV1: three cards offered, one taken, the planner taking it at random; only the bracket's and the final's factors moved, 1.164 to 1.232 and 1.464 to 1.554: the pool's day-2 fit reads the planner's bouts before any card and its slope is SL1-1's; 1.232 / 1.583 for two cards, 1.242 / 1.583 for four, `tools/auto-cards.mjs fit`; PB-3 applied, not changed); then once more with the breath of the operator's SF-1 to SF-3 (journal Passe SO2: 30 s for every fighter, the power per use kept, SF-4 A; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the pool's factors moved little, vessa 1.291 to 1.153, marek 0.928 to 0.885, rhosk 1.361 to 1.493, the bracket's and the final's 1.232 to 1.349 and 1.554 to 1.672; PB-3 applied, not changed). */
 export const AUTO_RACE = {
-  norm: { vessa: 1.291, tobin: 1.491, cassius: 1.238, orla: 0.975, ilse: 0.988, marek: 0.928, rhosk: 1.361 } as Record<string, number>,
+  norm: { vessa: 1.153, tobin: 1.487, cassius: 1.145, orla: 0.953, ilse: 0.886, marek: 0.885, rhosk: 1.493 } as Record<string, number>,
   pool: [1, 1.075, 1.15] as readonly number[],
-  stage: { 1: 1.232, 2: 1.554 } as Record<1 | 2, number>,
+  stage: { 1: 1.349, 2: 1.672 } as Record<1 | 2, number>,
   prepFrom: 20, prepPer: 25,
 };
 /** a bout's round of the pool by its day: day 2 the first, day 4 the second, day 5 the third (a challenge of the pool by its day) */

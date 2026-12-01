@@ -100,7 +100,10 @@ test('each blow drawn from before it lands (journal Passe LC4): its run-up read 
       // (PB-1: an interruption or a parry ends the other's charge without a blow; BL1-8: a clash draws both blows meeting, a light attack lost to a big
       // action none)
       const o2 = s === 'ren' ? 'marek' : 'ren';
-      if (e.ev === 'interrupt' || e.ev === 'parry') { charge[o2] = null; continue; }
+      if (e.ev === 'interrupt') { charge[o2] = null; continue; }
+      // a parry (BL2): the parried striker's blow is drawn reaching the parrier, the window of a charge it had begun (the replay does the same). The breath's scripts (journal Passe SO2) have more of
+      // them: a skill comes back, so a parrier meets more big blows
+      if (e.ev === 'parry') { const c = charge[o2]; if (c && e.act) want[o2].push({ t: e.t, first: true, len: c.at - c.t, gap: e.t - prev[o2], effect: false, act: e.act }); charge[o2] = null; continue; }
       // (a harmful state taking hold or ticking draws nothing: journal Passe GP4-2)
       if (e.ev === 'afflict' || e.ev === 'tick') continue;
       if (e.ev === 'clash') {
@@ -135,6 +138,9 @@ test('each blow drawn from before it lands (journal Passe LC4): its run-up read 
       for (const e of rp.drain()) {
         if (e.type !== 'impact') continue;
         const f = rp.f[e.from];
+        // a blow that lands on the very instant its own striker is broken (the breath's scripts reach it: an enchaînement's last hit and a skill landing together, the break written on the same
+        // time) is drawn as the stun begins: nothing to prove of its pose
+        if (r.log.some((x) => x.ev === 'break' && seatOf(x.who) === e.from && Math.abs(x.t - rp.t) <= rp.D.dt + 1e-9)) continue;
         assert.equal(f.state, 'acting', `${foe} ${seed}: ${e.from}'s ${e.action} lands drawn (${f.state} ${f.anim.name})`);
         assert.equal(f.anim.name, f.act.def.kind === 'skill' && f.act.def.family !== 'offensive' ? f.anim.name : clip[e.kind] ?? f.anim.name);
         assert.ok(Math.abs(f.anim.t - f.anim.impactAt) <= rp.D.dt + 1e-9, `${e.action}: its impact on the frame it lands (${f.anim.t} / ${f.anim.impactAt})`);
@@ -262,7 +268,9 @@ test('a version 2 bout\'s duel is the one the match sheet prepared, and the orde
   const b = AM.autoBoutOf(st), o = AM.autoOutcome(st, 'bout', { log: true });
   assert.ok(b && o.duel.log.length > 50);
   assert.deepEqual(o.duel.form, AM.autoForms(b));
-  assert.deepEqual(AU.autoDuel(b.ren, b.foe, b.seed), { ...o.duel, log: null });
+  // (a new game is in the manual mode, MS-1: its bout's Ren is a hand fighter, and `autoOutcome` plays the PLAN unless the arena asks for the hand)
+  assert.equal(b.ren.hand, true, 'a bout of the tournament is fought by hand');
+  assert.deepEqual(AU.autoDuel({ ...b.ren, hand: false }, b.foe, b.seed), { ...o.duel, log: null });
   // another order, another duel: in the bouts where two skills come due together (the general plan decides the rest, PB-1), about half of new games (a third since
   // the blows' weights of journal Passe BE1: 19 of 60, 1 of the first 12)
   let changed = 0;

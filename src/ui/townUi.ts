@@ -34,7 +34,7 @@ import { MARK_WORD, installMarkCss, markGlyph } from './npcMarks';
 import { opponentOf, playerMatch } from '../tournament/pool';
 import { FOE_SKILLS, V2_FOES } from '../combat/v2duel';
 import { matchSheetFor } from '../combat/match';
-import { autoBoutOf, autoForms, autoNextBout, autoReactions, type NextBout } from '../combat/autoMatch';
+import { autoBoutOf, autoForms, autoNextBout, autoReactions, handIn, type NextBout } from '../combat/autoMatch';
 import { GENERICS } from '../narrative/generics';
 import { CAUGHT_LOST, SEIZE, STAKE, STEAL_REP, forced } from '../simulation/v2town';
 import { PASSERS } from '../simulation/v2barter';
@@ -670,6 +670,8 @@ export class TownUi {
       state: () => this.st, act: (a) => this.host.act(a), close: () => this.leave(),
       // the plan set on the match sheet is kept for its rival (lot 2 of « La Brute »)
       foe: nb.foeId, foeName: fighterName(nb.foeId),
+      // a bout of the tournament is always fought by hand (the operator's MS-2, journal Passe SO2): the sheet shows the hand's places and no mode to choose
+      tournament: true,
       enter: enter ? () => { writeSave(this.st); this.closeModal(); this.host.reload({ scene: 'arena' }); } : undefined,
     }, this.matchSheetHtml(s, nb)));
     this.back = back ?? null;
@@ -681,6 +683,8 @@ export class TownUi {
   openTraining(back?: () => void): void {
     if (!isV2(this.st)) return;
     let scratch: GameState = structuredClone(this.st);
+    // the first part is the duel that plays itself: its sheet opens in AUTO (the plan, its conditions), the training's own copy; the second part is the hand (MS-1: the game itself starts in manual)
+    if (scratch.v2) delete scratch.v2.kit.mode;
     const act = (a: Action): unknown => {
       const r = advance(scratch, a);
       if (!r.ok) return { ok: false, reason: r.reason, $reason: r.$reason };
@@ -776,7 +780,7 @@ export class TownUi {
       hp.train ? tx('v2.sheet.hp.train', { n: hp.train }) : '', hp.draught ? tx('v2.sheet.hp.draught', { n: hp.draught }) : '', hp.wound ? tx('v2.sheet.hp.wound', { n: hp.wound }) : ''].filter(Boolean).join(', ') + '.';
     const gear = !g ? '' : g.armour ? tx('v2.sheet.gear', { weapon: itemName(g.weapon), tier: weaponTier(s), armour: itemName(g.armour) }) : tx('v2.sheet.gearBare', { weapon: itemName(g.weapon), tier: weaponTier(s) });
     return `<p class="pm-sub">${esc(stage)} · ${esc(tx('ui.dayN', { day: nb.day }))}</p>${ahead ? `<p class="pm-sub">${esc(ahead)}</p>` : ''}${this.trainReminder(s)}<div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(r.name)}</h2><p class="pm-sub">${esc(r.epithet)}</p></div></div><p>${esc(r.bio)}</p>`
-      + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>${s.v2?.kit.mode === 'manual' ? `<p class="pm-sub">${esc(tx('prep.sheet.rehearsalHand'))}</p>` : ''}` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy'))}</p><p class="pm-sub">${esc(from)}</p>`
+      + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>${handIn(s, 'bout') ? `<p class="pm-sub">${esc(tx('prep.sheet.rehearsalHand'))}</p>` : ''}` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy'))}</p><p class="pm-sub">${esc(from)}</p>`
       + `${heard ? `<p class="pm-sub">${esc(heard)}</p>` : ''}<p class="pm-sub">${esc(gear)}</p>${strap ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.strap'))}</p>` : ''}${(b.foe.taken ?? 1) > 1 ? `<p class="pm-sub">${esc(tx('v2.sheet.foeStrap', { name: r.name, n: forcePct() }))}</p>` : ''}${foeBlunted(s, nb.day, id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBlade', { name: r.name, n: bladePct() }))}</p>${weaponState(id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBladeState', { state: tx(STATE_NAME[weaponState(id)!]!) }))}</p>` : ''}` : ''}${foeGrudge(s, nb.day, id) > 0 ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.foeGrudge', { name: r.name, n: num(grudgeAttack()) }))}</p>` : ''}${s.facts.includes('orla-recruited') ? `<p class="pm-sub">${tx('v2.sheet.ally')}</p>` : ''}`;
   }
 

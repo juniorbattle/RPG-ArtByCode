@@ -55,29 +55,38 @@ test('« Skip » in manual: from the hand-off the plan launches the skills, the 
   }
 });
 
-test('setMode: auto or manual, in the kit, in the fingerprint only when manual; the bout\'s Ren is a hand fighter in manual, the rehearsal\'s and the previews\' are not', () => {
+test('MS-1: a new game starts in manual; setMode: auto or manual, in the kit, auto the absence of the key (a save from before); MS-2: a bout of the tournament is fought by hand in either mode, a fight outside it by the mode', () => {
   let st = G.makeV2(G.namedState('day1-morning'));
   const act = (a) => { const r = G.advance(st, a); assert.ok(r.ok, r.reason); st = r.state; return st; };
-  assert.equal(st.v2.kit.mode, undefined, 'a new game is in auto');
+  // MS-1 « A · Manuel pour toute partie neuve ; une partie déjà commencée garde son mode (décision A3 : change CM-08) » (journal Passe SO2)
+  assert.equal(st.v2.kit.mode, 'manual', 'a new game is in manual');
+  assert.equal(V2.v2KitOf(st).mode, 'manual');
   act({ type: 'setMode', mode: 'auto' });
-  assert.ok(!('mode' in st.v2.kit), 'auto is the absence of the key: the kit and the fingerprint of a game that never touches the mode');
+  assert.ok(!('mode' in st.v2.kit), 'auto is the absence of the key: what a save from before holds');
+  const old = structuredClone(st); assert.equal(V2.v2KitOf(old).mode, undefined, 'a game begun before stays in auto');
+  const autoHash = G.hash(st);
   act({ type: 'setMode', mode: 'manual' });
   assert.equal(st.v2.kit.mode, 'manual');
-  const noKey = structuredClone(st); delete noKey.v2.kit.mode;
-  assert.notEqual(G.hash(st), G.hash(noKey), 'manual decides the duel: in the fingerprint');
+  assert.notEqual(G.hash(st), autoHash, 'the mode is in the fingerprint');
   assert.equal(G.deserialize(G.serialize(st)).v2.kit.mode, 'manual', 'kept by the save');
-  assert.equal(V2.v2KitOf(st).mode, 'manual');
   assert.ok(!G.advance(st, { type: 'setMode', mode: 'semi' }).ok, 'no third mode');
   assert.ok(!G.advance(G.namedState('day1-morning'), { type: 'setMode', mode: 'manual' }).ok, 'a version 2 game only');
+  // the hand: the bout of the tournament always (MS-2 « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main »), a fight outside it by the mode
+  assert.equal(AM.handIn(st, 'bout'), true); assert.equal(AM.handIn(st, 'challenge'), true, 'manual: a challenge by hand too');
   act({ type: 'setMode', mode: 'auto' });
-  assert.ok(!('mode' in st.v2.kit), 'back to auto: the key is gone again');
+  assert.equal(AM.handIn(st, 'bout'), true, 'auto: a bout of the tournament is still by hand');
+  assert.equal(AM.handIn(st, 'challenge'), false, 'auto: a fight outside the tournament is the plan\'s');
   const d = G.namedState('v2-day2-afternoon');
-  assert.equal(AM.autoBoutOf(d).ren.hand, undefined, 'auto: the plan');
-  d.v2.kit.mode = 'manual';
+  d.v2.kit.mode = 'manual'; delete d.v2.kit.mode;
   const b = AM.autoBoutOf(d);
-  assert.equal(b.ren.hand, true, 'manual: the bout\'s Ren is a hand fighter');
+  assert.equal(b.ren.hand, true, 'auto, the day\'s bout: the bout\'s Ren is a hand fighter all the same');
+  d.v2.kit.mode = 'manual';
+  assert.equal(AM.autoBoutOf(d).ren.hand, true, 'manual: the bout\'s Ren is a hand fighter');
   assert.equal(AM.autoFightersFor(d, b.foeId, b.stage, b.round).ren.hand, undefined, 'the rehearsal and the previews play the plan');
-  assert.equal(skillCharges(AM.autoOutcome(d, 'bout', { log: true }).duel.log).length, 0, 'no press, no skill');
+  // `autoOutcome` plays the PLAN unless the arena asks for the hand: the laboratory, the off-screen resolution and a « Skip » at the first instant
+  assert.ok(skillCharges(AM.autoOutcome(d, 'bout', { log: true }).duel.log).length > 0, 'by the plan: skills leave');
+  assert.equal(skillCharges(AM.autoOutcome(d, 'bout', { log: true, hand: true }).duel.log).length, 0, 'the arena\'s start: no press, no skill');
+  assert.equal(AM.autoOutcome(d, 'bout', { hand: true }).bout.ren.hand, true);
 });
 
 test('a skill that replaces another takes its place in every order kept (the general plan\'s and each rival\'s); the heavy blow is still refused', () => {

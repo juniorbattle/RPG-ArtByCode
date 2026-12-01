@@ -399,7 +399,7 @@ test('the version 2 reaches the arena and the play mode only through its flag; t
   assert.match(app, /const v = makeV2Duel\(/);
   const pa = fs.readFileSync(path.join(ROOT, 'src/ui/playArena.ts'), 'utf8');
   // the actions' names in the page's language since journal Passe RG4 (`actionNames()`: ACTION_NAMES_EN through the table's `word`)
-  assert.match(pa, /const ao = v2 \? autoOutcome\(st, challenge \? 'challenge' : 'bout', \{ log: true \}\) : null;/);
+  assert.match(pa, /const ao = v2 \? autoOutcome\(st, challenge \? 'challenge' : 'bout', \{ log: true, hand: true \}\) : null;/);
   assert.match(pa, /const actionNames = \(\): Record<string, string> => Object\.fromEntries\(Object\.entries\(ACTION_NAMES_EN\)\.map\(\(\[k, v\]\) => \[k, word\(v\)\]\)\);/);
   // a version 2 game's bout: the duel played by the computer (tests/combat-auto.test.mjs, tests/auto-arena.test.mjs)
   const st = G.makeV2(G.namedState('day2-afternoon'));

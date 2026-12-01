@@ -29,7 +29,7 @@ export function adviceText(a: Advice, foe: string): string {
     case 'ultMiss': return tx('advice.ultMiss', { skill, n: a.n ?? 0, of: a.of ?? 0 });
     case 'dodged': return tx('advice.dodged', { foe: name, n: a.n ?? 0 });
     case 'foeSkill': return tx('advice.foeSkill', { foe: name, foeSkill, pct: a.pct ?? 0 });
-    case 'unspent': return tx('advice.unspent', { skill, n: a.n ?? 0 });
+    case 'unspent': return tx('advice.unspent', { skill });
     case 'broken': return tx('advice.broken', { n: a.n ?? 0 });
     // the harmful states (GE-8): a protection against the one that hurt; Ren's state the opponent resists
     case 'state': return tx('advice.state', { foe: name, state: tx(STATE_NAME[a.state!]!), pct: a.pct ?? 0 });
@@ -50,12 +50,12 @@ const sum = (o: Partial<Record<string, number>>): number => Object.values(o).red
 export function noteLines(n: BoutNote, as?: string): string[] {
   // `as`: the name the opponent goes by here (the training bout names Master Corvin himself, where a fight with him on the sand is his champion's: journal Passe EN1)
   const name = as ?? fighterName(n.foe), [a, b, c] = shares(n.dmg), total = n.dmg[0] + n.dmg[1] + n.dmg[2];
-  const used = n.skills.reduce((x, s) => x + s.used, 0), max = n.skills.reduce((x, s) => x + s.max, 0), wasted = n.skills.reduce((x, s) => x + s.void, 0);
+  const used = n.skills.reduce((x, s) => x + s.used, 0), wasted = n.skills.reduce((x, s) => x + s.void, 0);
   return [
     tx(n.kind === 'challenge' ? 'note.head.challenge' : 'note.head.bout', { day: n.day, result: tx(n.won ? 'note.won' : 'note.lost'), time: timeOf(n.t) }),
     tx('note.dmg', { a, b, c }),
     tx('note.open', { x: n.open[0], y: n.open[1], name, p: total > 0 ? Math.round((100 * n.inOpen) / total) : 0 }),
-    wasted ? tx('note.usesVoid', { used, max, n: wasted }) : tx('note.uses', { used, max }),
+    wasted ? tx('note.usesVoid', { used, n: wasted }) : tx('note.uses', { used }),
     // the harmful states (GE-8): what the opponent's took from Ren's health, his from theirs
     ...(n.states ? [tx('note.states', { name, a: sum(n.states.taken), b: sum(n.states.dealt) })] : []),
     tx('note.advice', { advice: adviceText(n.advice, n.foe) }),

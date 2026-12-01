@@ -68,6 +68,7 @@ function cmpHtml(now: SkillFigures, next: SkillFigures | null, level: number): s
     // its uses in a bout by its level and the gap between two (PB-2; lot 2 of « La Brute »)
     now.uses ? row(tx('ui.skill.uses'), now.uses, next?.uses) : '',
     now.gapS ? row(tx('ui.skill.gap'), now.gapS, next?.gapS, ' s') : '',
+    now.breathS ? row(tx('ui.skill.breath'), now.breathS, next?.breathS, ' s') : '',
   ];
   return `<div class="pm-cmp"><span class="h"></span><span class="h">${next ? tx('ui.wares.now') : ''}</span><span class="h">${next ? cap(tx('v2.skills.level', { level })) : ''}</span><span class="h"></span>${rows.join('')}</div>`;
 }
@@ -103,6 +104,9 @@ export interface SkillsHost {
   foeName?: string;
   /** the two fighters the figures are reckoned for, when they are not the next bout's (the sheet of a challenge, GP-13) */
   vs?(): { ren: AutoFighter; foe: AutoFighter } | null;
+  /** the sheet of a bout of the tournament: always fought by hand (the operator's MS-2 « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main »,
+   *  journal Passe SO2), so the page shows the hand's places and the mode switch is off; the mode chosen applies to the fights outside the tournament */
+  tournament?: boolean;
   /** the foot's way in, when it is not the arena's (the sheet of a challenge: the sand), and the page's subtitle with it */
   enterLabel?: string;
   pickLabel?: string;
@@ -138,7 +142,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   /** what the page holds besides the game: the skill selected, a skill waiting for its place (`pick`, the four being taken), a place emptied on the screen (`free`: the game still
    *  holds its skill until another comes), the place whose conditions are listed, the family shown in the catalogue, the line said under the places */
   const S: { sel: string; pick: string | null; free: number | null; conds: number | null; filter: Filter; msg: string } = { sel: '', pick: null, free: null, conds: null, filter: 'all', msg: '' };
-  const manual = (): boolean => v2KitOf(host.state()).mode === 'manual';
+  const manual = (): boolean => !!host.tournament || v2KitOf(host.state()).mode === 'manual';
   const four = (): string[] => autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[], foe).map((t) => t.id);
   const lvOf = (id: string): number => v2KitOf(host.state()).levels[id] ?? 1;
   const famOf = (id: string): 'offensive' | 'defensive' | 'support' => SKILL_BOOK[id]?.family ?? 'offensive';
@@ -195,6 +199,9 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     modeBtn.innerHTML = `<span class="${m ? '' : 'on'}">${esc(tx('v2.mode.auto'))}</span><span class="${m ? 'on' : ''}">${esc(tx('v2.mode.manual'))}</span>`;
     modeBtn.setAttribute('aria-label', `${tx('ui.sk.mode')}: ${tx(m ? 'v2.mode.manual' : 'v2.mode.auto')}`);
     modeBtn.setAttribute('aria-pressed', String(m));
+    // a bout of the tournament is always by hand: the switch is off there, and says so
+    modeBtn.disabled = !!host.tournament;
+    modeBtn.title = host.tournament ? tx('ui.sk.modeTournament') : '';
     placesLab.textContent = tx(m ? 'ui.sk.placesManual' : 'ui.sk.placesAuto');
   };
   const slotHtml = (id: string | null, k: number): string => {
@@ -204,7 +211,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
       return `<div class="sk-slot free"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(was)}"><span class="n">${n}</span><b>${esc(tx('ui.sk.free'))}</b><small>${esc(tx('ui.sk.freeHint', { name: skillName(was) }))}</small></button></div>`;
     }
     const t = autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[], foe).find((x) => x.id === id);
-    const meta = `${cap(tx(FAMILY[famOf(id)]))} · ${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.uses', { n: t?.uses ?? 0, gap: num(t?.gapS ?? 0) })}`;
+    const meta = `${cap(tx(FAMILY[famOf(id)]))} · ${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.uses', { n: t?.uses ?? 0, gap: num(t?.gapS ?? 0), breath: num(t?.breathS ?? 0) })}`;
     const cond = m ? tx('ui.sk.byHand') : tx('ui.sk.cond', { cond: tx(COND_TEXT[condOf(host.state(), id, foe)]) });
     return `<div class="sk-slot${S.pick !== null ? ' armed' : ''}"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(id)}" aria-label="${k + 1}. ${esc(skillName(id))} · ${esc(meta)} · ${esc(cond)}"><span class="n">${n}</span><b>${esc(skillName(id))}</b><small>${esc(meta)}</small></button>`
       + (m ? `<p class="cd">${esc(cond)}</p>` : `<button type="button" tabindex="-1" class="cd chip" data-cd="${k}" title="${esc(cond)}"><span class="pre">${esc(tx('ui.sk.cond', { cond: '\u0001' }).split('\u0001')[0])}</span>${esc(tx(COND_TEXT[condOf(host.state(), id, foe)]))}</button>`)
@@ -224,7 +231,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   const paintNote = (): void => {
     const pend = S.pick !== null ? tx('ui.sk.pick', { name: skillName(S.pick) }) : S.msg;
     // the line under the places: what was just done, else what the mode is (B-18: the switch was explained nowhere)
-    const lines = [pend ? `<p class="sk-say" role="status">${esc(pend)}</p>` : `<p class="sk-say sk-modeline" role="status">${esc(tx(manual() ? 'ui.sk.modeManual' : 'ui.sk.modeAuto'))}</p>`];
+    const lines = [pend ? `<p class="sk-say" role="status">${esc(pend)}</p>` : `<p class="sk-say sk-modeline" role="status">${esc(tx(host.tournament ? 'ui.sk.modeTournament' : manual() ? 'ui.sk.modeManual' : 'ui.sk.modeAuto'))}</p>`];
     // a match sheet says whose plan it sets; every page says what is always the automatic's and the rank rule (CM-05, CM-07)
     if (!solo && !manual()) lines.push(`<p>${esc(planLine(host.state(), foe, host.foeName))}</p>`);
     lines.push(`<p class="sk-legend">${esc(tx('ui.sk.legend'))} ${esc(tx('ui.sk.alwaysLine', { list: [tx('ui.skill.light'), skillName('heavy'), tx('ui.sk.guard'), tx('ui.sk.dodge')].join(', ') }))}</p>`);

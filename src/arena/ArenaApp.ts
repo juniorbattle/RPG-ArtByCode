@@ -485,7 +485,7 @@ export class ArenaApp {
     // the two modes (the operator's CM-07, journal Passe CM2): in auto the plan launches the skills and the keys do nothing; in manual the player's presses do (a press is accepted in the pause too, CM-10)
     if (!a || a.over || this.lesson || this.skipFade || this.autoSeed === null || this.settingsOpen || !a.fighters.ren.hand) return false;
     const sk = a.fighters.ren.skills[i];
-    if (!sk) return false;
+    if (!sk || a.onBreath(sk.id)) return false;
     // after the last line played (its time written to the hundredth: a choice it shows took place before this press)
     const t = +(Math.max(a.t, a.lastLineT() + 0.006) + 1e-6).toFixed(6), p: AutoCommand = { t, skill: sk.id };
     this.presses.push(p);

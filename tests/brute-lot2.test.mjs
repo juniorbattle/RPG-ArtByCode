@@ -116,12 +116,14 @@ test('a blow in an opening is never guarded nor dodged; an enchaînement\'s tota
     // the running total: an action's first blow its own damage, each later one adds its own
     const sum = { ren: 0, marek: 0 };
     for (const e of imp) { sum[e.from] = e.follow ? sum[e.from] + e.damage : e.damage; assert.equal(e.total, sum[e.from], `${foe}: ${e.from}'s total`); }
-    // each skill's uses left: its uses less the charges the script shows by then
+    // each skill's uses left, the breath's way (SF-1, journal Passe SO2): the uses of its series less the charges of that series; the last use of a series rests it (none left) until its breath
+    // ends, then the series is whole again
     const last = huds[huds.length - 1];
     for (const s of last.slots) {
-      const spent = d.result.log.filter((e) => e.ev === 'charge' && e.who === d.ren.id && e.act === s.id).length;
-      assert.equal(s.uses, d.ren.skills.find((a) => a.id === s.id).uses);
-      assert.equal(s.left, Math.max(0, s.uses - spent), `${foe} ${s.id}`);
+      const ch = d.result.log.filter((e) => e.ev === 'charge' && e.who === d.ren.id && e.act === s.id), spent = ch.length, a = d.ren.skills.find((x) => x.id === s.id);
+      assert.equal(s.uses, a.uses);
+      const b = (a.breath ?? 0) * (d.ren.gfx?.cd ?? 1), rest = b > 0 && spent > 0 && spent % s.uses === 0 && ch[ch.length - 1].t + b > last.t;
+      assert.equal(s.left, b > 0 ? (rest ? 0 : s.uses - (spent % s.uses)) : Math.max(0, s.uses - spent), `${foe} ${s.id}`);
     }
     // the opening's seconds on a card while it lasts, none once it ran out
     assert.ok(huds.every((h) => h.ren.open >= 0 && h.marek.open >= 0 && h.ren.open <= 6.01 && h.marek.open <= 6.01));

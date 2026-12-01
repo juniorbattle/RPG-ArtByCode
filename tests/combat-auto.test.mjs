@@ -47,6 +47,8 @@ test('the port: the same duels as the final workshop\'s copy under SK2, event fo
   const keepStates = { skills: { ...AD.AUTO_SKILL_STATES }, styles: Object.fromEntries(Object.entries(AD.AUTO_STYLES).map(([k, v]) => [k, { inflict: v.inflict, resist: v.resist }])) };
   for (const id of Object.keys(AD.AUTO_SKILL_STATES)) delete AD.AUTO_SKILL_STATES[id];
   for (const st of Object.values(AD.AUTO_STYLES)) { delete st.inflict; delete st.resist; }
+  // and the breath (the operator's SF-1 to SF-3, journal Passe SO2) is a rule of its own, tested apart: the copy has the uses per duel of PB-2
+  const keepBreath = AD.AUTO_BRUTE.breath; AD.AUTO_BRUTE.breath = 0;
   try {
   for (const [ki, loadout] of kits.entries()) for (const foe of [...RIVALS, 'aldric', 'corra']) for (let gi = 0; gi < gears.length; gi++) {
     const stage = (ki + gi + foe.length) % 3, g = gears[gi], lv = 1 + ((ki + gi) % 5);
@@ -70,7 +72,7 @@ test('the port: the same duels as the final workshop\'s copy under SK2, event fo
     }
   }
   for (const [k, v] of Object.entries(seen)) assert.ok(v > 0, `${k} reached (${JSON.stringify(seen)}, ${n} duels)`);
-  } finally { Object.assign(AD.AUTO_SKILL_STATES, keepStates.skills); for (const [k, v] of Object.entries(keepStates.styles)) { if (v.inflict) AD.AUTO_STYLES[k].inflict = v.inflict; if (v.resist) AD.AUTO_STYLES[k].resist = v.resist; } }
+  } finally { AD.AUTO_BRUTE.breath = keepBreath; Object.assign(AD.AUTO_SKILL_STATES, keepStates.skills); for (const [k, v] of Object.entries(keepStates.styles)) { if (v.inflict) AD.AUTO_STYLES[k].inflict = v.inflict; if (v.resist) AD.AUTO_STYLES[k].resist = v.resist; } }
 });
 
 // ------------------------------------------------------------------------------------------------- 2. the tables against the decisions

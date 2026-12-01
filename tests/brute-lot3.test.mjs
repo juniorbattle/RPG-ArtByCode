@@ -176,7 +176,9 @@ test('the rehearsal at tier 2 plays the bout to come but its seed: the shadow is
   const s = v2('v2-day2-afternoon'); s.facts.push('scouted:vessa', 'scouted2:vessa');
   const b = PR.shadowBout(s), real = AM.autoBoutOf(s);
   assert.equal(b.tier, 2);
-  assert.deepEqual(b.ren, real.ren); assert.deepEqual(b.foe, real.foe);
+  // (the bout's Ren is a hand fighter in a new game, MS-1 and MS-2; the rehearsal plays the plan)
+  const { hand, ...realRen } = real.ren; assert.equal(hand, true);
+  assert.deepEqual(b.ren, realRen); assert.deepEqual(b.foe, real.foe);
   // tier 1: the same but the plan
   const t1 = structuredClone(s); t1.facts = t1.facts.filter((f) => f !== 'scouted2:vessa');
   const b1 = PR.shadowBout(t1);
@@ -211,10 +213,10 @@ test('a note against the duel\'s own counts and the arena\'s replay: the damage 
     assert.deepEqual(note.open, [N[0].opened, N[1].opened]);
     assert.deepEqual(note.breaks, [N[0].breaks, N[1].breaks]);
     assert.equal(note.clashes, Math.max(0, d.result.log.filter((e) => e.ev === 'clash').length));
-    // the uses: each skill's charges, never above its uses
+    // the uses: each skill's charges (the breath gives the uses back, SF-1: no total to stay under)
     for (const s of note.skills) {
       assert.equal(s.used, d.result.log.filter((e) => e.ev === 'charge' && e.who === 'ren' && e.act === s.id).length, s.id);
-      assert.ok(s.used <= s.max, `${s.id} ${s.used}/${s.max}`);
+      assert.ok(!('max' in s), 'no total of uses left to spend: the breath gives them back');
       assert.ok(s.clean <= s.landed);
     }
     // the damage in an opening or a break, as the arena tells it

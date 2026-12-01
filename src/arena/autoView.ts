@@ -55,8 +55,8 @@ interface State {
   /** a ward or a boost under way: until when, its length, what it does to the gauge (the ward on the gauge one takes, the boost on the gauge one gives) */
   ward: { until: number; dur: number; gauge: number; id?: string } | null; boost: { until: number; dur: number; gauge: number; load?: boolean; id?: string } | null;
   cd: Record<string, { until: number; dur: number }>;
-  /** each skill's uses spent (its charges), against its uses per duel */
-  used: Record<string, number>;
+  /** each skill's uses spent in its series (its charges), against its uses per series (the breath gives them back, SF-1); `rest`: the time its breath ends, while it rests */
+  used: Record<string, number>; rest: Record<string, number>;
   /** the opponent's sequence (a big action charged) told to the sound's layers (sequenceStart / sequenceEnd) */
   seq: boolean;
   /** Ren charging a skill: its tier on the ladder of his four (`AutoReplay.tierOf`, 0 none), told as the charge's tier (lot 4, journal Passe LC6) */
@@ -143,7 +143,7 @@ export class AutoReplay {
       void x;
       const side: AutoSide = { hp: maxHp, maxHp, ap: 0, state: 'idle', stateT: 0, guarding: false, anim: { name: 'ready', t: 0, dur: 1, loop: true }, act: null };
       this.f[seat] = side;
-      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, boost: null, cd: {}, used: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {} };
+      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, boost: null, cd: {}, used: {}, rest: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {} };
     });
     this.out.push({ type: 'reset' });
     this.refresh();
@@ -221,7 +221,11 @@ export class AutoReplay {
         s.charge = { id: a.id, kind: kindOf(a), family: familyOf(a), start: e.t, leave: e.at ?? e.t };
         if (seat === 'ren' && this.pressed && a.id === this.pressed.skill && e.t >= this.pressed.t - 0.01) this.pressed = null;
         if (a.cooldown) s.cd[a.id] = { until: e.t + a.cooldown * (this.fighters[seat].gfx?.cd ?? 1), dur: a.cooldown * (this.fighters[seat].gfx?.cd ?? 1) };
-        if (a.kind === 'skill') s.used[a.id] = (s.used[a.id] ?? 0) + 1;
+        if (a.kind === 'skill') {
+          s.used[a.id] = (s.used[a.id] ?? 0) + 1;
+          // the breath (SF-1 to SF-3): the last use of a series rests it, its uses back whole when the breath ends, as the duel does it
+          if (a.breath && a.uses && s.used[a.id] >= a.uses) { const d = a.breath * (this.fighters[seat].gfx?.cd ?? 1); s.used[a.id] = 0; s.cd[a.id] = { until: e.t + d, dur: d }; s.rest[a.id] = e.t + d; }
+        }
         // the opponent charging a big action: its sequence, for the music's layers (the lead steps aside, the tension rises: rule F)
         if (seat === 'marek' && kindOf(a) !== 'light' && !a.ward && !a.boost) { s.seq = true; if (tell) this.emit({ type: 'sequenceStart', who: seat, len: 1 }); }
         if (tell) this.emit({ type: 'commandStart', who: seat, action: a.id, kind: kindOf(a), prep: Math.max(0, (e.at ?? e.t) - e.t), impactAt: 0, reactable: false, seqIdx: 0, seqLen: 0 });
@@ -448,13 +452,15 @@ export class AutoReplay {
       t: this.t, over: this.over, winner: this.over ? this.winner : null, ren: g('ren'), marek: g('marek'),
       slots: this.fighters.ren.skills.map((a) => {
         const cd = ren.cd[a.id], cool = cd ? Math.max(0, cd.until - this.t) : 0;
-        const uses = a.uses ?? 0, left = Math.max(0, uses - (ren.used[a.id] ?? 0));
-        return { id: a.id, family: familyOf(a) ?? 'offensive', cool, coolPct: cd ? pct(cool, cd.dur) : 0, charging: ren.charge?.id === a.id, usable: (ren.used[a.id] ?? 0) < (a.uses ?? Infinity), uses, left, waiting: this.pressed?.skill === a.id && !this.over };
+        const uses = a.uses ?? 0, resting = (ren.rest[a.id] ?? 0) > this.t, left = resting ? 0 : Math.max(0, uses - (ren.used[a.id] ?? 0));
+        return { id: a.id, family: familyOf(a) ?? 'offensive', cool, coolPct: cd ? pct(cool, cd.dur) : 0, charging: ren.charge?.id === a.id, usable: !resting && (ren.used[a.id] ?? 0) < (a.uses ?? Infinity), uses, left, waiting: this.pressed?.skill === a.id && !this.over };
       }),
     };
   }
 
   /** the time of the last line of the script played */
+  /** a skill of Ren's is resting its breath now (SF-1): a press on it is refused, none waits for a breath */
+  onBreath(id: string): boolean { return (this.s.ren.rest[id] ?? 0) > this.t; }
   lastLineT(): number { return this.i > 0 ? this.result.log![this.i - 1].t : 0; }
   /** the hand (the operator's SY-09 « Au prochain choix de Ren, une compétence en attente », journal Passe SY2): the duel replayed from a press with the presses so far
    *  (src/combat/auto.ts `o.commands`). One draw per blow keeps every line already played (checked here): the script from now on is the new one, its end, its winner

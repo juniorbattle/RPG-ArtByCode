@@ -71,9 +71,12 @@ export interface AutoAction {
   boost?: AutoEffect;
   /** the heavy blow (kind 'heavy': the finisher that may wound Ren, the game's V2B1-1) */
   heavy?: boolean;
-  /** a skill's role (PB-1) and its uses per duel by its level (PB-2) */
+  /** a skill's role (PB-1) and its uses by its level (PB-2): per SERIES since the breath (SF-1), per duel when `breath` is absent */
   role?: AutoRole;
   uses?: number;
+  /** the breath (SF-1 to SF-3, journal Passe SO2): after its last use of a series (`uses`) the skill's uses come back whole this many seconds later (× the gear's and the advice's delays),
+   *  its gap between two uses of a series kept; absent = the uses are a cap per duel (PB-2) */
+  breath?: number;
   /** it cannot be dodged (Tourbillon, Rhosk's cleave); it goes through a ward too (the Thrust of Fente, Cassius's riposte) */
   undodge?: boolean;
   pierceWard?: boolean;
@@ -335,6 +338,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     }
     if (a.kind === 'skill') f.used[a.id] = (f.used[a.id] ?? 0) + 1;
     if (a.cooldown) f.cd[a.id] = t + a.cooldown * (f.gfx.cd ?? 1);
+    // the breath (SF-1 to SF-3): the last use of a series gives the uses back whole, after the breath's time in place of the gap
+    if (a.kind === 'skill' && a.breath && a.uses && f.used[a.id] >= a.uses) { f.used[a.id] = 0; f.cd[a.id] = t + a.breath * (f.gfx.cd ?? 1); }
     let ch = chargeFor(f, a);
     // the swift boots: the duel's first charge at once
     if (f.gfx.firstFast && f.n.acts === 0) ch = 0;

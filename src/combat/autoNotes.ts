@@ -11,7 +11,7 @@ export type NoteKind = 'bout' | 'challenge' | 'rehearsal';
 /** one of Ren's four in a bout: its uses spent and allowed, the blows that landed (an action's first, guarded or not), those that landed in an opening, a break
  *  or on an opponent charging a big action (where an exploit is twice as strong), those that came to nothing (dodged, parried, cut by an interruption, lost in a
  *  clash), and its damage */
-export interface NoteSkill { id: string; used: number; max: number; landed: number; clean: number; void: number; dmg: number }
+export interface NoteSkill { id: string; used: number; landed: number; clean: number; void: number; dmg: number }
 export type AdviceKey = 'feint' | 'exploit' | 'ultMiss' | 'dodged' | 'foeSkill' | 'state' | 'resisted' | 'unspent' | 'broken' | 'noOpen' | 'keep' | 'rehearse';
 export interface Advice { k: AdviceKey; skill?: string; foeSkill?: string; n?: number; of?: number; pct?: number; state?: AutoStateId; from?: string }
 export interface BoutNote {
@@ -41,10 +41,10 @@ export interface BoutNote {
 }
 
 /** the advice's thresholds (« proposé »): a Feint wasted when half of them cut nothing (from two fired), an opponent's skill heavy from 35 % of Ren's wounds, two
- *  uses left unspent, two big blows dodged */
+ *  a blow skill that never left in a bout of `unspentFrom` seconds at least (the breath gives its uses back: there is no total left to spend, SF-1), two big blows dodged */
 // (`broken`: Ren's gauge broken this many times, the notebook's word on Second Wind: the operator's NC-10 « Ainsi », journal Passe SK4)
 // (`stateShare`: the opponent's harmful states this share of Ren's wounds, GE-8's advice of a protection; « proposé »)
-export const NOTE_RULES = { feintFrom: 2, foeShare: 0.35, unspent: 2, dodged: 2, ultMiss: 1, broken: 2, stateShare: 0.12 };
+export const NOTE_RULES = { feintFrom: 2, foeShare: 0.35, unspentFrom: 45, dodged: 2, ultMiss: 1, broken: 2, stateShare: 0.12 };
 
 const kindOf = (a: AutoAction): 0 | 1 | 2 => (a.kind === 'light' ? 0 : a.kind === 'heavy' ? 1 : 2);
 
@@ -55,7 +55,7 @@ export function boutNote(r: AutoResult, ren: AutoFighter, foe: AutoFighter, meta
   const acts = F.map((x) => new Map<string, AutoAction>([x.light, x.heavy, ...x.skills].map((a) => [a.id, a]))) as [Map<string, AutoAction>, Map<string, AutoAction>];
   // each side: open until, stunned until, the big action it charges (not yet left), the enchaînement under way (its action and the blows left)
   const S = [0, 1].map(() => ({ openUntil: 0, stunEnd: 0, charging: null as AutoAction | null, combo: null as { a: AutoAction; left: number } | null }));
-  const skills: NoteSkill[] = ren.skills.map((a) => ({ id: a.id, used: 0, max: a.uses ?? 0, landed: 0, clean: 0, void: 0, dmg: 0 }));
+  const skills: NoteSkill[] = ren.skills.map((a) => ({ id: a.id, used: 0, landed: 0, clean: 0, void: 0, dmg: 0 }));
   const sk = (id?: string) => skills.find((x) => x.id === id);
   const dmg: [number, number, number] = [0, 0, 0], taken: [number, number, number] = [0, 0, 0], breaks: [number, number] = [0, 0];
   const foeDmg = new Map<string, number>();
@@ -151,7 +151,7 @@ export function adviceOf(n: BoutNote, ren: AutoFighter, feint: string | undefine
   const stTaken = Object.entries(n.states?.taken ?? {}) as Array<[AutoStateId, number]>, stHurt = stTaken.reduce((x, [, d]) => x + d, 0);
   if (stTaken.length && hurt + stHurt > 0 && stHurt / (hurt + stHurt) >= N.stateShare) { const [top] = stTaken.sort((a, b) => b[1] - a[1])[0]; return { k: 'state', state: top, pct: Math.round((100 * stHurt) / (hurt + stHurt)) }; }
   if (foe) for (const p of autoStatesOf(ren)) if ((foe.gfx?.resist?.[p.state] ?? 0) >= 1) return { k: 'resisted', state: p.state, from: p.from };
-  for (const x of n.skills) if (isBlow(x.id) && x.max - x.used >= N.unspent) return { k: 'unspent', skill: x.id, n: x.max - x.used };
+  for (const x of n.skills) if (isBlow(x.id) && x.used === 0 && n.t >= N.unspentFrom) return { k: 'unspent', skill: x.id };
   // Ren's gauge broken again and again: Second Wind empties it (NC-10), unless he brings it already
   if ((n.breaks?.[0] ?? 0) >= N.broken && !ren.skills.some((a) => a.role === 'recover')) return { k: 'broken', n: n.breaks[0] };
   if (n.open[0] === 0) return { k: 'noOpen' };
@@ -161,21 +161,21 @@ export function adviceOf(n: BoutNote, ren: AutoFighter, feint: string | undefine
 
 /** a rehearsal's thirty notes summed: the wins, the damage by source, the openings and uses on average, and the advice seen most often (its first bout's numbers,
  *  and in how many bouts it held) */
-export interface NoteSum { n: number; wins: number; dmg: [number, number, number]; open: [number, number]; inOpen: number; used: number; max: number; advice: Advice; often: number }
+export interface NoteSum { n: number; wins: number; dmg: [number, number, number]; open: [number, number]; inOpen: number; used: number; advice: Advice; often: number }
 export function sumNotes(notes: readonly BoutNote[]): NoteSum {
   const n = notes.length, dmg: [number, number, number] = [0, 0, 0], open: [number, number] = [0, 0];
-  let wins = 0, inOpen = 0, used = 0, max = 0;
+  let wins = 0, inOpen = 0, used = 0;
   const seen = new Map<AdviceKey, { first: Advice; count: number }>();
   for (const x of notes) {
     if (x.won) wins++;
     for (let k = 0; k < 3; k++) dmg[k] += x.dmg[k];
     open[0] += x.open[0]; open[1] += x.open[1]; inOpen += x.inOpen;
-    for (const s of x.skills) { used += s.used; max += s.max; }
+    for (const s of x.skills) used += s.used;
     const a = seen.get(x.advice.k); if (a) a.count++; else seen.set(x.advice.k, { first: x.advice, count: 1 });
   }
   // the advice seen most often; on a tie, the earlier of the advice's own order
   const ORDER: AdviceKey[] = ['feint', 'exploit', 'ultMiss', 'dodged', 'foeSkill', 'unspent', 'broken', 'noOpen', 'keep', 'rehearse'];
   let best: { first: Advice; count: number } = { first: { k: 'keep' }, count: 0 };
   for (const k of ORDER) { const a = seen.get(k); if (a && a.count > best.count) best = a; }
-  return { n, wins, dmg, open: [open[0] / Math.max(1, n), open[1] / Math.max(1, n)], inOpen, used: used / Math.max(1, n), max: max / Math.max(1, n), advice: best.first, often: best.count };
+  return { n, wins, dmg, open: [open[0] / Math.max(1, n), open[1] / Math.max(1, n)], inOpen, used: used / Math.max(1, n), advice: best.first, often: best.count };
 }

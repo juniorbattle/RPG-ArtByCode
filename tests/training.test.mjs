@@ -99,13 +99,13 @@ test('EN-3: nothing at stake, nothing in the fingerprint: the mark is a « $ » 
   // the sheet's copy: an order, a plan and a mode set on it never reach the game
   let scratch = structuredClone(s);
   const four = [...scratch.v2.kit.loadout];
-  for (const a of [{ type: 'setOrder', skills: [...four].reverse(), foe: 'corvin' }, { type: 'setMode', mode: 'manual' }]) {
+  for (const a of [{ type: 'setOrder', skills: [...four].reverse(), foe: 'corvin' }, { type: 'setMode', mode: 'auto' }]) {
     const r = G.advance(scratch, a); assert.ok(r.ok, r.reason); scratch = r.state;
   }
-  assert.equal(scratch.v2.kit.mode, 'manual');
+  assert.equal(scratch.v2.kit.mode, undefined, 'the copy set to auto (the game itself starts in manual, MS-1)');
   assert.ok(scratch.v2.kit.plans?.corvin, 'a plan kept for Corvin in the copy');
   assert.equal(G.hash(s), h0, 'the game itself untouched');
-  assert.equal(s.v2.kit.mode, undefined);
+  assert.equal(s.v2.kit.mode, 'manual');
   assert.equal(s.v2.kit.plans, undefined);
   // the kit the training plays is the copy's, and the copy's plan is the one Ren plays against Corvin
   const kitOf = (x) => TB.trainingFighters(x).ren.skills.map((k) => k.id).join();

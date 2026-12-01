@@ -31,13 +31,18 @@ export interface AutoBout { ren: AutoFighter; foe: AutoFighter; foeId: string; s
 /** the sheet of the player's bout of the day (`bout`) or of the challenge waiting (`challenge`) */
 export const autoSheetOf = (st: GameState, kind: 'bout' | 'challenge' = 'bout'): MatchSheet | null => (kind === 'challenge' ? challengeSheetFor(st) : matchSheetFor(st));
 
+/** Ren is a hand fighter in this fight (the manual mode: his skills leave by the player's presses): a bout of the tournament always (the operator's MS-2 « B · L’auto permis seulement hors
+ *  tournoi (défis, vols, événements) ; les combats du tournoi à la main », journal Passe SO2), a fight outside it (a challenge, a thief caught, a piece taken by force, a reprisal, an
+ *  event's) when the kit's mode is manual, which a new game's is (MS-1, A3: changes CM-08) */
+export const handIn = (st: GameState, kind: 'bout' | 'challenge'): boolean => kind === 'bout' || v2KitOf(st).mode === 'manual';
+
 /** the player's bout of the day (`bout`) or the challenge waiting (`challenge`) as the duel's two fighters and its seed; null when there is none. `prep` the
- *  opponent's preparation as the visible Attack points of AC-17 (0 for a generic fighter) */
+ *  opponent's preparation as the visible Attack points of AC-17 (0 for a generic fighter); Ren a hand fighter where `handIn` says so */
 export function autoBoutOf(st: GameState, kind: 'bout' | 'challenge' = 'bout'): AutoBout | null {
   const sh = autoSheetOf(st, kind);
   if (!sh) return null;
   const o = sh.sides[1].fighters[0], stage = sh.stage ?? 0, round = stage === 0 ? autoRound(st.day) : 0;
-  return { ...autoFightersFor(st, o.id, stage, round, { hand: true, ...(kind === 'bout' ? { day: st.day } : {}) }), foeId: o.id, seed: (sh.seed ^ 0x5bd1e995) >>> 0, stage, round };
+  return { ...autoFightersFor(st, o.id, stage, round, { hand: handIn(st, kind), ...(kind === 'bout' ? { day: st.day } : {}) }), foeId: o.id, seed: (sh.seed ^ 0x5bd1e995) >>> 0, stage, round };
 }
 
 /** Ren and an opponent as the duel builds them for a bout against `foeId` at this stage and round, from the state now: the day's bout and challenge (autoBoutOf), and the
@@ -49,8 +54,8 @@ export function autoFightersFor(st: GameState, foeId: string, stage: Stage, roun
   // the plan kept for this rival, else the general one (lot 2 of « La Brute »: « un plan par rival », set on its match sheet)
   const ren = autoRen(autoRenStats(st), autoKitFor(v2KitOf(st), o.id), { weapon: st.v2?.gear?.weapon, hpShare: mods.hp, taken: mods.taken, effect: mods.effect, gear: wornPieces(st), pieceViv: piecesViv(st) });
   // Orla's advice from the gate (BL1-6): the gaps and the cooldown × 0.9, on top of the gear's
-  // the manual mode (CM-07): in the player's own bout or challenge Ren's skills leave by his presses; the rehearsal, the previews and the lab play the plan
-  if (o2.hand && st.v2?.kit.mode === 'manual') ren.hand = true;
+  // the manual mode (CM-07): in the player's own fight, where `handIn` says so (`hand`), Ren's skills leave by his presses; the rehearsal, the previews and the lab play the plan
+  if (o2.hand) ren.hand = true;
   const ally = allyCd(st);
   if (ally !== 1) ren.gfx = { ...ren.gfx, cd: (ren.gfx?.cd ?? 1) * ally };
   const c = st.competitors[o.id], grudge = o2.day !== undefined ? foeGrudge(st, o2.day, o.id) : 0;
@@ -67,10 +72,12 @@ export function autoFightersFor(st: GameState, foeId: string, stage: Stage, roun
 }
 
 /** the player's bout or challenge fought in this duel, as the game takes its result (DuelOutcome), and the duel itself (`log`: its script, with each
- *  event's state for the arena, `trace`) */
-export function autoOutcome(st: GameState, kind: 'bout' | 'challenge' = 'bout', o: { log?: boolean } = {}): DuelOutcome & { duel: AutoResult; bout: AutoBout } {
-  const b = autoBoutOf(st, kind);
-  if (!b) throw new Error(kind === 'challenge' ? 'no challenge waiting' : 'no duel today');
+ *  event's state for the arena, `trace`). By the PLAN, as the laboratory, the off-screen resolution and « Skip » at the first instant play it; `hand` the fight as the arena starts it
+ *  (Ren a hand fighter where `handIn` says so: no skill leaves before a press, the arena replays the duel with them) */
+export function autoOutcome(st: GameState, kind: 'bout' | 'challenge' = 'bout', o: { log?: boolean; hand?: boolean } = {}): DuelOutcome & { duel: AutoResult; bout: AutoBout } {
+  const b0 = autoBoutOf(st, kind);
+  if (!b0) throw new Error(kind === 'challenge' ? 'no challenge waiting' : 'no duel today');
+  const b: AutoBout = o.hand || !b0.ren.hand ? b0 : { ...b0, ren: { ...b0.ren, hand: false } };
   const r = autoDuel(b.ren, b.foe, b.seed, { log: o.log, trace: o.log }), win = autoWinner(r) === 0;
   // Master Corvin's note (lot 3 of « La Brute »), read from the script when there is one
   const note = o.log ? boutNote(r, b.ren, b.foe, { day: st.day, foe: b.foeId, kind }) : undefined;

@@ -303,7 +303,7 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   const s = v2(), duel = TU.chapterText(s, TU.CHAPTERS.find((c) => c.id === 'duel')), prep = TU.chapterText(s, TU.CHAPTERS.find((c) => c.id === 'prepare'));
   const hits = Object.values(AD.AUTO_WEAPONS).map((w) => w.hits.length);
   assert.match(duel, /^The computer fights your bouts as you prepared them\./);
-  assert.match(duel, new RegExp(`Each skill has a few uses in a bout, more at a higher level, the squares under its name, and a gap between two; a use spent never comes back\. Your heavy blow comes back ${AD.AUTO_COOLDOWN} times its first-level charge after its charge begins`));
+  assert.match(duel, new RegExp(`Each skill has a few uses in a row, more at a higher level, the squares under its name, and a gap between two; after the last it takes a breath, its seconds counting down on it, and comes back whole\. Your heavy blow comes back ${AD.AUTO_COOLDOWN} times its first-level charge after its charge begins`));
   // the openings and the clash (lot 2 of « La Brute »), the duel's own numbers
   assert.match(duel, new RegExp(`neither guard nor dodge, and every blow ${Math.round((R.open.dmg - 1) * 100)} % harder\. Breach opens the opponent for ${R.opener} seconds; a Feint cuts a big blow being charged and opens its fighter for ${R.interrupt.open}; a parry takes a big blow and leaves its striker open for ${R.parry.open}; a big blow dodged leaves its striker open for ${R.whiff}\. Two blows that leave within ${R.clash.w} seconds clash`));
   assert.doesNotMatch(duel, /nothing cuts one/, 'a Feint cuts a big blow');
