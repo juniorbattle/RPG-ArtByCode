@@ -1934,6 +1934,29 @@ Statut : **construit** dans le jeu par défaut (anglais et français). Aucun con
 - **La mesure** (`tools/auto-cards.mjs fame`, 200 parties tenues à part) : sans panache le planificateur est « connu » (55) au jour 6 et « célébré » (80) au jour 7 pour 52 % des parties ; avec 1 / 2 / 2 et le plafond 4, 6,7 de renommée par partie, « connu » au jour 5 pour 78 %, « célébré » au jour 7 pour 87 % ; 2 / 2 / 2 et le plafond 6 (13,5 par partie) faisait tomber les paliers un jour plus tôt pour presque tous : écarté. Le panache seul ne donne aucun palier (4 par combat, contre 25, 55, 80) ; la course est inchangée (planificateur 27 %, référence 30 %, curieux 9 % de titres).
 - **Reste** : le panache des victoires seulement ou aussi des défaites ; un panache plus rare (à partir du second geste) ; l'essai de l'opérateur.
 
+## 47. Le combat à la main par défaut et le souffle des compétences (30/11 – 01/12/2026, journal Passes SO1, SO2)
+
+### 47.1 La demande de l'opérateur (30/11/2026, mot pour mot)
+« j'aimerai privilegier les combats manuels et non auto par defaut, donc l'usage des competences se ferait manuellement par default puis on peut configurer par la suite des combats auto ( peut etre meme les limites pour les combats hors tournoi ), je veux aussi que nos competences ne se limitent plus a seulement 2 utilisations chaque par combat mais plutot qu'il y est un rechargement complet apres chaque 2 utilisations comme un nouveau soufle. »
+
+### 47.2 Les décisions de sa fiche (https://claude.ai/artifact/VHm8aSYQkmZmWUswS71Hua, `briefs/fiche-souffle-manuel.html`, huit cartes, lues le 01/12/2026 à 05 h 09 UTC, aucune note), mot pour mot
+- **MS-1** « A · Manuel pour toute partie neuve ; une partie déjà commencée garde son mode (décision A3 : change CM-08) » : **décision A3** (change CM-08, le départ en auto).
+- **MS-2** « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main » : **contre la recommandation** (A, « un seul réglage de mode pour tous les combats »).
+- **MS-3** « A · Neutre : aucun bonus, la course recalée sur le plan de l’auto ».
+- **SF-1** « A · Par souffle : 2, 2, 3, 3, 4 selon le niveau (décision A3 : change PB-1 et PB-2) » : **décision A3** (change PB-1 et PB-2, le plafond d'usages par combat).
+- **SF-2** « A · 30 secondes ».
+- **SF-3** « A · Tous les combattants soufflent ».
+- **SF-4** « A · Garder la puissance par usage (compétences : deux tiers des dégâts) » : **contre la recommandation** (B, ×0,8).
+- **SF-5** « A · Inchangé : l’ultime souffle comme les autres ».
+
+### 47.3 Lectures retenues à la construction
+- **Le souffle** (SF-1 à SF-3) : après le dernier usage d'une série (autant d'usages que `AUTO_BRUTE.uses` par le niveau : 2, 2, 3, 3, 4 ; ceux d'un rival par son étape), la compétence revient entière 30 s plus tard (`AUTO_BRUTE.breath`, multiplié par l'effet de l'équipement et du conseil d'Orla sur les délais, comme l'écart) ; l'écart entre deux usages d'une même série reste (8, 16 ou 28 s : « le souffle remplace l'écart après le dernier usage », la mesure de la Passe SO1 : l'ajouter ne change rien). Tous les combattants, mêmes règles (SY-02). La puissance par usage ne change pas (SF-4 A : `AUTO_BRUTE.usePower` 0,66) ; la course est recalée (PB-3).
+- **Le mode** (MS-1, MS-2) : une partie neuve est en manuel ; une partie d'avant garde son mode (absent = auto). **Les combats du tournoi** (le combat du jour du joueur : poule, tableau, finale) **sont toujours à la main**, quel que soit le réglage ; **hors tournoi** (un défi lancé en ville, un voleur pris, une pièce prise de force, une représaille, un combat d'événement) le réglage du mode s'applique, auto ou manuel. Le réglage reste où il est (la page des compétences, la fiche de match d'un défi, la porte de l'arène) ; pour un combat du tournoi, la fiche et la porte disent qu'il se joue à la main. La répétition de maître Corvin, les aperçus, les combats hors écran et le laboratoire jouent le plan, comme avant ; « Passer » donne le reste du combat au plan, comme avant (CM-10).
+- **MS-3 A** : aucun bonus à la main, la course recalée sur le plan de l'auto avec le souffle (la course est calée sur le planificateur : PB-3).
+
+### 47.4 Écarts consignés (non tranchés par un agent)
+- Le contrat projet § 6.1 dit « un nombre d'usages par combat selon leur niveau et un délai entre deux » et « selon le mode choisi par le joueur » : le jeu joue maintenant des usages par souffle et, pour les combats du tournoi, la main sans choix. Le texte du contrat n'est pas modifié ; le texte proposé à l'opérateur est au journal (Passe SO2).
+
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 
 Passe AU3, en réponse au chantier n° 1 de la Passe AU2 :

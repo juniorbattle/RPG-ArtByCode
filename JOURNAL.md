@@ -815,6 +815,13 @@ La fusion des déplacements (`6039712`) avait mangé le journal : les passes SB1
 - **Mesurer avant de proposer des nombres, sans toucher au jeu** : une transformation du fichier au chargement (`--breath`) permet de recaler la course sur une règle que le jeu n'a pas encore.
 
 
+## Passe SO2 — Le combat à la main par défaut et le souffle des compétences : la construction (2026-12-01)
+
+### Les décisions de l'opérateur — mot pour mot (sa fiche relue le 01/12/2026, 05 h 09 UTC, aucune note ; `briefs/combat-auto.md` § 47)
+- La demande (30/11) : « j'aimerai privilegier les combats manuels et non auto par defaut, donc l'usage des competences se ferait manuellement par default puis on peut configurer par la suite des combats auto ( peut etre meme les limites pour les combats hors tournoi ), je veux aussi que nos competences ne se limitent plus a seulement 2 utilisations chaque par combat mais plutot qu'il y est un rechargement complet apres chaque 2 utilisations comme un nouveau soufle. » Puis sa réponse : « Oui, construis ».
+- **MS-1** « A · Manuel pour toute partie neuve ; une partie déjà commencée garde son mode (décision A3 : change CM-08) » (A3). **MS-2** « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main » (contre ma recommandation A). **MS-3** « A · Neutre : aucun bonus, la course recalée sur le plan de l’auto ». **SF-1** « A · Par souffle : 2, 2, 3, 3, 4 selon le niveau (décision A3 : change PB-1 et PB-2) » (A3). **SF-2** « A · 30 secondes ». **SF-3** « A · Tous les combattants soufflent ». **SF-4** « A · Garder la puissance par usage (compétences : deux tiers des dégâts) » (contre ma recommandation B, ×0,8). **SF-5** « A · Inchangé : l’ultime souffle comme les autres ».
+- Lectures retenues et écarts avec le contrat projet § 6.1 : `briefs/combat-auto.md` §§ 47.3 et 47.4.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 18/10 (Passe M3) : seul le travail ouvert reste, regroupé par thème ; ce qui est fait vit dans sa passe. Les anciens repères
