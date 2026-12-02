@@ -906,9 +906,35 @@ La fusion des déplacements (`6039712`) avait mangé le journal : les passes SB1
 - **Un contrôle qui ne peut pas échouer ne prouve rien** : « la manette passe l'ouverture » était un `ok(true)` après un appui ; seule la mesure de l'heure de départ de la page (3,6 s contre 40,3 s) le prouve. Une preuve d'une sortie se vérifie à l'heure où la page sort.
 - **Le jeu n'est pas le décor de la demande** : l'opérateur a voulu que la foule soit « cohérente et adaptée à ce qu'on va jouer » ; l'ouverture montre ce que le joueur verra ensuite, rien de plus.
 
+## Passe OV3 — L'ouverture à reprendre : un récit et le quartier marchand, la fiche publiée (2026-12-02)
+
+### La demande — mot pour mot
+- L'opérateur, dans la conversation, après la fusion d'OV2 : « CONCERNANT NOTRE CINEMATIQUE JE PREFERAIS un bon texte narrative qui explique la trame narrative plutot que des titres de lieux ... par ailleurs on ne voit pas la zone marchande  bref la scene d'ouverture est a optimiser ».
+- Une fiche d'arbitrages avant de construire. **Rien du jeu (`src/`) n'a changé.**
+
+### Ce qui explique le retour — [OK]
+- Le survol d'OV2 filme le parvis, les lices et la place de la halle ; le quartier marchand n'apparaît qu'après le rideau noir, par la vue large d'arrivée de la quay (cadrage A) puis le cadrage de Ren (B) : les façades et les échoppes ne sont jamais montrées pour elles-mêmes.
+- Les cartons ne disent que des noms de lieux : rien ne raconte le tournoi.
+
+### Enquête
+- La quay ne connaît que ses cadrages A à D et leurs fondus (le bake de visibilité). `CameraGraph.update` suit une position : une position de mise en scène qui marche du côté du pont (D) à la forge (C) puis aux étals (B) et finit sur Ren filmerait le quartier sans cadrage neuf. **Non construit, non prouvé en mouvement** : à prouver image par image contre `vis=0`.
+- Captures fixes prises dans le mode jeu au matin du jour 1 (la vraie partie : foule, gens, marques masquées avec l'interface), caméra posée sur trois points du quai ; Chrome sans son. La quay s'y filme au matin (la partie commence le matin), les trois places restent à midi.
+- Le récit s'écrit sur ce que le jeu sait déjà : le tournoi d'une fois l'an, huit noms, Marek champion en titre, les motifs des rivaux (`roster.ts`), les travaux et les boutiques, le concept de l'opérateur (CL1, « tous les moyens sont bons »). Contraintes : le « vous » (RG-11), aucun accord de genre pour le héros (non tranché), pas de reprise des répliques de la scène d'arrivée au parvis (épée d'emprunt, chansons), aucun coup de théâtre révélé.
+
+### La fiche
+- https://claude.ai/artifact/9sRqiCM6c4YX8mvWGsQLWJ (`briefs/fiche-ouverture-recit.html`), cinq cartes, aucune décision A3, la base `decisions` vide à la publication. Recommandations : OR-1 « A · Le conteur (huit lignes) » (deux autres textes entiers sur la fiche) ; OR-2 « A · Une ligne au pied de l’image, sur un voile, pendant le survol » ; OR-3 « A · Un quatrième plan, le dernier : la quay, des façades à l’étal, jusqu’à Ren » ; OR-4 « A · Le titre au début, avant la première ligne » ; OR-5 « A · Les lignes avancent seules ; Échap passe tout (environ 55 à 60 s) ».
+- Les images d'OR-2 sont des maquettes montées sur la page du jeu, pas un rendu construit. La durée est une estimation.
+
+### Reste — [?]
+- Lire la fiche relue (`ArtifactData`, `decisions`), la consigner mot pour mot, puis construire sur la branche `claude/ouverture-recit`.
+- Les passes gardées dans `JOURNAL.md` pèsent environ 160 Ko pour une règle d'environ 60 : archiver le bloc CL1 à SB11 à la construction (`journal/123-…`).
+
+### Pensée
+- **Un lieu n'est pas montré parce que la partie y commence** : la quay était « dans » l'ouverture d'OV2 par son arrivée, le joueur ne l'y a pas vue. Chaque lieu que le film doit présenter a son plan.
+
 ## À reprendre (par priorité)
 
-**00f. L'ouverture du jeu (Passes OV1, OV2, 01/12)** : construite (`src/ui/opening.ts`, `playOpening.ts`) ; reste l'essai en jeu de l'opérateur (le rythme, la caméra, la foule, le son, une vraie manette) et la mesure du coût GPU de deux places vivantes ensemble.
+**00f. L'ouverture du jeu (Passes OV1 à OV3)** : construite (OV2) ; l'opérateur demande un récit à la place des noms de lieux et un plan du quartier marchand : fiche https://claude.ai/artifact/9sRqiCM6c4YX8mvWGsQLWJ à relire, puis construire sur `claude/ouverture-recit`. Restent aussi son essai en jeu (rythme, caméra, foule, son, vraie manette), le coût GPU de deux places ensemble, et l'archivage du journal (CL1 à SB11).
 
 > Élaguée le 18/10 (Passe M3) : seul le travail ouvert reste, regroupé par thème ; ce qui est fait vit dans sa passe. Les anciens repères
 > (-3 … 6) cités par les passes antérieures renvoient à la liste de `7086340` (`git show 7086340:JOURNAL.md`).
