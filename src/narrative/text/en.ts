@@ -2132,12 +2132,18 @@ export const EN = {
   'v2.sab.both.noSecond': 'Doing both takes two of the stranger\'s blades: buy a second one the evening before.',
   'v2.sab.both.log': 'In the dark you find {name}\'s locker, cut a strap halfway through and take the edge off the blade in its rack. Nobody sees. Tomorrow {name} will take {n} % more damage and hit {m} % less hard.{extra}',
   'v2.sab.both.logWith': 'Corra Dunmere keeps the passage while you find {name}\'s locker, cut a strap halfway through and take the edge off the blade in its rack. Nobody sees. Tomorrow {name} will take {n} % more damage and hit {m} % less hard.{extra}',
-  // the opening of the game (the operator's OV-1 to OV-7, journal Passe OV2; src/ui/playOpening.ts): the districts' cards, the skip, the replay (« proposé »)
+  // the opening of the game (the operator's OV-1 to OV-7, journal Passe OV2; src/ui/playOpening.ts): the skip and the replay (« proposé »)
   'open.skip': 'Skip the opening',
   'open.menu': 'Watch the opening',
-  'open.card.forecourt': 'The arena\'s gate and the registrar\'s board',
-  'open.card.training': 'Where the fighters train',
-  'open.card.festival': 'The hall, the flags and the festival',
+  // its narration (the operator's OR-1 « A · Le conteur (huit lignes) », journal Passe OV4): the French approved on the sheet, the English written after it
+  'open.story.1': 'Once a year, the Cité talks of nothing but its tournament.',
+  'open.story.2': 'On the forecourt of the arena, eight names have just gone up. One of them is yours.',
+  'open.story.3': 'Marek Varn, the Iron Gate, last year\'s champion, means to keep his title.',
+  'open.story.4': 'Others fight for a quay, a hospital, a contract, or to win at any cost.',
+  'open.story.5': 'For ten days the town hangs out its bunting and picks its favourites.',
+  'open.story.6': 'In the merchant district you can find anything: a blade, a word of advice, paid work.',
+  'open.story.7': 'Every way to win is open: prepare, bargain, steal, sabotage.',
+  'open.story.8': 'Each one has its price. The road is yours to choose, {name}.',
   'tut.guide.opening': 'Watch the opening',
 } as const;
 

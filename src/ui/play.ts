@@ -108,13 +108,16 @@ export async function startPlay(b: Boot): Promise<void> {
     toneLoading(b.label, pageTone(b.params, state));
     const saved = writeSave(state);
     // a new game's address is consumed once it is saved (IA-01): never when the save failed (a reload would then have nothing to read)
-    // (`welcome`: the page the opening of the game sends a new game to, journal Passe OV2: its tour is still to come, and a reload of it still plays the tour)
-    const fresh = b.params.has('new') || b.params.has('welcome');
+    // (`welcome`: the page the opening of the game sends a new game to, journal Passe OV2: its tour is still to come, and a reload of it still plays the tour; a replay's
+    // quay shot, `scene=opening`, is no new game: a reload of it plays it again)
+    const fresh = b.params.has('new') || (b.params.has('welcome') && b.params.get('scene') !== 'opening');
     b.opening = fresh || openingKept();
     if (fresh && saved) keepOpening();
-    // the opening of the game (the operator's OV-1 to OV-7, src/ui/opening.ts): a new game's first page plays it once, the menu and the guide replay it (`scene=opening`)
+    // the opening of the game (the operator's OV-1 to OV-7 and OR-1 to OR-5, src/ui/opening.ts): a new game's first page plays it once, the menu and the guide replay it
+    // (`scene=opening`); a replay's last shot (`film`) is the quay of a first morning, never saved
     const open = openingPlan(b.params, state, b.opening, !!navigator.webdriver);
-    if (open) await (await import('./playOpening')).startPlayOpening(b, state, open);
+    if (open === 'film') await (await import('./playTown')).startPlayTown(b, withRules(newGame(state.seed, state.player.name), b.params, true), undefined, { replayOf: state });
+    else if (open) await (await import('./playOpening')).startPlayOpening(b, state, open);
     else if (b.params.get('scene') === 'arena') await (await import('./playArena')).startPlayArena(b, state);
     // the version 2's open places (lot V5): the forecourt, the training ground, the festival square
     else if (isV2(state) && state.place !== 'district') await (await import('./playPlaza')).startPlayPlaza(b, state);

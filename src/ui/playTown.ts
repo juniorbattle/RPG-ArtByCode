@@ -6,7 +6,6 @@ import { TownUi } from './townUi';
 import { esc, overlay } from './style';
 import { cap, shortName, tx, word } from '../narrative/text';
 import { fontsReady, installDesign } from './design/system';
-import { progressOn } from './loading';
 import { preloadPortraits } from './portraits';
 import { ExitMarkers } from './exits';
 import { WALK } from '../architecture/StreetComposer';
@@ -21,6 +20,7 @@ import { hailOf } from '../simulation/v2react';
 import { Hails, type HailWalker } from './hails';
 import { keepPlace, tutorialOn } from './tutorial';
 import { showZoneCard } from './zoneCard';
+import { progressOn, toneLoading } from './loading';
 import { PeopleLayer } from './peopleLayer';
 import { reducedMotion } from '../settings/settings';
 
@@ -35,8 +35,13 @@ const PERSON_OF: Record<string, string> = { merchant: 'mara', blacksmith: 'bram'
 /** where Wynn stands from Mara at her stall when he watches it (m, lot L5): beside her, on the quay side */
 const WYNN_AT: [number, number] = [1.15, 0.55];
 
-export async function startPlayTown(b: Boot, st0: GameState, note?: string): Promise<void> {
+/** `film`: the opening replayed (the menu, the guide): the quay's shot alone over a game of the first morning (`st0`), then back to the game as it stands (`replayOf`),
+ *  which is never touched */
+export async function startPlayTown(b: Boot, st0: GameState, note?: string, film?: { replayOf: GameState }): Promise<void> {
   let st = st0;
+  // the opening's last shot (the operator's OR-3, journal Passe OV4; src/ui/quayShot.ts): a new game's quay as the survey leaves for it, or a replay's film of it
+  const quayShot = isV2(st) && b.params.get('welcome') === 'quay';
+  if (film) toneLoading(b.label, lookOf(st));
   const q = new URLSearchParams(townQuery(st));
   for (const k of CARRY_TOWN) if (b.params.has(k)) q.set(k, b.params.get(k)!);
   // a version 2 game's town flies the tournament's heraldry (journal Passe VP3) and sees the arena over the far city (journal Passe VP8); today's
@@ -44,10 +49,6 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string): Pro
   if (isV2(st)) { q.set('heraldry', 'tournament'); q.set('skyline', 'arena'); }
   // and Ren under his look (journal Passe PR3, HeroLookCast: the approved look; DEV, the address's `herolook` review); today's game keeps today's Ren
   if (isV2(st)) q.set('herolook', '1');
-  // the page the opening of the game leads to opens on the district's establishing view (the arrival hold, which the play mode's pages leave out: `intro=0`), which then comes down on
-  // Ren by itself (the operator's OV-3, journal Passe OV2); under the game's reduced motion it opens on his framing as every page does
-  const welcome = isV2(st) && b.params.has('welcome') && !reducedMotion();
-  if (welcome) q.delete('intro');
   // and takes the address's weather as the squares do (lot S2: heard as well as seen); today's game keeps only the day's rain
   if (isV2(st)) for (const k of ['rain', 'snow', 'storm', 'wind']) if (b.params.has(k)) q.set(k, b.params.get(k)!);
   // arriving by a way in (journal Passe VP5): from the forecourt at the quay's east end past the guards, from the festival at its west end
@@ -60,7 +61,7 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string): Pro
   (window as any).__app = app;
   // the interface's tone follows the page's day state (the operator's decision L2, journal Passe UI3)
   installDesign(lookOf(st));
-  installGameApi(() => st, (s) => { st = s; }, (prev, next) => lookOf(prev) !== lookOf(next) || prev.services.forge !== next.services.forge || prev.place !== next.place || next.over !== prev.over);
+  installGameApi(() => film?.replayOf ?? st, (s) => { if (!film) st = s; }, (prev, next) => lookOf(prev) !== lookOf(next) || prev.services.forge !== next.services.forge || prev.place !== next.place || next.over !== prev.over);
   await app.init();
   // lot L5 (EV-12, « un garde se poste à l’étal le jour d’un vol »): a version 2 game's Wynn leaves the barrier for Mara's stall the days a theft there keeps him,
   // and is not on the quay while he watches a stall on a square (src/simulation/v2watch.ts); the district's cast and draws as they are, his sprite moved or hidden
@@ -114,6 +115,26 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string): Pro
   b.loading.style.opacity = '0';
   setTimeout(() => b.loading.remove(), 900);
   (window as any).__stats = () => app.snapshot();
+  // a version 2 game has no « ... » bubble (the operator's MK-1 « La retirer du jeu par défaut », journal Passe MK2): neither the stall keeper's and the barrier guard's, nor
+  // the one the district's actors gave whoever was talked to (it was never taken back); gone before anything shows
+  if (isV2(st)) for (const a of app.actors.actors) a.bubble = null;
+  /** the scene's own loop and its sound, started once: before the opening's shot, or once the page's interface is up */
+  let started = false;
+  const startScene = (): void => {
+    if (started) return;
+    started = true;
+    app.start();
+    // the version 2's sound (lot V8): the district's ambience and its piece of the band (journal Passe SN10: a new game's first page opens on the title); today's game makes none
+    // (after the opening of the game « titre » has played its part: the quay takes the morning's piece, the operator's OV-5)
+    if (isV2(st)) void import('../audio/Sound').then((m) => m.sound().setScene('district', lookOf(st), st.slot === 'afternoon', st.seed, { opening: (b.opening ?? b.params.has('new')) && !b.params.has('welcome') }, parseWeather(q)));
+  };
+  // the opening's shot, before the page's interface: its news, its marks and its tour come after it
+  if (quayShot) {
+    const shot = (await import('./quayShot')).playQuayShot(app, { name: st.player.name, calm: reducedMotion(), leaving: !!film });
+    startScene();
+    await shot;
+    if (film) { go(b.params); return; }
+  }
   const seen = seenBefore(st), act = (a: Action) => (window as any).__game.act(a);
   const ui = new TownUi({
     state: () => st,
@@ -139,10 +160,8 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string): Pro
   markSeen(st);
   (window as any).__ui = ui;
   (window as any).__game.subscribe(() => ui.render());
-  // E / Space next to someone opens their dialogue; a version 2 game has no « ... » bubble (the operator's MK-1 « La retirer du jeu par défaut », journal Passe
-  // MK2): neither the stall keeper's and the barrier guard's, nor the one the district's actors gave whoever was talked to (it was never taken back); today's
-  // game keeps them
-  if (isV2(st)) { for (const a of app.actors.actors) a.bubble = null; app.actors.interact = () => ui.interact(); }
+  // E / Space next to someone opens their dialogue (a version 2 game's bubbles are gone above; today's game keeps them)
+  if (isV2(st)) app.actors.interact = () => ui.interact();
   else { const interact = app.actors.interact.bind(app.actors); app.actors.interact = () => { interact(); ui.interact(); }; }
   // a version 2 game's ways out (journal Passe VP5): the quay's west end to the Festival Square, its east end past the guards' barrier to the
   // Arena Forecourt; walked into with a key held, the move saved and the square's page opened at its way in from the quay
@@ -187,17 +206,8 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string): Pro
     if (hails) { const dt = app.simTime - last; last = app.simTime; hails.update(dt, app.rig.camera, app.actors.player.pos, walkers(), ui.modal); }
     requestAnimationFrame(frame);
   };
-  app.start();
-  // the version 2's sound (lot V8): the district's ambience and its piece of the band (journal Passe SN10: a new game's first page opens on the title); today's game makes none
-  // (after the opening of the game « titre » has played its part: the quay takes the morning's piece, the operator's OV-5)
-  if (isV2(st)) void import('../audio/Sound').then((m) => m.sound().setScene('district', lookOf(st), st.slot === 'afternoon', st.seed, { opening: (b.opening ?? b.params.has('new')) && !b.params.has('welcome') }, parseWeather(q)));
+  startScene();
   frame();
-  // the district's name and the moment on a card as the curtain lifts on the arrival view, which comes down on Ren after a breath, without waiting for his first step (the
-  // district's own blend from the establishing shot to his framing, 1.3 s)
-  if (isV2(st) && b.params.has('welcome')) {
-    if (welcome) setTimeout(() => { app.graph.arrival = false; }, 2300);
-    setTimeout(() => showZoneCard(shortName(placeName(st.place, true)), `${cap(word(st.slot))} · ${tx('ui.clockDay', { day: st.day })}`), 600);
-  }
   // a version 2 game: the casting's approved faces (journal Passe CA3)
   const faces: Parameters<typeof preloadPortraits>[0] = isV2(st) ? (await import('../characters/PlazaCast')).plazaFaces() : undefined;
   // a version 2 game's Ren under his look (journal Passe PR3): his face in the dialogues, his figure on the gear page

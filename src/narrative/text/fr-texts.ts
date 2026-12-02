@@ -2350,8 +2350,14 @@ export const FR_TEXTS: Record<string, string> = {
   // l'ouverture du jeu (OV-1 à OV-7, journal Passe OV2)
   "open.skip": "Passer l’introduction",
   "open.menu": "Revoir l’introduction",
-  "open.card.forecourt": "La porte de l’arène et le tableau du greffier",
-  "open.card.training": "Là où les combattants s’entraînent",
-  "open.card.festival": "La halle, les fanions et la fête",
+  // son récit (OR-1 « A · Le conteur (huit lignes) », journal Passe OV4) : le texte approuvé sur la fiche, mot pour mot
+  "open.story.1": "Une fois l’an, la Cité ne parle plus que d’une chose : son tournoi.",
+  "open.story.2": "Sur le parvis de l’arène, huit noms viennent d’être inscrits. L’un d’eux est le vôtre.",
+  "open.story.3": "Marek Varn, la Porte de Fer, champion de l’an dernier, entend garder son titre.",
+  "open.story.4": "D’autres se battent pour un quai, un hôpital, un contrat, ou pour gagner à tout prix.",
+  "open.story.5": "Pendant dix jours, la ville sort ses fanions et choisit ses favoris.",
+  "open.story.6": "Au quartier marchand, on trouve tout : une lame, un conseil, un travail payé.",
+  "open.story.7": "Tous les moyens sont bons : se préparer, marchander, voler, saboter.",
+  "open.story.8": "Chacun a son prix. À vous de choisir votre voie, {name}.",
   "tut.guide.opening": "Revoir l’introduction",
 };

@@ -78,6 +78,9 @@ export class App {
   frozen: number | null = null;
   frameCount = 0;
   ready = false;
+  /** a shot of a film (the opening's quay shot, src/ui/quayShot.ts): the point the camera follows in the player's place, framed by the district's own framings; the keys are
+   *  not read and nothing is cut out of the occluders meanwhile; null: the player, as ever */
+  tour: THREE.Vector3 | null = null;
   lastGenMs = 0;
   /** current visible set (framing ids joined) and the static meshes' draw level */
   visibleSet = 'A';
@@ -569,18 +572,20 @@ export class App {
       const a = this.actors;
       a.camYaw = this.rig.yaw;
       a.charScale = this.graph.state.charScale;
+      const shot = this.tour;
+      if (shot) { a.keys.clear(); a.pad = null; }
       // movement keys stay mapped through the yaw they were pressed under; re-sync only when input is released
       if (!a.moveInput) a.controlYaw = this.rig.yaw;
       else if (this.graph.arrival) this.graph.arrival = false;
       a.update(dt, this.simTime);
-      this.graph.update(a.player.pos, dt, this.rig);
+      this.graph.update(shot ?? a.player.pos, dt, this.rig);
       this.applyVisibleSet();
       this.sprites.charScale = this.graph.state.charScale;
       // after the camera graph (settled or mid-blend pose): which occluders hide the player, fades, reveal ellipse
-      this.occlusion.update(dt, this.rig.camera, a.player, this.graph.state.charScale, this.post.width, this.post.height);
+      this.occlusion.update(dt, this.rig.camera, shot ? null : a.player, this.graph.state.charScale, this.post.width, this.post.height);
       // autofocus on the player's view depth (the DOF compares view z, not euclidean distance)
       if (this.post.autoFocus) {
-        const p = a.player.pos, v = new THREE.Vector3(p.x, p.y + 0.9, p.z).applyMatrix4(this.rig.camera.matrixWorldInverse);
+        const p = shot ?? a.player.pos, v = new THREE.Vector3(p.x, p.y + 0.9, p.z).applyMatrix4(this.rig.camera.matrixWorldInverse);
         this.post.params.dofFocus = THREE.MathUtils.clamp(-v.z, 10, 60);
       }
     }
@@ -588,7 +593,7 @@ export class App {
     if (this.actors) {
       this.sprites.update(this.actors.actors, this.lights, this.rig.camera, this.moonDir, this.actors.interactTarget, this.actors.player);
       this.particles.update(dt, this.simTime, this.rig.camera, this.post.height, this.lights, (this.simTime * 5.5 - 2) / 4);
-      this.weather?.update(this.time, this.rig.camera, this.actors.player.pos);
+      this.weather?.update(this.time, this.rig.camera, this.tour ?? this.actors.player.pos);
     }
   }
 
