@@ -20,7 +20,10 @@ import { hailOf } from '../simulation/v2react';
 import { Hails, type HailWalker } from './hails';
 import { keepPlace, tutorialOn } from './tutorial';
 import { showZoneCard } from './zoneCard';
+import { TIMES } from './opening';
 import { progressOn, toneLoading } from './loading';
+import { still } from './openingCarry';
+import { passKeys } from './storyLine';
 import { PeopleLayer } from './peopleLayer';
 import { reducedMotion } from '../settings/settings';
 
@@ -58,6 +61,17 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string, film
   // a version 2 game's quay: the generic fighters who stand there at their hour (the operator's GP-05, journal Passe PN1)
   const extraCast = isV2(st) ? import('../characters/PlazaCast').then((m) => m.quayGenericEntries()) : undefined;
   const app = new App({ canvas: b.canvas, params: q, onProgress: progressOn(b.label, b.bar), extraCast });
+  // the page came with the survey's last picture over it (TR-1, src/ui/openingCarry.ts): « titre » takes up where the survey left it while the quay is built behind the
+  // picture, and a press that would pass the opening is kept for the shot
+  const carried = quayShot && !!still();
+  let early = false;
+  const waiting = carried ? passKeys(() => { early = true; }) : null;
+  if (carried) {
+    const sound = import('../audio/Sound').then((m) => m.sound().setScene('district', lookOf(st), st.slot === 'afternoon', st.seed, { opening: true }, parseWeather(q)));
+    void sound.catch(() => {});
+    const poll = (): void => { if ((window as any).__quay) return; waiting?.poll(); requestAnimationFrame(poll); };
+    requestAnimationFrame(poll);
+  }
   (window as any).__app = app;
   // the interface's tone follows the page's day state (the operator's decision L2, journal Passe UI3)
   installDesign(lookOf(st));
@@ -125,12 +139,14 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string, film
     started = true;
     app.start();
     // the version 2's sound (lot V8): the district's ambience and its piece of the band (journal Passe SN10: a new game's first page opens on the title); today's game makes none
-    // (after the opening of the game « titre » has played its part: the quay takes the morning's piece, the operator's OV-5)
-    if (isV2(st)) void import('../audio/Sound').then((m) => m.sound().setScene('district', lookOf(st), st.slot === 'afternoon', st.seed, { opening: (b.opening ?? b.params.has('new')) && !b.params.has('welcome') }, parseWeather(q)));
+    // (after the opening of the game « titre » has played its part: the quay takes the morning's piece, the operator's OV-5; from a carried picture over the length of
+    // the picture's fade, TR-1 « la musique passe avec le même fondu »)
+    if (isV2(st)) void import('../audio/Sound').then((m) => m.sound().setScene('district', lookOf(st), st.slot === 'afternoon', st.seed, { opening: (b.opening ?? b.params.has('new')) && !b.params.has('welcome'), ...(carried ? { cross: TIMES.cross } : {}) }, parseWeather(q)));
   };
   // the opening's shot, before the page's interface: its news, its marks and its tour come after it
   if (quayShot) {
-    const shot = (await import('./quayShot')).playQuayShot(app, { name: st.player.name, calm: reducedMotion(), leaving: !!film });
+    waiting?.off();
+    const shot = (await import('./quayShot')).playQuayShot(app, { name: st.player.name, calm: reducedMotion(), leaving: !!film, carried, passed: early });
     startScene();
     await shot;
     if (film) { go(b.params); return; }

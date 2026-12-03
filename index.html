@@ -8,10 +8,31 @@
   <style>
     html, body { margin: 0; height: 100%; background: #060914; overflow: hidden; }
     canvas#view { display: block; width: 100vw; height: 100vh; }
+    @keyframes op-push { from { transform: scale(1) } to { transform: scale(1.045) } }
   </style>
 </head>
 <body>
   <canvas id="view"></canvas>
+  <script>
+    // The opening's survey carried over to the quay (src/ui/openingCarry.ts; the operator's TR-1, journal Passe RT2): its last picture over the whole window from the
+    // page's first frame, with a very slight push-in (still under the game's reduced motion), while the quay builds behind it; no black, no title, no bar. Read once.
+    (function () {
+      if (!/[?&]welcome=quay(&|$)/.test(location.search)) return;
+      var d = null;
+      try { d = JSON.parse(sessionStorage.getItem('cdt-op-still')); sessionStorage.removeItem('cdt-op-still'); } catch (e) { return; }
+      if (!d || typeof d.img !== 'string' || d.img.indexOf('data:image/') !== 0 || !(Date.now() - d.at < 60000)) return;
+      var box = document.createElement('div'), img = new Image();
+      box.id = 'op-still';
+      box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:fixed;inset:0;z-index:25;overflow:hidden';
+      img.alt = '';
+      img.decoding = 'sync';
+      img.src = d.img;
+      img.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover;will-change:transform;' + (d.calm ? '' : 'animation:op-push 10s cubic-bezier(.4,0,.6,1) both');
+      box.appendChild(img);
+      document.body.appendChild(box);
+    })();
+  </script>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

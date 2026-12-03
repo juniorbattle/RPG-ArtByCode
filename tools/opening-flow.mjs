@@ -1,15 +1,17 @@
-// The opening of the game in a browser (journal Passes OV2 / OV4; the operator's OV-1 to OV-7 and OR-1 to OR-5; src/ui/opening.ts, playOpening.ts, quayShot.ts): a new game's first
-// page plays the survey of the festive Cité (three districts, the camera from 14° down to 8°, cross-fades, the title, the narration's first five lines, « titre » throughout), the
-// curtain, then the quay's own shot (the frontage, the forge, the stalls, Ren; the last three lines), then the news and the tour still to come. Played in real time, every frame
+// The opening of the game in a browser (journal Passes OV2 / OV4 / RT2; the operator's OV-1 to OV-7, OR-1 to OR-5 and TR-1; src/ui/opening.ts, playOpening.ts, openingCarry.ts,
+// quayShot.ts): a new game's first page plays the survey of the festive Cité (three districts, the camera from 14° down to 8°, cross-fades, the title, the narration's first five
+// lines, « titre » throughout), whose last picture is carried over the change of page and fades into the quay's own shot (no black, no loading screen), then that shot (the frontage, the forge, the stalls, Ren; the last three lines), then the news and the tour still to come. Played in real time, every frame
 // measured in the page (`__opening.state()` / `__quay.state()` each animation frame, the survey's kept across the page change in the tab's sessionStorage).
 //   node tools/opening-flow.mjs <outDir> <play|skip|pad|quayskip|replay|old>
 //   play      a new game, the whole opening: the plan's times, the three squares built in order, the camera between 14° and 8° and gliding, the crowd at the game's ceiling, the bunting
 //             at its highest tier, no frame where a shot jumps in or the black jumps, the title and each line, the pauses of the page, the curtain down before the page leaves, the
-//             mark `$opening` outside the fingerprint; then the quay's shot: its framings D, C, B, its three lines, the camera never jumping (the calm version: only in the dark), the
+//             mark `$opening` outside the fingerprint; the picture carried over, over the whole window from the page's first frames, pushed in slightly (calm: still), no loading
+//             screen, faded out over about 1.6 s and gone; then the quay's shot: its framings D, C, B, its three lines, the camera never jumping (the calm version: only in the dark), the
 //             keys moving no one, the end on Ren, then the news and the tour
 //   skip      Esc at about 5 s of the survey: the curtain, the quay on Ren (no shot), the news and the tour, the mark written
 //   pad       a fake pad's A passes nothing, its B passes the survey; the same landing
-//   quayskip  the quay's shot passed by Esc, then (a second new game) by the pad's B: the ink, Ren's framing, the ink lifts, the news
+//   quayskip  the quay's shot passed by Esc, then (a second new game) by the pad's B: the ink, Ren's framing, the ink lifts, the news; then an Esc pressed while the quay is still
+//             being built behind a carried picture (a picture put in the tab's storage): kept, the shot passed, the picture gone
 //   replay    the menu's line from the quay: the survey and the quay's shot over a first morning, back to the game as it stands (no tour, the same fingerprint, the save untouched);
 //             then the guide's Space, passed by Esc
 //   old       a game whose mark is written, a new page: no opening, the fingerprint unchanged
@@ -34,7 +36,7 @@ const ok = (c, m, extra = '') => { if (!c) failed++; console.log(`${c ? 'PASS' :
 // the narration as the sheet approved it (French) and as the table says it (English): the first words of each line
 const LINES = {
   en: ['Once a year', 'On the forecourt', 'Marek Varn', 'Others fight', 'For ten days', 'In the merchant district', 'Every way to win', 'Each one has its price'],
-  fr: ['Une fois l’an', 'Au parvis', 'Marek Varn', 'D’autres se battent', 'Pendant dix jours', 'Au quartier marchand', 'Tous les moyens', 'Chacun a son prix'],
+  fr: ['Une fois l’an', 'Sur le parvis', 'Marek Varn', 'D’autres se battent', 'Pendant dix jours', 'Au quartier marchand', 'Tous les moyens', 'Chacun a son prix'],
 }[LANG];
 
 // a fake Xbox pad (the opening's B): `navigator.getGamepads` replaced before the page's scripts
@@ -43,9 +45,15 @@ const FAKE_PAD = `(() => { const pad = { id: 'Xbox 360 Controller (STANDARD GAME
   Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => [pad] }); })();`;
 // each frame, in the page: the survey's (the frame's time, the clock, the black, each shot's opacity and pitch, the title, the line and its opacity, its words) and the quay shot's
 // (the clock, the black, the line, the framing, the camera, the arrival hold); the survey's kept across the page change
-const MONITOR = `(() => { window.__frames = []; window.__qframes = []; window.__texts = {};
+const MONITOR = `(() => { window.__frames = []; window.__qframes = []; window.__texts = {}; window.__still = []; window.__loadingShown = false;
   const text = (k) => { if (k && !(k in window.__texts)) window.__texts[k] = document.querySelector('.op-story p')?.textContent ?? ''; };
   const loop = (now) => {
+    const st = document.getElementById('op-still'), ld = document.getElementById('loading');
+    // (the page removes "welcome" from its address once the game is saved: the page asked for is the navigation's own)
+    if (/welcome=quay/.test(performance.getEntriesByType('navigation')[0]?.name ?? location.search) && window.__still.length < 3000) {
+      window.__still.push([now, st ? Number(getComputedStyle(st).opacity) : null, st ? getComputedStyle(st.firstChild).animationName : null, st ? st.getBoundingClientRect().width / innerWidth : null]);
+      if (ld && getComputedStyle(ld).display !== 'none' && getComputedStyle(ld).visibility !== 'hidden') window.__loadingShown = true;
+    }
     const o = window.__opening; if (o) { const s = o.state(); text(s.line); window.__frames.push([now, s.t, s.black, ...s.shots.map((x) => x.opacity), ...s.shots.map((x) => x.pitchDeg), s.titleOpacity, s.line, s.lineOpacity]); }
     const q = window.__quay; if (q) { const s = q.state(); if (!s.done) { text(s.line); window.__qframes.push([now, s.t, s.black, s.line, s.lineOpacity, s.framing, ...s.camera, window.__app.graph.arrival, ...s.ren]); } }
     requestAnimationFrame(loop); };
@@ -90,7 +98,7 @@ try {
     const last = rows[rows.length - 1];
     if (mode === 'play') {
       ok(Math.max(...T) >= planned - 0.3, 'the clock ran to the end of the plan', `${Math.max(...T).toFixed(1)} of ${planned.toFixed(1)} s`);
-      ok(last[2] >= 0.98, 'the last frames are black (the curtain then takes over)', `last black ${last[2]}`);
+      ok(last[2] <= 0.02, 'no black at the end: the last picture goes to the quay (TR-1)', `last black ${last[2]}`);
     }
     ok(maxDelta(black) <= 0.12, 'the black never jumps from one frame to the next', `max step ${maxDelta(black).toFixed(3)}`);
     for (const i of [1, 2]) if (op[i].some((x) => x > 0)) ok(maxDelta(op[i]) <= 0.12, `shot ${i + 1} dissolves in (no frame where it jumps in)`, `max step ${maxDelta(op[i]).toFixed(3)}`);
@@ -170,6 +178,22 @@ try {
     ok(tour, `${label}: the tour's first band follows the news (a new game's welcome)`);
     await shot(`${label}-3-tour`);
   };
+  // TR-1: the picture over the quay's page, from its first frames to its fade
+  const carriedPicture = async (label) => {
+    await page.waitForFunction(() => window.__still?.length > 20 && !document.getElementById('op-still'), { timeout: READY, polling: 100 });
+    const { rows, shown } = await page.evaluate(() => ({ rows: window.__still, shown: window.__loadingShown }));
+    const first = rows.findIndex((r) => r[1] !== null);
+    ok(first >= 0 && first <= 1 && rows[first][1] === 1, `${label}: the carried picture is over the quay's page from its first frames, whole`, `first at frame ${first}`);
+    ok(rows[first][3] >= 0.999, `${label}: over the whole window`, `${rows[first][3]}`);
+    ok(rows[first][2] === (REDUCED ? 'none' : 'op-push'), `${label}: ${REDUCED ? 'calm, the picture holds still' : 'a slight push-in'}`, rows[first][2]);
+    ok(!shown, `${label}: the loading screen never shows (no title, no bar)`);
+    const on = rows.filter((r) => r[1] !== null), fading = on.filter((r) => r[1] < 0.999);
+    ok(on.length === rows.findIndex((r, i) => i > first && r[1] === null) - first, `${label}: once gone, it never comes back`);
+    const secs = fading.length ? (on[on.length - 1][0] - fading[0][0]) / 1000 : 0, step = maxDelta(on.map((r) => r[1]));
+    ok(secs > 1.2 && secs < 2.2 && step <= 0.12, `${label}: it fades into the quay over about 1.6 s, no jump`, `${secs.toFixed(2)} s, max step ${step.toFixed(3)}`);
+    console.log(`INFO  ${label}: the picture held ${((fading[0]?.[0] - on[0][0]) / 1000).toFixed(2)} s while the quay was built`);
+  };
+
   // the page the survey sent the player to: the address it was requested with
   const requested = () => page.evaluate(() => (performance.getEntriesByType('navigation')[0]?.name ?? '').replace(/^.*\?/, '?'));
 
@@ -251,17 +275,20 @@ try {
       await page.waitForNavigation({ waitUntil: 'load', timeout: 90000 });
     }
     const leave = await stored('opening-leave');
-    ok(!!leave && leave.curtains.includes('1'), 'the page left behind a curtain fully down (no hard cut)', JSON.stringify(leave));
+    if (mode === 'play') ok(!!leave && !leave.curtains.includes('1'), 'seen to its end, the page leaves with its picture, no curtain (TR-1)', JSON.stringify(leave));
+    else ok(!!leave && leave.curtains.includes('1'), 'passed, the page left behind a curtain fully down (no hard cut)', JSON.stringify(leave));
     await analyse(plan0.planned);
     const req = await requested();
     if (mode === 'play') {
       ok(/welcome=quay/.test(req), `${mode}: seen to its end, the survey leads to the quay's shot`, req);
+      await carriedPicture(mode);
       await watchQuay(mode);
       await landed(mode);
     } else {
       ok(/welcome=1/.test(req), `${mode}: passed, it leads straight to Ren (the tour still to come)`, req);
       await page.waitForFunction('window.__ready === true && window.__app', { timeout: READY, polling: 200 });
       ok(!(await page.evaluate(() => !!window.__quay)), `${mode}: no quay's shot once passed`);
+      ok(!(await page.$('#op-still')), `${mode}: no picture carried once passed`);
       await landed(mode);
     }
     await tourAfterNews(mode);
@@ -285,6 +312,17 @@ try {
       await landed(how);
       await tourAfterNews(how);
     }
+    // an Esc while the quay is being built behind the carried picture is kept (TR-1: the film looks as if it went on)
+    await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 32; c.height = 18; const g = c.getContext('2d'); g.fillStyle = '#6688aa'; g.fillRect(0, 0, 32, 18); sessionStorage.setItem('cdt-op-still', JSON.stringify({ img: c.toDataURL('image/jpeg'), calm: false, at: Date.now() })); });
+    await page.goto(newGame('&welcome=quay'), { waitUntil: 'domcontentloaded', timeout: READY });
+    await page.waitForFunction('window.__app', { timeout: READY, polling: 'mutation' });
+    const picture = !!(await page.$('#op-still'));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.__quay?.state().done && !document.querySelector('.op-black') && !document.getElementById('op-still'), { timeout: READY, polling: 100 });
+    const at = await page.evaluate(() => ({ passed: window.__quay.state().passed, t: window.__quay.state().t }));
+    ok(picture && at.passed && at.t === 0, 'held: an Esc pressed while the quay was built passes it, before any of the shot', JSON.stringify({ picture, ...at }));
+    await landed('held');
+    await tourAfterNews('held');
   }
 
   if (mode === 'old' || mode === 'replay') {
@@ -324,6 +362,7 @@ try {
       const req = await requested();
       ok(/scene=opening/.test(req) && /welcome=quay/.test(req), 'the survey leaves for the quay\'s shot', req);
       await page.waitForFunction('window.__quay && window.__ready === true', { timeout: READY, polling: 100 });
+      await carriedPicture('replay');
       const film = await page.evaluate(() => ({ hud: !!window.__ui, hash: window.__game.hash() }));
       ok(!film.hud && film.hash === h0, 'the shot plays alone, without the page\'s interface, over the game left as it is', JSON.stringify(film));
       await waitQ(6); await shot('b-replay-quay');

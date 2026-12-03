@@ -1,10 +1,11 @@
 // The two combat modes in a browser (journal Passes CM1, CM2; the operator's CM-07 to CM-14, the sheet https://claude.ai/artifact/KKxYTXc7z2Tvm1rhwYwC6J), as the hand by default of journal Passe SO2 made them (MS-1: a new game starts in MANUAL; MS-2:
-// a bout of the tournament is always by hand, the mode applies to the fights outside it): a version 2 game's bout of the first afternoon in either kit mode, and Orla's challenge in each mode, through the page's interface:
-//   - the skills page (K): four places in a row, the mode's switch, the catalogue; a place taken out stays free on the screen (the game keeps its skill) and Esc keeps it; a skill that
-//     replaces another takes its place; Space works on a square (the training ground: the squares' talk key no longer eats it, CM-01);
-//   - the match sheet and the arena's gate: the mode said, « leaving the bout counts as a defeat » said (CM-13);
-//   - auto: the keys 1 to 4 do nothing, the bar shows each skill's condition and no key; manual: the keys launch the skill (a press while paused too, CM-10), the ready one is ringed,
-//     « Skip » hands the rest to the plan (the auto plays on); the duel's result is the page's own and the game applies it;
+// a bout of the tournament is always by hand) and the operator's AU-1 « B · Caché tant qu’il n’est pas utile » of journal Passe RT2 hid the computer: a version 2 game's bout of the first afternoon in either kit mode, and Orla's challenge in each, through the page's interface:
+//   - the skills page (K): four places in a row, no mode switch (a game left to the computer offers « Take back the hand »), the catalogue; a place taken out stays free on the screen
+//     (the game keeps its skill) and Esc keeps it; a skill that replaces another takes its place; Space works on a square (the training ground: the squares' talk key no longer eats it, CM-01);
+//   - the sheets and the arena's gate: nothing of the computer on a bout of the tournament; on a challenge's sheet the box « Let the computer fight this one », its gate saying who
+//     fights only when it is the computer; « leaving the bout counts as a defeat » said (CM-13);
+//   - by the computer: the keys 1 to 4 do nothing, the bar shows each skill's condition and no key; by hand: the keys launch the skill (a press while paused too, CM-10), the ready one
+//     is ringed, « Skip » finishes the fight; the duel's result is the page's own and the game applies it;
 //   - a bout left before its end (the page reloaded) is LOST in both modes, never wounding (CM-13).
 //   node tools/modes-proof.mjs <outDir>   (DEV server: named states; BASE_URL, CHROME_PATH as play-flow; PAGE_LANG=fr, REDUCED=1, MOTION=reduce)
 import { createRequire } from 'node:module';
@@ -44,7 +45,8 @@ try {
   const kit = () => page.evaluate(() => window.__game.state().v2.kit);
   const s0 = await slots();
   check(s0.length === 4 && s0.every((x) => x !== '·'), `K opens four places in a row of cards: ${s0.join(', ')}`);
-  check(await page.evaluate(() => !!document.querySelector('.pm-skills.pm-solo') && document.querySelectorAll('.pm-skills .sk-tile').length >= 5 && !!document.querySelector('.pm-skills .sk-mode') && !!document.querySelector('.pm-skills .sk-filters')), 'the page is the mock-up\'s: the whole width, the catalogue of tiles, the filters, the mode switch');
+  const noSwitch = () => page.evaluate(() => !document.querySelector('.pm-skills .sk-modebox, .pm-skills .sk-mode, .pm-skills [data-fk="mode"]'));
+  check(await page.evaluate(() => !!document.querySelector('.pm-skills.pm-solo') && document.querySelectorAll('.pm-skills .sk-tile').length >= 5 && !!document.querySelector('.pm-skills .sk-filters')) && await noSwitch(), 'the page is the mock-up\'s: the whole width, the catalogue of tiles, the filters, no mode switch (AU-1)');
   await page.screenshot({ path: path.join(outDir, '1-skills-manual.png') });
   // Space on a place (on a square: CM-01): the place is free on the screen, the game keeps its skill; Esc keeps it, the page stays open
   await page.focus('[data-fk="slot:0"]');
@@ -64,17 +66,17 @@ try {
   // one ultimate at most, said on the tile and refused with its reason
   const ult = await page.evaluate(() => [...document.querySelectorAll('.pm-skills .sk-tile.warn .st')].map((x) => x.textContent));
   check(ult.length >= 1 && /\d/.test(ult[0]), `a skill that cannot come says why before any click: ${ult[0]}`);
-  // ---- the mode switch (the operator's MS-1, journal Passe SO2: a new game starts in MANUAL; auto is the setting one chooses, for the fights outside the tournament)
+  // ---- a game left to the computer (the box of a challenge's sheet, or a save from before): its conditions shown, and the way back to the hand
   // (the page opened again: no message of what was just done takes the mode's line's place)
-  await page.evaluate(() => window.__ui.openSkills(false)); await sleep(600);
-  await page.evaluate(() => document.querySelector('[data-fk="mode"]')?.focus());
   check((await kit()).mode === 'manual' && await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4), 'a new game starts in manual: the four places show their key');
-  await key(page, ' ');
-  check((await kit()).mode === undefined && await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 4 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 0), 'Space on the mode switch: auto (the game\'s kit holds no mode), the four places show their condition');
-  check(await page.evaluate(() => /outside the tournament|hors tournoi/.test(document.querySelector('.pm-skills .sk-modeline')?.textContent ?? '')), 'the mode\'s line says that auto is for the fights outside the tournament');
+  await page.evaluate(() => window.__ui.openSkills(false)); await sleep(400);
+  await page.evaluate(() => { window.__game.act({ type: 'setMode', mode: 'auto' }); window.__ui.openSkills(false); }); await sleep(800);
+  check((await kit()).mode === undefined && await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 4 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 0 && !!document.querySelector('.pm-skills .sk-hand[data-fk="mode"]')), 'left to the computer: the four places show their condition, « Take back the hand » is there');
+  check(await page.evaluate(() => /outside the tournament|hors tournoi/.test(document.querySelector('.pm-skills .sk-modeline')?.textContent ?? '')), 'the line says that the computer fights the fights outside the tournament');
   await page.screenshot({ path: path.join(outDir, '2-skills-auto.png') });
+  await page.evaluate(() => document.querySelector('.pm-skills [data-fk="mode"]')?.focus());
   await key(page, ' ');
-  check((await kit()).mode === 'manual', 'and back to manual');
+  check((await kit()).mode === 'manual' && await noSwitch(), 'Space takes the hand back, and the line leaves');
   await page.close();
 
   // ---- a bout of the tournament: always by hand, whatever the kit's mode (MS-2 « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main »)
@@ -86,7 +88,7 @@ try {
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
     await page.evaluate((m) => { window.__game.act({ type: 'setMode', mode: m }); window.__ui.openMatchSheet(); }, kitMode);
     await sleep(800);
-    check(await page.evaluate(() => { const b = document.querySelector('.sk-mode'); return !!b && b.disabled && b.getAttribute('aria-pressed') === 'true'; }), `${tag}: the match sheet's switch is off and says manual`);
+    check(await page.evaluate(() => !document.querySelector('.pm-skills .sk-modebox, .pm-skills [data-fk="mode"]')), `${tag}: the match sheet offers nothing of the computer`);
     const sheet = await page.evaluate(() => ({ caps: document.querySelectorAll('.pm-skills .sk-slot .n kbd').length, chips: document.querySelectorAll('.pm-skills .sk-slot .chip').length, text: document.querySelector('.pm-skills')?.textContent ?? '' }));
     check(sheet.caps === 4 && sheet.chips === 0, `${tag}: the places show their key and no condition`);
     check(/always fought by hand|toujours à la main/.test(sheet.text), `${tag}: the sheet says that a bout of the tournament is always fought by hand`);
@@ -98,7 +100,7 @@ try {
     await page.goto(new URL(to, `${BASE}`).href, { waitUntil: 'load', timeout: 600000 });
     await ready(page);
     const gate = await page.evaluate(() => document.querySelector('.pm-overlay')?.textContent ?? '');
-    check(/defeat|défaite/.test(gate) && /Manual|Manuel/.test(gate), `${tag}: the gate says manual and that leaving the bout is a defeat`);
+    check(/defeat|défaite/.test(gate) && !/computer|ordinateur|Manual|Manuel/.test(gate), `${tag}: the gate says nothing of the computer, and that leaving the bout is a defeat`);
     await key(page, 'Enter');
     await sleep(600);
     await fightChecks(page, mode, tag, outDir);
@@ -119,8 +121,17 @@ try {
     check(ran.a && ran.t && ran.c, `${tag}: Orla's challenge put (${ran.reason ?? 'ok'})`);
     await page.evaluate(() => { window.__ui.openHere(); const b = [...document.querySelectorAll('.pm-talk .pm-btn.primary')].find((x) => /sand/.test(x.textContent)); b?.click(); });
     await sleep(800);
-    const sheet = await page.evaluate(() => ({ caps: document.querySelectorAll('.pm-skills .sk-slot .n kbd').length, chips: document.querySelectorAll('.pm-skills .sk-slot .chip').length, on: document.querySelector('.sk-mode')?.getAttribute('aria-pressed'), off: document.querySelector('.sk-mode')?.disabled }));
-    check(sheet.on === String(mode === 'manual') && sheet.off === false, `${tag}: the sheet's switch says the mode and can be moved`);
+    const box = () => page.evaluate(() => { const b = document.querySelector('.pm-skills .sk-hand[role="checkbox"][data-fk="mode"]'); return b ? { on: b.getAttribute('aria-checked'), off: b.disabled, text: b.textContent } : null; });
+    const read = () => page.evaluate(() => ({ caps: document.querySelectorAll('.pm-skills .sk-slot .n kbd').length, chips: document.querySelectorAll('.pm-skills .sk-slot .chip').length }));
+    const sheet = await read(), b0 = await box();
+    check(!!b0 && b0.on === String(mode === 'auto') && !b0.off && /computer|ordinateur/.test(b0.text), `${tag}: the sheet's box « Let the computer fight this one » says the choice and can be moved`);
+    // the box moves and moves back
+    await page.evaluate(() => document.querySelector('.pm-skills [data-fk="mode"]')?.focus());
+    await key(page, ' ');
+    const flipped = await read(), b1 = await box();
+    check(b1?.on === String(mode !== 'auto') && (mode === 'auto' ? flipped.caps === 4 : flipped.chips === 4), `${tag}: Space on the box changes who fights and the places`);
+    await key(page, ' ');
+    check((await box())?.on === String(mode === 'auto') && (await kit()).mode === (mode === 'manual' ? 'manual' : undefined), `${tag}: and back`);
     check(mode === 'manual' ? sheet.caps === 4 && sheet.chips === 0 : sheet.caps === 0 && sheet.chips === 4, `${tag}: the places show ${mode === 'manual' ? 'their key and no condition' : 'their condition and no key'}`);
     await page.screenshot({ path: path.join(outDir, `5-sheet-${tag.replace(/\W+/g, '-')}.png`) });
     await key(page, 'Enter');
@@ -129,7 +140,7 @@ try {
     await page.goto(new URL(to, BASE).href, { waitUntil: 'load', timeout: 600000 });
     await ready(page);
     const gate = await page.evaluate(() => document.querySelector('.pm-overlay')?.textContent ?? '');
-    check(/defeat|défaite/.test(gate) && new RegExp(mode === 'manual' ? 'Manual|Manuel' : 'Auto').test(gate), `${tag}: the gate says the mode and that leaving the bout is a defeat`);
+    check(/defeat|défaite/.test(gate) && /computer fights|ordinateur/.test(gate) === (mode === 'auto'), `${tag}: the gate says who fights only when it is the computer, and that leaving the bout is a defeat`);
     await key(page, 'Enter');
     await sleep(600);
     await fightChecks(page, mode, tag, outDir);
@@ -185,7 +196,8 @@ async function fightChecks(page, mode, tag, outDir) {
     await key(page, '2');
     check(await page.evaluate(() => window.__arena.presses.length === 2), `${tag}: a press in the pause is taken (the tactical pause)`);
     await page.evaluate(() => { window.__arena.paused = false; });
-    check(await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"] em')?.textContent?.length > 0), `${tag}: « Skip » says that the auto plays on`);
+    check(await page.evaluate(() => /finish the fight|finir le combat/.test(document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"] em')?.textContent ?? '')), `${tag}: « Skip » says that it finishes the fight`);
+    check(await page.evaluate(() => !document.querySelector('#ah-bar .ah-mode')), `${tag}: no badge of the mode on the bar by hand`);
   }
   await page.screenshot({ path: path.join(outDir, `4-arena-${tag.replace(/\W+/g, '-')}.png`) });
   // « Skip »: the result, then the game applies it and the pending result goes

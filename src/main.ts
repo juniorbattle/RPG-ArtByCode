@@ -19,6 +19,11 @@ if (languageReady) await languageReady;
 
 // the loading screen in the design system, in the tone of the address's day state (journal Passe UI4; the play mode sets its page's tone)
 const ld = showLoading(parseTime(params)), { label, bar, root: loading } = ld;
+// the opening's last picture carried over the page change (index.html, src/ui/openingCarry.ts; TR-1, journal Passe RT2): no loading screen over it, and the picture
+// painted before the scene's heavy work (two frames, or a third of a second in a hidden page)
+const carried = !!document.getElementById('op-still');
+if (carried) loading.style.display = 'none';
+const painted = !carried ? null : new Promise<void>((r) => { const t = setTimeout(r, 300); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
 
 // ?play=1: the game's play mode (journal Passe L3), loaded on demand; the title screen (choice P2, journal Passe L4) on the bare address only,
 // in a browser no automation drives (navigator.webdriver: every tool and proof keeps today's game), or forced by ?title=1, with the town
@@ -29,7 +34,7 @@ const title = params.get('title') === '1' || (location.search === '' && !navigat
 // DEV only, the review of journal Passe MN1: every key cap as a pad's button (?padglyph=xbox|ps|nintendo[:style]); compiled out of production builds
 if (import.meta.env.DEV && params.has('padglyph')) void import('./input/prompts').then((m) => m.reviewPrompts(params));
 const fail = (e: unknown) => { ld.reveal(); loadingError(label, e); };
-if (params.has('play')) void Promise.all([import('./ui/play'), ld.ready]).then(([m]) => { ld.reveal(); return m.startPlay({ canvas, params, label, bar, loading }); }).catch(fail);
+if (params.has('play')) void Promise.all([import('./ui/play'), ld.ready, painted]).then(([m]) => { ld.reveal(); return m.startPlay({ canvas, params, label, bar, loading }); }).catch(fail);
 else if (title) void import('./ui/title').then(titleOverTown);
 else void ld.ready.then(() => { ld.reveal(); if (params.get('scene') === 'arena') void startArena(); else startTown(); });
 

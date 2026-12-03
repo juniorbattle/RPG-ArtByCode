@@ -21,6 +21,13 @@ export function curtainDown(): Promise<void> {
   return new Promise((r) => setTimeout(r, LEAVE_MS));
 }
 
+/** leaves for `url` without a curtain, once the sound's own fade has had its time: only where the next page carries this one's last picture and fades from it (the
+ *  opening's survey into the quay, src/ui/openingCarry.ts; the operator's TR-1, journal Passe RT2, which took that one change of page out of AU-07's curtain) */
+export function leaveCarried(url: string): void {
+  const wait: number = (window as { __soundLeave?: () => number }).__soundLeave?.() ?? 0;
+  setTimeout(() => location.assign(url), wait);
+}
+
 /** leaves for `url` (or reloads the page) behind the curtain, once the sound's own fade has had its time */
 export function leavePage(url: string | 'reload'): void {
   const wait: number = (window as { __soundLeave?: () => number }).__soundLeave?.() ?? 0;

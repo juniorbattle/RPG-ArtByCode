@@ -113,17 +113,20 @@ try {
     await shot(page, 'ia06-freed');
     await key(page, ' ');
     check((await places(page))[2] === n0[2] && (await order(page)) === o1, 'Space again keeps the skill: nothing left the game\'s four');
-    // the mode's line
+    // the mode's line: a new game is the hand's (MS-1) and nothing of the computer shows on the skills page (the operator's AU-1, journal Passe RT2)
     const line = () => page.evaluate(() => document.querySelector('.sk-say.sk-modeline')?.textContent ?? '');
-    check((await line()) === say('ui.sk.modeAuto'), `the mode's line, auto: « ${await line()} »`);
-    await page.evaluate(() => document.querySelector('[data-fk="mode"]').focus());
-    await key(page, ' ');
-    check((await line()) === say('ui.sk.modeManual'), `and manual: « ${await line()} »`);
+    const sw = () => page.evaluate(() => !!document.querySelector('.pm-skills [data-fk="mode"]'));
+    check((await line()) === say('ui.sk.modeManual') && !(await sw()), `the mode's line says the hand, no switch: « ${await line()} »`);
     // the key caps of the manual places never bite their text (B-19)
     const bite = await page.evaluate(() => [...document.querySelectorAll('.sk-slot .sk-main')].map((m) => { const n = m.querySelector('.n kbd')?.getBoundingClientRect(), s = m.querySelector('small')?.getBoundingClientRect(); if (!n || !s) return -1; const ox = Math.min(n.right, s.right) - Math.max(n.left, s.left), oy = Math.min(n.bottom, s.bottom) - Math.max(n.top, s.top); return ox > 0 && oy > 0 ? ox * oy : 0; }));
     check(bite.length === 4 && bite.every((x) => x === 0), `the manual keys' caps overlap no text (${bite.join(', ')})`);
     await shot(page, 'ia06-manual');
+    // left to the computer (a challenge's box, or a save from before): its line and the way back to the hand
+    await page.evaluate(() => { __game.act({ type: 'setMode', mode: 'auto' }); __ui.openSkills(false); }); await sleep(800);
+    check((await line()) === say('ui.sk.modeAuto') && (await sw()), `left to the computer: « ${await line()} » and the way back to the hand`);
+    await page.evaluate(() => document.querySelector('[data-fk="mode"]').focus());
     await key(page, ' ');
+    check((await line()) === say('ui.sk.modeManual') && !(await sw()), 'Space takes the hand back, the way back leaves');
     await page.close();
   }
   {

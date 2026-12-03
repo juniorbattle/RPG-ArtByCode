@@ -14,7 +14,8 @@ import { isV2 } from '../simulation/v2';
  *  « Tout recommandé » (journal Passes OV3 / OV4): a narration of eight lines at the foot of the picture, on a veil, one at a time (OR-1 A, OR-2 A), the districts' name cards
  *  gone, the game's title at the start (OR-4 A), the lines going by themselves (OR-5 A); a fourth shot on the quay itself, along the merchant district's frontage past the forge
  *  to the stalls and Ren (OR-3 A). So: a survey of the festive Cité at midday in three shots (the Arena Forecourt, the Training Ground, the Festival Square), the camera gliding
- *  over each from 14° down to 8° (OV-2), the shots joined by cross-fades (OV-1), « titre » throughout (OV-5), then the curtain and the quay's own shot. Passable anywhere, once a
+ *  over each from 14° down to 8° (OV-2), the shots joined by cross-fades (OV-1), « titre » throughout (OV-5), then the quay's own shot, reached by the same cross-fade over a
+ *  change of page (the operator's TR-1 « A · Fondu enchaîné, sans écran de chargement », journal Passe RT2: src/ui/openingCarry.ts; the curtain and its loading screen before). Passable anywhere, once a
  *  new game, replayed from the menu and the guide (OV-6); under the game's reduced motion the calm version, each camera still (OV-7). Only what the game itself shows. This module is
  *  the pure half: the plan, the narration, the cameras, the conditions. */
 
@@ -61,7 +62,7 @@ export const SURVEY: readonly SurveyShot[] = [
 export const TIMES = {
   /** from black to the first shot */ fadeIn: 1.2,
   /** the dissolve from a shot into the next (OV-1 « fondus enchaînés ») */ cross: 1.6,
-  /** the last shot to black, under the curtain's own fade */ fadeOut: 1.4,
+  /** the survey's last shot holds on this long after its last line, its glide coming to rest, before its picture is carried to the quay */ tail: 1.4,
   /** the game's title: when it comes, how long it stays */ titleAt: 1.1, titleFor: 3.8,
   /** a line's fade up and down; the breath between two lines */ lineFade: 0.6, lineGap: 0.35,
 } as const;
@@ -78,7 +79,7 @@ export function timeline(secsOf: (key: StoryKey) => number = () => 5.2, shots: r
   shots.forEach((shot, index) => {
     let c = at + (index === 0 ? TIMES.titleAt + TIMES.titleFor : cross) + TIMES.lineGap;
     for (const key of STORY[shot.kind]) { const secs = secsOf(key); cues.push({ key, at: c, secs }); c += secs + TIMES.lineGap; }
-    const end = Math.max(at + shot.min, c - TIMES.lineGap + (index === shots.length - 1 ? TIMES.fadeOut : cross));
+    const end = Math.max(at + shot.min, c - TIMES.lineGap + (index === shots.length - 1 ? TIMES.tail : cross));
     slots.push({ index, shot, start: at, end });
     at = end - cross;
   });
@@ -120,11 +121,9 @@ export function shotOpacity(slots: readonly Slot[], i: number, t: number, cross:
   return smoother((t - s.start) / cross);
 }
 
-/** the black over the picture at `t`: opening from black, closing to black at the end */
-export function blackAt(t: number, total: number): number {
-  const up = 1 - smoother(t / TIMES.fadeIn), down = smoother((t - (total - TIMES.fadeOut)) / TIMES.fadeOut);
-  return Math.max(up, down);
-}
+/** the black over the picture at `t`: the survey opens from black; it does not close to black (its last picture fades into the quay, TR-1; a passed opening leaves behind
+ *  the page's curtain) */
+export function blackAt(t: number): number { return 1 - smoother(t / TIMES.fadeIn); }
 
 /** the game's title at the start (OR-4 « A · Le titre au début ») */
 export const titleAt = (t: number): number => envelope(t, TIMES.titleAt, TIMES.titleFor);
@@ -136,14 +135,16 @@ export const titleAt = (t: number): number => envelope(t, TIMES.titleAt, TIMES.t
  *  missing; it ends where Ren stands */
 export const QUAY = {
   /** before the first line, while the page's black lifts; after the last, a breath on Ren, whom the walk reaches as the line leaves, before the hand is his */ lead: 1.0, tail: 1.4,
+  /** before the first line when the quay fades in from the survey's picture (TR-1): the cross-fade, then the breath between two lines */ leadCarried: TIMES.cross + TIMES.lineGap,
   /** where the walk starts, where it is as the first line ends and as the second does (x along the quay, z across it) */ path: [[22, 1.2], [15, 1.2], [5, 0.8]] as ReadonlyArray<readonly [number, number]>,
   /** the calm version's two still points before Ren's own (under the game's reduced motion nothing glides) */ calm: [[18, 1.2], [9, 0.8]] as ReadonlyArray<readonly [number, number]>,
   /** the dip through the page's ink between two still views (calm), and on a pass */ dip: 0.35,
 } as const;
 
-export function quayPlan(secsOf: (key: StoryKey) => number = () => 5.2): { cues: Cue[]; total: number } {
+/** `lead`: the first line's time (later when the quay fades in from the survey's picture: once it is whole, as the survey's own lines) */
+export function quayPlan(secsOf: (key: StoryKey) => number = () => 5.2, lead: number = QUAY.lead): { cues: Cue[]; total: number } {
   const cues: Cue[] = [];
-  let c: number = QUAY.lead;
+  let c: number = lead;
   for (const key of STORY.quay) { const secs = secsOf(key); cues.push({ key, at: c, secs }); c += secs + TIMES.lineGap; }
   return { cues, total: c - TIMES.lineGap + QUAY.tail };
 }

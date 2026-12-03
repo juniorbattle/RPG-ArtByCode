@@ -38,7 +38,8 @@ const UI_SOUND: Partial<Record<Effect, string>> = { click: 'ui-click', open: 'ui
 const SFX = ((CATALOGUE as { sfx?: Record<string, SfxEntry> }).sfx ?? {}) as Record<string, SfxEntry>;
 /** what a scene asks of the music beyond its place and hour: a new game's first page, a bout's piece, its fighters' health and the hero's charge tiers */
 /** `empty`: a bout on the empty stands (lot L2b, the operator's EV-5 « L’arène aux gradins vides », journal Passe EVL3): no crowd, the duel's own sounds kept */
-export interface SceneMusic { opening?: boolean; bout?: PieceId; maxHp?: Record<string, number>; tiers?: number; empty?: boolean }
+export interface SceneMusic { opening?: boolean; bout?: PieceId; maxHp?: Record<string, number>; tiers?: number; empty?: boolean;
+  /** the scene before leaves and this one comes over this many seconds in place of the usual cross (the opening's picture fading into the quay, TR-1) */ cross?: number }
 
 export class Sound {
   ctx: AudioContext | null = null;
@@ -99,6 +100,8 @@ export class Sound {
   private threatAt = -Infinity;
   private hold: { level: number; timer: number } | null = null;
   private tiers = 6;
+  /** the length of the cross from the scene before to the one asked for (s) */
+  private sceneFade = FADE.scene;
 
   constructor() {
     let stored: string | null = null, now: string | null = null;
@@ -407,8 +410,9 @@ export class Sound {
     if (!this.begun) return;
     const c = this.ctx!, old = this.scene, cross = old.groups.length > 0;
     this.scene = { groups: [], stops: [] };
-    for (const g of old.groups) g.gain.setTargetAtTime(0, c.currentTime, FADE.scene / 3);
-    if (cross) window.setTimeout(() => { for (const s of old.stops) s(); }, (FADE.scene + 0.3) * 1000);
+    const fade = this.sceneFade = music.cross ?? FADE.scene;
+    for (const g of old.groups) g.gain.setTargetAtTime(0, c.currentTime, fade / 3);
+    if (cross) window.setTimeout(() => { for (const s of old.stops) s(); }, (fade + 0.3) * 1000);
     this.setRoom(place);
     const amb = ambienceOf(place, look, boutDay, weather);
     this.amb = null; this.ambGroup = null;
@@ -425,7 +429,7 @@ export class Sound {
   /** a group of the scene on a bus, coming up when it replaces another */
   private group(out: AudioNode, level: number, cross: boolean): GainNode {
     const c = this.ctx!, g = c.createGain();
-    if (cross) { g.gain.setValueAtTime(0, c.currentTime); g.gain.setTargetAtTime(level, c.currentTime, FADE.scene / 3); } else g.gain.value = level;
+    if (cross) { g.gain.setValueAtTime(0, c.currentTime); g.gain.setTargetAtTime(level, c.currentTime, this.sceneFade / 3); } else g.gain.value = level;
     g.connect(out); this.scene.groups.push(g); this.scene.stops.push(() => { g.disconnect(); });
     return g;
   }

@@ -386,7 +386,24 @@ Aucune n'est une A3 ; le contrat projet § 6.1 reste tel quel.
 - La graine : deux mains modélisées (un appui toutes les 2 s à partir de 1 s ; toutes les 6 s à partir de 4 s) doivent toutes deux rencontrer les dix leçons. Mesuré (`tools/training-lab.mjs`) : les graines choisies le font, 10 / 10 ; les graines choisies sur le plan, jouées à la main, manquaient la faille (9 / 10). Un joueur dont les appuis diffèrent peut manquer une leçon : dit sur la fiche d'arbitrage (« toutes ne sont plus garanties »), et la leçon revient dans un vrai combat.
 
 ### Preuves à ce stade — [OK]
-`npm test` 954 / 954, typecheck ; tests mis à jour : `training`, `v2-coherence`, `tutorial`, `combat-modes`, `interfaces-lot4`, `souffle-main`. **Reste dans cette passe** : TR-1, les preuves au navigateur, AGENTS.md.
+`npm test` 954 / 954, typecheck ; tests mis à jour : `training`, `v2-coherence`, `tutorial`, `combat-modes`, `interfaces-lot4`, `souffle-main`.
+
+### TR-1, le fondu du survol vers le quai — [OK]
+- Une page par scène gardée : la place (`PlazaApp`) écrit des uniformes partagés (`U`), bâtir le quai dans la page du survol aurait mêlé les deux.
+- La dernière image du survol est prise (JPEG 0,92, au plus 2560 px de large) et gardée dans l'onglet (`src/ui/openingCarry.ts`) ; un script en ligne d'`index.html` la pose sur la page suivante dès ses premières images (seulement avec `welcome=quay`, lue une fois, ignorée après une minute) avec un lent rapprochement (×1,045 en 10 s, immobile en calme) que le navigateur anime pendant que le quai se construit ; puis un fondu de 1,6 s dans le plan, comme entre les plans du survol (`revealStill`) ; la pièce du matin croise sur la même durée (`SceneMusic.cross`) ; pas d'écran de chargement, pas de rideau (`leaveCarried`). Échap pressé pendant la construction est gardé ; passé, le chemin d'avant (le rideau). Le quai attend un peu plus longtemps sa première ligne (`QUAY.leadCarried`) : le plan dure 19,2 s au lieu d'environ 17,6.
+- Mesure sur les images composées, changement de page compris (1280 × 720) : avant, 2,80 s sans image et un changement sec ; après, **aucune image sombre** (la plus sombre à 94 / 255), le plus grand changement entre deux images 2,07 / 255, l'écran de chargement jamais affiché, l'image posée 172 ms après le départ du survol, le fondu de 3,16 à 4,87 s, la première ligne à 5,12 s. En calme : aucune image sombre (93), 1,68, l'image immobile.
+- `tools/opening-flow.mjs` dans ses modes (`play`, `skip`, `pad`, `quayskip` avec un Échap pendant la construction, `replay`, `old`, puis `play` calme et en français) : l'image sur toute la fenêtre dès la première image du quai, le fondu 1,66 s sans saut (pas maximal 0,007), l'image tenue 2,40 s pendant la construction.
+
+### Les outils de preuve — mis à jour
+- `modes-proof`, `training-flow`, `interfaces2-proof`, `prep-proof` suivent AU-1 / AU-2 ; `interfaces2-proof` attendait la ligne « auto » sur une partie neuve, manuelle depuis SO2 (périmé depuis SO2, établi à la lecture).
+- **[KO puis OK]** La première passe de `opening-flow` est restée bloquée : la page retire `welcome` de son adresse dès la sauvegarde, et le moniteur reconnaissait la page du quai par son adresse. Il lit désormais l'adresse demandée (l'entrée de navigation).
+
+### Limites — [?]
+- Le son n'a pas été écouté : « titre » descend avec le départ de la page et reprend sur le quai, une courte baisse au changement est possible. Le bouton « Passer » manque environ 5 s au changement (Échap et la manette marchent). Une vraie manette PlayStation n'a pas été essayée.
+
+### Pensée
+- **Un changement de page n'est pas forcément un noir** : l'image de la page quittée, posée sur la suivante avant tout travail, tient pendant la construction.
+- **Un outil reconnaît une page par l'adresse demandée**, pas par celle que la page réécrit.
 
 ## À reprendre (par priorité)
 

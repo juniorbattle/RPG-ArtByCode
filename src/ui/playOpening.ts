@@ -7,6 +7,7 @@ import { reducedMotion } from '../settings/settings';
 import { fontsReady, installDesign } from './design/system';
 import { progressOn, toneLoading } from './loading';
 import { go, installGameApi, type Boot } from './play';
+import { captureStill, keepStill } from './openingCarry';
 import { writeSave } from './save';
 import { el } from './style';
 import { passKeys, skipButton, storyLine, storySecs } from './storyLine';
@@ -15,7 +16,8 @@ import { SURVEY, SURVEY_BUNTING, SURVEY_LOOK, TIMES, afterOpening, blackAt, came
 /** The opening of the game, played (journal Passes OV2 / OV4; the plan and its decisions are in src/ui/opening.ts): the festive Cité at midday seen over three of its districts, one
  *  shot each, the camera gliding from 14° down to 8°, each shot an actual scene of the game (the people who stand there at that hour, the crowd at the game's ceiling, the bunting at
  *  its highest tier) and each joined to the next by a cross-fade; the game's title at the start, then the narration, a line at a time at the foot of the picture
- *  (src/ui/storyLine.ts), « titre » playing throughout; then the curtain and the quay's own shot, along the merchant district to Ren (`welcome=quay`, src/ui/playTown.ts). A
+ *  (src/ui/storyLine.ts), « titre » playing throughout; then the quay's own shot, along the merchant district to Ren (`welcome=quay`, src/ui/playTown.ts): the survey's last
+ *  picture is carried over the change of page and fades into it (the operator's TR-1, src/ui/openingCarry.ts; no black and no loading screen between them). A
  *  square is built while the one before is on screen (the page's shared uniforms are given back to each before it draws: PlazaApp.bindShared); a shot that is not ready when its
  *  turn comes holds the timeline, one that fails ends the survey. Esc or the pad's B or the button passes the whole opening at any moment (the curtain, then Ren on the quay with
  *  the tour to come, or the page a replay came from); under the game's reduced motion the camera stays where each shot starts and the fades are kept. Nothing of the game is
@@ -40,8 +42,7 @@ export async function startPlayOpening(b: Boot, st0: GameState, plan: 'first' | 
   const { slots, cues, total: planned } = timeline(storySecs(st.player.name));
   let total = planned;
 
-  // the black over the picture: the ink from the first frame, lifting over `fadeIn`; at the end it is the curtain the page leaves behind (src/ui/curtain.ts reads a `.pm-curtain`
-  // at opacity 1 as already down)
+  // the black over the picture: the ink from the first frame, lifting over `fadeIn`
   const black = el('div', 'pm-curtain op-black');
   black.setAttribute('aria-hidden', 'true');
   black.style.cssText = 'position:fixed;inset:0;z-index:40;background:var(--ds-ink);opacity:1;pointer-events:none';
@@ -84,14 +85,16 @@ export async function startPlayOpening(b: Boot, st0: GameState, plan: 'first' | 
   };
 
   let ended = false;
-  /** `passed`: the player passed it (the whole opening, the quay's shot with it) */
-  const finish = (passed: boolean): void => {
+  /** `passed`: the player passed it (the whole opening, the quay's shot with it). `picture`: the last frame's canvas, drawn in this task, when the survey was seen to its
+   *  end: its picture goes with the page and fades into the quay (TR-1); else the page leaves behind its curtain */
+  const finish = (passed: boolean, picture: HTMLCanvasElement | null = null): void => {
     if (ended) return;
     ended = true;
     keys.off();
     // the mark: the opening was seen or passed (a new game's only; a replay leaves the game as it stands)
     if (plan === 'first' && st.v2 && !st.v2.$opening) { st.v2.$opening = true; writeSave(st); }
-    go(b.params, afterOpening(plan, passed));
+    const img = picture ? captureStill(picture) : null;
+    go(b.params, afterOpening(plan, passed), img !== null && keepStill(img, calm));
   };
   const keys = passKeys(() => finish(true));
 
@@ -156,14 +159,15 @@ export async function startPlayOpening(b: Boot, st0: GameState, plan: 'first' | 
       }
     }
     // the black, the title, the narration's line, the button
-    black.style.opacity = String(blackAt(t, total));
+    black.style.opacity = String(blackAt(t));
     title.style.opacity = String(titleAt(t));
     const said = storyAt(cues, t);
     line.show(said.cue, said.opacity, said.veil);
     skip.classList.toggle('on', t > 2.0 && t < total - 1.2);
     // ready to the tools once a few frames have been drawn
     if (++n === 4) (window as unknown as { __ready: boolean }).__ready = true;
-    if (t >= total) { finish(false); return; }
+    // seen to its end: the shot on top has just been drawn in this task, its picture goes to the quay
+    if (t >= total) { const top = [...SURVEY.keys()].reverse().find((i) => apps[i] && !gone.has(i)); finish(false, top === undefined ? null : canvases[top]); return; }
     if (!ended) requestAnimationFrame(step);
   };
   requestAnimationFrame((now) => { last = now; requestAnimationFrame(step); });

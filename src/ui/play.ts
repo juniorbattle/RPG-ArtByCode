@@ -4,7 +4,7 @@ import { loadingError, toneLoading } from './loading';
 import { readSave, writeSave } from './save';
 import { lang, useLanguage } from '../narrative/text';
 import { pageInEnglish } from '../settings/language';
-import { leavePage } from './curtain';
+import { leaveCarried, leavePage } from './curtain';
 import { openingPlan } from './opening';
 
 /** The play mode's entry (journal Passe L3; `?play=1`, the tools' way in, and later the title screen's « New game » / « Continue »): the game
@@ -43,10 +43,12 @@ export function playUrl(params: URLSearchParams, extra: Record<string, string> =
   return `?${q.toString()}`;
 }
 
-/** goes to another play-mode page (after the state is saved); `?noreload=1` keeps the page, for harnesses that read the save */
-export function go(params: URLSearchParams, extra: Record<string, string> = {}): void {
+/** goes to another play-mode page (after the state is saved); `?noreload=1` keeps the page, for harnesses that read the save. `carried`: the next page carries this one's
+ *  last picture and fades from it (src/ui/openingCarry.ts, TR-1): no curtain */
+export function go(params: URLSearchParams, extra: Record<string, string> = {}, carried = false): void {
   (window as any).__go = playUrl(params, extra);
   if (params.has('noreload')) return;
+  if (carried) { leaveCarried(playUrl(params, extra)); return; }
   // the black curtain first (AU-07, journal Passe LC4: src/ui/curtain.ts), the version 2's sound going down with the page meanwhile (SA-15, journal Passe SN3)
   leavePage(playUrl(params, extra));
 }

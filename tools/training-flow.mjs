@@ -3,13 +3,12 @@
 // the tutorial is on (`tutorial=1`: a browser driven by a tool keeps today's flow otherwise), every page change through the black curtain, the game's fingerprint unchanged.
 //   node tools/training-flow.mjs <outDir> <offer|later|corvin|pad|old> [seed=9]   (DEV server: BASE_URL, W / H, CHROME_PATH / CHROME_ARGS / READY_MS as tools/play-flow.mjs;
 //   PAGE_LANG=fr: every page in French, the texts read from the game's own French table; REDUCED=1: the game's reduced motion; MOTION=reduce: the system's, which the game ignores)
-//   offer:  a new game: the news, the tour left with Esc, the offer (Enter), the match sheet's five bands, a change of mode made on the sheet (kept for the training only), Enter onto the
-//           lists, the gate, the duel that plays itself with every lesson said (the pick reached all ten), the result (nothing at stake), « Now by hand », the second bout (the first
-//           lesson and the manual one), the result, back to the city: the state's fingerprint the one before the training, only `$trained` set, the kit untouched, no tour again,
-//           the match sheet of the first bout without its reminder, the first real bout's lessons said only for what the training did not reach
+//   offer:  a new game: the news, the tour left with Esc, the offer (Enter), the match sheet's four bands (the hand's places, nothing of the computer: the operator's AU-1 and AU-2 of
+//           journal Passe RT2), Enter onto the lists, the gate, the one bout fought by hand (the skills launched as the pick's quick hand does: the next of the four every 2 s) with its
+//           lessons said, the result (nothing at stake), back to the city: the state's fingerprint the one before the training, only `$trained` set, the kit untouched, no tour again
 //   later:  the offer left for later (Esc): nothing marked, the reminder on the first bout's match sheet and in the eve's hint, then Master Corvin's line taking it up from his dialogue
 //   corvin: Master Corvin's dialogue at the training ground (a named state): his « train » line, the sheet, Esc back to him; the bout without a slot
-//   pad:    a fake pad: A takes the offer, A goes through the bands and onto the lists, the duel's A / X, A on the result
+//   pad:    a fake pad: A takes the offer, A goes through the bands and onto the lists, A answers the lessons, the D-pad launches the skills, A on the result
 //   old:    a save from before (no mark): « Continue » plays, no offer, the first real bout teaches as ever
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -28,7 +27,7 @@ const errors = [];
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const BTN = { A: 0, B: 1, X: 2, Y: 3, START: 9, RIGHT: 15, LEFT: 14 };
+const BTN = { A: 0, B: 1, X: 2, Y: 3, START: 9, UP: 12, DOWN: 13, RIGHT: 15, LEFT: 14 };
 
 /** the fake pad of tools/cards-flow.mjs, defined before the page's scripts */
 function fakePad() {
@@ -72,13 +71,16 @@ try {
   const shot = async (name) => { await page.screenshot({ path: path.join(outDir, `${mode}-${name}.png`) }); };
   const lessonsSaid = [];
 
-  /** plays the arena page's duel to its result: every lesson band answered with Enter (noted), the clock doubled once the lessons have gone by */
+  /** the next of the four, as the pad's D-pad or the keys 1 to 4 launch them */
+  const launch = async (i) => { if (mode === 'pad') await padPress([BTN.UP, BTN.RIGHT, BTN.DOWN, BTN.LEFT][i]); else await page.keyboard.press(String(i + 1)); };
+  /** plays the arena page's duel to its result: every lesson band answered with Enter (noted), the clock doubled once the lessons have gone by, the skills launched as the pick's quick
+   *  hand does (src/ui/trainingBout.ts TRAIN_HANDS[0]: from 1 s, the next of the four every 2 s of the duel) */
   const playBout = async (label) => {
     await page.waitForFunction('window.__arena && window.__training', { timeout: READY });
     await page.waitForSelector('.pm-card .pm-btn.primary', { timeout: READY });
     await shot(`${label}-gate`);
     await press('Enter');
-    let guard = 0;
+    let guard = 0, hand = 0;
     for (;;) {
       if (++guard > 4000) throw new Error('the bout never ended');
       const st = await page.evaluate(() => ({ band: document.querySelector('.tu-duel .pm-h')?.textContent ?? null, over: !!document.querySelector('.pm-big'), t: window.__arena?.auto?.t ?? 0 }));
@@ -88,10 +90,12 @@ try {
         if (lessonsSaid.length === 1) await shot(`${label}-lesson`);
         await press('Enter'); continue;
       }
+      if (st.t >= 1 + hand * 2) { await launch(hand % 4); hand++; }
       await page.evaluate(() => { if (window.__arena) window.__arena.speed = 2; });
-      await sleep(250);
+      await sleep(200);
     }
     await sleep(500);
+    return hand;
   };
 
   if (mode === 'corvin') {
@@ -156,56 +160,39 @@ try {
       const step1 = await bandText();
       check(step1.length > 20, `band 1 of 5: ${step1.slice(0, 60)}…`);
       await shot('sheet-1');
-      for (let i = 2; i <= 5; i++) { await press('Enter'); await sleep(300); const t = await page.evaluate(() => document.querySelector('.tu-step')?.textContent ?? ''); check(new RegExp(String(i)).test(t), `band ${i} of 5: « ${t} »`); }
-      await shot('sheet-5');
+      for (let i = 2; i <= 4; i++) { await press('Enter'); await sleep(300); const t = await page.evaluate(() => document.querySelector('.tu-step')?.textContent ?? ''); check(new RegExp(String(i)).test(t), `band ${i} of 4: « ${t} »`); }
+      await shot('sheet-4');
       await press('Enter'); // understood
       await sleep(400);
-      check(!(await page.$('.tu-band')), 'the five bands done');
-      // a change of mode on the sheet (its copy opens in auto, the game itself is in manual: MS-1): kept for the training only, never in the game
-      await page.evaluate(() => document.querySelector('.sk-mode')?.click());
-      await sleep(300);
-      check(await page.evaluate(() => document.querySelector('.sk-mode')?.getAttribute('aria-pressed') === 'true'), 'manual set on the sheet (the training\'s copy)');
+      check(!(await page.$('.tu-band')), 'the four bands done');
+      // the hand's places (the four keys or the D-pad), nothing of the computer (AU-1, AU-2)
+      check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills .sk-mode, .pm-skills [data-fk="mode"]')), 'the sheet shows the hand\'s places and nothing of the computer');
       check((await state()).v2.kit.mode === 'manual' && (await hash()) === h0, 'the game\'s own kit untouched, its fingerprint the same');
       // Enter goes onto the lists (the foot's primary button)
       await page.evaluate(() => document.activeElement?.blur?.());
       await page.focus('.pm-foot .pm-btn.primary');
       await press('Enter');
-      await nextPage('the arena (part 1)');
+      await nextPage('the arena');
       const info = await page.evaluate(() => window.__training);
-      check(info?.part === 1 && info.reached?.length === 10, `part 1: the pick reaches ${info?.reached?.length} lessons of 10 (seed ${info?.seed})`);
-      await playBout('p1');
-      const names = lessonsSaid.filter((l) => l.label === 'p1').map((l) => l.title);
-      check(names.length >= 9, `part 1: ${names.length} lessons said (${names.join(' · ')})`);
+      check(info?.part === undefined && info?.reached?.length === 10, `one bout: the pick reaches ${info?.reached?.length} lessons of 10 (seed ${info?.seed})`);
+      const gate = await page.evaluate(() => document.querySelector('.pm-card')?.textContent ?? '');
+      check(gate.includes(await T('train.gate.hand')), 'the gate says that the player launches the skills');
+      const launched = await playBout('bout');
+      const names = lessonsSaid.map((l) => l.title);
+      check(names.length >= 9, `${names.length} lessons said (${names.join(' · ')}), ${launched} skills asked for`);
       const out = await page.evaluate(() => window.__trainingOutcome);
-      await shot('p1-result');
+      await shot('result');
       const body = await page.evaluate(() => document.querySelector('.pm-big')?.parentElement?.textContent ?? '');
-      check(body.includes(await T('train.result.nothing', { corvin: 'X' }).then((x) => x.split('X')[1].slice(0, 30))), `part 1 result: ${out?.winner}, « nothing at stake » said`);
+      check(body.includes(await T('train.result.nothing', { corvin: 'X' }).then((x) => x.split('X')[1].slice(0, 30))), `the result: ${out?.winner}, « nothing at stake » said`);
+      check((await page.evaluate(() => [...document.querySelectorAll('.pm-big ~ * .pm-btn, .pm-card .pm-btn')].map((x) => x.textContent.trim()))).filter(Boolean).length === 1, 'one button: back to the city, no second bout');
       // EN-6: what the training said is marked seen, so the first real bout holds none of it again (the browser's memory of the lessons, never the save)
       const seenKeys = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('cite-du-tournoi.auto-lessons') ?? '[]'); } catch { return []; } });
-      check(['start', 'charge', 'combo', 'react', 'form', 'gauge', 'break', 'open', 'clash', 'speed'].every((l) => seenKeys.includes(l)), `the ten lessons are marked seen: ${seenKeys.join(', ')}`);
+      check(['start', 'hand'].every((l) => seenKeys.includes(l)) && seenKeys.length >= names.length, `the lessons said are marked seen: ${seenKeys.join(', ')}`);
       const sMid = await page.evaluate(() => window.__game.state());
-      check(sMid.v2.$trained === true, 'the mark $trained is written when part 1 ends');
+      check(sMid.v2.$trained === true, 'the mark $trained is written when the bout ends');
       check((await hash()) === h0, 'the fingerprint is still the one before the training (the mark is a « $ » key)');
       check(sMid.v2.kit.mode === 'manual' && sMid.player.coins === s0.player.coins && !(sMid.v2.cards) && !(sMid.v2.$notes?.length) && sMid.log.length === s0.log.length, 'no coin, card, note, health or log line');
-      await press('Enter'); // « Now by hand »
-      await nextPage('the arena (part 2)');
-      const info2 = await page.evaluate(() => window.__training);
-      check(info2?.part === 2, 'part 2: the second bout');
-      lessonsSaid.length = 0;
-      // the first lesson and the manual one, then a press of the first skill, then « Skip » (the dodge's key) and the result
-      await page.waitForSelector('.pm-card .pm-btn.primary', { timeout: READY });
-      await shot('p2-gate');
-      await press('Enter');
-      for (let i = 0; i < 6; i++) { const t = await page.evaluate(() => document.querySelector('.tu-duel .pm-h')?.textContent ?? null); if (!t) { await sleep(400); continue; } lessonsSaid.push(t); await press('Enter'); await sleep(300); }
-      check(lessonsSaid.length === 2, `part 2 says two lessons: ${lessonsSaid.join(' · ')}`);
-      if (mode === 'pad') { await page.evaluate(() => { window.__arena.speed = 2; }); await padPress(BTN.A); } // A: the dodge's button, « Skip » in this duel
-      else { await page.keyboard.press('1'); await sleep(300); await page.evaluate(() => { window.__arena.speed = 2; }); await page.keyboard.press('KeyL'); }
-      await page.waitForSelector('.pm-big', { timeout: READY });
-      await sleep(600);
-      await shot('p2-result');
-      await press('Escape'); // no « Now by hand » on the second result: its button is « Back to the city »
-      await sleep(300);
-      if (await page.$('.pm-big')) await press('Enter');
+      await press('Enter'); // « Back to the city »
       await nextPage('the town again');
       const s2 = await state();
       check(s2.place === s0.place && s2.day === 1 && s2.slot === 'morning', `back in the city: day ${s2.day} ${s2.slot}, ${s2.place}`);

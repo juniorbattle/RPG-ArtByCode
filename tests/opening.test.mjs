@@ -21,6 +21,7 @@ const PLAY = await load('/src/ui/play.ts');
 const { CameraGraph } = await load('/src/app/CameraGraph.ts');
 const { WALK } = await load('/src/architecture/StreetComposer.ts');
 const { EN } = await load('/src/narrative/text/en.ts');
+const CARRY = await load('/src/ui/openingCarry.ts');
 const FR = (await load('/src/narrative/text/fr-texts.ts')).FR_TEXTS;
 
 const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
@@ -72,7 +73,7 @@ test('OR-2 and OR-5: one line at a time, each inside its own shot, after the tit
       const cue = c[n++];
       assert.equal(cue.key, key);
       const from = s.start + (s.index === 0 ? OP.TIMES.titleAt + OP.TIMES.titleFor : OP.TIMES.cross);
-      const to = s.end - (s.index === sl.length - 1 ? OP.TIMES.fadeOut : OP.TIMES.cross);
+      const to = s.end - (s.index === sl.length - 1 ? OP.TIMES.tail : OP.TIMES.cross);
       assert.ok(cue.at >= from - 1e-9, `${key} waits for its shot to be whole`);
       assert.ok(cue.at + cue.secs <= to + 1e-9, `${key} is over before the shot leaves`);
     }
@@ -181,14 +182,14 @@ test('OV-7 on the quay: under the game\'s reduced motion three still views, a li
   assert.equal(OP.quayDip(plan.total, plan), 0, 'it ends in the light, on Ren');
 });
 
-test('OV-1: the cross-fades and the black: no jump at 30 frames a second, the first shot from black, the last to black', () => {
+test('OV-1 and TR-1: the cross-fades and the black: no jump at 30 frames a second, the first shot from black, never back to black (the last picture fades into the quay)', () => {
   const { total } = OP.timeline(secsIn(EN));
   const dt = 1 / 30;
-  let maxBlack = 0, prevB = OP.blackAt(0, total);
+  let maxBlack = 0, prevB = OP.blackAt(0);
   assert.ok(prevB > 0.999, 'it opens from black');
-  assert.ok(OP.blackAt(OP.TIMES.fadeIn + 0.05, total) < 0.001, 'the black has lifted when the fade-in ends');
-  assert.ok(OP.blackAt(total, total) > 0.999, 'it ends on black (the curtain the page leaves behind)');
-  for (let t = dt; t <= total; t += dt) { const b = OP.blackAt(t, total); maxBlack = Math.max(maxBlack, Math.abs(b - prevB)); prevB = b; }
+  assert.ok(OP.blackAt(OP.TIMES.fadeIn + 0.05) < 0.001, 'the black has lifted when the fade-in ends');
+  for (const t of [total - 1.4, total - 0.5, total, total + 0.1]) assert.equal(OP.blackAt(t), 0, 'no black at the end (TR-1)');
+  for (let t = dt; t <= total; t += dt) { const b = OP.blackAt(t); maxBlack = Math.max(maxBlack, Math.abs(b - prevB)); prevB = b; }
   assert.ok(maxBlack < 0.08, `the black never jumps (${maxBlack.toFixed(3)})`);
   for (const i of [1, 2]) {
     let prev = 0, maxStep = 0;
@@ -290,11 +291,11 @@ test('the words, in both languages, with the same slots: the French narration is
   for (const f of ['src/ui/playOpening.ts', 'src/ui/quayShot.ts', 'src/ui/storyLine.ts']) assert.doesNotMatch(src(f), /playCutscene|say\(|portraitUrl/);
 });
 
-test('the survey\'s places in the code: the curtain before and after, Esc and the pad, the calm version from the game\'s own setting, the narration, « titre »', () => {
+test('the survey\'s places in the code: the black it opens from, Esc and the pad, the calm version from the game\'s own setting, the narration, « titre »', () => {
   const p = src('src/ui/playOpening.ts');
-  // the black curtain: the page opens from black, ends on a curtain the page leaves behind (curtain.ts reads a `.pm-curtain` at opacity 1 as down), leaves through `go`
+  // the page opens from black and leaves through `go`: with its last picture when seen to its end (TR-1), behind the curtain when passed
   assert.match(p, /el\('div', 'pm-curtain op-black'\)/);
-  assert.match(p, /go\(b\.params, afterOpening\(plan, passed\)\)/);
+  assert.match(p, /go\(b\.params, afterOpening\(plan, passed\), img !== null && keepStill\(img, calm\)\);/);
   assert.match(p, /passKeys\(\(\) => finish\(true\)\)/);
   assert.match(p, /skipButton\(\(\) => finish\(true\)\)/);
   assert.match(p, /finish\(false\)/);
@@ -372,4 +373,81 @@ test('the quay\'s shot in the code: the district\'s own camera follows a point i
   const tu = src('src/ui/tutorial.ts');
   assert.match(tu, /at\.id === 'places' && host\.opening/);
   assert.match(tu, /'tut\.guide\.opening'/);
+});
+
+// TR-1 « A · Fondu enchaîné, sans écran de chargement » (journal Passe RT2): the survey's last picture over the change of page, faded into the quay.
+/** runs index.html's inline script in a made-up page; what it put in the body, and what is left in the storage */
+function carried(search, stored, now = 1000) {
+  const html = src('index.html');
+  const script = html.match(/<canvas id="view"><\/canvas>\s*<script>([\s\S]*?)<\/script>/)[1];
+  const store = new Map(stored === undefined ? [] : [[CARRY.CARRY_KEY, stored]]), body = [];
+  const element = (tag) => ({ tag, style: {}, attrs: {}, children: [], setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); } });
+  const sessionStorage = { getItem: (k) => store.get(k) ?? null, removeItem: (k) => { store.delete(k); } };
+  const document = { createElement: element, body: { appendChild: (c) => body.push(c) } };
+  new Function('location', 'sessionStorage', 'document', 'Image', 'Date', script)({ search }, sessionStorage, document, function () { return element('img'); }, { now: () => now });
+  return { body, left: [...store.keys()] };
+}
+const kept = (o = {}) => JSON.stringify({ img: 'data:image/jpeg;base64,AAAA', calm: false, at: 500, ...o });
+
+test('TR-1: the page paints the carried picture over the whole window from its first frame, with a slight push-in, still when calm; read once, only for the quay', () => {
+  assert.equal(CARRY.CARRY_KEY, 'cdt-op-still');
+  const got = carried('?play=1&welcome=quay', kept());
+  assert.equal(got.body.length, 1);
+  const box = got.body[0], img = box.children[0];
+  assert.equal(box.id, CARRY.STILL_ID);
+  assert.equal(box.attrs['aria-hidden'], 'true');
+  assert.match(box.style.cssText, /position:fixed;inset:0;z-index:25/);
+  assert.equal(img.src, 'data:image/jpeg;base64,AAAA');
+  assert.equal(img.decoding, 'sync', 'painted with the first frame');
+  assert.match(img.style.cssText, /animation:op-push 10s/);
+  assert.deepEqual(got.left, [], 'read once: a reload shows the loading screen');
+  assert.doesNotMatch(carried('?play=1&welcome=quay', kept({ calm: true })).body[0].children[0].style.cssText, /animation/, 'calm: the picture holds still');
+  const html = src('index.html');
+  assert.match(html, /@keyframes op-push \{ from \{ transform: scale\(1\) \} to \{ transform: scale\(1\.045\) \} \}/, 'a very slight push-in');
+  // nothing for another page, a stale or a foreign entry, or none
+  for (const [search, stored, now] of [['?play=1&welcome=1', kept()], ['?play=1', kept()], ['?play=1&welcome=quay', undefined], ['?play=1&welcome=quay', kept({ at: 500 }), 70000], ['?play=1&welcome=quay', kept({ img: 'javascript:1' })], ['?play=1&welcome=quay', 'not json']]) {
+    assert.equal(carried(search, stored, now).body.length, 0, `${search} ${stored}`);
+  }
+  assert.equal(carried('?play=1&scene=opening&welcome=quay', kept()).body.length, 1, 'the replay\'s film too');
+});
+
+test('TR-1: the picture is kept for the next page only when it can be (else the curtain, as before), and the quay starts later, once the picture has faded', () => {
+  const before = globalThis.sessionStorage;
+  const store = new Map();
+  try {
+    globalThis.sessionStorage = { setItem: (k, v) => store.set(k, v), getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k) };
+    assert.equal(CARRY.keepStill('data:image/jpeg;base64,BB', true), true);
+    const d = JSON.parse(store.get(CARRY.CARRY_KEY));
+    assert.equal(d.img, 'data:image/jpeg;base64,BB'); assert.equal(d.calm, true); assert.ok(Math.abs(Date.now() - d.at) < 5000);
+    globalThis.sessionStorage = { setItem: () => { throw new Error('quota'); } };
+    assert.equal(CARRY.keepStill('data:image/jpeg;base64,BB', false), false);
+  } finally { globalThis.sessionStorage = before; }
+  assert.ok(Math.abs(OP.QUAY.leadCarried - (OP.TIMES.cross + OP.TIMES.lineGap)) < 1e-9);
+  for (const table of [EN, FR]) {
+    const p = OP.quayPlan(secsIn(table), OP.QUAY.leadCarried), plain = OP.quayPlan(secsIn(table));
+    assert.ok(Math.abs(p.cues[0].at - OP.QUAY.leadCarried) < 1e-9, 'the first line once the quay is whole');
+    assert.ok(Math.abs((p.total - plain.total) - (OP.QUAY.leadCarried - OP.QUAY.lead)) < 1e-9);
+  }
+});
+
+test('TR-1 in the code: no curtain and no loading screen for that one change of page; « titre » resumes under the picture, then the morning piece over the fade; passing drops the picture', () => {
+  const p = src('src/ui/playOpening.ts');
+  // only the survey seen to its end carries its picture (passed: finish(true) without a canvas, the curtain)
+  assert.match(p, /if \(t >= total\) \{ const top = [^\n]*finish\(false, top === undefined \? null : canvases\[top\]\); return; \}/);
+  assert.match(p, /const img = picture \? captureStill\(picture\) : null;/);
+  const cur = src('src/ui/curtain.ts');
+  const bare = cur.slice(cur.indexOf('export function leaveCarried'), cur.indexOf('export function leavePage'));
+  assert.match(bare, /__soundLeave/); assert.doesNotMatch(bare, /curtainDown\(/);
+  assert.match(src('src/ui/play.ts'), /if \(carried\) \{ leaveCarried\(playUrl\(params, extra\)\); return; \}/);
+  const m = src('src/main.ts');
+  assert.match(m, /if \(carried\) loading\.style\.display = 'none';/);
+  assert.match(m, /Promise\.all\(\[import\('\.\/ui\/play'\), ld\.ready, painted\]\)/, 'the picture painted before the heavy work');
+  assert.match(src('src/ui/loading.ts'), /getElementById\('op-still'\)\?\.remove\(\)/, 'a failure still shows');
+  const shot = src('src/ui/quayShot.ts');
+  assert.match(shot, /if \(o\.carried\) \{ await frames\(3\); if \(passed \|\| done\) return; revealStill\(\); \}\s*requestAnimationFrame\(step\);/);
+  assert.equal((shot.match(/dropStill\(\)/g) ?? []).length, 2, 'passed: the picture leaves under the ink');
+  const t = src('src/ui/playTown.ts');
+  assert.ok(t.indexOf('{ opening: true }') > 0 && t.indexOf('{ opening: true }') < t.indexOf('await app.init()'), '« titre » takes up before the quay is built');
+  assert.match(t, /\.\.\.\(carried \? \{ cross: TIMES\.cross \} : \{\}\)/);
+  assert.match(src('src/audio/Sound.ts'), /const fade = this\.sceneFade = music\.cross \?\? FADE\.scene;/);
 });

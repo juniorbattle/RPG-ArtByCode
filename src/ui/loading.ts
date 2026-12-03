@@ -58,6 +58,10 @@ export function progressOn(label: HTMLElement, bar: HTMLElement): (phase: string
 /** a scene that failed to load says why on the screen (and to the tools, `window.__error`) */
 export function loadingError(label: HTMLElement, e: any): void {
   console.error(e);
+  // a page that came with the opening's picture over it (src/ui/openingCarry.ts) shows why it failed
+  document.getElementById('op-still')?.remove();
+  const root = label.closest?.('#loading') as HTMLElement | null;
+  if (root) root.style.display = '';
   label.classList.add('err');
   label.textContent = (document.documentElement?.lang === 'fr' ? 'ERREUR : ' : 'ERROR: ') + (e?.message ?? e);
   (window as any).__error = String(e?.stack ?? e);
