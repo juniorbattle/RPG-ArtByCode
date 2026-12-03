@@ -121,11 +121,11 @@ test('CM-13 (it changed SY-10): a duel the page leaves before its end is LOST, w
   assert.deepEqual(AM.leftOutcome(AM.autoOutcome(m, 'bout')), outcome, 'the result written does not depend on the mode');
 });
 
-test('the words: « Off: never in auto » (CM-12), « the auto plays on » (CM-10), both languages, the modes named', () => {
+test('the words: « Off: never in auto » (CM-12), « Skip » that finishes the fight (CM-10 as AU-1 worded it), both languages, the modes named', () => {
   assert.equal(EN['auto.cond.never'], 'Off: never in auto');
   assert.equal(FR['auto.cond.never'], 'Désactivée : jamais en auto');
-  assert.equal(EN['auto.skip.hand'], 'the auto plays on');
-  assert.equal(FR['auto.skip.hand'], 'l’auto finit le combat');
+  assert.equal(EN['auto.skip.hand'], 'finish the fight');
+  assert.equal(FR['auto.skip.hand'], 'finir le combat');
   assert.deepEqual([EN['v2.mode.auto'], EN['v2.mode.manual'], FR['v2.mode.auto'], FR['v2.mode.manual']], ['Auto', 'Manual', 'Auto', 'Manuel']);
   assert.ok(!/rend/.test(FR['auto.skip.hand']), 'no « rend »: the operator doubted the word');
   assert.match(EN['v2.arena.leaveLoses'], /defeat/); assert.match(FR['v2.arena.leaveLoses'], /défaite/);

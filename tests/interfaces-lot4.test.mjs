@@ -231,8 +231,8 @@ test('IA-10, C-24: the first lesson of the duel is two sentences and the pause l
     assert.match(first, /\{n\}/); assert.ok(pause.length < 80, lang);
   }
   assert.match(EN['tut.duel.start.body'], /^The computer fights this bout as you prepared it\. You use your \{n\} skills in your order/);
-  // what the lesson no longer says is in the guide: the automatic's order, the rivals' rules, where it is set
-  assert.match(EN['tut.ch.duel.body'], /the first of your order that has a use left[\s\S]*else your heavy blow when the opponent cannot defend, else your light attack\. Your rivals fight by the same rules/);
+  // what the lesson no longer says is in the guide: who may fight for the player, and the rivals' rules (the hand first since AU-1, journal Passe RT2)
+  assert.match(EN['tut.ch.duel.body'], /you may leave it to the computer, which launches your skills when their conditions hold; your rivals fight by the same rules, each in their own style/);
 });
 
 test('IA-08, IA-02: the guide\'s keys say Page ↓ and Page ↑ (the line « Page ↓ for more » said it only where it is needed)', () => {

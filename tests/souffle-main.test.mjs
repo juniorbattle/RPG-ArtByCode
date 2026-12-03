@@ -150,15 +150,21 @@ test('the ultimate and the super stand out on the HUD\'s bar (the operator\'s re
   assert.match(hud, /data-label="\$\{i \+ 1\}\. \$\{this\.name\(s\.id\)\}\$\{rankTxt \? ` \(\$\{rankTxt\}\)` : ''\}"/, 'the rank is in the label that is read aloud');
 });
 
-test('MS-2: the match sheet of a bout of the tournament has no mode to choose; the training\'s copy opens in auto; the challenge\'s sheet keeps the switch', () => {
+test('MS-2 under AU-1: the match sheet of a bout of the tournament has no mode to choose; the computer is offered on the sheet before a fight outside it, and nowhere else', () => {
   const t = src('src/ui/townUi.ts'), k = src('src/ui/skills.ts');
   const sheet = t.slice(t.indexOf('openMatchSheet(back'), t.indexOf('openTraining(back'));
   assert.match(sheet, /tournament: true,/);
   const ch = t.slice(t.indexOf('openChallengeSheet(back'), t.indexOf('private challengeSheetHtml'));
   assert.ok(!/tournament: true/.test(ch), 'a challenge\'s sheet: the mode applies');
   assert.match(k, /const manual = \(\): boolean => !!host\.tournament \|\| v2KitOf\(host\.state\(\)\)\.mode === 'manual';/);
-  assert.match(k, /modeBtn\.disabled = !!host\.tournament;/);
-  assert.match(t, /if \(scratch\.v2\) delete scratch\.v2\.kit\.mode;/, 'the training\'s copy is in auto: its first part is the duel that plays itself');
-  assert.match(src('src/ui/playArena.ts'), /handIn\(st, challenge \? 'challenge' : 'bout'\) \? 'v2\.mode\.manual' : 'v2\.mode\.auto'/, 'the gate says the mode the fight is fought in');
+  assert.doesNotMatch(k, /sk-modebox|sk-mode"/, 'no switch on the skills page nor on a sheet (AU-1)');
+  assert.match(ch, /computer: true,/, 'the one place the computer is offered: the sheet before a fight outside the tournament');
+  assert.equal((t.match(/computer: true,/g) ?? []).length, 1);
+  // the line: a box on that sheet, the way back to the hand on the skills page while the computer is chosen, nothing else
+  assert.match(k, /if \(host\.computer\) return \`<button class="pm-btn sk-hand" type="button" data-fk="mode" role="checkbox"/);
+  assert.match(k, /return solo && !manual\(\) \? \`<button class="pm-btn sk-hand"[^\n]*ui\.sk\.takeBack/);
+  assert.match(t, /scratch\.v2\.kit\.mode = 'manual';/, 'the training\'s copy is the hand\'s (AU-2)');
+  assert.match(src('src/ui/playArena.ts'), /const byComputer = handIn\(st, challenge \? 'challenge' : 'bout'\) \? '' : /, 'the gate says who fights only when it is the computer');
+  assert.match(src('src/arena/AutoHud.ts'), /\$\{hand \? '' : \`<span class="ah-mode">/, 'the bar\'s badge only when the computer fights');
   assert.ok(ROOT);
 });

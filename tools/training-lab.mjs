@@ -1,5 +1,6 @@
-// The training bout measured (journal Passe EN1; Node alone): for a game at the start and later (a stronger Ren), Master Corvin at a pupil's strength against Ren by the plan:
-// how often Ren wins over many seeds, how long it lasts, and how many seeds of the first 200 reach every lesson the training teaches (the pick of EN-2).
+// The training bout measured (journal Passes EN1 / RT2; Node alone): for a game at the start and later (a stronger Ren), Master Corvin at a pupil's strength against Ren by the plan:
+// how often Ren wins over many seeds, how long it lasts and how many of those seeds the plan's script meets every lesson on; then the pick of the bout played by hand (EN-2 under AU-2:
+// a seed where a quick hand and a slow one both meet every lesson).
 //   node tools/training-lab.mjs [--seeds=120]
 import { createServer } from 'vite';
 import path from 'node:path';
@@ -13,7 +14,7 @@ const AU = await server.ssrLoadModule('/src/combat/auto.ts');
 const N = arg('seeds', 120);
 for (const seed of [1842, 7, 9, 21, 33]) {
   const s = G.newGameV2 ? G.newGame(seed, 'Ren') : null; G.makeV2(s);
-  const { ren, foe } = TB.trainingFighters(s);
+  const { ren, foe } = TB.trainingFighters(s, { hand: false });
   let wins = 0, len = 0, all = 0; const reach = {};
   for (let i = 1; i <= N; i++) {
     const r = AU.autoDuel(ren, foe, i * 7919 + seed, { log: true, trace: true });
@@ -23,7 +24,7 @@ for (const seed of [1842, 7, 9, 21, 33]) {
     if (TB.TRAIN_LESSONS.every((l) => l in got)) all++;
     for (const l of TB.TRAIN_LESSONS) if (l in got) reach[l] = (reach[l] ?? 0) + 1;
   }
-  const pick = TB.pickTrainingSeed(s, ren, foe);
-  console.log(`game ${seed}: Ren wins ${(100 * wins / N).toFixed(0)}%, mean ${(len / N).toFixed(0)} s, all lessons in ${all}/${N}; picked seed ${pick.seed}: ${pick.reached.length}/${TB.TRAIN_LESSONS.length}`, JSON.stringify(reach));
+  const h = TB.trainingFighters(s), pick = TB.pickTrainingSeed(s, h.ren, h.foe);
+  console.log(`game ${seed}: Ren wins ${(100 * wins / N).toFixed(0)}%, mean ${(len / N).toFixed(0)} s, all lessons in ${all}/${N}; picked seed ${pick.seed}: ${pick.reached.length}/${TB.TRAIN_LESSONS.length} by both modelled hands`, JSON.stringify(reach));
 }
 await server.close();

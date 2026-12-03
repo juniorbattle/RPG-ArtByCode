@@ -274,10 +274,11 @@ export function offerTraining(): Promise<boolean> {
   });
 }
 
-/** the training's preparation on the match sheet (the operator's EN-5 « Trois temps : la fiche et le plan, le duel seul, une manche à la main »): five bands lighting the sheet's own elements */
+/** the training's preparation on the match sheet (EN-5, all by hand since the operator's AU-2, journal Passe RT2: the band on the mode left with the switch): four bands lighting the sheet's
+ *  own elements, then the way to the lists */
 export const TRAIN_STEPS: Array<{ title: TextKey; body: TextKey; at?: string }> = [
   { title: 'train.s1.title', body: 'train.s1.body', at: '.pm-vs' }, { title: 'train.s2.title', body: 'train.s2.body', at: '.sk-places' },
-  { title: 'train.s3.title', body: 'train.s3.body', at: '.sk-tiles' }, { title: 'train.s4.title', body: 'train.s4.body', at: '.sk-modebox' },
+  { title: 'train.s3.title', body: 'train.s3.body', at: '.sk-tiles' },
   { title: 'train.s5.title', body: 'train.s5.body' },
 ];
 export const TRAIN_WORDS = { step: 'train.step', next: 'tut.tour.next', skip: 'train.skip', end: 'train.end' } as const;

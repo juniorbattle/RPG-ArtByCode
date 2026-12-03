@@ -173,9 +173,12 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   assert.match(DT.lessonText('start', D), new RegExp(`You use your ${d.ren.skills.length} skills in your order`));
   // a manual bout (CM-07): the first lesson says the hand, not the plan; the manual lesson names the keys, the ring, the pause and « Skip » (the auto plays on)
   const DH = { ...D, ren: { ...d.ren, hand: true } };
-  assert.match(DT.lessonText('start', DH), new RegExp(`you launch your skills\\.[\\s\\S]*Your ${d.ren.skills.length} skills are at the foot of the screen`));
+  assert.match(DT.lessonText('start', DH), new RegExp(`^You launch your skills;[\\s\\S]*Your ${d.ren.skills.length} skills are at the foot of the screen`));
+  assert.doesNotMatch(DT.lessonText('start', DH), /auto|computer/i, 'a bout by hand says nothing of the computer (AU-1)');
+  assert.equal(DT.lessonTitle('start', DH), EN['tut.duel.start.handTitle']);
+  assert.equal(DT.lessonTitle('start', D), EN['tut.duel.start.title']);
   assert.doesNotMatch(DT.lessonText('start', DH), /each when its condition holds/);
-  assert.match(TU.rich(DT.lessonText('hand', D)), /<kbd data-bind="skill1"[^>]*>.*<\/kbd>.*ringed.*pause.*the auto plays on to the result\. Leaving the bout before its end loses it\./s);
+  assert.match(TU.rich(DT.lessonText('hand', D)), /<kbd data-bind="skill1"[^>]*>.*<\/kbd>.*ringed.*pause.*finishes the fight, the computer playing the rest\. Leaving the bout before its end loses it\./s);
   assert.match(DT.lessonText('charge', D), new RegExp(`your light attack charges ${+(AD.AUTO_LIGHT.charge * AD.AUTO_CADENCE.charge).toFixed(2)} seconds at your Speed of ${d.ren.viv}`));
   assert.match(DT.lessonText('combo', D), new RegExp(`your light attack strikes ${AD.AUTO_WEAPONS['training-sword'].hits.length} with your weapon`));
   const rr = AM.autoReactions(d.ren, d.foe), fr = AM.autoReactions(d.foe, d.ren);
@@ -302,7 +305,9 @@ test('the coach holds the bout on the step a lesson opens and its keys; the guid
 test('the guide\'s « The duel » and « Preparing a bout » for the duel played by the computer, their numbers the duel\'s (lot 3)', () => {
   const s = v2(), duel = TU.chapterText(s, TU.CHAPTERS.find((c) => c.id === 'duel')), prep = TU.chapterText(s, TU.CHAPTERS.find((c) => c.id === 'prepare'));
   const hits = Object.values(AD.AUTO_WEAPONS).map((w) => w.hits.length);
-  assert.match(duel, /^The computer fights your bouts as you prepared them\./);
+  // the hand first, one sentence on the computer (the operator's AU-1, journal Passe RT2)
+  assert.match(duel, /^You fight your bouts: you launch your skills/);
+  assert.equal((duel.match(/computer/g) ?? []).length, 2, '« Skip » and the one sentence on a fight left to it');
   assert.match(duel, new RegExp(`Each skill has a few uses in a row, more at a higher level, the squares under its name, and a gap between two; after the last it takes a breath, its seconds counting down on it, and comes back whole\. Your heavy blow comes back ${AD.AUTO_COOLDOWN} times its first-level charge after its charge begins`));
   // the openings and the clash (lot 2 of « La Brute »), the duel's own numbers
   assert.match(duel, new RegExp(`neither guard nor dodge, and every blow ${Math.round((R.open.dmg - 1) * 100)} % harder\. Breach opens the opponent for ${R.opener} seconds; a Feint cuts a big blow being charged and opens its fighter for ${R.interrupt.open}; a parry takes a big blow and leaves its striker open for ${R.parry.open}; a big blow dodged leaves its striker open for ${R.whiff}\. Two blows that leave within ${R.clash.w} seconds clash`));
@@ -313,16 +318,18 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   assert.match(duel, new RegExp(`stunned for ${R.brk.stun} seconds and takes ${R.brk.dmg} times the damage`));
   assert.match(duel, new RegExp(`up to ${pc(R.form)} % either way`));
   assert.doesNotMatch(duel, /riposte|priority|Hold \[J\]/, 'nothing of the duel of before');
-  assert.match(prep, /bring four skills \(a click puts one in a place or takes it out\), set their order and, with \[C\], when each leaves among the conditions of its role: your general plan, which the duel follows in auto mode\. A switch there chooses the mode of your bouts/);
-  assert.match(duel, /In manual mode your skills do not leave by themselves/); assert.match(duel, /Leaving a bout before its end loses it, in both modes\./);
+  assert.match(prep, /bring four skills \(a click puts one in a place or takes it out\) and set their order: in a bout you launch them yourself/);
+  assert.match(prep, /you may let the computer fight it instead: it launches each skill when its condition holds, which \[C\] sets on your skills page while the computer is chosen/);
+  assert.doesNotMatch(prep + duel, /auto mode|manual mode|A switch there/);
+  assert.match(duel, /Leaving a bout before its end loses it\./);
   assert.match(prep, new RegExp(`every fighter's health is multiplied by ${R.hpScale}`));
   // the plan set on a rival's match sheet is kept for them (lot 2 of « La Brute »)
-  assert.match(prep, /The plan you set there, the order with \[Left\] and \[Right\] and when each leaves with \[C\], is kept for your bouts against that rival/);
+  assert.match(prep, /The order you set there with \[Left\] and \[Right\] is kept for your bouts against that rival/);
   assert.match(TU.rich('[Left] [Right]'), /<kbd data-bind="left">.*<\/kbd> <kbd data-bind="right">.*<\/kbd>/);
   // the duel's keys in « Keys »: ×2 on the attack's, « Skip » on the dodge's, the pause; the guard's does nothing there (lot 5 renames them)
   assert.match(src('src/ui/tutorial.ts'), /const duel = row\(a\('attack'\), 'tut\.key\.attack'\) \+ row\(a\('dodge'\), 'tut\.key\.dodge'\) \+ row\(a\('pause'\), 'tut\.key\.pause'\);/);
   assert.equal(EN['tut.key.attack'], 'the bout twice as fast, and back');
-  assert.equal(EN['tut.key.dodge'], 'skip to the result');
+  assert.equal(EN['tut.key.dodge'], 'finish the fight');
   // equal numbers read from different rules (the guard against a skill seen coming and a guarded blow's gauge are both 2): each text reads its own constant
   const tuSrc = src('src/ui/tutorial.ts'), dtSrc = src('src/ui/duelTutorial.ts');
   for (const [file, line] of [
@@ -338,8 +345,8 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   assert.equal(EN['ui.skill.light'], EN['auto.light']);
   T.useLanguage('fr', FR);
   try { assert.equal(T.tx('ui.skill.light'), T.tx('auto.light')); } finally { T.useLanguage('en'); }
-  // the eve's hint and the tour's last band say the order and the duel that plays itself
+  // the eve's hint sends to the match sheet, the tour's last band says the hand (AU-1)
   // GP-12 (« La fiche dès que l’adversaire est connu », journal Passe GP3): the eve's hint sends to the match sheet and the rehearsal
   assert.match(EN['tut.hint.eve.body'], /set your plan against your opponent on their match sheet \(in the menu\) and rehearse it with Master Corvin/);
-  assert.match(EN['tut.tour.end.body'], /you prepare it, and the duel plays itself/);
+  assert.match(EN['tut.tour.end.body'], /you prepare it, then fight it, launching your skills yourself/);
 });

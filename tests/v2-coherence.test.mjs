@@ -112,9 +112,13 @@ test('the ten days told as they are: the board, the clerk, the registry, the end
   const s = v2(), html = board(s);
   assert.match(html, /semi-finals/); assert.match(html, /Gate/); assert.doesNotMatch(html, /slice|transition phase/i);
   assert.match(board(G.namedState('day1-morning')), /After the pool, the best four go on to the transition phase/, 'today\'s board unchanged');
-  assert.match(D.linesOf(s, 'odo')[0], /three rounds/); s.flags.registered = true; assert.match(D.linesOf(s, 'odo')[0], /two, four and five/);
+  // the version 2 enters the player in the pool from its first day (the operator's IN-1, journal Passe RT2): the clerk says the name is on the roll, nothing to sign, and a game begun before counts as signed
+  assert.match(D.linesOf(s, 'odo')[0], /on the roll.*two, four and five/); s.flags.registered = true; assert.match(D.linesOf(s, 'odo')[0], /two, four and five/);
   s.day = 6; assert.match(D.linesOf(s, 'odo')[0], /Gate/);
-  const r = v2(); r.place = 'forecourt'; const reg = G.advance(r, { type: 'register' }); assert.ok(reg.ok, reg.reason); assert.match(reg.events[0].text, /three bouts/);
+  const r = v2(); r.place = 'forecourt';
+  assert.ok(!G.actions(r).some((o) => o.action.type === 'register'), 'nothing to sign in the list');
+  assert.equal(G.advance(r, { type: 'register' }).ok, false); assert.equal(r.player.reputation, 10, 'the starting reputation stays 10');
+  const today = G.namedState('day1-morning'); today.place = 'forecourt'; assert.ok(G.actions(today).some((o) => o.action.type === 'register'), 'today\x27s game keeps its signature');
   const over = v2(); over.over = true; assert.equal(G.advance(over, { type: 'wait' }).reason, 'The tournament is over.');
   assert.equal(G.advance({ ...G.namedState('day1-morning'), over: true }, { type: 'wait' }).reason, 'The pool is over.');
   // the festival square's innkeeper, Lantern Row's in today's game

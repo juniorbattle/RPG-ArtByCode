@@ -237,13 +237,15 @@ export const ROLE_ACTIONS: T = {
     },
   },
   // ---------------------------------------------------------------- the forecourt: the registrar, the healer, Orla, the rivals
+  // today's game only: a version 2 game has its player in the pool from its first day (the operator's IN-1 « A · Inscrit d’office, plus rien à signer (réputation de départ : 10) », journal
+  // Passe RT2): nothing to sign, nothing gained by it, and a game already begun counts as signed
   register: {
     by: 'odo',
-    list: (st) => (st.place === 'forecourt' && !st.flags.registered ? [{ type: 'register' }] : []),
+    list: (st) => (!isV2(st) && st.place === 'forecourt' && !st.flags.registered ? [{ type: 'register' }] : []),
     label: () => tx('register.label'),
     cost: () => 0,
-    check: (st) => available(st, 'odo') ?? (st.flags.registered ? tx('register.done') : null),
-    apply: (s, _a, _r, emit) => { s.flags.registered = true; s.player.reputation = clamp(s.player.reputation + 2); emit({ kind: 'action', id: 'register', cause: 'action:register', text: tx(isV2(s) ? 'v2.register.log' : 'register.log', { name: s.player.name }), visible: true }); },
+    check: (st) => (isV2(st) ? tx('register.done') : available(st, 'odo') ?? (st.flags.registered ? tx('register.done') : null)),
+    apply: (s, _a, _r, emit) => { s.flags.registered = true; s.player.reputation = clamp(s.player.reputation + 2); emit({ kind: 'action', id: 'register', cause: 'action:register', text: tx('register.log', { name: s.player.name }), visible: true }); },
   },
   heal: {
     by: 'anwen',

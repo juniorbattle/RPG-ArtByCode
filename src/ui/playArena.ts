@@ -29,9 +29,9 @@ import { standingsHtml } from './board';
 import { fontsReady, installDesign } from './design/system';
 import { progressOn } from './loading';
 import { DuelCoach } from './duelTutorial';
-import { AUTO_RULES, autoDuel } from '../combat/auto';
+import { AUTO_RULES } from '../combat/auto';
 import { titleOf } from '../narrative/people';
-import { TRAIN_FOE, handSeed, pickTrainingSeed, trainingFighters, trainingState } from './trainingBout';
+import { TRAIN_FOE, pickTrainingSeed, trainingFighters, trainingState } from './trainingBout';
 import { boutNote } from '../combat/autoNotes';
 import { fighterName, noteLines } from './notebook';
 import { REHEARSAL, reviewOf } from '../simulation/v2prep';
@@ -52,8 +52,7 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   const review = b.params.get('review');
   if ((review === 'win' || review === 'loss') && isV2(st)) { await startReview(b, st, review); return; }
   // the training bout against Master Corvin (the operator's request of 2026-11-29, journal Passe EN1): nothing of the game changes but its mark
-  const train = b.params.get('train');
-  if ((train === '1' || train === '2') && isV2(st)) { await startTraining(b, st, train === '2' ? 2 : 1); return; }
+  if (b.params.get('train') === '1' && isV2(st)) { await startTraining(b, st); return; }
   // the version 2: a challenge in town is fought on the same sand (lot V4), from its own sheet
   const challenge = b.params.get('challenge') === '1' && isV2(st) ? challengeSheetFor(st) : null;
   const sheet = challenge ?? matchSheetFor(st), m = challenge ? undefined : st.tournament.matches.find((x) => x.day === st.day && (x.a === 'player' || x.b === 'player'));
@@ -113,8 +112,9 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   // one preparation screen (journal Passe UM4): the version 2's is its match sheet in the town, here its stage and the name; today's game keeps its report
   // here, in the band at the foot of the screen, the fighters in view; the command bar says the keys
   const gate = `<p class="pm-sub">${challenge ? tx(reprisal ? 'v2.challenge.reprisal' : townKind === 'caught' ? 'v2.caught.title' : townKind === 'seize' ? 'v2.seize.title' : townKind === 'encounter' ? 'v2.encounter.fightTitle' : 'v2.challenge.title') : v2 && m ? tx('v2.arena.round', { stage: stageName(m), day: sheet.day }) : tx('ui.arena.round', { round: sheet.round, day: sheet.day })}</p><h2 class="pm-h">${esc(opp.name)}</h2><p class="pm-sub">${master?.face ? `<span class="pm-port pm-rep"><img src="${master.face}" alt="" width="32" height="32"></span>` : ''}${esc(opp.epithet)}</p>`;
-  // the version 2's gate says the mode (the operator's CM-08: recalled at « Fight ») and that leaving the bout loses it (CM-13)
-  const gateV2 = `${gate}<p class="pm-sub">${esc(tx('ui.sk.mode'))}: ${esc(tx(handIn(st, challenge ? 'challenge' : 'bout') ? 'v2.mode.manual' : 'v2.mode.auto'))}</p><p class="pm-sub">${tx('v2.arena.leaveLoses')}</p>`;
+  // the version 2's gate says that leaving the bout loses it (CM-13); it says who fights only when it is the computer, which the player chose on the sheet (AU-1, journal Passe RT2)
+  const byComputer = handIn(st, challenge ? 'challenge' : 'bout') ? '' : `<p class="pm-sub">${esc(tx('v2.arena.byComputer'))}</p>`;
+  const gateV2 = `${gate}${byComputer}<p class="pm-sub">${tx('v2.arena.leaveLoses')}</p>`;
   await overlay(v2 ? gateV2 : `${gate}${report}${prep.length ? `<p class="pm-sub">${tx('ui.arena.prep')}</p><p>${esc(prep.join(' · '))}</p>` : ''}`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true).done;
   app.paused = false; app.moment = false;
   // SY-10 (the operator's « Le résultat de la tactique écrit à l’ouverture », journal Passe SY2) as the operator's CM-13 changed it (« Un combat manuel quitté est perdu », his
@@ -163,22 +163,21 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   }
 }
 
-/** The training bout (the operator's request of 2026-11-29 and his sheet EN-1 to EN-9, journal Passe EN1; src/ui/trainingBout.ts): the lists' two parts, against Master Corvin, on the empty
- *  stands, the duel played by the computer with nothing at stake. Part 1 (`train=1`) is the duel that plays itself, the game's own pick of a seed where every lesson comes up, the coach saying
- *  all of them (EN-9); part 2 (`train=2`) a bout by hand, the first lesson and the manual one alone. The game is never touched but for the mark `$trained`, written when part 1 ends (EN-3:
- *  no action, no event, no card, no purse, nothing in the tournament, the log or the notebook; the kit the player set on the training's sheet is the tab's session, never the save).
- *  The arena plays the state of the game's slot (the morning's lists on day 1). */
-async function startTraining(b: Boot, real: GameState, part: 1 | 2): Promise<void> {
+/** The training bout (the operator's request of 2026-11-29 and his sheet EN-1 to EN-9, journal Passe EN1; src/ui/trainingBout.ts): one bout against Master Corvin on the lists' empty stands,
+ *  played by the player's hand with nothing at stake (the operator's AU-2 « A · Tout à la main, un seul duel », journal Passe RT2), the game's pick of a seed where a hand that presses meets
+ *  every lesson, the coach saying them all (EN-9). The game is never touched but for the mark `$trained`, written when the bout ends (EN-3: no action, no event, no card, no purse, nothing
+ *  in the tournament, the log or the notebook; the kit the player set on the training's sheet is the tab's session, never the save). The arena plays the state of the game's slot (the
+ *  morning's lists on day 1). */
+async function startTraining(b: Boot, real: GameState): Promise<void> {
   installGameApi(() => real, () => {}, () => false);
   installDesign(lookOf(real));
   const st = trainingState(real), raw = word(PEOPLE[TRAIN_FOE].name), name = cap(raw), title = titleOf(PEOPLE[TRAIN_FOE], true);
-  const { ren, foe } = trainingFighters(st, { hand: part === 2 });
-  const pick = part === 1 ? pickTrainingSeed(st, ren, foe) : null, seed = pick ? pick.seed : handSeed(st);
-  const result = pick ? pick.result : autoDuel(ren, foe, seed, { log: true, trace: true });
+  const { ren, foe } = trainingFighters(st);
+  const { seed, reached, result } = pickTrainingSeed(st, ren, foe);
   const q = new URLSearchParams(arenaQuery(real));
   for (const k of ['fps', 'freeze', 'painters', 'hud', 'gpuprof', 'input', 'fx']) if (b.params.has(k)) q.set(k, b.params.get(k)!);
   const texts = { ...(lang() === 'fr' ? AUTO_TEXTS_FR : AUTO_TEXTS_EN), subtitle: tx('train.title'), subMarek: title };
-  (window as any).__training = { part, seed, foe: TRAIN_FOE, reached: pick?.reached ?? null };
+  (window as any).__training = { seed, foe: TRAIN_FOE, reached };
   const app = new ArenaApp({
     canvas: b.canvas, params: q, onProgress: progressOn(b.label, b.bar),
     match: { rules: 'auto', auto: { result, ren, foe, names: { ren: st.player.name, marek: name }, seed }, foe: TRAIN_FOE, assist: 'subtle', texts, piece: 'lices', empty: true, onOver: (r) => void end(r) },
@@ -194,25 +193,24 @@ async function startTraining(b: Boot, real: GameState, part: 1 | 2): Promise<voi
   let n = 0;
   const wait = () => { if (++n > 3) (window as any).__ready = true; else requestAnimationFrame(wait); };
   wait();
-  await overlay(`<p class="pm-sub">${esc(tx('train.gate.sub', { n: part, of: 2 }))}</p><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(title)}</p><p class="pm-sub">${esc(tx(part === 1 ? 'train.gate.auto' : 'train.gate.hand'))}</p>`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true).done;
+  await overlay(`<p class="pm-sub">${esc(tx('train.title'))}</p><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(title)}</p><p class="pm-sub">${esc(tx('train.gate.hand'))}</p>`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true).done;
   app.paused = false; app.moment = false;
-  // the coach says every lesson, whatever this browser has seen (EN-9); the second part only the first lesson and the manual one
+  // the coach says every lesson, whatever this browser has seen (EN-9)
   const duel = { ren, foe, form: result.form, names: { ren: st.player.name, marek: name } };
-  const coach = new DuelCoach({ hold: (on) => app.holdForLesson(on), data: () => duel }, b.params, { always: true, step: 'train.lesson.step', ...(part === 2 ? { only: ['start', 'hand'] as const } : {}) });
+  const coach = new DuelCoach({ hold: (on) => app.holdForLesson(on), data: () => duel }, b.params, { always: true, step: 'train.lesson.step' });
   (window as any).__coach = coach;
   app.onDuelEvents = (evs, t) => coach.onEvents(evs, t);
   coach.begin();
 
   async function end(r: { winner: 'ren' | 'marek' }): Promise<void> {
-    // the mark of the training, the one thing it leaves in the game (outside its fingerprint): written when the first part ends, so a part 2 left or never begun costs nothing
-    if (part === 1 && real.v2 && !real.v2.$trained) { real.v2.$trained = true; writeSave(real); }
+    // the mark of the training, the one thing it leaves in the game (outside its fingerprint): written when the bout ends, so a bout left or never begun costs nothing
+    if (real.v2 && !real.v2.$trained) { real.v2.$trained = true; writeSave(real); }
     const note = boutNote(app.auto?.result ?? result, ren, foe, { day: st.day, foe: TRAIN_FOE, kind: 'rehearsal' });
-    (window as any).__trainingOutcome = { part, winner: r.winner === 'ren' ? 'player' : 'opponent' };
+    (window as any).__trainingOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note, raw).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    const next = part === 1;
-    const id = await overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`,
-      [...(next ? [{ id: 'next', label: tx('train.result.next'), primary: true }] : []), { id: 'back', label: tx('train.result.back'), primary: !next }]).done;
-    if (id === 'next') go(b.params, { scene: 'arena', train: '2' }); else go(b.params);
+    await overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`,
+      [{ id: 'back', label: tx('train.result.back'), primary: true }]).done;
+    go(b.params);
   }
 }
 /** a rehearsed bout watched again (lot 3 of « La Brute », the proposition's « tu revois deux combats »): the shadow bout as rehearsed (src/simulation/v2prep.ts reviewOf),

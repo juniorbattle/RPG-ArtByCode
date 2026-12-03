@@ -23,8 +23,10 @@ import { ARROWS, arrowFocus } from './nav';
  *  2 », « free » or why it cannot come (CM-05: one ultimate and one super at most, said before any click). A click or Enter on a skill puts it in a place (when the four are taken
  *  it asks which one it replaces) and on a place takes it out (the place stays free on the screen until another skill comes: Esc keeps the one that was there; the game keeps
  *  four skills, so a replacement is one move); Space does the same on a match sheet, where Enter enters the arena; the A and D keys (the pad's LT and RT) move a place earlier or later (CM-03; the four arrows walk the page as the gear page's, IA-06);
- *  C lists the conditions. The mode, auto or manual (CM-07, CM-08), is one switch at the top right: in manual the places show their key and no condition (CM-12: the plan is kept,
- *  not read). The heavy blow is a base attack since SY-02 and is no skill to bring (CM-01). The skills page is the hero's alone (the whole width); the match sheet's plan is kept
+ *  C lists the conditions. The duel is the player's hand and the computer is not offered where it cannot serve (the operator's AU-1 « B · Caché tant qu’il n’est pas utile », journal Passe
+ *  RT2, which replaces CM-02's switch at the top right): the places show their key and no condition (CM-12: the plan is kept, not read); on the sheet before a fight outside the tournament
+ *  one discreet line lets the computer fight it (the choice stays for the following ones: `setMode`), and while it is chosen the skills page shows the conditions as before and a line gives
+ *  the hand back. The heavy blow is a base attack since SY-02 and is no skill to bring (CM-01). The skills page is the hero's alone (the whole width); the match sheet's plan is kept
  *  for its rival (`foe`: « un plan par rival », taken up when it is met again) beside the rival's sheet, the skills page's the general one. The numbers are the duel's
  *  (src/simulation/preview.ts). */
 const ROLE: Record<AutoRole, TextKey> = {
@@ -105,8 +107,10 @@ export interface SkillsHost {
   /** the two fighters the figures are reckoned for, when they are not the next bout's (the sheet of a challenge, GP-13) */
   vs?(): { ren: AutoFighter; foe: AutoFighter } | null;
   /** the sheet of a bout of the tournament: always fought by hand (the operator's MS-2 « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main »,
-   *  journal Passe SO2), so the page shows the hand's places and the mode switch is off; the mode chosen applies to the fights outside the tournament */
+   *  journal Passe SO2), so the page shows the hand's places; the computer chosen for the fights outside it changes nothing here */
   tournament?: boolean;
+  /** the sheet before a fight outside the tournament: the one place the computer is offered (AU-1, journal Passe RT2), a discreet line under the four places */
+  computer?: boolean;
   /** the foot's way in, when it is not the arena's (the sheet of a challenge: the sand), and the page's subtitle with it */
   enterLabel?: string;
   pickLabel?: string;
@@ -123,12 +127,12 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', tx('v2.skills.title'));
   // the skills page is the hero's alone, the whole width; the match sheet keeps the rival's sheet on its left
   card.innerHTML = (solo ? '' : `<section class="pm-self pm-match"><div class="pm-foe-side">${sheet}</div></section>`)
-    + `<section class="pm-goods"><header class="pm-ghead"><h2 class="pm-h">${tx('v2.skills.title')}${solo || !host.foeName ? '' : `<span class="sk-foe">${esc(host.foeName)}</span>`}<small>${solo ? tx('v2.skills.sub') : host.pickLabel ?? tx(host.enter ? 'v2.skills.pick' : 'prep.sheet.pick')}</small></h2><div class="sk-modebox"><span class="sk-lab">${esc(tx('ui.sk.mode'))}</span><button class="sk-mode" type="button" data-fk="mode"></button></div></header>`
+    + `<section class="pm-goods"><header class="pm-ghead"><h2 class="pm-h">${tx('v2.skills.title')}${solo || !host.foeName ? '' : `<span class="sk-foe">${esc(host.foeName)}</span>`}<small>${solo ? tx('v2.skills.sub') : host.pickLabel ?? tx(host.enter ? 'v2.skills.pick' : 'prep.sheet.pick')}</small></h2></header>`
     + `<p class="sk-lab sk-places-lab"></p><div class="sk-places"></div><div class="sk-note"></div><div class="sk-bar"></div><div class="pm-glist sk-tiles"></div><div class="pm-detail" aria-live="polite"></div><div class="pm-foot"></div></section>`;
   root.appendChild(card);
   const q = <T extends HTMLElement>(s: string): T => card.querySelector(s) as T;
   const places = q('.sk-places'), note = q('.sk-note'), tiles = q('.sk-tiles'), bar = q('.sk-bar'), placesLab = q('.sk-places-lab');
-  const detail = q('.pm-detail'), foot = q('.pm-foot'), modeBtn = q<HTMLButtonElement>('.sk-mode');
+  const detail = q('.pm-detail'), foot = q('.pm-foot');
   const fit = scrollFade(detail), side = card.querySelector('.pm-match') as HTMLElement | null;
   if (side) scrollFade(side);
   scrollFade(tiles);
@@ -194,15 +198,12 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   };
 
   // ---- the parts
-  const paintMode = (): void => {
-    const m = manual();
-    modeBtn.innerHTML = `<span class="${m ? '' : 'on'}">${esc(tx('v2.mode.auto'))}</span><span class="${m ? 'on' : ''}">${esc(tx('v2.mode.manual'))}</span>`;
-    modeBtn.setAttribute('aria-label', `${tx('ui.sk.mode')}: ${tx(m ? 'v2.mode.manual' : 'v2.mode.auto')}`);
-    modeBtn.setAttribute('aria-pressed', String(m));
-    // a bout of the tournament is always by hand: the switch is off there, and says so
-    modeBtn.disabled = !!host.tournament;
-    modeBtn.title = host.tournament ? tx('ui.sk.modeTournament') : '';
-    placesLab.textContent = tx(m ? 'ui.sk.placesManual' : 'ui.sk.placesAuto');
+  const paintLab = (): void => { placesLab.textContent = tx(manual() ? 'ui.sk.placesManual' : 'ui.sk.placesAuto'); };
+  /** the discreet line under the places (AU-1): on the sheet before a fight outside the tournament, the box that gives it to the computer; on the skills page, while the computer is chosen,
+   *  the way back to the hand; nowhere else */
+  const handHtml = (): string => {
+    if (host.computer) return `<button class="pm-btn sk-hand" type="button" data-fk="mode" role="checkbox" aria-checked="${!manual()}"><i class="pm-check"></i><span>${esc(tx('ui.sk.computer'))}<small>${esc(tx('ui.sk.computerKept'))}</small></span></button>`;
+    return solo && !manual() ? `<button class="pm-btn sk-hand" type="button" data-fk="mode"><span>${esc(tx('ui.sk.takeBack'))}</span></button>` : '';
   };
   const slotHtml = (id: string | null, k: number): string => {
     const m = manual(), n = m ? bindCap(`skill${k + 1}` as 'skill1') : String(k + 1);
@@ -235,7 +236,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     // a match sheet says whose plan it sets; every page says what is always the automatic's and the rank rule (CM-05, CM-07)
     if (!solo && !manual()) lines.push(`<p>${esc(planLine(host.state(), foe, host.foeName))}</p>`);
     lines.push(`<p class="sk-legend">${esc(tx('ui.sk.legend'))} ${esc(tx('ui.sk.alwaysLine', { list: [tx('ui.skill.light'), skillName('heavy'), tx('ui.sk.guard'), tx('ui.sk.dodge')].join(', ') }))}</p>`);
-    note.innerHTML = lines.join('');
+    note.innerHTML = handHtml() + lines.join('');
   };
   const paintBar = (): void => {
     const f = (k: Filter, label: string): string => `<button class="pm-btn sk-chipf" type="button" data-fk="filter:${k}" aria-pressed="${S.filter === k}">${esc(label)}</button>`;
@@ -273,8 +274,8 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   };
   const paintFoot = (): void => {
     const fk = focusKey(), onSlot = /^slot:/.test(fk), onCond = /^cond:/.test(fk), onTile = fk.startsWith('tile:');
-    // what Space does on the control that has the keyboard: switch the mode, take a place's skill out, place a skill (or take it out again), choose a condition, a family
-    const verb = fk === 'mode' ? 'ui.sk.switch' : onSlot ? (S.free === slotOf(fk) ? 'ui.sk.keepHere' : 'ui.sk.remove') : onCond || fk.startsWith('filter:') ? 'ui.sk.choose' : onTile && placeOf(fk.slice(5)) >= 0 ? 'ui.sk.remove' : 'ui.sk.place';
+    // what Space does on the control that has the keyboard: choose who fights, take a place's skill out, place a skill (or take it out again), choose a condition, a family
+    const verb = fk === 'mode' ? 'ui.sk.choose' : onSlot ? (S.free === slotOf(fk) ? 'ui.sk.keepHere' : 'ui.sk.remove') : onCond || fk.startsWith('filter:') ? 'ui.sk.choose' : onTile && placeOf(fk.slice(5)) >= 0 ? 'ui.sk.remove' : 'ui.sk.place';
     fillFoot(foot, footBtn('Space', tx(verb as TextKey), () => activate(focusKey())), onSlot && !manual() ? footBtn('C', tx('ui.skill.when'), () => openConds()) : null,
       onSlot ? moveBtn('left') : null, onSlot ? moveBtn('right') : null, go, close);
     if (go) go.disabled = S.free !== null;
@@ -282,7 +283,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   /** every part drawn again, the control that had the keyboard keeping it (`keep`, else the one focused now) */
   function paint(keep?: string): void {
     const fk = keep ?? focusKey();
-    paintMode(); paintPlaces(); paintNote(); paintBar(); paintTiles(); paintDetail(); paintFoot();
+    paintLab(); paintPlaces(); paintNote(); paintBar(); paintTiles(); paintDetail(); paintFoot();
     if (fk) refocus(fk);
     paintFoot();
   }

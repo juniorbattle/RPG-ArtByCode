@@ -677,14 +677,14 @@ export class TownUi {
     this.back = back ?? null;
   }
 
-  /** The training bout's first part (the operator's EN-5 « Trois temps : la fiche et le plan, le duel seul, une manche à la main », journal Passe EN1): the match sheet of the bout against
-   *  Master Corvin, with five bands lighting its elements; the page works on a COPY of the game (what the player sets is kept for the training only, never in the game: EN-3), Enter goes
-   *  onto the lists (the arena's part 1), Esc back where it was opened from */
+  /** The training bout's sheet (EN-5 as the operator's AU-2 « A · Tout à la main, un seul duel » changed it, journal Passe RT2): the match sheet of the bout against Master Corvin, the
+   *  hand's places, with bands lighting its elements; the page works on a COPY of the game (what the player sets is kept for the training only, never in the game: EN-3), Enter goes onto
+   *  the lists, Esc back where it was opened from */
   openTraining(back?: () => void): void {
     if (!isV2(this.st)) return;
     let scratch: GameState = structuredClone(this.st);
-    // the first part is the duel that plays itself: its sheet opens in AUTO (the plan, its conditions), the training's own copy; the second part is the hand (MS-1: the game itself starts in manual)
-    if (scratch.v2) delete scratch.v2.kit.mode;
+    // the training is the hand's (AU-2): its sheet shows the hand's places, whatever the game's own choice for its fights outside the tournament
+    if (scratch.v2) scratch.v2.kit.mode = 'manual';
     const act = (a: Action): unknown => {
       const r = advance(scratch, a);
       if (!r.ok) return { ok: false, reason: r.reason, $reason: r.$reason };
@@ -725,7 +725,8 @@ export class TownUi {
     this.page();
     this.show(skillsPage({
       state: () => this.st, act: (a) => this.host.act(a), close: () => this.leave(),
-      foe: ch.who, foeName: foeName(ch.who), enterLabel: tx('prep.challenge.go'), pickLabel: tx('prep.challenge.pick'),
+      // a fight outside the tournament: the one place the computer is offered (AU-1, journal Passe RT2)
+      foe: ch.who, foeName: foeName(ch.who), enterLabel: tx('prep.challenge.go'), pickLabel: tx('prep.challenge.pick'), computer: true,
       vs: () => { const b = autoBoutOf(this.st, 'challenge'); return b ? { ren: b.ren, foe: b.foe } : null; },
       enter: () => { writeSave(this.st); this.closeModal(); this.host.reload({ scene: 'arena', challenge: '1' }); },
     }, this.challengeSheetHtml(s)));

@@ -1,13 +1,13 @@
 import type { GameState } from '../simulation/state';
 import { trained } from '../simulation/v2';
 import { autoFightersFor } from '../combat/autoMatch';
-import { AUTO_RULES, autoDuel, type AutoFighter, type AutoResult } from '../combat/auto';
+import { AUTO_RULES, autoDuel, type AutoCommand, type AutoFighter, type AutoResult } from '../combat/auto';
 import { GAUGE_SHARE, SPEED_AT, type LessonId } from './duelTutorial';
 import { hashString, mix32 } from '../core/rng';
 
 /** The training bout (the operator's request of 2026-11-29, word for word « Excellent je pense qu'il serait interessant t'integrer un combat entrainement tutorial au debut
- *  du jeu avant de commencer le tournoi ou defi contre quelqu'un », and his sheet EN-1 to EN-9, journal Passe EN1): a bout against Master Corvin on the lists, the duel
- *  played by the computer with nothing at stake (EN-3: no health, wound, vigour, card, coin, slot, line of the tournament, the log or the notebook, and nothing in the game's
+ *  du jeu avant de commencer le tournoi ou defi contre quelqu'un », and his sheet EN-1 to EN-9, journal Passe EN1): a bout against Master Corvin on the lists, played by the
+ *  player's hand (one bout, the operator's AU-2 « A · Tout à la main, un seul duel », journal Passe RT2, which replaces EN-5's three parts) with nothing at stake (EN-3: no health, wound, vigour, card, coin, slot, line of the tournament, the log or the notebook, and nothing in the game's
  *  fingerprint: the only trace is the mark `V2State.$trained`, a « $ » key kept with the save). Corvin fights on his approved townsfolk template (src/narrative/npcFighters.ts)
  *  at a pupil's strength; the bout is one the game picks (EN-2: a seed of the duel, searched, where every moment the lessons teach comes up, the duel's rules and numbers
  *  untouched). The player's kit, plan and gear are the ones he has. Pure. */
@@ -19,14 +19,13 @@ export const TRAIN_FOE = 'corvin';
  *  minutes), never a mannequin and never a bout the plan cannot lose */
 export const TRAIN_MIRROR = 1.2;
 
-export interface TrainBout { ren: AutoFighter; foe: AutoFighter; seed: number; hand: boolean }
-
-/** Ren and Master Corvin as the training builds them from a game's state, now (the kit, the plan, the gear and the stats the player has; the plan kept for Corvin is the
- *  training's own, set on its sheet and never kept: the state given is the page's copy). `hand`: the second part's manual bout (the hand whatever the kit's mode says) */
+/** Ren and Master Corvin as the training builds them from a game's state, now (the kit, the order, the gear and the stats the player has; what is set on the training's sheet is
+ *  never kept: the state given is the page's copy). The training is played by hand whatever the kit's mode says; `hand: false` is the plan's duel, the measure of Corvin's
+ *  strength (tools/training-lab.mjs) */
 export function trainingFighters(s: GameState, o: { hand?: boolean } = {}): { ren: AutoFighter; foe: AutoFighter } {
   const f = autoFightersFor(s, TRAIN_FOE, 0, 0, {});
   const k = TRAIN_MIRROR, foe: AutoFighter = { ...f.foe, hp: f.ren.hp * k, atk: f.ren.atk * k, def: f.ren.def * k, end: f.ren.end * k, viv: f.ren.viv * k };
-  const ren: AutoFighter = o.hand ? { ...f.ren, hand: true } : { ...f.ren, hand: false };
+  const ren: AutoFighter = { ...f.ren, hand: o.hand ?? true };
   return { ren, foe };
 }
 
@@ -68,35 +67,42 @@ export function lessonsInScript(r: AutoResult, ren: AutoFighter, foe: AutoFighte
   return first;
 }
 
-/** the lessons the training's duel is searched to reach (every one of the auto bout's; the manual lesson is the second part's) */
+/** the lessons the training's duel is searched to reach (every one but the hand's own, said as the bout begins) */
 export const TRAIN_LESSONS: readonly LessonId[] = ['start', 'charge', 'combo', 'react', 'form', 'gauge', 'break', 'open', 'clash', 'speed'];
 /** the seeds tried, at most (the search keeps the one reaching the most lessons when none reaches them all) */
 export const TRAIN_TRIES = 200;
 
-/** the seeds the search tries for a game: its own, by the game and the fighters' make-up (never a real bout's seed) */
-export function trainingSeeds(s: GameState, part: number): number[] {
-  const base = mix32(s.seed, hashString(`train:${part}`));
+/** the seeds the search tries for a game: its own, by the game (never a real bout's seed) */
+export function trainingSeeds(s: GameState): number[] {
+  const base = mix32(s.seed, hashString('train:1'));
   return Array.from({ length: TRAIN_TRIES }, (_, i) => mix32(base, i + 1) >>> 0 || 1);
 }
 
-/** EN-2: the duel the game picks for the first part: the first seed where every lesson comes up; else the one that reaches the most (then the first of them) */
-export function pickTrainingSeed(s: GameState, ren: AutoFighter, foe: AutoFighter): { seed: number; reached: LessonId[]; result: AutoResult } {
-  let best: { seed: number; reached: LessonId[]; result: AutoResult } | null = null;
-  for (const seed of trainingSeeds(s, 1)) {
-    const result = autoDuel(ren, foe, seed, { log: true, trace: true });
-    const got = lessonsInScript(result, ren, foe), reached = TRAIN_LESSONS.filter((l) => l in got);
-    if (!best || reached.length > best.reached.length) best = { seed, reached, result };
-    if (reached.length === TRAIN_LESSONS.length) break;
-  }
-  return best!;
+/** the presses of a modelled player, the next of the four every `every` seconds from `from`: what the seed is picked by */
+export function modelHand(ren: AutoFighter, from: number, every: number): AutoCommand[] {
+  return Array.from({ length: Math.ceil(240 / every) }, (_, i) => ({ t: from + i * every, skill: ren.skills[i % ren.skills.length].id }));
 }
+/** a quick hand and a slow one (from, every), in seconds */
+export const TRAIN_HANDS: ReadonlyArray<readonly [number, number]> = [[1, 2], [4, 6]];
 
-/** the second part's seed (a bout played by hand: the presses change the script, so no search) */
-export const handSeed = (s: GameState): number => trainingSeeds(s, 2)[0];
+/** EN-2 under AU-2 (the operator's « toutes ne sont plus garanties au premier essai »): the bout's seed is the first where a quick hand and a slow one both meet every lesson;
+ *  else the one where the lesser of the two meets the most, then their sum. `result`: the duel with no press yet, which the arena plays until the player presses; `reached`: the
+ *  lessons both modelled hands meet */
+export function pickTrainingSeed(s: GameState, ren: AutoFighter, foe: AutoFighter): { seed: number; reached: LessonId[]; result: AutoResult } {
+  const hands = TRAIN_HANDS.map(([from, every]) => modelHand(ren, from, every));
+  let best: { seed: number; reached: LessonId[]; key: number } | null = null;
+  for (const seed of trainingSeeds(s)) {
+    const met = hands.map((commands) => { const got = lessonsInScript(autoDuel(ren, foe, seed, { log: true, trace: true, commands }), ren, foe); return TRAIN_LESSONS.filter((l) => l in got); });
+    const key = Math.min(...met.map((m) => m.length)) * 100 + met.reduce((n, m) => n + m.length, 0);
+    if (!best || key > best.key) best = { seed, reached: met[0].filter((l) => met.every((m) => m.includes(l))), key };
+    if (met.every((m) => m.length === TRAIN_LESSONS.length)) break;
+  }
+  return { seed: best!.seed, reached: best!.reached, result: autoDuel(ren, foe, best!.seed, { log: true, trace: true }) };
+}
 
 export { trained };
 
-/** the training's own set-up, from its match sheet to its arena (the page is reloaded between the two): the kit the player set there (order, plan, skills, mode), kept for the
+/** the training's own set-up, from its match sheet to its arena (the page is reloaded between the two): the kit the player set there (order, skills), kept for the
  *  tab's session only, never in the save (EN-3: nothing the training touches is the game's) */
 const KIT_KEY = 'cite-du-tournoi.train-kit';
 export function keepTrainKit(s: GameState): void { try { sessionStorage.setItem(KIT_KEY, JSON.stringify(s.v2?.kit ?? null)); } catch { /* a private window forgets: the training plays the game's own kit */ } }

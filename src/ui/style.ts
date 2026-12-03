@@ -106,10 +106,6 @@ const CSS = `
 .sk-foe{display:none}
 .sk-lab{margin:0;font-size:var(--ds-fs-small);letter-spacing:.1em;text-transform:uppercase;color:var(--ds-muted)}
 .sk-modebox{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
-.sk-mode{display:inline-flex;flex:none;border:1px solid var(--ds-line);background:none;color:var(--ds-muted);font:inherit;cursor:pointer;padding:0}
-.sk-mode span{padding:4px 14px;font-size:var(--ds-fs-small)}
-.sk-mode span.on{background:var(--ds-ivory);color:var(--ds-ink)}
-.sk-mode:focus,.sk-mode.on{outline:0;box-shadow:inset 0 0 0 1px var(--ds-accent)}
 .sk-places-lab{padding:2px 0 8px}
 .sk-places{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:10px}
 .sk-slot{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;border:1px solid var(--ds-line);padding:10px 12px 9px}
@@ -137,6 +133,11 @@ const CSS = `
 .sk-note p{margin:0 0 2px;font-size:var(--ds-fs-small);line-height:1.3;color:var(--ds-muted)}
 .sk-note .sk-say{min-height:1.3em;color:var(--ds-accent)}
 .sk-note .sk-say.sk-modeline{color:var(--ds-muted)}
+/* the one line that offers the computer, or gives the hand back (AU-1, journal Passe RT2): discreet, a box and its words, no rule above it */
+.sk-note .sk-hand{display:inline-flex;align-items:center;gap:10px;width:auto;padding:2px 0 4px;border-top:0;font-size:var(--ds-fs-small);color:var(--ds-muted)}
+.sk-note .sk-hand[aria-checked=true] .pm-check{background:currentColor;border-color:currentColor}
+.sk-note .sk-hand small{margin-left:8px;font-size:var(--ds-fs-small);color:var(--ds-muted)}
+.sk-note .sk-hand.on,.sk-note .sk-hand:hover{color:var(--ds-ivory)}
 .sk-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0 6px}
 .sk-filters{display:flex;flex-wrap:wrap;gap:6px}
 .sk-chipf{width:auto;padding:2px 12px;border:1px solid var(--ds-line);border-radius:12px;font-size:var(--ds-fs-small)}
@@ -350,8 +351,9 @@ html.cdt-reduced .pm-hero{animation:none}
   .pm-overlay .pm-card.pm-skills .pm-ghead .pm-h small{display:inline;margin:0 0 0 10px}
   .pm-overlay .pm-card.pm-skills.pm-solo .pm-ghead .pm-h small{display:none}
   .pm-overlay .pm-card.pm-skills .sk-foe{display:inline;margin-left:10px;font:400 var(--ds-fs-body)/1 var(--ds-text);color:var(--ds-muted)}
-  .pm-overlay .pm-card.pm-skills .sk-modebox .sk-lab,.pm-overlay .pm-card.pm-skills .sk-places-lab,.pm-overlay .pm-card.pm-skills .sk-slot .sk-main small,.pm-overlay .pm-card.pm-skills .sk-slot .cd,.pm-overlay .pm-card.pm-skills .sk-ctl,.pm-overlay .pm-card.pm-skills .sk-note p:not(.sk-say),.pm-overlay .pm-card.pm-skills .sk-bar .sk-lab,.pm-overlay .pm-card.pm-skills .sk-tile small,.pm-overlay .pm-card.pm-skills .sk-tile .st{display:none}
-  .pm-overlay .pm-card.pm-skills .sk-mode span{padding:2px 10px}
+  .pm-overlay .pm-card.pm-skills .sk-places-lab,.pm-overlay .pm-card.pm-skills .sk-slot .sk-main small,.pm-overlay .pm-card.pm-skills .sk-slot .cd,.pm-overlay .pm-card.pm-skills .sk-ctl,.pm-overlay .pm-card.pm-skills .sk-note p:not(.sk-say),.pm-overlay .pm-card.pm-skills .sk-bar .sk-lab,.pm-overlay .pm-card.pm-skills .sk-tile small,.pm-overlay .pm-card.pm-skills .sk-tile .st{display:none}
+  .pm-overlay .pm-card.pm-skills .sk-note .sk-hand{padding:1px 0}
+  .pm-overlay .pm-card.pm-skills .sk-note .sk-hand small{display:none}
   .pm-overlay .pm-card.pm-skills .sk-places{grid-column:1 / 3;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .pm-overlay .pm-card.pm-skills .sk-slot{padding:3px 8px 4px;gap:0}
   .pm-overlay .pm-card.pm-skills .sk-slot .sk-main b{padding-right:22px;font-size:var(--ds-fs-body);line-height:1.2}

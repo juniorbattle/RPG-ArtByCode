@@ -61,6 +61,8 @@ export function lessonText(id: LessonId, d: LessonDuel, e?: DuelEvent): string {
   switch (id) {
     // a manual bout's first lesson says the hand, not the plan
     case 'start': return tx(d.ren.hand ? 'tut.duel.start.handBody' : k, { n: d.ren.skills.length });
+    // by hand the bout is not decided before it is played: « Skip » gives the rest of it to the computer
+    case 'speed': return tx(d.ren.hand ? 'tut.duel.speed.handBody' : k);
     case 'hand': return tx(k);
     // Ren's light attack's charge at his Speed (DB7-1: × 10 / Speed)
     case 'charge': return tx(k, { light: +((d.ren.light.charge * d.ren.tempo) / Math.max(1, d.ren.viv)).toFixed(2), viv: +d.ren.viv.toFixed(1) });
@@ -77,6 +79,9 @@ export function lessonText(id: LessonId, d: LessonDuel, e?: DuelEvent): string {
     default: return tx(k);
   }
 }
+
+/** a lesson's title: the first one's says who fights */
+export const lessonTitle = (id: LessonId, d: LessonDuel): string => tx(id === 'start' && d.ren.hand ? 'tut.duel.start.handTitle' : LESSON[id].title);
 
 /** which firsts an event of the duel's replay is (the player is `ren`, the opponent `marek`), in the order they are said */
 export function lessonsOf(e: DuelEvent): LessonId[] {
@@ -108,9 +113,8 @@ export interface CoachArena {
 }
 
 /** how a coach differs in the training bout (the operator's EN-1 to EN-9, journal Passe EN1, src/ui/trainingBout.ts): `always` says each lesson whatever this browser has seen (EN-9
- *  « L’entraînement dit tout, toujours »; what it says is marked seen, as ever, so the first real bout holds only what the training did not reach: EN-6), `only` the lessons it may say (the
- *  second part, played by hand, says the first and the manual one alone), `step` the band's heading */
-export interface CoachOptions { always?: boolean; only?: readonly LessonId[]; step?: TextKey }
+ *  « L’entraînement dit tout, toujours »; what it says is marked seen, as ever, so the first real bout holds only what the training did not reach: EN-6), `step` the band's heading */
+export interface CoachOptions { always?: boolean; step?: TextKey }
 
 /** the coach of a duel: fed the replay's events and clock, it holds the bout at a first and says it */
 export class DuelCoach {
@@ -139,7 +143,7 @@ export class DuelCoach {
   get reading(): boolean { return !!this.open; }
 
   private want(id: LessonId, e?: DuelEvent): void {
-    if (this.off || this.ended || this.said.has(id) || (!this.opts.always && lessonSeen(id)) || (this.opts.only && !this.opts.only.includes(id)) || this.queue.some((q) => q.id === id)) return;
+    if (this.off || this.ended || this.said.has(id) || (!this.opts.always && lessonSeen(id)) || this.queue.some((q) => q.id === id)) return;
     this.queue.push({ id, e });
     if (!this.open) this.next();
   }
@@ -153,8 +157,8 @@ export class DuelCoach {
     tutorialStyle(); document.body.classList.add('tu-lesson');
     this.arena.hold(true);
     const root = el('div', 'pm pm-overlay pm-band tu-band tu-duel'), card = el('div', 'pm-card'), body = el('div', 'pm-body');
-    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', tx(LESSON[id].title));
-    body.innerHTML = `<p class="tu-step">${tx(this.opts.step ?? 'tut.duel.step')}</p><h2 class="pm-h">${tx(LESSON[id].title)}</h2>${rich(lessonText(id, D, e))}`;
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', lessonTitle(id, D));
+    body.innerHTML = `<p class="tu-step">${tx(this.opts.step ?? 'tut.duel.step')}</p><h2 class="pm-h">${lessonTitle(id, D)}</h2>${rich(lessonText(id, D, e))}`;
     const since = performance.now();
     const close = (skip: boolean): void => {
       if (!skip && performance.now() - since < 250) return;

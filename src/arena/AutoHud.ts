@@ -156,7 +156,7 @@ export class AutoHud {
     this.el.setAttribute('aria-label', t.subtitle);
     this.el.innerHTML = `<div class="top"></div><div class="bot"></div>
       ${card('ren', 'l', t.subRen)}${card('marek', 'r', t.subMarek)}
-      <div id="ah-dmg"></div><div id="ah-bar" aria-label="${t.order}"><span class="ah-mode">${tx(hand ? 'v2.mode.manual' : 'v2.mode.auto')}</span>${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${ctl('skip', 'dodge', t.skip, hand ? tx('auto.skip.hand') : t.skipSub)}${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
+      <div id="ah-dmg"></div><div id="ah-bar" aria-label="${t.order}">${hand ? '' : `<span class="ah-mode">${tx('v2.mode.auto')}</span>`}${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${ctl('skip', 'dodge', t.skip, hand ? tx('auto.skip.hand') : t.skipSub)}${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
       <div id="ah-ko" role="status"><div><b></b><span></span></div></div>
       <div id="ah-pause" role="status"><div><b>${t.pause}</b><span class="kb">${this.resumeLine()}</span><span class="pad-only">${bindCap('pause')}${t.resumePad ?? ''}</span><button class="ah-set" type="button">${keyCap('Esc')}${tx('set.title')}</button></div></div>
       <div id="ah-rotate" role="alert"><div><b>${t.title}</b><span>${t.rotate}</span></div></div>`;

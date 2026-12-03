@@ -104,7 +104,7 @@ try {
   }
   // 2. the day, through the game API; each reload goes through the save
   const steps = [{ type: 'talk', who: 'tam' }, { type: 'talk', who: 'hale' }, { type: 'askPapers' }, { type: 'haul' },
-    { type: 'move', to: 'forecourt' }, { type: 'talk', who: 'odo' }, { type: 'register' },
+    { type: 'move', to: 'forecourt' }, { type: 'talk', who: 'odo' }, ...(V2 ? [] : [{ type: 'register' }]),
     // lot L3 (journal Passe EVL5): the eve of the first bout, the gear in Clerk Odo's strongroom tonight
     ...(V2 ? [{ type: 'lockGear' }] : []),
     // the version 2: Orla drills at the training ground (lot V5)

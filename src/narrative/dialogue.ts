@@ -162,7 +162,8 @@ function baseLines(s: GameState, who: string): string[] {
       return out;
     }
     case 'odo':
-      if (isV2(s)) return [s.day >= 6 ? tx('v2.line.odo.bracket') : s.flags.registered ? tx('v2.line.odo.signed') : tx('v2.line.odo.sign')];
+      // a version 2 game enters the player from day 1 (IN-1, journal Passe RT2): the clerk never asks anyone to sign
+      if (isV2(s)) return [s.day >= 6 ? tx('v2.line.odo.bracket') : tx('v2.line.odo.signed')];
       return [s.flags.registered ? tx('line.odo.signed') : tx('line.odo.sign')];
     case 'anwen':
       // a version 2 game (lot L4, EV-7 « un par lieu »): the evening a rival was hurt in the bouts, her infirmary is full until morning
