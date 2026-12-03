@@ -5,7 +5,8 @@
 //   - IA-01 (A-09): the title's « New game » over a save asks first (the game named, the button saying what it does, Esc keeps the save, a held Enter never answers, the
 //     Enter that asks does not answer), and goes straight in without a save;
 //   - IA-02 (A-02, C-04, B-04): the guide's long chapter and the skills page's detail read to their end with Page ↓, back with Page ↑, Home and End; the line « Page ↓ for
-//     more » while there is more; the fake pad's right stick scrolls the detail and not the list, the line says « Right stick »;
+//     more » while there is more; the fake pad's right stick scrolls the detail and not the list, the line says « Right stick »; on the match sheet and a challenge's the keys and
+//     the stick read the detail then the rival's column, and back (journal Passe PV2);
 //   - IA-04 (A-06, B-01, B-25, C-08, C-17): the list Q opens on a useful line (a person at the quay, a training at the sand), never on « Wait »; the time to pass and the
 //     theft stand last, each under its title; an encounter's answers stand first under « Your answer »; Q then Enter passes nothing.
 //   node tools/interfaces-proof.mjs <outDir>   (DEV server: named states; BASE_URL, CHROME_PATH as play-flow; W / H the window (1280 x 720 by default, 568 x 320 the phone),
@@ -198,6 +199,61 @@ try {
     await shot(page, 'ia02-pad');
     await stick(-1); await sleep(900); await stick(0); await sleep(200);
     check((await zoneInfo(page, '.tu-guide .pm-detail')).top < s1.top, 'pushed back, the stick reads back up');
+    await page.close();
+  }
+  // the column of the match sheet and of a challenge's (journal Passe PV2): read after the detail, back before it, and the line follows; at the keyboard then at the right stick
+  const SHEETS = [
+    { name: 'the match sheet', id: 'sheet', state: 'v2-day2-afternoon', open: () => { __ui.openMatchSheet(); } },
+    { name: "a challenge's sheet", id: 'challenge', state: 'v2-training-morning', open: () => { __game.act({ type: 'talk', who: 'orla' }); __game.act({ type: 'challenge', who: 'orla', stake: 'coins' }); __ui.openChallengeSheet(); } },
+  ];
+  const sheet = (page) => page.evaluate(() => {
+    const c = document.querySelector('.pm-skills .pm-match'), d = document.querySelector('.pm-skills .pm-detail'), h = document.querySelector('#pm-more');
+    const on = !!h && h.classList.contains('on');
+    return { col: c.scrollTop, colOver: c.scrollHeight - c.clientHeight, det: d.scrollTop, detOver: d.scrollHeight - d.clientHeight,
+      hint: on, hintAt: on ? (Math.abs(h.getBoundingClientRect().left - c.getBoundingClientRect().left) < 2 ? 'column' : 'detail') : '' };
+  });
+  const openSheet = async (S, pad) => {
+    const page = await newPage(pad);
+    await go(page, `?play=1&noreload=1&state=${S.state}&name=Ren&${q('&tutorial=0')}`);
+    await readNews(page);
+    await page.evaluate(S.open); await sleep(900);
+    return page;
+  };
+  for (const S of SHEETS) {
+    const page = await openSheet(S, false);
+    let s = await sheet(page);
+    if (s.colOver < 8) console.log(`--  ${S.name}: its column fits here (${s.colOver} px), nothing to scroll`);
+    else {
+      let early = false;
+      for (let i = 0; i < 80 && s.det < s.detOver - 1; i++) { await key(page, 'PageDown'); s = await sheet(page); if (s.col > 0 && s.det < s.detOver - 1) early = true; }
+      check(!early && s.det >= s.detOver - 1 && s.col === 0, `${S.name}: Page ↓ reads the detail first (${s.det} of ${s.detOver}), the column waits (${s.col})`);
+      check(s.hint && s.hintAt === 'column', `${S.name}: the detail read, the line moves to the column (${s.colOver} px more): ${s.hintAt || 'no line'}`);
+      await shot(page, `pv2-${S.id}-column-next`);
+      for (let i = 0; i < 40 && s.col < s.colOver - 1; i++) { await key(page, 'PageDown'); s = await sheet(page); }
+      check(s.col >= s.colOver - 1 && !s.hint, `${S.name}: Page ↓ reads the column to its end (${s.col} of ${s.colOver}) and the line leaves`);
+      await shot(page, `pv2-${S.id}-column-end`);
+      const detEnd = s.det;
+      await key(page, 'PageUp'); s = await sheet(page);
+      check(s.col < s.colOver - 1 && s.det === detEnd, `${S.name}: Page ↑ goes back through the column first (${s.col}), the detail kept (${s.det})`);
+      for (let i = 0; i < 40 && s.col > 1; i++) { await key(page, 'PageUp'); s = await sheet(page); }
+      await key(page, 'PageUp'); s = await sheet(page);
+      check(s.col <= 1 && s.det < detEnd, `${S.name}: then the detail goes back (${detEnd} → ${s.det})`);
+      await key(page, 'End'); await key(page, 'End'); s = await sheet(page);
+      check(s.det >= s.detOver - 1 && s.col >= s.colOver - 1, `${S.name}: End twice, both ends (${s.det}, ${s.col})`);
+      await key(page, 'Home'); await key(page, 'Home'); s = await sheet(page);
+      check(s.det <= 1 && s.col <= 1, `${S.name}: Home twice, both tops (${s.det}, ${s.col})`);
+    }
+    await page.close();
+  }
+  for (const S of SHEETS) {
+    const page = await openSheet(S, true);
+    const stick = (ry) => page.evaluate((ry) => window.__padAxes([0, 0, 0, ry]), ry);
+    await stick(1); await sleep(2500); await stick(0); await sleep(300);
+    let s = await sheet(page);
+    check(s.det >= s.detOver - 1 && (s.colOver < 8 || s.col >= s.colOver - 1), `${S.name}: the right stick reads the detail then the column (${s.det} of ${s.detOver}, ${s.col} of ${s.colOver})`);
+    await stick(-1); await sleep(2500); await stick(0); await sleep(300);
+    s = await sheet(page);
+    check(s.det <= 1 && s.col <= 1, `${S.name}: pushed back, both are at their top again (${s.det}, ${s.col})`);
     await page.close();
   }
 

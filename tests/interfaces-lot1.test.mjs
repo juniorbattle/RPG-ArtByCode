@@ -96,12 +96,36 @@ test('IA-02: Page ↓ and Page ↑ take a zone by most of its height, Home and E
   assert.equal(Z.moreBelow(box(300, 300)), false);
 });
 
+test('IA-02, the match sheet\'s column (journal Passe PV2): Page ↓ reads the detail then the column beside it, Page ↑ the way back; the keys, the line and the stick ask one rule', () => {
+  const detail = box(700, 300), column = box(500, 400), tiles = box(900, 100);
+  const sheet = page({ '.pm-detail': [detail], '.pm-match': [column], '.pm-scroll': [column, tiles, detail] });
+  assert.equal(Z.zoneFor(sheet, true), detail, 'down: the detail first');
+  detail.scrollTop = 400;
+  assert.equal(Z.zoneFor(sheet, true), column, 'the detail read to its end: the column');
+  column.scrollTop = 100;
+  assert.equal(Z.zoneFor(sheet, true), detail, 'both read: nothing left to move');
+  assert.equal(Z.zoneFor(sheet, false), column, 'up: the column read last goes back first');
+  column.scrollTop = 0;
+  assert.equal(Z.zoneFor(sheet, false), detail, 'the column at its top again: the detail');
+  // a detail that fits: the column is the zone itself (it stands before the tiles in the page); a column that fits or a page without one: the zone alone, as before
+  const alone = page({ '.pm-detail': [box(100, 300)], '.pm-match': [column], '.pm-scroll': [column, tiles] });
+  assert.equal(Z.zoneFor(alone, true), column); assert.equal(Z.zoneFor(alone, false), column);
+  const read = box(700, 300, 400);
+  assert.equal(Z.zoneFor(page({ '.pm-detail': [read], '.pm-match': [box(300, 400)] }), true), read);
+  assert.equal(Z.zoneFor(page({ '.pm-detail': [read] }), false), read);
+  assert.equal(Z.zoneFor(page({}), true), null);
+  assert.match(src('src/ui/skills.ts'), /<section class="pm-self pm-match">/, 'the column the rule names is the sheet\'s');
+  assert.equal(Z.AFTER, '.pm-match');
+  assert.match(src('src/ui/style.ts'), /zoneFor<HTMLElement>\(root, true\)[\s\S]*?\.pm-detail, \.pm-body, \.pm-match/, 'the line follows to the column');
+  assert.match(src('src/input/zone.ts'), /zoneFor<HTMLElement>\(root, e\.key === 'PageDown' \|\| e\.key === 'End'\)/, 'the keys');
+});
+
 test('IA-02: one rule for every page: scrollFade installs the keys and the line, the pad\'s stick reads the same zone, the texts say it in both languages', () => {
   const st = src('src/ui/style.ts');
   assert.match(st, /export function scrollFade[\s\S]*?installPageKeys\(\); watchPages\(\);/, 'every zone that fades is under the rule');
-  assert.match(st, /zone\.matches\('\.pm-detail, \.pm-body'\)/, 'the line is for the text, never for a list the arrows walk');
+  assert.match(st, /zone\.matches\('\.pm-detail, \.pm-body, \.pm-match'\)/, 'the line is for the text, never for a list the arrows walk');
   const pad = src('src/input/PadInput.ts');
-  assert.match(pad, /const box = readingZone<HTMLElement>\(root\);/, 'the right stick scrolls the reading zone (the detail, not the first box)');
+  assert.match(pad, /const box = zoneFor<HTMLElement>\(root, dy > 0\);/, 'the right stick scrolls the reading zone (the detail, not the first box), then the sheet\'s column');
   assert.equal(/'\.pm-detail, \.pm-scroll, \.pm-body'/.test(pad), false, 'the former order is gone');
   const z = src('src/input/zone.ts');
   assert.match(z, /e\.defaultPrevented/, 'a key a page took is left to it');

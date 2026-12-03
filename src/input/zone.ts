@@ -2,7 +2,7 @@
  *  B-04 of journal Passe IA1: the guide's long chapters, a bout's result and the detail of K could be read with the wheel only; the pad's right stick scrolled the
  *  list in place of the text). One rule for every page that overflows:
  *  - the zone is the TEXT the page lets the player read beyond its edge: the detail beside a list first, then the page's body, then whatever else scrolls (a
- *    list alone), the first that overflows;
+ *    list alone), the first that overflows; a column of text kept beside it (the match sheet's rival) is read after it (`zoneFor`);
  *  - Page ↓ and Page ↑ scroll it by most of its height, Home and End go to its ends, the right stick scrolls it by its tilt (`PadInput`), the wheel as ever;
  *  - a small line says how, while there is more below (`more`, drawn by `moreHint`). No DOM here but what a page hands in: the tests give fakes. */
 
@@ -21,6 +21,20 @@ const over = (b: Box): boolean => b.scrollHeight > b.clientHeight + 1;
 export function readingZone<T extends Box>(root: { querySelectorAll(sel: string): Iterable<T> }): T | null {
   for (const sel of ZONES) { const b = [...root.querySelectorAll(sel)].find(over); if (b) return b; }
   return null;
+}
+
+/** a column of text a page keeps beside its reading zone (the rival's sheet on the match sheet and a challenge's): read after it (journal Passe PV2: with a detail beside it
+ *  that overflows too, no key ever reached the column's foot) */
+export const AFTER = '.pm-match';
+
+/** the box a scroll moves, down or up: the reading zone and then the column after it. Going down, the zone while it has more below, then the column; going up, the way back,
+ *  the column while it is scrolled, then the zone. With neither left to move, the zone. */
+export function zoneFor<T extends Scroller>(root: { querySelectorAll(sel: string): Iterable<T> }, down: boolean): T | null {
+  const first = readingZone<T>(root); if (!first) return null;
+  const after = [...root.querySelectorAll(AFTER)].find(over);
+  if (!after || after === first) return first;
+  if (down) return !moreBelow(first) && moreBelow(after) ? after : first;
+  return after.scrollTop > 1 ? after : first;
 }
 
 /** the keys that scroll a zone, and where each takes it (null: not a scrolling key): a page by most of the height, the ends */
@@ -85,7 +99,7 @@ export function installPageKeys(): void {
     const t = e.target as HTMLElement | null;
     if ((e.key === 'Home' || e.key === 'End') && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
     const root = topModal(); if (!root) return;
-    const zone = readingZone<HTMLElement>(root); if (!zone) return;
+    const zone = zoneFor<HTMLElement>(root, e.key === 'PageDown' || e.key === 'End'); if (!zone) return;
     const to = pageTarget(zone, e.key); if (to === null) return;
     e.preventDefault();
     zone.scrollTo({ top: to, behavior: 'auto' });

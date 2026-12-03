@@ -1,7 +1,7 @@
 import { installDesign } from './design/system';
 import { keyCap } from '../input/caps';
 import { PHONE_QUERY } from './design/tokens';
-import { installPageKeys, moreBelow, readingZone, topModal } from '../input/zone';
+import { installPageKeys, moreBelow, topModal, zoneFor } from '../input/zone';
 import { tx } from '../narrative/text';
 
 /** The play mode's interface style, built from the design system (journal Passes UI3 / UM1, direction A « Voile »): the tone's colours (`--ds-*`,
@@ -80,7 +80,7 @@ const CSS = `
 .pm-port.pm-rep img{image-rendering:pixelated}
 @media (max-height:800px){.pm-vs{margin-top:6px}.pm-vs td{padding-top:1px;padding-bottom:1px}.pm-skills .pm-self .pm-foe .pm-port img{width:48px;height:48px}.pm-skills .pm-self p.pm-sub{margin:1px 0}.pm-vs{margin:4px 0 2px}.pm-vs th{padding-top:0;padding-bottom:2px}}
 /* C-12 again (journal Passe PV1): the line saying the training is not done yet and the line on a win's cards came after, and the foot of the column went under its fade (40 px at
-   1280 x 720), where Page ↓ reads the detail and never the column: the column's lines tighten too */
+   1280 x 720), where no key read it then (Page ↓ reads it after the detail since journal Passe PV2): the column's lines tighten too */
 @media (max-height:800px){.pm-skills .pm-self p.pm-sub{line-height:1.25}.pm-skills .pm-self .pm-vs td,.pm-skills .pm-self .pm-vs th{line-height:1.2}}
 .pm-goods{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0;min-width:0}
 .pm-ghead{display:flex;align-items:center;gap:16px;padding-bottom:12px}
@@ -428,12 +428,12 @@ export function arrowKeys(list: HTMLElement): void {
 }
 
 /** the line « Page ↓ for more » (« Right stick » with a pad) at the foot of the topmost page's reading zone, while there is more below (IA-02): the text a page lets
- *  the player read (its detail, its body), never a list (its arrows walk it and the focus keeps its line in view) */
+ *  the player read (its detail, its body, then the match sheet's column), never a list (its arrows walk it and the focus keeps its line in view) */
 let hintEl: HTMLElement | null = null, hintQueued = false, watching = false;
 function updateHint(): void {
-  const root = topModal(), zone = root ? readingZone<HTMLElement>(root) : null;
+  const root = topModal(), zone = root ? zoneFor<HTMLElement>(root, true) : null;
   // a page's body that is a list of buttons (the menu) is a list: the arrows walk it, and its last line is not covered by a pill (IA-03: it was, on a short screen)
-  if (!zone || !zone.matches('.pm-detail, .pm-body') || zone.querySelector(':scope > .pm-btn') || !moreBelow(zone)) { hintEl?.classList.remove('on'); return; }
+  if (!zone || !zone.matches('.pm-detail, .pm-body, .pm-match') || zone.querySelector(':scope > .pm-btn') || !moreBelow(zone)) { hintEl?.classList.remove('on'); return; }
   if (!hintEl) { hintEl = el('div', 'pm'); hintEl.id = 'pm-more'; hintEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(hintEl); }
   const html = `<span class="k">${esc(tx('ui.more.key'))}</span><span class="p">${esc(tx('ui.more.pad'))}</span>`;
   if (hintEl.innerHTML !== html) hintEl.innerHTML = html;

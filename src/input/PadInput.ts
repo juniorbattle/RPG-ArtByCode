@@ -1,6 +1,6 @@
 import { contextOf, duelCommands, edges, KEYS, navDir, padFamily, Repeater, rumbleOf, scrollOf, stepIndex, TAB, walkOf, type Dir, type PadContext, type PadFamily, type PadSnapshot } from './pad';
 import { capKey, prompts } from './prompts';
-import { MODALS, readingZone } from './zone';
+import { MODALS, zoneFor } from './zone';
 import { tx } from '../narrative/text';
 
 /** The console gamepad in the page (journal Passes MN1 / MN2; the operator's sheet, eleven of eleven: MN-1 « La version 2 et la navigation de
@@ -240,11 +240,11 @@ export class PadInput {
     next?.focus(); this.note(`focus ${dir}`);
   }
 
-  /** the right stick: the page's text beside its list (the detail, then the body), else whatever scrolls in it (the list alone): `readingZone`, the keyboard's
-   *  Page keys' too (IA-02: it used to take the first of them in the page's order, which was the list of the guide) */
+  /** the right stick: the page's text beside its list (the detail, then the body), else whatever scrolls in it (the list alone), then the column of a match sheet:
+   *  `zoneFor`, the keyboard's Page keys' too (IA-02: it used to take the first of them in the page's order, which was the list of the guide) */
   private scroll(dy: number): void {
     const root = this.modal(); if (!root) return;
-    const box = readingZone<HTMLElement>(root);
+    const box = zoneFor<HTMLElement>(root, dy > 0);
     if (box) box.scrollTop += dy;
   }
 
