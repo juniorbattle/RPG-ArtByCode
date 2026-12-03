@@ -175,6 +175,7 @@ try {
       await nextPage('the arena');
       const info = await page.evaluate(() => window.__training);
       check(info?.part === undefined && info?.reached?.length === 10, `one bout: the pick reaches ${info?.reached?.length} lessons of 10 (seed ${info?.seed})`);
+      await page.waitForSelector('.pm-card .pm-btn.primary', { timeout: READY });
       const gate = await page.evaluate(() => document.querySelector('.pm-card')?.textContent ?? '');
       check(gate.includes(await T('train.gate.hand')), 'the gate says that the player launches the skills');
       const launched = await playBout('bout');

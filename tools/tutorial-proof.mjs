@@ -72,7 +72,8 @@ async function next(page) {
 }
 
 // ------------------------------------------------------------------------------------------------ the first duel's lessons (lot 3, journal Passe LC5)
-const TITLE = Object.fromEntries(DT.LESSONS.map((id) => [t(`tut.duel.${id}.title`), id]));
+// (a bout by hand names its first lesson its own way, journal Passe RT2)
+const TITLE = Object.fromEntries([...DT.LESSONS.map((id) => [t(`tut.duel.${id}.title`), id]), [t('tut.duel.start.handTitle'), 'start']]);
 const lessonNow = (page) => page.evaluate(() => document.querySelector('.tu-duel .pm-h')?.textContent ?? null);
 /** the first time each lesson opens in this duel, from its script alone (tests/tutorial.test.mjs's oracle): Ren's first light attack that lands, a blow that is not
  *  its action's first, a guard or a dodge, a skill or a heavy blow landing, a target's gauge a third full at a blow, a break, Ren charging a skill; ×2 and « Skip »
@@ -109,7 +110,7 @@ function oracle(log, ids) {
 async function firstBout(page, sheet, tag) {
   await page.evaluate(() => document.querySelector('.pm-overlay.pm-band .pm-btn.primary')?.click());
   const first = await until(page, () => document.querySelector('.tu-duel .pm-h')?.textContent ?? null, 6000, 'the duel\'s first lesson');
-  check(first === t('tut.duel.start.title'), `« Fight »: the replay holds on its first lesson: ${first}`);
+  check(first === t('tut.duel.start.handTitle'), `« Fight »: the replay holds on its first lesson: ${first}`);
   // the four at the foot lit; the band's words above them, the HUD over the band
   const lit = await until(page, () => { const s = document.querySelector('.tu-spot.on'); if (!s) return null; const r = s.getBoundingClientRect(), q = [...document.querySelectorAll('#ah-bar .ah-b.slot')].map((x) => x.getBoundingClientRect()); return { n: q.length, inside: q.every((x) => x.left >= r.left && x.right <= r.right && x.top >= r.top && x.bottom <= r.bottom) }; }, 4000, 'the light on the four');
   check(lit?.n === 4 && lit.inside, `its light on the four skills at the foot: ${JSON.stringify(lit)}`);
@@ -322,7 +323,7 @@ try {
   await open(page, await page.evaluate(() => window.__go));
   await page.evaluate(() => document.querySelector('.pm-overlay.pm-band .pm-btn.primary')?.click());
   const again = await until(page, () => document.querySelector('.tu-duel .pm-h')?.textContent ?? null, 6000, 'a lesson again');
-  check(again === t('tut.duel.start.title'), `the next bout says the lessons again: ${again}`);
+  check(again === t('tut.duel.start.handTitle'), `the next bout says the lessons again: ${again}`);
   await sleep(330); await page.keyboard.press('Escape'); await sleep(300);
   await page.evaluate(() => { window.__arena.timeScale = 3; });
   let held2 = false;
