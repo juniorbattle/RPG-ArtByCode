@@ -81,7 +81,9 @@ try {
   const until = async (f, ms, what, arg) => { const t0 = Date.now(); for (;;) { const v = await page.evaluate(f, arg).catch(() => null); if (v) return v; if (Date.now() - t0 > ms) { check(false, `waited ${ms} ms for ${what}`); return null; } await sleep(150); } };
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('cite-du-tournoi.settings') ?? 'null'));
   const pos = () => page.evaluate(() => { const p = window.__app.actors.player.pos; return { x: p.x, z: p.z }; });
-  const walked = async (code, key) => { const p0 = await pos(); await hold(code, key); const p1 = await pos(); return Math.hypot(p1.x - p0.x, p1.z - p0.z); };
+  // a stop glides on (journal Passe MV1, MV-3: 0.10 s, about 10 cm): a key is measured from a hero at rest, never from the glide of the key before it
+  const rest = async () => { let p = await pos(); for (let i = 0; i < 30; i++) { await sleep(150); const q = await pos(); if (Math.hypot(q.x - p.x, q.z - p.z) < 0.002) return; p = q; } check(false, 'the hero comes to rest'); };
+  const walked = async (code, key) => { await rest(); const p0 = await pos(); await hold(code, key); const p1 = await pos(); return Math.hypot(p1.x - p0.x, p1.z - p0.z); };
   const slots = (act) => page.evaluate((a) => [...document.querySelectorAll(`.pm-slot[data-act="${a}"]`)].map((x) => x.textContent), act);
   const said = (act) => page.evaluate((a) => document.querySelector(`.pm-keys tr[data-row="${a}"] .why`)?.textContent ?? '', act);
   const game = async (extra = '', state = 'v2-day1-morning') => {
@@ -150,6 +152,8 @@ try {
   check((await said('up')) === t('set.keys.done', { key: 'I', act: t('set.keys.up') }), `said on its line: ${await said('up')}`);
   await close();
   check(await walked('KeyI', 'i') > 0.3, 'I walks');
+  // back down from the frontage: two walks up from the start bring the hero against it (4.66 m/s since journal Passe MV2), where the arrow could not be seen to walk
+  await walked('KeyS', 's');
   check(await walked('KeyW', 'w') < 0.05, 'W does not any more');
   check(await walked('ArrowUp', 'ArrowUp') > 0.3, 'the arrow, the second slot, still walks');
   await page.goto(TITLE, { waitUntil: 'load', timeout: READY });

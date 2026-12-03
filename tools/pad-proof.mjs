@@ -249,7 +249,8 @@ try {
     const four = () => page.evaluate(() => String(document.querySelectorAll('.pm-skills .sk-slot:not(.free)').length));
     const n0 = await four(); await press(B.X); const n1 = await four(); await press(B.X); const n2 = await four();
     const sheetCaps = await caps(page, '.pm-skills .pm-foot kbd');
-    check(n0 === '4' && n1 === '3' && n2 === '4' && sheetCaps.map((c) => c.label).join() === 'X,Y,LT,RT,A,B', `the match sheet: X leaves a skill out and brings it back (${n0} ${n1} ${n2}), its foot X, the triggers LT and RT (the order: journal Passe IA4, IA-06, the D-pad walks the page as the gear page's), A, B (${sheetCaps.map((c) => `${c.key}:${c.label}`).join(' ')})`);
+    // (no Y: a bout of the tournament is fought by hand, so its sheet lists no condition, journal Passe SO2)
+    check(n0 === '4' && n1 === '3' && n2 === '4' && sheetCaps.map((c) => c.label).join() === 'X,LT,RT,A,B', `the match sheet: X leaves a skill out and brings it back (${n0} ${n1} ${n2}), its foot X, the triggers LT and RT (the order: journal Passe IA4, IA-06, the D-pad walks the page as the gear page's), A, B (${sheetCaps.map((c) => `${c.key}:${c.label}`).join(' ')})`);
     // the order of the four (AC-09) at the triggers: the skill selected one place later (RT), else one earlier (LT); the D-pad moves the keyboard, never the order (journal Passe IA4, IA-06)
     const order = () => page.evaluate(() => [...document.querySelectorAll('.sk-slot .sk-main b')].map((x) => x.textContent).join(', '));
     const at0 = await focused(page), o0 = await order(); await press(B.RIGHT);
@@ -267,9 +268,10 @@ try {
     await press(B.A);
     const fight = await page.evaluate(() => ({ band: !!document.querySelector('.pm-overlay'), paused: window.__arena.paused }));
     check(!fight.band && !fight.paused, `A « Fight »: ${JSON.stringify(fight)}`);
-    // the duel played by the computer (lot 2, journal Passe LC3): its foot shows ×2 under the attack's button and « Skip » under the dodge's
+    // the duel played by the computer (lot 2, journal Passe LC3): its foot shows ×2 under the attack's button and « Skip » under the dodge's; a bout of the
+    // tournament is fought by hand (journal Passe SO2): the four skills of the order stand before them, on the D-pad's up, right, down and left
     const bar = await caps(page, '#ah-bar kbd');
-    check(bar.map((c) => `${c.key}:${c.label}`).join() === 'attack:X,dodge:A,pause:Menu', `the duel's foot shows X (×2) and A (Skip): ${bar.map((c) => `${c.key}:${c.label}`)}`);
+    check(bar.map((c) => `${c.key}:${c.label}`).join() === 'skill1:D-pad up,skill2:D-pad right,skill3:D-pad down,skill4:D-pad left,attack:X,dodge:A,pause:Menu', `the duel's foot shows the four skills on the D-pad, X (×2) and A (Skip): ${bar.map((c) => `${c.key}:${c.label}`)}`);
     await press(B.X); await frames(4);
     const fast = await page.evaluate(() => window.__arena.speed);
     await press(B.X); await frames(4);

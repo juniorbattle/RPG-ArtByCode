@@ -79,6 +79,9 @@ const CSS = `
 .pm-port.pm-rep{display:inline-block;vertical-align:middle;margin-right:8px;line-height:0}
 .pm-port.pm-rep img{image-rendering:pixelated}
 @media (max-height:800px){.pm-vs{margin-top:6px}.pm-vs td{padding-top:1px;padding-bottom:1px}.pm-skills .pm-self .pm-foe .pm-port img{width:48px;height:48px}.pm-skills .pm-self p.pm-sub{margin:1px 0}.pm-vs{margin:4px 0 2px}.pm-vs th{padding-top:0;padding-bottom:2px}}
+/* C-12 again (journal Passe PV1): the line saying the training is not done yet and the line on a win's cards came after, and the foot of the column went under its fade (40 px at
+   1280 x 720), where Page ↓ reads the detail and never the column: the column's lines tighten too */
+@media (max-height:800px){.pm-skills .pm-self p.pm-sub{line-height:1.25}.pm-skills .pm-self .pm-vs td,.pm-skills .pm-self .pm-vs th{line-height:1.2}}
 .pm-goods{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0;min-width:0}
 .pm-ghead{display:flex;align-items:center;gap:16px;padding-bottom:12px}
 .pm-ghead img{display:block;width:64px;height:64px;image-rendering:pixelated}
@@ -198,6 +201,11 @@ const CSS = `
 @media (max-height:760px){.sk-legend{display:none}.pm-skills .pm-goods .pm-detail{max-height:18vh}.sk-slot{padding:7px 10px 6px;gap:5px}}
 @media (min-width:701px){.pm-skills:not(.pm-solo) .sk-places{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pm-skills:not(.pm-solo) .sk-slot .cd.chip .pre{display:none}}
 @media (max-height:800px){.pm-skills .pm-goods .pm-detail{max-height:min(14vh,104px);--fade:22px;scroll-padding-block:22px}.pm-skills:not(.pm-solo) .sk-tile small .fam{display:none}.pm-skills .sk-note{padding:4px 0 0}.pm-skills .sk-bar{padding:4px 0}.pm-skills .sk-places-lab{padding:0 0 4px}.pm-skills .pm-ghead{padding-bottom:6px}.pm-skills:not(.pm-solo) .sk-slot .sk-main small{display:none}}
+/* IA-05 « le pied reste » (journal Passe PV1): on a window of 700 px of height or less two rows of tiles and the foot no longer fit together (the breath's line, the hand's lines and
+   the rank rule came after the rows were set), so the catalogue may shrink to one row, as G does there, with a shorter fade; on a narrow match sheet (the rival's column beside it)
+   a place's repeated line and its two arrows leave (A, D, the triggers and the foot keep the order) and its name gives the key's cap its room */
+@media (max-height:700px){.pm-skills{--sk-two:var(--sk-tile)}.pm-skills .sk-tiles{--fade:18px;scroll-padding-block:18px}}
+@media (min-width:701px) and (max-width:1100px){.pm-skills:not(.pm-solo) .sk-slot .cd:not(.chip),.pm-skills:not(.pm-solo) .sk-ctl [data-mv]{display:none}.pm-skills:not(.pm-solo) .sk-slot .sk-main b{padding-right:24px;font-size:var(--ds-fs-body)}.pm-skills:not(.pm-solo) .sk-slot .sk-main .n{top:3px;right:6px}.pm-skills:not(.pm-solo) .sk-slot .sk-main .n kbd{min-width:18px;height:18px;padding:0 4px;line-height:16px}}
 /* B-16 (journal Passe IA1: the foot of « When does X leave? » fell under the card, by 11 px at 1920 x 1080 and 137 px at 1280 x 720): while the conditions are open they take the catalogue's place, at every window, as they do on a phone held sideways; the row of the places gives the room */
 .pm-skills .pm-goods:has(.sk-conds){grid-template-rows:auto auto minmax(0,1fr) auto auto}.pm-skills .pm-goods:has(.sk-conds) .sk-bar,.pm-skills .pm-goods:has(.sk-conds) .sk-tiles,.pm-skills .pm-goods:has(.sk-conds) .pm-detail{display:none}.pm-skills .pm-goods:has(.sk-conds) .sk-places{min-height:0;overflow:auto;align-content:start}
 .pm-detail .nm{margin:0;font:400 var(--ds-fs-label)/1.2 var(--ds-title)}

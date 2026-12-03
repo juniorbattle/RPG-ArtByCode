@@ -410,9 +410,37 @@ Aucune n'est une A3 ; le contrat projet § 6.1 reste tel quel.
 - **Un changement de page n'est pas forcément un noir** : l'image de la page quittée, posée sur la suivante avant tout travail, tient pendant la construction.
 - **Un outil reconnaît une page par l'adresse demandée**, pas par celle que la page réécrit.
 
+## Passe PV1 — Les quinze contrôles d'outils en échec : onze outils périmés, quatre défauts d'écran corrigés (2026-12-03)
+
+### La demande
+La suite notée en Passe RT2 (« à trier entre outils périmés et défauts du jeu »), carte « Trier les 15 contrôles d'outils en échec sur main » acceptée. Base `aa2e458` : les quinze échecs reproduits à l'identique (serveur de la copie sur le port 5411, Chrome muet).
+
+### Onze outils périmés, le jeu avait raison — [OK]
+- `remap-proof` (2) : au repos, l'ancienne touche ne déplace Ren de 0 m ; le contrôle comptait la glissade de la touche d'avant (0,10 à 0,12 m, MV-3) et sa troisième montée butait sur la façade. Il attend le repos avant chaque mesure et redescend avant de remonter (le soupçon de SO2 était juste).
+- `pad-proof` (2) : depuis SO2 un combat du tournoi se joue à la main : la fiche de match n'a plus le bouton des conditions (Y), le duel montre les quatre compétences sur la croix (soupçon de SO2 et du rapport CM1 juste).
+- `interfaces4-proof` (5) : depuis EN1 l'offre d'entraînement suit la visite et prenait l'Entrée et le Q du contrôle. Il la lit puis la laisse pour plus tard.
+- `interfaces5-proof` (2) : les conditions n'existent que si l'ordinateur joue ; le contrôle met la partie en auto avant de les ouvrir.
+
+### Quatre contrôles, de vrais défauts, corrigés dans `src/ui/style.ts` — [OK]
+- Compétences (K) à 1280 × 600 : le pied sous l'écran (605 pour 600). Fiche de match à 1280 × 600 (623) et 1024 × 768 (795 pour 768 : « Entrer dans l'arène » invisible, les noms sur les caps des touches). Les lignes ajoutées depuis IA-05 (le souffle, la main, la règle des rangs) ne tenaient plus avec les deux rangées garanties à toute fenêtre.
+- Colonne de gauche de la fiche d'un défi à 1280 × 720 : 40 px sous son fondu (727 pour 688), les lignes « entraînement » et « cartes » ajoutées depuis IA7.
+- Correction : à 700 px de haut ou moins, une rangée de tuiles au moins (fondu de 18 px) ; une fiche de match large de 701 à 1100 px perd la ligne répétée d'une place et ses deux flèches (A, D, les gâchettes et le pied restent) ; les lignes de la colonne resserrées à 800 px ou moins. Après : pied à 568/600 et 736/768 ; colonne de la fiche d'un défi à 674/688 ; autres hauteurs de catalogue inchangées.
+- **Lecture faite par moi** : « Deux rangées au moins » (IA-05) avait été mesuré à 1280 × 720 et 1366 × 768, où il tient toujours ; à 600 px de haut le pied et les deux rangées ne tiennent pas ensemble, le pied l'emporte (« le pied reste » de la recommandation), comme sur la page d'équipement.
+
+### Preuves
+- **[OK]** Les cinq outils : quinze échecs, puis zéro. Après la dernière retouche du style : `catalogue-sizes`, `interfaces5-proof`, `interfaces2-proof`, `small-screen` (568 × 320, 667 × 375, 812 × 375), `gear-proof` ; captures à 1280 × 600 et 1024 × 768 relues.
+- **[OK]** `npm run typecheck`, `npm run build`, `npm run art:validate` (0 erreur), `npm test` 957 / 957.
+
+### Relevé, non corrigé — [?]
+- La colonne de gauche de la fiche d'un combat du tournoi dépasse encore sa hauteur : 78 px à 1280 × 720, 30 px à 1024 × 768, 198 px à 1280 × 600 (celle d'un défi : 107 px à 1280 × 600). Page ↓ lit le détail, jamais la colonne : au clavier (et au stick droit) son bas ne se lit pas ; la molette le lit. Aucun des quinze contrôles ne le mesure ; déjà là avant cette passe, qui ne fait que resserrer des lignes. Le réparer demande un choix (Page ↓ aussi sur la colonne, ou la resserrer).
+
+### Pensée
+- Un échec toléré de passe en passe cache les vrais : onze sur quinze étaient l'outil, les quatre autres des écrans cassés. Une passe qui change une règle du jeu rejoue les outils qui la lisent.
+- Une hauteur garantie à des tailles mesurées s'écrit avec sa fenêtre, sinon elle s'applique aux plus petites et pousse le pied dehors.
+
 ## À reprendre (par priorité)
 
-**00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) quinze contrôles d’outils qui échouent aussi sur `main` avant cette passe (`catalogue-sizes`, `remap-proof`, `pad-proof`, `interfaces4-proof`, `interfaces5-proof` : détail dans la Passe RT2), à trier entre outils périmés et défauts du jeu.
+**00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) au choix de l’opérateur : au clavier et à la manette, le bas de la colonne de gauche d’une fiche de match qui dépasse ne se lit pas (78 px à 1280 × 720 ; Page ↓ lit le détail, jamais la colonne).
 
 **00f. L'ouverture du jeu (Passes OV1 à OV4)** : reprise sur le « Tout recommandé » de l'opérateur (un récit de huit lignes, le titre au début, un plan sur le quartier marchand jusqu'à Ren, environ une minute), construite, prouvée et fusionnée. **Reste** : son essai en jeu (le rythme des lignes, les passages entre cadrages du quai, le midi du survol puis le matin du quai, le son, une vraie manette), sa réponse sur « Sur le parvis » (la fiche disait « Au parvis »), le coût GPU de deux places ensemble.
 

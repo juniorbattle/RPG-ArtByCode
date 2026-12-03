@@ -162,7 +162,8 @@ try {
   {
     const page = await newPage();
     await go(page, state('v2-day1-morning')); await readNews(page);
-    await page.evaluate(() => __ui.openSkills(false)); await sleep(900);
+    // the conditions belong to the computer's fights alone: by hand, a new game's mode, the page lists none (journal Passes SO2, RT2), so the game is left to the computer first
+    await page.evaluate(() => { __game.act({ type: 'setMode', mode: 'auto' }); __ui.openSkills(false); }); await sleep(900);
     await key(page, 'c', 1, 500);
     const geo = await page.evaluate(() => { const card = document.querySelector('.pm-skills'), foot = document.querySelector('.pm-skills .pm-foot'), conds = document.querySelector('.sk-conds'); const c = card.getBoundingClientRect(), f = foot.getBoundingClientRect(); const btns = [...foot.querySelectorAll('.pm-btn')].map((x) => x.getBoundingClientRect()); return { cardBottom: Math.round(c.bottom), footBottom: Math.round(f.bottom), win: innerHeight, conds: !!conds, inside: btns.every((r) => r.bottom <= innerHeight + 0.5 && r.bottom <= c.bottom + 0.5 && r.top >= c.top), n: btns.length }; });
     check(geo.conds && geo.inside && geo.footBottom <= geo.cardBottom + 1 && geo.footBottom <= geo.win, `the conditions open, the foot's ${geo.n} buttons are inside the card (bottom ${geo.footBottom} of ${geo.cardBottom}) and the window (${geo.win})`);

@@ -174,6 +174,8 @@ test('IA-12, C-12: the sheet of a challenge says its stake and what a win gives 
   const iStake = sheet.indexOf('${esc(stake)}'), iWin = sheet.indexOf('${esc(win)}'), iNo = sheet.indexOf("tx('v2.result.noVigour')"), iVs = sheet.indexOf('+ vs +'), iKnown = sheet.indexOf('known.map'), iNote = sheet.indexOf("tx('auto.sheet.note'");
   assert.ok(iStake > 0 && iStake < iWin && iWin < iNo && iNo < iVs && iVs < iKnown && iKnown < iNote, `stake, win, no health, the table, what is known, the note: ${[iStake, iWin, iNo, iVs, iKnown, iNote]}`);
   assert.match(STYLE, /@media \(max-height:800px\)\{\.pm-vs\{margin-top:6px\}\.pm-vs td\{padding-top:1px;padding-bottom:1px\}/);
+  // journal Passe PV1: the lines added since (the training not done, the cards a win offers) sent the column's foot under its fade; its lines tighten too
+  assert.match(STYLE, /@media \(max-height:800px\)\{\.pm-skills \.pm-self p\.pm-sub\{line-height:1\.25\}\.pm-skills \.pm-self \.pm-vs td,\.pm-skills \.pm-self \.pm-vs th\{line-height:1\.2\}\}/);
 });
 
 test('IA-12, B-07: the gear page\'s detail has one height on a window taller than a phone\'s, so the tiles\' box never changes with the focus', () => {

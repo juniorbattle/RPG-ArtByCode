@@ -102,6 +102,11 @@ test('IA-05: the catalogue\'s row keeps two rows of tiles, the detail folds on a
   assert.equal(/calc\(100% - 44px\)/.test(s), false, 'no fixed 44 px left in the fades');
   assert.match(src('src/ui/skills.ts'), /<span class="fam">/, 'the tile\'s family word can be dropped on a narrow sheet');
   assert.match(s, /\.pm-skills:not\(\.pm-solo\) \.sk-tile small \.fam\{display:none\}/);
+  // journal Passe PV1, the foot stays (IA-05): at 700 px of height or less the catalogue may shrink to one row, after the two rows' rule so that it wins;
+  // a narrow match sheet drops a place's repeated line and its two arrows (the foot, A and D, the triggers keep the order), never a condition
+  const floor = s.indexOf('@media (max-height:700px){.pm-skills{--sk-two:var(--sk-tile)}.pm-skills .sk-tiles{--fade:18px;scroll-padding-block:18px}}');
+  assert.ok(floor > s.indexOf('.pm-skills{--sk-tile:84px'), 'one row at least on a window of 700 px of height or less');
+  assert.match(s, /@media \(min-width:701px\) and \(max-width:1100px\)\{\.pm-skills:not\(\.pm-solo\) \.sk-slot \.cd:not\(\.chip\),\.pm-skills:not\(\.pm-solo\) \.sk-ctl \[data-mv\]\{display:none\}/, 'the narrow sheet\'s places');
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- IA-07

@@ -232,9 +232,13 @@ try {
     check(bands.length === 6 && bands[5].includes(say('tut.tour.end.title')), `the tour: six bands, the last « ${say('tut.tour.end.title')} »`);
     check(/WASD|ZQSD|↑|Move|Marcher/.test(bands[5]) || /\b[WZ]/.test(bands[5]), `the last band says what to do first and the walking keys: « ${bands[5].replace(/\s+/g, ' ').slice(0, 220)} »`);
     await shot(page, 'tour-end');
-    await key(page, 'Enter', 1, 600);
+    // the last band is followed by the training bout's offer (the operator's EN-4, journal Passe EN1): left for later with Esc, nothing else falls
+    await key(page, 'Enter', 1, 900);
+    const offer = await page.evaluate(() => document.querySelector('.tu-band .pm-card')?.getAttribute('aria-label') ?? null);
+    check(offer === say('train.offer.title'), `the tour's last band is followed by the training bout's offer: « ${offer} »`);
+    await key(page, 'Escape', 1, 600);
     await sleep(3000);
-    check(await gone(page), 'no hint falls as the tour ends (the scene stays clear)');
+    check(await gone(page), 'no hint falls as the offer is left for later (the scene stays clear)');
     await key(page, 'q', 1, 1200);
     let t = await top(page);
     check(t?.here && !/tu-hint/.test(t.cls), 'the list Q opens without a hint over it');
