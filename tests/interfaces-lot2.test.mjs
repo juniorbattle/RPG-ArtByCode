@@ -114,6 +114,15 @@ test('IA-05: the catalogue\'s row keeps two rows of tiles, the detail folds on a
   assert.match(narrow, /\.pm-skills:not\(\.pm-solo\) \.sk-bar \.sk-lab\{display:none\}/, 'the catalogue\'s title, the filters kept');
   assert.match(narrow, /\.pm-skills:not\(\.pm-solo\) \.pm-foot\{column-gap:16px;padding-top:8px\}\.pm-skills:not\(\.pm-solo\) \.pm-foot \.pm-btn\{gap:8px;font-size:var\(--ds-fs-body\)\}/, 'the foot tightens, its text not under the body size');
   assert.equal(/--sk-two/.test(narrow), false, 'the two rows of tiles are not given up for it');
+  // journal Passe PV4: where a sheet's tile says its family (taller than 800 px), it is never narrower than its longest line, measured in a browser at 186 px in English and 198 px in French,
+  // and its 2 px of border: one wrapped line made the row 105 px and one row only held in the box of two
+  const wide = s.split('\n').find((l) => l.startsWith('@media (min-width:1001px) and (min-height:801px){')) ?? '';
+  const english = /\{\.pm-skills:not\(\.pm-solo\) \.pm-glist\.sk-tiles\{grid-template-columns:repeat\(auto-fill,minmax\((\d+)px,1fr\)\)\}/.exec(wide);
+  const french = /\}:root:lang\(fr\) \.pm-skills:not\(\.pm-solo\) \.pm-glist\.sk-tiles\{grid-template-columns:repeat\(auto-fill,minmax\((\d+)px,1fr\)\)\}\}/.exec(wide);
+  assert.ok(english && +english[1] >= 188, 'an English sheet\'s tile holds its longest line');
+  assert.ok(french && +french[1] >= 200, 'a French sheet\'s tile holds its longest line');
+  assert.ok(4 * +english[1] + 3 * 8 <= 784, 'English keeps its four columns on the widest sheet');
+  assert.match(src('src/settings/language.ts'), /document\.documentElement\.setAttribute\('lang', 'fr'\)/, 'the page says its language to the style');
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- IA-07

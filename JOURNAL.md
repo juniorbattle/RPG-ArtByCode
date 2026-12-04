@@ -439,9 +439,37 @@ En français, fiche de match et fiche d'un défi, des boutons du pied hors de la
 ### Pensée
 - Un contrôle de mise en page qui ne tourne que dans la langue courte ne prouve rien pour l'autre.
 
+## Passe PV4 — Les deux rangées de tuiles reviennent sur les fiches (2026-12-03)
+
+### La demande
+Le défaut relevé à la Passe PV3, posé avec la question « Je rétablis les deux rangées de tuiles en français sur les fenêtres de 1400 à 1600 px ? » ; la réponse de l'opérateur : « Oui, corrige ».
+
+### La cause — [OK] mesurée ; la plage dite à PV3 était fausse
+- Au-dessus de 800 px de haut, la tuile d'une fiche dit sa famille (« Défense · technique · niveau 1 » : 198 px ; en anglais « Support · technique · level 1 » : 186 px). La colonne de droite, 752 à 784 px quand la fenêtre fait 801 à 900 de haut, se découpait en quatre tuiles de 182 à 190 px : la ligne passait à deux, la tuile de 84 à 105 px, une seule rangée entière dans la boîte de deux (182 px).
+- **Ce n'était pas « 1400 à 1600 de large »** (PV3 et « 00g ») : c'est de 801 à 900 px de **haut**, à toute largeur à partir de 1280 (jusqu'à 2560 mesuré), à 1100 × 900 aussi, et en anglais à 1280 de large.
+
+### La correction — [OK] (`src/ui/style.ts`, les fiches seules)
+- Fenêtre de plus de 800 px de haut et de plus de 1000 de large : la tuile n'est jamais plus étroite que sa plus longue ligne (190 px ; 202 en français, par `:root:lang(fr)`). En français trois colonnes au lieu de quatre ; en anglais quatre à partir de 1366, trois à 1280. Aucun mot retiré.
+- **Écarté** : cacher la famille comme sur une fenêtre de 800 px ou moins (quatre colonnes gardées, mais un mot perdu là où la place ne manque pas).
+
+### Preuves
+- **[OK]** `tools/catalogue-sizes.mjs --pages=sheet,challenge` : deux rangées entières à toutes les tailles essayées, en français de 1024 × 900 à 2560 × 880, en anglais de 1100 × 900 à 1920 × 1080 (ancien style : une seule de 801 à 900 de haut à partir de 1280 en français, à 1280 en anglais, et à 1100 × 900 en français). La boîte des tuiles garde sa hauteur (182 px) : le détail et le pied ne bougent pas.
+- **[OK]** Le test de IA-05 (`tests/interfaces-lot2.test.mjs`) tient la règle ; sur l'ancien style il échoue.
+- **[OK]** Voisins (Chrome muet) : `catalogue-sizes.mjs` entier (K, G, Mara, les deux fiches, sept tailles, français et anglais) ; `ui-text.mjs` sur les fiches (cinq fenêtres hautes, 20 / 20) ; `interfaces-proof.mjs` (français 1440 × 900, anglais 1280 × 850) ; `interfaces2-proof.mjs` (français 1440 × 900) ; `interfaces5-proof.mjs` ; `pad-proof.mjs`.
+- **[OK]** `typecheck`, `build`, `art:validate` (0 erreur), `npm test` : 958 sur 958.
+
+### Relevés, d'avant, non corrigés — [?]
+- **Une autre ultime (ou super) portée** : la ligne du refus (« Une ultime au plus : Coup de grâce est à la place 3. ») passe à deux lignes sur la tuile de l'Estoc, deuxième du catalogue ; la première rangée fait 104 px et une seule rangée tient, **à toutes les tailles** (essayé à 1366 × 768, 1440 × 900, 1920 × 1080). La partie des contrôles, qui porte l'Estoc, ne le voit pas. Le texte du refus sur la tuile est une décision (SK-2, la page dit pourquoi) : à l'opérateur.
+- **Juste au-dessus des seuils**, identique avec l'ancien style : de 801 à 870 de haut le détail de la compétence tombe jusqu'à 10 px ; le pied sort de la carte à 1280 × 801 (les deux langues), à 1280 × 830 (fiche d'un défi, français) et à 1280 × 901 (fiche d'un défi, français).
+- Les tuiles du catalogue n'ont pas de marge sur les côtés (`.pm-glist .pm-btn`, `padding:7px 0`, l'emporte sur `.sk-tile`) : le texte touche le bord.
+- Sous 1001 de large et plus de 800 de haut (800 × 900), rien ne change : une rangée.
+
+### Pensée
+- Une plage de tailles annoncée doit venir d'un balayage des deux axes : PV3 n'avait fait varier que la largeur autour de hauteurs de 864 et 900.
+
 ## À reprendre (par priorité)
 
-**00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) le pied de ces fiches, qui sortait de la fenêtre en français (de 1024 × 600 à 1200 × 768), tient (Passe PV3, « Oui, corrige-le ») ; (5) en français à 1440 × 900, 1536 × 864 et 1600 × 900, ces fiches ne montrent qu’une rangée entière de tuiles au lieu de deux (d’avant, relevé à la Passe PV3, non corrigé).
+**00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) le pied de ces fiches, qui sortait de la fenêtre en français (de 1024 × 600 à 1200 × 768), tient (Passe PV3, « Oui, corrige-le ») ; (5) les deux rangées de tuiles reviennent sur les fenêtres de 801 à 900 de haut (Passe PV4, « Oui, corrige ») ; (6) restent, d’avant : avec une autre ultime portée, la ligne du refus agrandit la première rangée à toutes les tailles ; juste au-dessus des seuils de hauteur, le détail écrasé et le pied hors de la carte (1280 × 801, 830, 901).
 
 **00f. L'ouverture du jeu (Passes OV1 à OV4)** : reprise sur le « Tout recommandé » de l'opérateur (un récit de huit lignes, le titre au début, un plan sur le quartier marchand jusqu'à Ren, environ une minute), construite, prouvée et fusionnée. **Reste** : son essai en jeu (le rythme des lignes, les passages entre cadrages du quai, le midi du survol puis le matin du quai, le son, une vraie manette), sa réponse sur « Sur le parvis » (la fiche disait « Au parvis »), le coût GPU de deux places ensemble.
 
