@@ -205,6 +205,10 @@ try {
     // the serrated cutlass, found by the game's own action (its tile's key is the action), whatever the language names it
     const target = await page.evaluate(() => { const o = __game.actions().find((x) => x.ok && x.action.type === 'shopBuy' && x.action.item === 'serrated-cutlass'); const t = o ? document.querySelector(`.pm-gear [data-fk="${CSS.escape(`good:${JSON.stringify(o.action)}`)}"]`) : null; t?.focus(); return t?.textContent.trim().slice(0, 40) ?? null; });
     check(!!target, `an article to buy: ${target}`);
+    // a purchase asks first (journal Passe MA1): Enter asks, then Enter on « Yes » after the question's breath
+    const coins = await page.evaluate(() => __game.state().player.coins);
+    await key(page, 'Enter'); await sleep(500);
+    check(await page.evaluate(() => __game.state().player.coins) === coins, 'Enter asks before buying, nothing spent');
     await key(page, 'Enter'); await sleep(500);
     const news = await page.evaluate(() => document.querySelector('.pm-gear .pm-detail .news')?.textContent ?? '');
     check(pat('ui.gear.boughtSwap').test((news.match(new RegExp(`${escRe(say('ui.gear.boughtSwap')).replace(/\\\{old\\\}/, '.+?')}`)) ?? [''])[0]) || (FR ? /Vous la portez maintenant ;/ : /You wear it now;/).test(news), `a purchase says the piece is worn and the old one goes to the bag: « ${news} »`);

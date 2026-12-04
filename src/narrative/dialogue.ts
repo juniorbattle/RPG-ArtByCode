@@ -35,9 +35,10 @@ const won = (s: GameState, day: number) => s.tournament.matches.some((m) => m.da
 const fought = (s: GameState, day: number) => s.tournament.matches.some((m) => m.day === day && m.winner && (m.a === 'player' || m.b === 'player'));
 const rival = (s: GameState, id: string) => s.competitors[id]?.relationships.player ?? 0;
 
-export function onTalk(s: GameState, who: string, emit: Emit): void {
-  // a version 2 game: every town quest is offered by its giver on its days (src/simulation/v2quests.ts, GP-09); today's game keeps its cargo as it was
-  if (isV2(s)) offerQuest(s, who, emit);
+export function onTalk(s: GameState, who: string, emit: Emit, hold = false): void {
+  // a version 2 game: every town quest is offered by its giver on its days (src/simulation/v2quests.ts, GP-09) and accepted by talking, unless the talk holds it for the
+  // player's confirmation (the dialogue's way, journal Passe MA1); today's game keeps its cargo as it was
+  if (isV2(s)) { if (!hold) offerQuest(s, who, emit); }
   else if (who === 'tam' && !s.quests.cargo) {
     s.quests.cargo = 'asked';
     emit({ kind: 'action', id: 'quest:cargo', cause: 'action:talk', visible: true, text: tx('quest.cargo.offer') });

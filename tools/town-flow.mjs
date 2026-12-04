@@ -41,7 +41,7 @@ try {
   // a page of the game: its news read and closed
   const openTown = async () => { await open('?play=1&vis=0&noreload=1'); await page.evaluate(() => { const o = document.querySelector('.pm-overlay'); o?.querySelector('.pm-btn')?.click(); }); await sleep(300); };
   const run = async (a) => { const r = await page.evaluate((x) => window.__ui.run(x), a); check(r.ok, `run ${JSON.stringify(a).slice(0, 70)}${r.ok ? '' : `: ${r.reason}`}`); if (r.ok) done.push(a); return r; };
-  const talk = async (who) => { const t = await page.evaluate((w) => { window.__ui.openPerson(w); return document.querySelector('.pm-talk')?.textContent ?? ''; }, who); done.push({ type: 'talk', who }); return t; };
+  const talk = async (who) => { const t = await page.evaluate((w) => { window.__ui.openPerson(w); return document.querySelector('.pm-talk')?.textContent ?? ''; }, who); done.push({ type: 'talk', who, hold: true }); return t; };
   const closeBand = () => page.keyboard.press('Escape');
   /** the list (Q): a steal's button, its state and its words */
   const stealButton = (rx) => page.evaluate((src) => { window.__ui.openHere(); const x = [...document.querySelectorAll('.pm-talk .pm-btn')].find((e) => new RegExp(src).test(e.textContent)); const r = { found: !!x, off: !!x?.disabled, text: x?.textContent ?? '' }; return r; }, rx);

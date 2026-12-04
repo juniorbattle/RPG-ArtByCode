@@ -133,7 +133,11 @@ try {
   const sp = await page.evaluate(() => ({ click: window.__ui.click ?? 0, speed: window.__arena.speed }));
   check(sp.click === c0 + 1 && sp.speed === 2, `×2 from its key: the click played ${sp.click - c0} time(s), the speed ${sp.speed}`);
   // « Skip »: the music down with the curtain, the K.O. told under the black, its jingle after it
-  await page.keyboard.press('l'); await wait(2600);
+  // no key skips (journal Passe MA1): the bar's « Skip » asks, then « Yes »
+  await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await new Promise((r) => setTimeout(r, 500));
+  await page.click('#ah-pause [data-p="yes"]');
+  await wait(2600);
   const sk = await page.evaluate(() => ({ layered: !!window.__sound.layered, ko: window.__evs.filter((e) => e.type === 'ko').length, skip: window.__evs.filter((e) => e.type === 'skip').length, stings: window.__stings }));
   check(sk.skip === 1 && !sk.layered && sk.ko === 1 && (sk.stings[0] === 'victoire' || sk.stings[0] === 'defaite'), `« Skip »: told ${sk.skip}, the music ${sk.layered ? 'still playing' : 'stopped'}, the K.O. told ${sk.ko}, the jingle ${sk.stings.join(', ')}`);
 

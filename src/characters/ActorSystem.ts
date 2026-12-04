@@ -130,7 +130,7 @@ export class ActorSystem {
     // the player's keys (the remapping, journal Passe RM2): a key held by its place, the walk and the run read through the player's actions (RM-1, RM-5)
     window.addEventListener('keydown', (e) => {
       this.keys.add(keyId(e));
-      if (actsOf(e, 'walk').includes('talk')) this.interact();
+      if (!e.repeat && actsOf(e, 'walk').includes('talk')) this.interact();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(keyId(e)));
     window.addEventListener('blur', () => this.keys.clear());

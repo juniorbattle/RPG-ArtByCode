@@ -121,8 +121,9 @@ test('(2) a version 2 game: an action taken in a band (the list, a dialogue) sho
   const here = ui.slice(ui.indexOf('  openHere(): void'), ui.indexOf('  private optionButton('));
   const person = ui.slice(ui.indexOf('  openPerson(who: string)'), ui.indexOf('  /** the version 2\'s skills'));
   assert.match(here, /<\/div>\$\{this\.saidHtml\(\)\}<\/div>`/);
-  assert.match(person, /<\/div>\$\{this\.saidHtml\(\)\}<\/div>`/);
-  assert.match(person, /this\.opening = true;\n\s*try \{ this\.run\(\{ type: 'talk', who \}\); \} finally \{ this\.opening = false; \}/);
+  assert.match(person, /<\/div>\$\{this\.saidHtml\(\)\}\$\{offer \? this\.offerHtml\(offer\) : ''\}<\/div>`/);
+  // a version 2 game's greeting holds the quest on offer (journal Passe MA1)
+  assert.match(person, /this\.opening = true;\n\s*try \{ this\.run\(isV2\(s\) \? \{ type: 'talk', who, hold: true \} : \{ type: 'talk', who \}\); \} finally \{ this\.opening = false; \}/);
   assert.match(ui, /\.pm-dlg \.who \.news\{[^}]*color:var\(--ds-accent\)/);
 });
 

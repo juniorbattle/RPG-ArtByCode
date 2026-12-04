@@ -78,11 +78,12 @@ try {
   // the version 2's duel: Ren and the seated rival each under their own approved sheet (journal Passe CX4)
   if (V2) { const worn = await page.evaluate(() => window.__arena.sheets?.info.sheets.map((s) => `${s.id} ${s.runtimeUse}`).join(', ') ?? 'none'); check(worn === `hero-x3-combat production, ${sheet.names[1].split(' ')[0].toLowerCase()}-x3-combat production`, `the sheets worn: ${worn}`); }
   await page.screenshot({ path: path.join(outDir, `${mode}-2-report.png`) });
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
   // 3. the bout, by scripted inputs (a version 2 game: « Skip », the duel played by the computer decided before), the loop stepped from here
   const won = await page.evaluate((m) => {
     const a = window.__arena, s = a.sim;
-    if (a.auto) { a.update(1 / 60); a.action('dodge', true); }
+    if (a.auto) { a.update(1 / 60); a.skipBout(); }
     for (let i = 0; i < 60 * 90 && !(window.__go); i++) {
       if (!s.over && !a.auto) {
         if (m === 'win') { if (s.f.marek.hp > 25) s.f.marek.hp = 25; if (s.f.ren.state === 'idle') { s.f.ren.ap = 5; a.action('t4'); } }
@@ -102,6 +103,7 @@ try {
   const fight = st2.log.filter((e) => e.kind === 'match' && (e.id === 'player-won' || e.id === 'player-lost'));
   check(fight.length === Object.keys(FOE).filter((d) => +d <= day).length && fight.at(-1).id === (mode === 'win' ? 'player-won' : 'player-lost'), `the result is in the state: ${fight.at(-1)?.text}`);
   const outcome = await page.evaluate(() => window.__outcome);
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
   const back = await page.evaluate(() => window.__go);
   // 4. the town again, from the save: the end of day

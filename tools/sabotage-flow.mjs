@@ -74,7 +74,9 @@ try {
   const T = async (k, v) => page.evaluate(async (k, v) => { const u = performance.getEntriesByType('resource').map((r) => r.name).find((n) => /\/src\/narrative\/text\/index\.ts/.test(n)) ?? '/src/narrative/text/index.ts'; return (await import(u)).tx(k, v); }, k, v);
   /** the text of every button of the open dialogue or list, with whether it is enabled and its group title */
   const lines = () => page.evaluate(() => [...document.querySelectorAll('.pm-talk .opts .pm-btn, .pm-talk .opts .pm-sub')].map((x) => ({ text: x.textContent.trim().replace(/\s+/g, ' '), title: x.classList.contains('pm-sub'), off: !!x.disabled })));
-  const clickLine = async (part) => page.evaluate((t) => { const b = [...document.querySelectorAll('.pm-talk .opts .pm-btn')].find((x) => x.textContent.includes(t)); if (!b || b.disabled) return false; b.click(); return true; }, part);
+  // a line that spends or fights asks first (journal Passe MA1): « Yes », after the question's breath
+  const yes = async () => { check(await page.evaluate(() => !!document.querySelector('.pm-talk [data-confirm="yes"]')), 'the line asks first'); await sleep(450); await page.evaluate(() => document.querySelector('.pm-talk [data-confirm="yes"]')?.click()); };
+  const clickLine = async (part) => { const ok = await page.evaluate((t) => { const b = [...document.querySelectorAll('.pm-talk .opts .pm-btn')].find((x) => x.textContent.includes(t)); if (!b || b.disabled) return false; b.click(); return true; }, part); if (ok) await yes(); return ok; };
   const dismiss = async () => { for (let i = 0; i < 4; i++) { const on = await page.evaluate(() => !!document.querySelector('.pm-overlay, .pm-talk')); if (!on) break; await page.keyboard.press('Escape'); await sleep(250); } };
 
   // 1. a new game, the pool played to the evening of day 4 (the arena's results given as the named states do)
@@ -139,6 +141,7 @@ try {
   await page.screenshot({ path: path.join(outDir, `${mode}-3-list-night.png`) });
   const aloneLabel = await T(mode === 'blade' ? 'v2.sab.blade.label' : BOTH ? 'v2.sab.both.label' : 'v2.sab.cut.label', mode === 'both' ? { name: foeName, p: 15 } : { name: foeName });
   check(await page.evaluate((t) => { const b = [...document.querySelectorAll('.pm-talk .opts .pm-btn')].find((x) => x.textContent.includes(t) && !/Corra/.test(x.textContent)); if (!b || b.disabled) return false; b.click(); return true; }, aloneLabel), 'a click on the line alone');
+  await yes();
   await sleep(600);
   const news = await page.evaluate(() => document.querySelector('.pm-overlay, .pm-talk')?.textContent?.replace(/\s+/g, ' ').slice(0, 700) ?? '');
   await page.screenshot({ path: path.join(outDir, `${mode}-4-news.png`) });

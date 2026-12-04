@@ -40,7 +40,7 @@ test('the texts: in the table, numbers only through slots, every cap known (TU-5
   for (const k of tutKeys.filter((x) => /^tut\.(ch|hint)\./.test(x))) assert.doesNotMatch(EN[k], /\d/, `${k} writes a number: ${EN[k]}`);
   // a key in a text is a cap the gamepad and the keyboard layout redraw, never a letter in the prose
   // [Move] and [Run], the walk's keys and the run, since the remapping (journal Passe RM2, RM-6: the words « the arrow keys », « Shift » became caps that follow)
-  for (const k of tutKeys) for (const m of EN[k].matchAll(/\[([^\]]+)\]/g)) assert.ok(['E', 'Q', 'Menu', 'M', 'Space', 'Enter', 'Back', 'J', 'K', 'L', 'Move', 'Run', 'Left', 'Right', 'C', 'Hand'].includes(m[1]), `${k}: unknown cap [${m[1]}]`);
+  for (const k of tutKeys) for (const m of EN[k].matchAll(/\[([^\]]+)\]/g)) assert.ok(['E', 'Q', 'Menu', 'M', 'Space', 'Enter', 'Back', 'J', 'K', 'L', 'Pause', 'Move', 'Run', 'Left', 'Right', 'C', 'Hand'].includes(m[1]), `${k}: unknown cap [${m[1]}]`);
   // an action's cap carries its action (data-bind) and shows the player's key; a fixed key's carries its English name (data-key) and shows its name
   const html = TU.rich('Press [E], then [Menu]; <b>x</b>');
   assert.match(html, /<kbd data-bind="talk" data-cap="hints">E<\/kbd>/);
@@ -178,7 +178,7 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   assert.equal(DT.lessonTitle('start', DH), EN['tut.duel.start.handTitle']);
   assert.equal(DT.lessonTitle('start', D), EN['tut.duel.start.title']);
   assert.doesNotMatch(DT.lessonText('start', DH), /each when its condition holds/);
-  assert.match(TU.rich(DT.lessonText('hand', D)), /<kbd data-bind="skill1"[^>]*>.*<\/kbd>.*ringed.*pause.*finishes the fight, the computer playing the rest\. Leaving the bout before its end loses it\./s);
+  assert.match(TU.rich(DT.lessonText('hand', D)), /<kbd data-bind="skill1"[^>]*>.*<\/kbd>.*ringed.*pause and press while it is paused.*also skips the bout \(the computer finishes it\) or gives it up \(a defeat\), each asked first\. Leaving the bout before its end loses it\./s);
   assert.match(DT.lessonText('charge', D), new RegExp(`your light attack charges ${+(AD.AUTO_LIGHT.charge * AD.AUTO_CADENCE.charge).toFixed(2)} seconds at your Speed of ${d.ren.viv}`));
   assert.match(DT.lessonText('combo', D), new RegExp(`your light attack strikes ${AD.AUTO_WEAPONS['training-sword'].hits.length} with your weapon`));
   const rr = AM.autoReactions(d.ren, d.foe), fr = AM.autoReactions(d.foe, d.ren);
@@ -192,8 +192,9 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   // an opening: whose and how long (the event's), the duel's multiplier and the seconds of each way of opening; a clash's window
   assert.match(DT.lessonText('open', D, { type: 'open', who: 'marek', why: 'parry', dur: R.parry.open }), new RegExp(`^Marek is open for ${R.parry.open} seconds: neither guard nor dodge, and every blow ${Math.round((R.open.dmg - 1) * 100)} % harder\. Breach opens the opponent for ${R.opener} seconds, a Feint that cuts a big blow for ${R.interrupt.open}, a parry for ${R.parry.open}, a big blow dodged leaves its striker open for ${R.whiff}\.`));
   assert.match(DT.lessonText('clash', D), new RegExp(`leave within ${R.clash.w} seconds of each other meet`));
-  // ×2 and « Skip » on the attack's and the dodge's keys (LC3-8), the duel's caps
-  assert.match(TU.rich(DT.lessonText('speed', D)), /<kbd data-bind="attack" data-cap="arena">J<\/kbd> plays it twice as fast, and back; <kbd data-bind="dodge" data-cap="arena">L<\/kbd> skips to the result/);
+  // ×2 on the attack's key (LC3-8); « Skip » only behind the pause's key since journal Passe MA1: no key of the duel skips it
+  assert.match(TU.rich(DT.lessonText('speed', D)), /<kbd data-bind="attack" data-cap="arena">J<\/kbd> plays it twice as fast, and back; <kbd data-bind="pause" data-cap="arena">[^<]+<\/kbd> pauses: « Skip the bout » there goes to the result, once confirmed\./);
+  assert.doesNotMatch(TU.rich(DT.lessonText('speed', D)), /data-bind="dodge"/);
   // the numbers follow the bout, not constants: a Ren at Speed 8 with the sabre
   const ren = AD.autoRen({ ...d.ren, hp: 300, viv: 8 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }, { weapon: 'duelist-sabre' });
   const D2 = { ...D, ren };
@@ -285,7 +286,7 @@ test('the coach holds the bout on the step a lesson opens and its keys; the guid
   assert.match(arena, /this\.lesson = on; this\.paused = on; this\.moment = on; this\.hud\?\.still\(on\);/);
   // no step after the one that opened a lesson; neither ×2 nor « Skip » while it is read; no lesson under « Skip »'s curtain
   assert.match(arena, /while \(!this\.paused && this\.acc >= step && n\+\+ < 24\)/);
-  assert.match(arena, /if \(!down \|\| this\.lesson\) return;/);
+  assert.match(arena, /if \(!down \|\| this\.lesson \|\| this\.gaveUp\) return;/);
   assert.match(arena, /if \(!this\.skipFade\) this\.onDuelEvents\?\.\(evs as unknown as Array<\{ type: string \} & Record<string, unknown>>, this\.sim\.t\);/);
   // a version 2 game's bout or challenge (the duel played by the computer): the coach with the bout's fighters and forms
   assert.match(page, /if \(ao\) \{\n\s*const duel = \{ ren: ao\.bout\.ren, foe: ao\.bout\.foe, form: ao\.duel\.form, names: \{ ren: st\.player\.name, marek: opp\.name \} \};\n\s*const coach = new DuelCoach\(\{ hold: \(on\) => app\.holdForLesson\(on\), data: \(\) => duel \}, b\.params\);/);

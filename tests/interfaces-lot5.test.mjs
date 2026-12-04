@@ -159,7 +159,7 @@ test('IA-12, C-03 and C-28: a page over the duel takes the screen, the HUD fadin
   assert.match(HUDCSS, /body:has\(\.pm-overlay:not\(\.pm-band\)\) #arena-hud\{opacity:0\}/);
   assert.match(HUDCSS, /#arena-hud\{transition:opacity \.2s ease-out\}/);
   // the gate and the lessons are bands (they live beside the HUD); the result and the settings are not
-  assert.match(ARENA, /\[\{ id: 'fight', label: tx\('ui\.arena\.fight'\), primary: true \}\], true\)\.done/);
+  assert.match(ARENA, /await ready\(overlay\([^\n]*\[\{ id: 'fight', label: tx\('ui\.arena\.fight'\), primary: true \}\], true\)\);/);
   assert.match(src('src/ui/duelTutorial.ts'), /'pm pm-overlay pm-band tu-band tu-duel'/);
 });
 

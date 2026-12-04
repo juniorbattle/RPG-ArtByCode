@@ -8,8 +8,8 @@ import { FOE_SKILLS } from '../combat/v2duel';
 import { AUTO_RULES } from '../combat/auto';
 import { skillRank } from '../combat/autoData';
 import { actName, bindCap, keyCap } from '../input/caps';
-import { keysOf, onSettings } from '../settings/settings';
-import { firstSlot } from '../settings/keys';
+import { activates, BREATH_MS, breathe } from '../input/press';
+import { actsOf } from '../settings/settings';
 
 /** The HUD of the duel played by the computer (lot 2 of briefs/combat-auto.md § 17.3, journal Passe LC3): « deux barres de charge, les PV, les jauges, les PA,
  *  les quatre compétences et leurs recharges, ×2 et « Passer » » (§ 17.3). Built on the arena HUD's rules (ArenaHud.ts and DynamicHud.ts: direction A
@@ -26,6 +26,9 @@ export interface AutoTexts extends DynTexts {
   speed: string; speedSub: string; speedOn: string; skip: string; skipSub: string;
   /** the pause's control on the foot (the operator's IA-09 « Tout dire là où le joueur décide », journal Passe IA2; C-02 of journal Passe IA1: its key was shown nowhere) */
   pauseBtn: string; pauseSub: string;
+  /** the pause's menu (the operator's play-test of 04/12/2026, journal Passe MA1): no press skips a bout; its two questions, each saying what it does; `giveUpFree` the training's,
+   *  `giveUpReview` a bout watched again; `cineSkip` a cinematic's own skip line, which skips the animation and never the bout */
+  resumeBtn: string; skipBtn: string; giveUpBtn: string; launch: string; skipAsk: string; skipWhat: string; skipWhatHand: string; giveUpAsk: string; giveUpWhat: string; giveUpFree: string; giveUpReview: string; yes: string; no: string; cineSkip: string;
   charging: (name: string) => string; order: string; secs: (n: number) => string; waiting: string; clash: string;
   /** lot 2 of « La Brute »: the opening's tag and float, an interruption, a parry, where a blow landed (the duel's multiplier), a skill's uses */
   openOn: string; opened: string; interrupted: string; parried: string; inBreak: (k: number) => string; inOpen: (k: number) => string; uses: (left: number, all: number) => string;
@@ -37,11 +40,15 @@ export interface AutoTexts extends DynTexts {
   states: Record<string, string>; missed: string; frozen: string;
 }
 export type UltMiss = 'guarded' | 'dodged' | 'parried' | 'cut' | 'lost' | 'missed';
-const EN_EXTRA = { speed: '×2', speedSub: 'twice as fast', speedOn: 'back to ×1', skip: 'Skip', skipSub: 'to the result', pauseBtn: 'Pause', pauseSub: 'the bout waits', charging: (n: string) => `Charging ${n}`, order: 'Your order', secs: (n: number) => `${n} s`, waiting: 'At your next choice', clash: 'Clash',
+const EN_EXTRA = { speed: '×2', speedSub: 'twice as fast', speedOn: 'back to ×1', skip: 'Skip', skipSub: 'to the result', pauseBtn: 'Pause', pauseSub: 'the bout waits',
+  resumeBtn: 'Resume', skipBtn: 'Skip the bout', giveUpBtn: 'Give up', launch: 'Launch a skill', skipAsk: 'Skip the bout?', skipWhat: 'The rest of the bout is played without you, straight to the result.', skipWhatHand: 'The computer finishes the fight for you, from this moment.',
+  giveUpAsk: 'Give up?', giveUpWhat: 'Giving up is a defeat, as when the bout is left.', giveUpFree: 'Nothing is at stake in training: you go back to the Cité and lose nothing.', giveUpReview: 'Nothing changes: you go back to the training ground.', yes: 'Yes', no: 'No', cineSkip: 'Skip the animation', charging: (n: string) => `Charging ${n}`, order: 'Your order', secs: (n: number) => `${n} s`, waiting: 'At your next choice', clash: 'Clash',
   openOn: 'Open', opened: 'Open!', interrupted: 'Interrupted', parried: 'Parried', inBreak: (k: number) => `in the break ×${k}`, inOpen: (k: number) => `in the opening ×${k}`, uses: (l: number, a: number) => `${l} of ${a} uses left`,
   ultMiss: { guarded: 'Ultimate guarded', dodged: 'Ultimate dodged', parried: 'Ultimate parried', cut: 'Ultimate cut', lost: 'Ultimate lost', missed: 'Ultimate missed' }, stripped: 'Disarmed', sapped: 'Sapped', states: { poison: 'Poison', burn: 'Burn', blind: 'Blinded', bleed: 'Bleeding', curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen' };
 const comma = (k: number): string => String(k).replace('.', ',');
-const FR_EXTRA = { speed: '×2', speedSub: 'deux fois plus vite', speedOn: 'retour à ×1', skip: 'Passer', skipSub: 'au résultat', pauseBtn: 'Pause', pauseSub: 'le combat attend', charging: (n: string) => `Charge : ${n}`, order: 'Votre ordre', secs: (n: number) => `${n} s`, waiting: 'À votre prochain choix', clash: 'Entrechoc',
+const FR_EXTRA = { speed: '×2', speedSub: 'deux fois plus vite', speedOn: 'retour à ×1', skip: 'Passer', skipSub: 'au résultat', pauseBtn: 'Pause', pauseSub: 'le combat attend',
+  resumeBtn: 'Reprendre', skipBtn: 'Passer le combat', giveUpBtn: 'Abandonner', launch: 'Lancer une compétence', skipAsk: 'Passer le combat ?', skipWhat: 'La fin du combat se joue sans vous, jusqu’au résultat.', skipWhatHand: 'L’ordinateur finit le combat à votre place, à partir de maintenant.',
+  giveUpAsk: 'Abandonner ?', giveUpWhat: 'Abandonner est une défaite, comme quitter le combat.', giveUpFree: 'Rien n’est en jeu à l’entraînement : vous revenez à la Cité sans rien perdre.', giveUpReview: 'Rien ne change : vous revenez au terrain d’entraînement.', yes: 'Oui', no: 'Non', cineSkip: 'Passer l’animation', charging: (n: string) => `Charge : ${n}`, order: 'Votre ordre', secs: (n: number) => `${n} s`, waiting: 'À votre prochain choix', clash: 'Entrechoc',
   openOn: 'Faille', opened: 'Faille !', interrupted: 'Interrompu', parried: 'Paré', inBreak: (k: number) => `dans la rupture ×${comma(k)}`, inOpen: (k: number) => `dans la faille ×${comma(k)}`, uses: (l: number, a: number) => `${l} usage${l > 1 ? 's' : ''} sur ${a}`,
   ultMiss: { guarded: 'Ultime gardée', dodged: 'Ultime esquivée', parried: 'Ultime parée', cut: 'Ultime coupée', lost: 'Ultime perdue', missed: 'Ultime manquée' }, stripped: 'Désarmé', sapped: 'Sapé', states: { poison: 'Poison', burn: 'Brûlure', blind: 'Aveuglé', bleed: 'Saignement', curse: 'Maudit', paralysis: 'Paralysé' }, missed: 'Manqué', frozen: 'Figé' };
 export const AUTO_TEXTS_EN: AutoTexts = { ...DYN_TEXTS_EN, ...EN_EXTRA, restart: 'An official bout cannot be restarted' };
@@ -49,12 +56,21 @@ export const AUTO_TEXTS_FR: AutoTexts = { ...DYN_TEXTS_FR_GAME, ...FR_EXTRA };
 
 /** the additions to the arena HUD's rules: each card's charge on the timeline, the foot's four skills in their order, ×2 and « Skip » */
 const AUTO_CSS = `
-#ah-pause .pad-only{display:none}
+/* the pause's menu (journal Passe MA1): the title, its buttons one under the other (the line in focus in the accent), the four skills in a row in the manual mode (CM-10: a press is taken in the pause too);
+   a question takes its place, « No » first */
 body.cdt-settings #ah-pause>div{visibility:hidden}
-#ah-pause .ah-set{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:4px 0;font:inherit;font-size:var(--ds-fs-small);color:var(--ds-ivory);background:none;border:0;cursor:pointer}
-#ah-pause .ah-set:hover,#ah-pause .ah-set:focus{color:var(--ds-accent);outline:0}
-body.pm-pad #ah-pause .pad-only{display:flex;justify-content:center;align-items:center;gap:10px}
-body.pm-pad #ah-pause .kb{display:none}
+#ah-pause .ah-pm{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 16px);overflow:auto;padding:8px 12px;pointer-events:auto}
+#ah-pause .ah-pm p{margin:6px 0 10px;max-width:34em;font-size:var(--ds-fs-body);color:var(--ds-ivory)}
+#ah-pause .ah-pm>b{margin-bottom:12px}
+#ah-pause .ah-pm button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:240px;padding:7px 16px 6px;font:400 var(--ds-fs-label)/1.2 var(--ds-text);color:var(--ds-ivory);background:none;border:0;border-bottom:1px solid transparent;cursor:pointer}
+#ah-pause .ah-pm button:hover,#ah-pause .ah-pm button:focus{color:var(--ds-accent);border-bottom-color:var(--ds-accent);outline:0}
+#ah-pause .ah-pm .ah-pm-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px;margin:4px 0}
+#ah-pause .ah-pm .ah-pm-row em{font-style:normal;font-size:var(--ds-fs-small);color:var(--ds-muted)}
+#ah-pause .ah-pm .ah-pm-row button{min-width:0;padding:5px 8px 4px;font-size:var(--ds-fs-small)}
+#ah-pause .ah-pm .ah-pm-row button.waiting{border-bottom-color:var(--ds-ivory)}
+#ah-pause .ah-pm .ah-pm-row button[aria-disabled="true"]{color:var(--ds-muted)}
+@media (max-height:480px){#ah-pause .ah-pm{gap:0;padding:4px 8px}#ah-pause .ah-pm>b{margin-bottom:4px;font-size:var(--ds-fs-title)}#ah-pause .ah-pm p{margin:2px 0 4px;font-size:var(--ds-fs-small)}#ah-pause .ah-pm button{padding:3px 12px 2px;font-size:var(--ds-fs-body)}#ah-pause .ah-pm .ah-pm-row{margin:1px 0}}
+.ah-b.ctl.nocap{grid-template-columns:auto}.ah-b.ctl.nocap b,.ah-b.ctl.nocap em{grid-column:1}
 /* the cards are taller than the other duels' (the gauge, the charge and its name on their own line, the state under them): the top veil reaches lower (journal Passe LC4: « Stunned » at 3.7:1 at the end of day) */
 #arena-hud.auto .top{height:min(300px,42vh)}
 #arena-hud .ah-ch{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px}
@@ -128,8 +144,12 @@ export class AutoHud {
   /** the manual mode (the operator's CM-07): key caps on the skills, the ready one ringed; else the plan's conditions */
   private hand = false;
 
-  /** the pause's keyboard line: the words while Space pauses, else the player's key and the words after it (the remapping, journal Passe RM2) */
-  private resumeLine(): string { return firstSlot(keysOf().pause)?.c === 'Space' ? this.t.resume : `${actName('pause')} ${this.t.resumePad ?? ''}`.trim(); }
+  /** the pause's menu (journal Passe MA1): shown or not, the menu or one of its two questions, a question asked from the bar's « Skip » while the duel ran (« No » then gives the
+   *  duel back), the manual mode's skills in its row */
+  private pane = false;
+  private view: 'menu' | 'skip' | 'giveup' = 'menu';
+  private fromBar = false;
+  private handSkills: Array<{ id: string; name: string }> = [];
 
   /** `name(id)`: an action's name in the page's language (Ren's skills, a rival's skills and blows) */
   constructor(replay: AutoReplay, portraits: Record<Seat, HTMLCanvasElement | null>, names: Record<Seat, string>, private name: (id: string) => string, private t: AutoTexts = AUTO_TEXTS_EN, time: TimeOfDay | null = null, rep?: { text: string; face: string | null }) {
@@ -147,22 +167,25 @@ export class AutoHud {
     // the two modes (the operator's CM-07, journal Passe CM2): manual, a key cap on each skill and the ready one ringed; auto, its place in the order and its condition (the plan), no key
     const hand = !!replay.fighters.ren.hand, plan = replay.fighters.ren.tactic;
     this.hand = hand;
+    this.handSkills = hand ? M.slots.map((s) => ({ id: s.id, name: name(s.id) })) : [];
     const cond = (i: number): string => tx(`auto.cond.${plan?.[i] ?? 'auto'}` as TextKey);
     // an ultimate and a super stand out on the bar (the operator's request of 2026-12-01, « la mise en avant de la competences ultime en combat ( via le HUD ) car elles semblent se confondre avec
     // les autres competences .... pareil pour la competences super », journal Passe SO2): the rank's tab over the tile, its diamond before the name, a ring in the accent for the ultimate and in ivory for the super
     const slots = M.slots.map((s, i) => { const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}${hand ? '' : ` · ${cond(i)}`}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<span class="ord">${hand ? bindCap(`skill${i + 1}` as 'skill1') : i + 1}</span><b>${this.name(s.id)}</b><em><span class="pips" aria-hidden="true">${'<i></i>'.repeat(s.uses)}</span><span class="fam">${t.families[s.family] ?? ''}</span>${hand ? '' : `<span class="cond">${cond(i)}</span>`}<span class="cdn"></span></em><i class="pg"></i><i class="cdv"></i></button>`; }).join('');
-    const ctl = (id: 'speed' | 'skip' | 'pause', act: 'attack' | 'dodge' | 'pause', label: string, sub: string) => `<button class="ah-b ctl wide" type="button" data-act="${id}" aria-label="${label} (${actName(act)})">${bindCap(act)}<b>${label}</b><em>${sub}</em></button>`;
+    // « Skip » has no key of its own: it asks first, here and in the pause's menu (journal Passe MA1)
+    const ctl = (id: 'speed' | 'skip' | 'pause', act: 'attack' | 'pause' | null, label: string, sub: string) => `<button class="ah-b ctl wide${act ? '' : ' nocap'}" type="button" data-act="${id}" aria-label="${label}${act ? ` (${actName(act)})` : ''}">${act ? bindCap(act) : ''}<b>${label}</b><em>${sub}</em></button>`;
     const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i></div></div><div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
     this.el.setAttribute('aria-label', t.subtitle);
     this.el.innerHTML = `<div class="top"></div><div class="bot"></div>
       ${card('ren', 'l', t.subRen)}${card('marek', 'r', t.subMarek)}
-      <div id="ah-dmg"></div><div id="ah-bar" aria-label="${t.order}">${hand ? '' : `<span class="ah-mode">${tx('v2.mode.auto')}</span>`}${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${ctl('skip', 'dodge', t.skip, hand ? tx('auto.skip.hand') : t.skipSub)}${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
+      <div id="ah-dmg"></div><div id="ah-bar" aria-label="${t.order}">${hand ? '' : `<span class="ah-mode">${tx('v2.mode.auto')}</span>`}${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${ctl('skip', null, t.skip, hand ? tx('auto.skip.hand') : t.skipSub)}${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
       <div id="ah-ko" role="status"><div><b></b><span></span></div></div>
-      <div id="ah-pause" role="status"><div><b>${t.pause}</b><span class="kb">${this.resumeLine()}</span><span class="pad-only">${bindCap('pause')}${t.resumePad ?? ''}</span><button class="ah-set" type="button">${keyCap('Esc')}${tx('set.title')}</button></div></div>
+      <div id="ah-pause" aria-label="${t.pause}"><div class="ah-pm"></div></div>
       <div id="ah-rotate" role="alert"><div><b>${t.title}</b><span>${t.rotate}</span></div></div>`;
     document.body.appendChild(this.el);
-    onSettings(() => { const kb = this.el.querySelector('#ah-pause .kb'); if (kb) kb.textContent = this.resumeLine(); });
-    this.el.querySelector('#ah-pause .ah-set')?.addEventListener('click', () => window.dispatchEvent(new Event('cdt-open-settings')));
+    const pm = this.q<HTMLElement>('#ah-pause');
+    pm.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-p]'); if (b) this.pauseAct(b.dataset.p!); });
+    pm.addEventListener('keydown', (e) => this.pauseKey(e));
     for (const who of ['ren', 'marek'] as Seat[]) {
       const src = portraits[who], cv = this.q<HTMLCanvasElement>(`#ah-${who} .ah-port`);
       // a whole number of pixels per texel (L4): 2 or 1 times a baked 32 px face, 3 or 2 times a generated 24 px one
@@ -180,13 +203,82 @@ export class AutoHud {
     });
   }
 
+  /** the pause's menu, or one of its questions, the line to hold the keyboard; the press that drew it never answers it (breathe) */
+  private renderPause(focus?: string): void {
+    const t = this.t, box = this.q<HTMLElement>('#ah-pause .ah-pm');
+    const btn = (p: string, label: string, cap = '', cls = '') => `<button type="button" data-p="${p}"${cls ? ` class="${cls}"` : ''}>${cap}${label}</button>`;
+    if (this.view === 'menu') {
+      const row = this.handSkills.length ? `<div class="ah-pm-row"><em>${t.launch}</em>${this.handSkills.map((s, i) => btn(`sk${i + 1}`, s.name)).join('')}</div>` : '';
+      box.innerHTML = `<b>${t.pause}</b>${btn('resume', t.resumeBtn, bindCap('pause'))}${row}${btn('skip', t.skipBtn)}${btn('giveup', t.giveUpBtn)}${btn('settings', tx('set.title'), keyCap('Esc'), 'ah-set')}`;
+    } else {
+      const skip = this.view === 'skip';
+      box.innerHTML = `<b>${skip ? t.skipAsk : t.giveUpAsk}</b><p>${skip ? (this.hand ? t.skipWhatHand : t.skipWhat) : t.giveUpWhat}</p>${btn('no', t.no)}${btn('yes', t.yes)}`;
+    }
+    box.querySelector<HTMLButtonElement>(`[data-p="${focus ?? (this.view === 'menu' ? 'resume' : 'no')}"]`)?.focus({ preventScroll: true });
+    breathe(this.q<HTMLElement>('#ah-pause'), BREATH_MS, activates);
+  }
+
+  private showPause(on: boolean): void {
+    if (on === this.pane) return;
+    this.pane = on;
+    const pm = this.q<HTMLElement>('#ah-pause');
+    pm.classList.toggle('on', on);
+    // a dialog only while it is up: one left in the page would keep the sound hooks from hearing any later page open (src/audio/hooks.ts)
+    if (on) pm.setAttribute('role', 'dialog'); else pm.removeAttribute('role');
+    if (on) this.renderPause();
+    else { this.view = 'menu'; this.fromBar = false; const f = document.activeElement as HTMLElement | null; if (f && pm.contains(f)) f.blur(); }
+  }
+
+  /** a question asked: from the menu, or from the bar's « Skip » (`running`: the duel ran, « No » gives it back) */
+  ask(what: 'skip' | 'giveup', running = false): void {
+    this.view = what; this.fromBar = running;
+    if (this.pane) this.renderPause(); else this.showPause(true);
+  }
+
+  /** the keyboard back on the menu (the settings page closed over it) */
+  refocus(): void { if (this.pane) this.renderPause('settings'); }
+
+  private pauseAct(p: string): void {
+    if (p === 'resume') this.onAction('resume', true);
+    else if (p === 'skip' || p === 'giveup') this.ask(p);
+    else if (p === 'settings') window.dispatchEvent(new Event('cdt-open-settings'));
+    else if (p === 'yes') this.onAction(this.view === 'skip' ? 'confirmSkip' : 'confirmGiveUp', true);
+    else if (p === 'no') {
+      if (this.fromBar) this.onAction('resume', true);
+      else { const was = this.view; this.view = 'menu'; this.renderPause(was === 'menu' ? undefined : was); }
+    } else if (/^sk[1-4]$/.test(p)) this.onAction(`skill${p.slice(2)}`, true);
+  }
+
+  /** the menu's keys: the arrows walk its lines (left and right inside the skills' row); the pause's key resumes; Esc goes back one step from a question, opens the settings
+   *  from the menu as before (RG-2), and from the pad (B or Start, a press the page did not make) resumes; the pad's Y the settings. Enter and Space press the line in focus */
+  private pauseKey(e: KeyboardEvent): void {
+    if (!this.pane || e.ctrlKey || e.metaKey || e.altKey) return;
+    const done = (): void => { e.preventDefault(); e.stopPropagation(); };
+    const dir = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (dir) {
+      done();
+      const box = this.q<HTMLElement>('#ah-pause .ah-pm'), rows: HTMLButtonElement[][] = [];
+      for (const c of box.children) {
+        const line = c.matches('button') ? [c as HTMLButtonElement] : [...c.querySelectorAll<HTMLButtonElement>('button')];
+        if (line.length) rows.push(line);
+      }
+      const at = document.activeElement as HTMLButtonElement, r = Math.max(0, rows.findIndex((l) => l.includes(at))), c = Math.max(0, rows[r].indexOf(at));
+      const to = dir[0] ? rows[(r + dir[0] + rows.length) % rows.length] : rows[r];
+      to[dir[0] ? Math.min(c, to.length - 1) : (c + dir[1] + to.length) % to.length]?.focus({ preventScroll: true });
+      return;
+    }
+    if (actsOf(e, 'duel').includes('pause')) { done(); if (!e.repeat) this.pauseAct(this.view === 'menu' ? 'resume' : 'no'); return; }
+    if (e.key === 'Escape') { done(); if (e.repeat) return; this.pauseAct(this.view !== 'menu' ? 'no' : e.isTrusted ? 'settings' : 'resume'); return; }
+    if (e.key === 'c' && !e.isTrusted && this.view === 'menu') { done(); this.pauseAct('settings'); }
+  }
+
   still(on: boolean): void {
     this.el.classList.toggle('still', on);
     if (!on) this.q('#ah-dmg').textContent = '';
   }
 
   flash(id: string): void {
-    const b = this.btn.get(id === 'attack' ? 'speed' : id === 'dodge' ? 'skip' : id); if (!b) return;
+    const b = this.btn.get(id === 'attack' ? 'speed' : id); if (!b) return;
     b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
   }
 
@@ -259,7 +351,13 @@ export class AutoHud {
     const pb = this.btn.get('pause')!, ps = paused ? t.resumePad ?? t.resume : t.pauseSub;
     this.cls('ispaused', pb, 'active', paused && !over);
     this.set('pausesub', ps, () => { pb.querySelector('em')!.textContent = ps; });
-    this.cls('pause', this.q('#ah-pause'), 'on', paused && !over);
+    this.showPause(paused && !over);
+    // the menu's skills: which one waits, which cannot be pressed (a breath, no use left)
+    if (this.pane && this.view === 'menu') M.slots.forEach((s, i) => {
+      const b = this.el.querySelector(`#ah-pause [data-p="sk${i + 1}"]`); if (!b) return;
+      b.classList.toggle('waiting', s.waiting);
+      b.setAttribute('aria-disabled', String(s.left <= 0));
+    });
   }
 
   /** the events' feedback: floating numbers, a dodge, a guard, a break, a ward or a boost taking hold, the K.O. screen */
@@ -285,6 +383,12 @@ export class AutoHud {
       else if (e.type === 'ko') { const ko = this.q('#ah-ko'); ko.querySelector('b')!.textContent = e.who === 'marek' ? t.victory : t.defeat; ko.querySelector('span')!.textContent = t.isDown(this.names[e.who as Seat]); ko.classList.add('on'); this.el.classList.add('ko'); }
       else if (e.type === 'reset') { this.q('#ah-ko').classList.remove('on'); this.el.classList.remove('ko'); this.q('#ah-dmg').textContent = ''; }
     }
+  }
+
+  /** given up on the arena's own page (no game to take it): the defeat on the K.O. screen, until the page's restart */
+  gaveUp(name: string): void {
+    const ko = this.q('#ah-ko');
+    ko.querySelector('b')!.textContent = this.t.defeat; ko.querySelector('span')!.textContent = this.t.isDown(name); ko.classList.add('on'); this.el.classList.add('ko');
   }
 
   /** each fighter's ultimates (their ids) */

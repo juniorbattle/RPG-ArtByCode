@@ -102,7 +102,7 @@ try {
   // 1. Master Corvin: the rehearsal and his notebook
   const talk = await page.evaluate(() => { window.__ui.openPerson('corvin'); return [...document.querySelectorAll('.pm-talk .pm-btn')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()); });
   check(talk.some((t) => t.includes(tx('prep.sheet.corvin', { name: 'Vessa Lark' }))), `Corvin offers « ${tx('prep.sheet.corvin', { name: 'Vessa Lark' })} »`);
-  done.push({ type: 'talk', who: 'corvin' });
+  done.push({ type: 'talk', who: 'corvin', hold: true });
   const label = tx('prep.rehearse.label', { name: 'Vessa Lark', n: PR.REHEARSAL.n });
   check(talk.some((t) => t.includes(label)), `Corvin offers « ${label} »`);
   check(talk.some((t) => t.includes(tx('nb.see'))), `Corvin offers his notebook « ${tx('nb.see')} »`);
@@ -145,8 +145,9 @@ try {
     check(seen.rules === 'auto' && Math.abs(seen.end - nodeRv.result.t) < 1e-6 && (seen.winner === 'ren') === (which === 'win'), `the arena replays Node's rehearsed ${which}: ${seen.winner} at ${seen.end} s (Node ${nodeRv.result.t} s)`);
     check(!seen.stands, 'the stands empty');
     check(seen.hud.includes(norm(tx('prep.review.title', { name: 'Vessa Lark' }))), 'the HUD says the rehearsal');
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
-    await page.evaluate(() => { const a = window.__arena; for (let i = 0; i < 30; i++) a.update(1 / 60); a.action('dodge', true); for (let i = 0; i < 60 * 30 && !document.querySelector('.pm-overlay .pm-btn'); i++) a.update(1 / 60); });
+    await page.evaluate(() => { const a = window.__arena; for (let i = 0; i < 30; i++) a.update(1 / 60); a.skipBout(); for (let i = 0; i < 60 * 30 && !document.querySelector('.pm-overlay .pm-btn'); i++) a.update(1 / 60); });
     await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 30000 });
     const end = await page.evaluate(() => ({ text: document.querySelector('.pm-overlay').textContent, out: window.__reviewOutcome, hash: window.__game.hash() }));
     const note = AN.boutNote(nodeRv.result, nodeRv.ren, nodeRv.foe, { day: st1.day, foe: 'vessa', kind: 'rehearsal' });
@@ -154,6 +155,7 @@ try {
     for (const l of NB.noteLines(note).slice(1)) check(norm(end.text).includes(norm(l)), `Corvin's reading: « ${l.slice(0, 80)} »`);
     check(end.hash === hash1, 'nothing of the game changed in the arena');
     await shot(`3-review-${which}`);
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
     to = await page.evaluate(() => window.__go);
     check(!/scene=arena/.test(to ?? '') && !/review/.test(to ?? ''), `back to the training ground: ${to}`);
@@ -183,8 +185,9 @@ try {
   await open(go);
   const atArena = await page.evaluate(() => window.__game.state());
   const node = AM.autoOutcome(atArena, 'bout', { log: true });
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
-  await page.evaluate(() => { const a = window.__arena; for (let i = 0; i < 30; i++) a.update(1 / 60); a.action('dodge', true); for (let i = 0; i < 60 * 30 && !document.querySelector('.pm-overlay .pm-btn'); i++) a.update(1 / 60); });
+  await page.evaluate(() => { const a = window.__arena; for (let i = 0; i < 30; i++) a.update(1 / 60); a.skipBout(); for (let i = 0; i < 60 * 30 && !document.querySelector('.pm-overlay .pm-btn'); i++) a.update(1 / 60); });
   await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 30000 });
   const result = await page.evaluate(() => ({ text: document.querySelector('.pm-overlay').textContent, outcome: window.__outcome }));
   check(result.outcome.winner === node.winner && result.outcome.playerHp === node.playerHp && result.outcome.opponentHp === node.opponentHp, `the bout is the game's: ${node.winner}, ${node.playerHp} / ${node.opponentHp}`);
@@ -192,6 +195,7 @@ try {
   check(norm(result.text).includes(norm(tx('note.title'))), 'Master Corvin\'s note on the result screen');
   for (const l of NB.noteLines(node.note).slice(1)) check(norm(result.text).includes(norm(l)), `the note says « ${l.slice(0, 80)} »`);
   await shot('5-result');
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
   await openTown(await page.evaluate(() => window.__go));
   const st3 = await page.evaluate(() => ({ s: window.__game.state(), h: window.__game.hash() }));

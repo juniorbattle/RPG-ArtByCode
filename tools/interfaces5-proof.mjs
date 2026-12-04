@@ -59,6 +59,13 @@ const ready = (page) => page.waitForFunction('window.__ready === true || window.
 async function go(page, url) { await page.goto(`${BASE}${url}`, { waitUntil: 'load', timeout: 600000 }); await ready(page); await sleep(1500); }
 const shot = (page, name) => page.screenshot({ path: path.join(outDir, `${name}-${W}x${H}-${LANG}.png`) });
 const key = async (page, k, n = 1, ms = 160) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await sleep(ms); } };
+/** « Skip » has no key (journal Passe MA1): the bar's button asks, « Yes » after the question's breath */
+const skipBout = async (page) => {
+  await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await sleep(550);
+  await page.evaluate(() => document.querySelector('#ah-pause [data-p="yes"]')?.click());
+  await sleep(800);
+};
 const readNews = async (page) => { await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click()); await sleep(350); };
 const state = (name, extra = '') => `?play=1&noreload=1&state=${name}&name=Ren&vis=0&tutorial=0&lang=${LANG}${REDUCED}${extra}`;
 const press = async (page, i, hold = 130) => { await page.evaluate((i) => window.__padSet(i, true), i); await sleep(hold); await page.evaluate((i) => window.__padSet(i, false), i); await sleep(170); };
@@ -232,7 +239,7 @@ try {
     check((await hud()) === 1, 'closed, the HUD is back');
     await key(page, ' ', 1, 500);
     // skip to the result
-    await key(page, 'l', 1, 800);
+    await skipBout(page);
     await page.waitForFunction(() => [...document.querySelectorAll('.pm-overlay:not(.pm-band)')].some((x) => /pool|poule/i.test(x.textContent) || x.querySelector('.pm-big')), { timeout: 60000 }).catch(() => {});
     await sleep(700);
     const r = await page.evaluate(() => { const h = document.querySelector('#arena-hud'), ko = document.querySelector('#ah-ko'); const root = [...document.querySelectorAll('.pm-overlay:not(.pm-band)')].pop(); return { hud: h ? +getComputedStyle(h).opacity : null, ko: ko ? ko.classList.contains('on') : null, text: root?.innerText.replace(/\s+/g, ' ').slice(0, 80) ?? null, pool: /pool|poule/i.test(root?.textContent ?? '') }; });
@@ -294,7 +301,7 @@ try {
     const to = await page.evaluate(() => window.__go);
     check(/scene=arena/.test(to ?? '') && /challenge=1/.test(to ?? ''), `Enter on the sheet enters the sand: ${to}`);
     await page.goto(new URL(to, BASE).href, { waitUntil: 'load', timeout: 600000 }); await ready(page); await sleep(1500);
-    await key(page, 'Enter', 1, 1500); await key(page, 'l', 1, 800);
+    await key(page, 'Enter', 1, 1500); await skipBout(page);
     await page.waitForFunction(() => document.querySelector('.pm-overlay:not(.pm-band) .pm-big'), { timeout: 60000 }).catch(() => {});
     await sleep(600);
     const t = await page.evaluate(() => [...document.querySelectorAll('.pm-overlay:not(.pm-band)')].pop()?.textContent ?? '');

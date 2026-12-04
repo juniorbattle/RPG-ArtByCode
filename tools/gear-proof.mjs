@@ -123,8 +123,11 @@ try {
   await page.screenshot({ path: path.join(outDir, `4-mara-buy-${W}x${H}.png`) });
   check((await fk(page)).startsWith('good:'), `the first article has the keyboard: ${(await fk(page)).slice(0, 30)}`);
   const c0 = (await gear(page)).coins;
+  // a purchase asks first (journal Passe MA1): Enter asks, Enter again (after the question's breath) buys
   await key(page, 'Enter');
-  check((await gear(page)).coins < c0, 'Enter buys the article');
+  check((await gear(page)).coins === c0 && /Enter/.test(await foot(page)) && /Esc/.test(await foot(page)), `Enter asks before buying, nothing spent: ${await foot(page)}`);
+  await sleep(450); await key(page, 'Enter');
+  check((await gear(page)).coins < c0, 'Enter on « Yes » buys the article');
   await page.click('[data-fk="panel:sell"]'); await sleep(300);
   check((await page.evaluate(() => document.querySelector('[data-fk="panel:sell"]').getAttribute('aria-pressed'))) === 'true', 'the Sell panel is on');
   const sells = await page.evaluate(() => [...document.querySelectorAll('.gp-tiles [data-fk^="sell:"]')].map((x) => x.dataset.fk));

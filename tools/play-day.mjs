@@ -44,7 +44,7 @@ try {
   return d ? { name: d.querySelector('h2')?.firstChild?.textContent, words: document.querySelectorAll('.pm-talk .pm-line q').length, img: !!d.querySelector('img'), options: document.querySelectorAll('.pm-talk .pm-btn').length } : null; });
   check(dlg?.name === 'Mara' && dlg.words > 0 && dlg.img && dlg.options >= 3, `E next to Mara opens her dialogue: ${JSON.stringify(dlg)}`);
   await page.screenshot({ path: path.join(outDir, 'day1-mara-dialogue.png') });
-  if (dlg) done.push({ type: 'talk', who: 'mara' });
+  if (dlg) done.push({ type: 'talk', who: 'mara', ...(V2 ? { hold: true } : {}) });
   // 1b. her goods at the keyboard (journal Passe UM9): the first line opens the page, the arrows walk it and the detail follows, Enter buys and the page stays, Esc goes back to her
   await page.keyboard.press('Enter');
   await page.waitForSelector('.pm-wares .pm-btn.on', { timeout: 20000 }).catch(() => {});
@@ -59,13 +59,19 @@ try {
   await page.screenshot({ path: path.join(outDir, 'day1-mara-goods.png') });
   const coins = await page.evaluate(() => window.__game.state().player.coins);
   await page.keyboard.press('Enter');
+  // a version 2 purchase asks first (journal Passe MA1): Enter asks, nothing spent; after the question's breath, Enter on « Yes » buys
+  if (V2) {
+    check(await page.evaluate(() => window.__game.state().player.coins) === coins, 'Enter asks before buying, nothing spent');
+    await new Promise((r) => setTimeout(r, 450));
+    await page.keyboard.press('Enter');
+  }
   const after = await seen(), st0 = await page.evaluate(() => window.__game.state());
   check(st0.player.coins === coins - 8 && st0.player.items.includes('whetstone') && after.purse === String(coins - 8) && /whetstone/i.test(after.news), `Enter buys it, the page stays and says so: ${JSON.stringify(after)}`);
   done.push(V2 ? { type: 'shopBuy', shop: 'mara', item: 'whetstone' } : { type: 'buy', item: 'whetstone' });
   await page.keyboard.press('Escape');
   await page.waitForSelector('.pm-talk .pm-dlg', { timeout: 20000 }).catch(() => {});
   check(await page.evaluate(() => !document.querySelector('.pm-wares') && !!document.querySelector('.pm-talk .pm-dlg')), 'Esc goes back to Mara');
-  done.push({ type: 'talk', who: 'mara' });
+  done.push({ type: 'talk', who: 'mara', ...(V2 ? { hold: true } : {}) });
   await page.keyboard.press('Escape');
   // 1c. the pages at the keyboard (journal Passe UM11): T, the next opponent selected and the arrows changing the fighter; J, the days; K (a version 2 game), a skill left out and brought back; Esc leaves each
   await page.keyboard.press('t');
@@ -93,6 +99,10 @@ try {
     await page.keyboard.press('q');
     await page.waitForSelector('.pm-talk [data-here], .pm-talk .pm-dlg.here', { timeout: 20000 }).catch(() => {});
     const steal = await page.evaluate(() => { const b = [...document.querySelectorAll('.pm-talk .pm-btn')].find((x) => /^Steal /.test(x.textContent)); if (!b) return null; b.click(); return b.textContent; });
+    // a theft asks first (journal Passe MA1): « Yes », after the question's breath
+    check(await page.evaluate(() => !!document.querySelector('.pm-talk [data-confirm="yes"]') && window.__game.state().log.every((e) => !e.id.startsWith('steal:'))), 'the theft asks before it happens');
+    await new Promise((r) => setTimeout(r, 450));
+    await page.evaluate(() => document.querySelector('.pm-talk [data-confirm="yes"]')?.click());
     const told = await page.evaluate(() => ({ band: [...document.querySelectorAll('.pm-talk .pm-dlg .who .news')].map((p) => p.textContent), last: window.__game.state().log.at(-1), toast: getComputedStyle(document.getElementById('pm-toast')).visibility }));
     check(!!steal && told.last.id.startsWith('steal:') && told.band.length === 1 && told.band[0] === told.last.text, `Q: a theft's news in the band (${told.last?.id}): ${JSON.stringify(told.band)}`);
     await page.screenshot({ path: path.join(outDir, 'day1-steal-band.png') });
@@ -138,7 +148,7 @@ try {
     // a version 2 game, at the training ground: Orla's challenge takes a slot, its tag says so (journal Passe EVL1, rule P2)
     if (V2 && a.type === 'move' && a.to === 'training') {
       await page.evaluate(() => window.__ui.openPerson('orla'));
-      done.push({ type: 'talk', who: 'orla' });
+      done.push({ type: 'talk', who: 'orla', hold: true });
       // (since lot L2b, journal Passe EVL3: two stakes, the coins put on the table at once, then the slot; since journal Passe IA6, IA-09: and « once a phase », said on the offer)
       const tag = await page.evaluate(() => [...document.querySelectorAll('.pm-talk .pm-btn')].filter((x) => /^Challenge /.test(x.textContent)).map((b) => [...b.querySelectorAll('.cost')].map((c) => c.textContent)));
       check(JSON.stringify(tag) === '[["10 coins","1 slot","once a phase"],["1 slot","once a phase"]]', `Orla's challenge, its two stakes: ${JSON.stringify(tag)}`);

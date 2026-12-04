@@ -296,7 +296,8 @@ try {
   check(/scene=arena/.test(arenaAt ?? '') && /tutorial=1/.test(arenaAt ?? ''), `the match sheet opens the arena: ${arenaAt}`);
   await open(page, arenaAt);
   await firstBout(page, sheet, '6');
-  await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn.primary')?.click());
+  await sleep(450); // an arena panel takes no press for a moment (journal Passe MA1)
+  await page.evaluate(() => (document.querySelector('.pm-overlay .pm-foot button') ?? document.querySelector('.pm-overlay .pm-btn.primary'))?.click());
   await sleep(300);
 
   // 6b. the guide's « The duel »: Space forgets the lessons; the next bout says them again, Esc skips the rest
@@ -331,8 +332,11 @@ try {
   const after2 = await page.evaluate(() => ({ t: window.__arena.auto.t, kept: JSON.parse(localStorage.getItem('cite-du-tournoi.auto-lessons') ?? '[]') }));
   // (eight lessons since the model « La Brute »: the action points' left with them, journal Passe BL1)
   check(!held2 && after2.t > 20 && after2.kept.length === DT.LESSONS.length, `Esc skipped the lessons left: none held the bout again (t ${after2.t.toFixed(1)}), all ${after2.kept.length} kept as seen`);
-  await page.keyboard.press('l');
-  check(!!(await until(page, () => !!document.querySelector('.pm-big'), 15000, 'the result')), '« Skip » to the result');
+  // no key skips (journal Passe MA1): the bar's « Skip » asks, then « Yes »
+  await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await new Promise((r) => setTimeout(r, 500));
+  await page.click('#ah-pause [data-p="yes"]');
+  check(!!(await until(page, () => !!document.querySelector('.pm-big'), 15000, 'the result')), '« Skip », confirmed, to the result');
   await page.close();
 
   // 4. a game begun before, in a fresh profile: the guide's line once

@@ -88,6 +88,8 @@ export interface ArenaMatch {
    *  fighter's name: « Representing Mara » with their face (a data URL of the town's portraits, null when they have none) */
   master?: { who: string; title: string; face: string | null };
   onOver?: (r: { winner: FighterId; hp: Record<FighterId, number>; maxHp: Record<FighterId, number>; finisher: string | null; t: number }) => void;
+  /** the bout given up from the pause, after its question (journal Passe MA1): the game takes it as a bout left, a defeat (CM-13) */
+  onGiveUp?: () => void;
 }
 /** the forecourt's walking mode (journal Passe L6): no bout; the hero walks the sand (arrows or A / D, W / S), Marek drills by the ring; the
  *  play mode reads where the hero stands (`walkerX`) */
@@ -450,16 +452,20 @@ export class ArenaApp {
   /** a command from the keys, a gamepad or the action bar */
   action(id: string, down = true, from?: 'hud'): void {
     const s = this.sim;
-    // the duel played by the computer: the attack's key ×2, the dodge's « Skip » (the player's keys, the remapping), the pause's the pause
+    // the duel played by the computer: the attack's key ×2, the pause's the pause with its menu (resume, skip the bout, give up), the player's keys (the remapping)
     if (this.auto) {
-      // a lesson of the first duel being read holds the bout (journal Passe LC5): neither ×2 nor « Skip » meanwhile, the HUD's buttons included
-      if (!down || this.lesson) return;
-      // a cinematic playing: « Skip » cuts it (the duel goes on), ×2 plays it twice as fast as the duel
-      if (this.cineRun && (id === 'dodge' || id === 'skip')) { this.cineRun.cut(); return; }
+      // a lesson of the first duel being read holds the bout (journal Passe LC5): neither ×2 nor the pause meanwhile, the HUD's buttons included
+      if (!down || this.lesson || this.gaveUp) return;
+      // no press skips a bout (the operator's play-test of 04/12/2026, journal Passe MA1): the dodge's key and button only cut a cinematic (CI-7), the duel going on
+      if (id === 'dodge') { this.cineRun?.cut(); return; }
       // ×2: the interface's click from the keys and the pad, as the HUD's button gives it by itself (lot 4, journal Passe LC6)
       if (id === 'attack' || id === 'speed') { if (!this.auto.over) { this.speed = this.speed > 1 ? 1 : 2; this.snd?.duelEvent({ type: 'speed', on: this.speed > 1, quiet: from === 'hud' }); } }
-      else if (id === 'dodge' || id === 'skip') { if ((!this.paused || this.moment) && !this.auto.over && !this.skipFade) this.beginSkip(from === 'hud'); }
-      else if (id === 'pause') { this.paused = !this.paused && !this.moment ? true : false; this.moment = false; this.hud?.still(false); }
+      // the bar's « Skip » asks first
+      else if (id === 'skip') this.askSkip();
+      else if (id === 'pause') this.togglePause();
+      else if (id === 'resume') this.resumeDuel();
+      else if (id === 'confirmSkip') this.skipBout(from === 'hud');
+      else if (id === 'confirmGiveUp') this.giveUp();
       else if (id === 'settings') this.openSettings();
       else if (id === 'reset') { if (!this.opts.match) this.restart(); }
       else if (/^skill[1-4]$/.test(id)) this.press(+id.slice(5) - 1, from === 'hud');
@@ -476,6 +482,40 @@ export class ArenaApp {
     else s.command('ren', id);
   }
 
+  /** the pause's key and button: the pause and its menu, or the duel again; never after the K.O. or under « Skip »'s curtain */
+  private togglePause(): void {
+    if (this.paused || this.moment) { this.resumeDuel(); return; }
+    if (this.auto?.over || this.skipFade) return;
+    this.paused = true;
+  }
+  private resumeDuel(): void { this.paused = false; this.moment = false; this.hud?.still(false); }
+  /** the bar's « Skip »: the pause on its question; « No » gives the duel back if it ran */
+  private askSkip(): void {
+    const a = this.auto; if (!a || a.over || this.skipFade || !(this.hud instanceof AutoHud)) return;
+    const running = !this.paused || this.moment;
+    this.paused = true; this.moment = false; this.hud.still(false);
+    this.hud.ask('skip', running);
+  }
+  /** the rest of the bout played without the player, once the question is answered « Yes » (the tools' proofs call it too): behind « Skip »'s curtain; in the manual mode
+   *  the plan decides from this moment */
+  skipBout(quiet = false): void {
+    const a = this.auto; if (!a || a.over || this.skipFade || this.lesson || this.gaveUp) return;
+    this.cineRun?.cut();
+    this.resumeDuel();
+    this.beginSkip(quiet);
+  }
+  /** the bout given up from the pause, once the question is answered « Yes » (journal Passe MA1; CM-13: a defeat, as a bout left): the duel stops where it stands; the game
+   *  takes it (`onGiveUp`), the arena's own page shows the defeat until its restart */
+  private gaveUp = false;
+  private giveUp(): void {
+    const a = this.auto; if (!a || a.over || this.skipFade || this.lesson || this.gaveUp) return;
+    this.gaveUp = true; this.paused = true; this.moment = true; this.hud?.still(true);
+    this.snd?.duelEvent({ type: 'skip', secs: 0.6, quiet: true });
+    const m = this.opts.match;
+    if (m) { this.told = true; m.onGiveUp?.(); }
+    else if (this.hud instanceof AutoHud) this.hud.gaveUp(this.hudNames().ren);
+  }
+
   /** The hand (the operator's SY-09 « Au prochain choix de Ren, une compétence en attente », journal Passe SY2; briefs/combat-auto.md § 25.5): the `i`-th skill of Ren's
    *  order pressed now (the keys 1 to 4 of the remapping, the D-pad, a click on its line of the HUD) leaves at his next choice once its AP and its cooldown allow
    *  it; a later press replaces one still waiting. The duel is replayed with the presses so far (one draw per blow: the lines already played stay) and the replay
@@ -483,7 +523,7 @@ export class ArenaApp {
   press(i: number, quiet = false): boolean {
     const a = this.auto;
     // the two modes (the operator's CM-07, journal Passe CM2): in auto the plan launches the skills and the keys do nothing; in manual the player's presses do (a press is accepted in the pause too, CM-10)
-    if (!a || a.over || this.lesson || this.skipFade || this.autoSeed === null || this.settingsOpen || !a.fighters.ren.hand) return false;
+    if (!a || a.over || this.lesson || this.skipFade || this.gaveUp || this.autoSeed === null || this.settingsOpen || !a.fighters.ren.hand) return false;
     const sk = a.fighters.ren.skills[i];
     if (!sk || a.onBreath(sk.id)) return false;
     // after the last line played (its time written to the hundredth: a choice it shows took place before this press)
@@ -509,7 +549,7 @@ export class ArenaApp {
   openSettings(): void {
     if (!(this.charge || this.auto) || !this.paused || this.moment || this.sim.over || this.settingsOpen) return;
     this.settingsOpen = true; document.body.classList.add('cdt-settings');
-    void import('../ui/settings').then((m) => { const p = m.settingsPage({ inDuel: true, close: () => { this.settingsOpen = false; document.body.classList.remove('cdt-settings'); } }); document.body.appendChild(p.root); p.focus(); });
+    void import('../ui/settings').then((m) => { const p = m.settingsPage({ inDuel: true, close: () => { this.settingsOpen = false; document.body.classList.remove('cdt-settings'); if (this.hud instanceof AutoHud) this.hud.refocus(); } }); document.body.appendChild(p.root); p.focus(); });
   }
 
   private bindInput(): void {
@@ -525,6 +565,8 @@ export class ArenaApp {
     const KEYS: Record<string, string> = duelKeys ? { r: 'reset' } : this.dyn ? dynKeys(this.dyn.D.loadout) : { '1': 'light', '2': 'heavy', '3': 't1', '4': 't2', '5': 't3', '6': 't4', a: 'dodge', b: 'guard', r: 'reset', ' ': 'pause' };
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !this.ready || this.lesson || this.settingsOpen) return;
+      // a page of the game over the duel (the gate, the result) keeps its keys: Space on the gate no longer starts the bout behind it (journal Passe MA1)
+      if (document.querySelector('.pm-overlay')) return;
       const bound = duelKeys ? actsOf(e, 'duel') : [], k = e.key.toLowerCase(), m = bound.find((a) => a !== 'mute') ?? (bound.length ? undefined : KEYS[k]);
       if (m) { e.preventDefault(); this.action(m, true); this.hud?.flash(m); }
       else if (k === 'h' && !bound.length) this.hudVisible = !this.hudVisible;
@@ -596,6 +638,7 @@ export class ArenaApp {
   private endSkip(): void { this.skipFade?.el?.remove(); this.skipFade = null; }
 
   restart(): void {
+    this.gaveUp = false;
     this.sim.reset();
     this.onEvents(this.sim.drain());
     this.paused = false; this.moment = false; this.hud?.still(false);
@@ -618,7 +661,7 @@ export class ArenaApp {
       world: (on) => this.cineWorld(on),
       play: (id, on, from) => this.combatFx?.play(id, on, from, this.fighters),
       palette: (id, who) => this.combatFx?.palette(id, who) ?? { edge: '#ffb52a', light: '#ffd66a' },
-      skipLine: () => `${bindCap('dodge')}<span>${this.autoTexts().skip}</span>`,
+      skipLine: () => `${bindCap('dodge')}<span>${this.autoTexts().cineSkip}</span>`,
       basePose: () => ({ ...BASE_POSE }), home: (seat) => HOME[seat], lunge: (seat) => this.lungeOf(seat),
       settle: (striker, off, struck, knock) => { this.pres[striker].off = off; this.pres[struck].knock = knock; },
       sound: (e) => this.snd?.duelEvent(e as { type: string }),

@@ -95,6 +95,20 @@ export function edges(prev: readonly boolean[], now: readonly boolean[]): { down
   return { down, up };
 }
 
+/** a press of the same button on ANOTHER pad within this many ms is the same press seen twice: a real pad and a virtual one over it (Steam Input, DS4Windows) report one
+ *  press each, a frame apart, and the second would answer the page the first one opened (the operator's play-test of 04/12/2026, journal Passe MA1) */
+export const MIRROR_MS = 150;
+/** the buttons of `down` that are the player's own presses on pad `pad` at `at`: those another pad pressed within MIRROR_MS are left out; `seen` keeps the last press of
+ *  each button (the mirrored one never replaces it) */
+export function ownPresses(seen: Map<number, { pad: number; at: number }>, pad: number, down: readonly number[], at: number): number[] {
+  return down.filter((b) => {
+    const last = seen.get(b);
+    if (last && last.pad !== pad && at - last.at < MIRROR_MS) return false;
+    seen.set(b, { pad, at });
+    return true;
+  });
+}
+
 /** the duel's commands between two snapshots: a held command goes down when the first of its buttons is pressed and up when the last is let go
  *  (X and RT both on the attack: letting one go while the other holds does not launch the charge) */
 export function duelCommands(prev: readonly boolean[], now: readonly boolean[], map: Partial<Record<Btn, string>> = DUEL): Array<{ id: string; down: boolean }> {

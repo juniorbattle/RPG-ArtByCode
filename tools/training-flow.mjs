@@ -79,6 +79,8 @@ try {
     await page.waitForFunction('window.__arena && window.__training', { timeout: READY });
     await page.waitForSelector('.pm-card .pm-btn.primary', { timeout: READY });
     await shot(`${label}-gate`);
+    // (the gate takes no press for a moment as it comes up, journal Passe MA1)
+    await sleep(450);
     await press('Enter');
     let guard = 0, hand = 0;
     for (;;) {

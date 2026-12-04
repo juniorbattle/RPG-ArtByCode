@@ -6,8 +6,9 @@
  *  - Page ↓ and Page ↑ scroll it by most of its height, Home and End go to its ends, the right stick scrolls it by its tilt (`PadInput`), the wheel as ever;
  *  - a small line says how, while there is more below (`more`, drawn by `moreHint`). No DOM here but what a page hands in: the tests give fakes. */
 
-/** what counts as a modal page: the title screen, a sheet on the full-screen veil, a band at the foot of the screen (a dialogue, the list, the news) */
-export const MODALS = '#title-screen, .pm-overlay, .pm-talk';
+/** what counts as a modal page: the title screen, a sheet on the full-screen veil, a band at the foot of the screen (a dialogue, the list, the news), the pause's menu of the
+ *  duel played by the computer (journal Passe MA1: the pad walks its lines, ✕ presses the one in focus) */
+export const MODALS = '#title-screen, .pm-overlay, .pm-talk, #arena-hud.auto #ah-pause.on';
 
 export interface Box { scrollHeight: number; clientHeight: number }
 export interface Scroller extends Box { scrollTop: number }

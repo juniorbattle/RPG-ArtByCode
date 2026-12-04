@@ -145,8 +145,13 @@ try {
     await go(page, state('v2-forecourt-morning')); await readNews(page);
     await page.evaluate(() => { __game.state().day = 2; });
     await page.evaluate(() => __ui.openPerson('anwen')); await sleep(900);
-    let c = await page.evaluate(() => { const n = document.querySelector('.pm-talk .news.quest'); return n ? { chip: n.querySelector('b')?.textContent, note: n.querySelector('small')?.textContent, body: n.querySelector('span')?.textContent ?? '', text: n.textContent } : null; });
-    check(c && c.chip === say('ui.quest.new') && c.note === say('ui.quest.noted') && /Anwen/.test(c.body), `talking to Sister Anwen starts a quest and says so: « ${c?.chip} », « ${c?.note} »`);
+    // greeting takes no quest (journal Passe MA1): it is on offer, its line asks, « Yes » takes it
+    const offer = await page.evaluate(() => ({ chip: document.querySelector('.pm-talk .news.quest.offer b')?.textContent ?? '', taken: __game.state().quests.herbs ?? null }));
+    check(offer.chip === say('ui.quest.offer') && offer.taken === null, `greeting Sister Anwen offers a quest without taking it: « ${offer.chip} »`);
+    await page.evaluate(() => document.querySelector('.pm-talk [data-quest="herbs"]')?.click()); await sleep(600);
+    await page.evaluate(() => document.querySelector('.pm-talk [data-confirm="yes"]')?.click()); await sleep(900);
+    let c = await page.evaluate(() => { const n = document.querySelector('.pm-talk .news.quest:not(.offer)'); return n ? { chip: n.querySelector('b')?.textContent, note: n.querySelector('small')?.textContent, body: n.querySelector('span')?.textContent ?? '', text: n.textContent } : null; });
+    check(c && c.chip === say('ui.quest.new') && c.note === say('ui.quest.noted') && /Anwen/.test(c.body), `Sister Anwen's quest accepted says so: « ${c?.chip} », « ${c?.note} »`);
     check(c && !/^[^—]{0,12}—/.test(c.body) && c.text.indexOf(c.note) < c.text.indexOf(c.body), 'the note on where the quest is kept comes first, and the offer\'s own « Quest — » is not said twice');
     await shot(page, 'quest-new');
     await key(page, 'Escape', 1, 500);
@@ -209,10 +214,11 @@ try {
     await go(page, `?scene=arena&vis=0&duelseed=3&lang=${LANG}${REDUCED}`); await sleep(2000);
     const ctl = await page.evaluate(() => [...document.querySelectorAll('#ah-bar .ah-b.ctl')].map((x) => {
       const r = x.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 10)), k = x.querySelector('kbd');
-      return { act: x.dataset.act, cap: k?.textContent, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, topmost: x === t || x.contains(t), capOk: k.scrollWidth <= k.clientWidth + 2 };
+      return { act: x.dataset.act, cap: k?.textContent, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, topmost: x === t || x.contains(t), capOk: !k || k.scrollWidth <= k.clientWidth + 2 };
     }));
     check(ctl.length === 3 && ctl.map((x) => x.act).join() === 'speed,skip,pause' && ctl.every((x) => x.inside && x.topmost && x.capOk), `the duel's foot: ${ctl.map((x) => `${x.act} [${x.cap}]`).join(', ')}, each inside the window, topmost, its cap whole`);
     check(ctl[2]?.cap === 'Space' || ctl[2]?.cap === 'Espace', `the pause's cap is the player's key (${ctl[2]?.cap})`);
+    check(ctl[1] && ctl[1].cap === undefined, '« Skip » has no key of its own (journal Passe MA1)');
     await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act=pause]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await sleep(500);
     const paused = await page.evaluate(() => ({ p: __arena.paused, active: document.querySelector('#ah-bar .ah-b.ctl[data-act=pause]').classList.contains('active'), sub: document.querySelector('#ah-bar .ah-b.ctl[data-act=pause] em').textContent }));
     check(paused.p && paused.active, `a click on the pause control pauses the bout, the control in the accent saying « ${paused.sub} »`);

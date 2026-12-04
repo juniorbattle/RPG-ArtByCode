@@ -200,8 +200,14 @@ async function fightChecks(page, mode, tag, outDir) {
     check(await page.evaluate(() => !document.querySelector('#ah-bar .ah-mode')), `${tag}: no badge of the mode on the bar by hand`);
   }
   await page.screenshot({ path: path.join(outDir, `4-arena-${tag.replace(/\W+/g, '-')}.png`) });
-  // « Skip »: the result, then the game applies it and the pending result goes
+  // no key skips (journal Passe MA1): the dodge's key leaves the bout running; the bar's « Skip » asks, « No » in focus, « Yes » plays it to the result
   await key(page, 'l');
+  check(await page.evaluate(() => !window.__outcome && !window.__arena.skipFade && !window.__arena.paused), `${tag}: the dodge's key skips nothing`);
+  await page.click('#ah-bar .ah-b.ctl[data-act="skip"]');
+  await sleep(500);
+  check(await page.evaluate(() => window.__arena.paused && !window.__arena.skipFade && document.activeElement?.dataset?.p === 'no'), `${tag}: « Skip » asks first, « No » in focus`);
+  await page.click('#ah-pause [data-p="yes"]');
+  // « Yes »: the result, then the game applies it and the pending result goes
   await page.waitForFunction(() => window.__outcome, { timeout: 120000 }).catch(() => null);
   await sleep(800);
   const done = await page.evaluate(() => ({ outcome: window.__outcome ?? null, pending: window.__game.state().v2.$pending ?? null }));

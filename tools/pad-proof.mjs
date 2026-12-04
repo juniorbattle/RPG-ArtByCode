@@ -124,12 +124,17 @@ try {
     check(line === 'Whetstone', `A opens her goods, the D-pad reaches the whetstone: ${line}`);
     const coins = await page.evaluate(() => window.__game.state().player.coins);
     await press(B.A);
+    const asked = await page.evaluate(() => ({ coins: window.__game.state().player.coins, items: window.__game.state().player.items, foot: [...document.querySelectorAll('.pm-wares .pm-foot button')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }));
+    check(asked.coins === coins && !asked.items.includes('whetstone') && asked.foot.some((t) => /Yes/.test(t)) && asked.foot.some((t) => /No/.test(t)), `A asks before buying, nothing spent: ${JSON.stringify(asked)}`);
+    await sleep(450); await press(B.A);
     const bought = await page.evaluate(() => ({ coins: window.__game.state().player.coins, items: window.__game.state().player.items, wares: !!document.querySelector('.pm-wares') }));
     check(bought.coins === coins - 8 && bought.items.includes('whetstone') && bought.wares, `A buys it, the page stays: ${JSON.stringify(bought)}`);
     await page.screenshot({ path: path.join(outDir, '1-goods.png') });
     // and a piece to wear, bought the same way (the gear page below plays it)
     await page.evaluate(() => [...document.querySelectorAll('.pm-glist .pm-btn b')].find((b) => b.textContent === 'Padded jack')?.closest('button')?.focus());
     await press(B.A);
+    await sleep(450); await press(B.A);
+    check(await page.evaluate(() => { const g = window.__game.state().v2.gear; return g.armour === 'padded-jack' || g.bag.includes('padded-jack'); }), 'and the padded jack, confirmed the same way');
     await press(B.B);
     check(await page.evaluate(() => !document.querySelector('.pm-wares') && !!document.querySelector('.pm-talk .pm-dlg')), 'B goes back to Mara');
     await press(B.B);
@@ -271,29 +276,51 @@ try {
     // the duel played by the computer (lot 2, journal Passe LC3): its foot shows ×2 under the attack's button and « Skip » under the dodge's; a bout of the
     // tournament is fought by hand (journal Passe SO2): the four skills of the order stand before them, on the D-pad's up, right, down and left
     const bar = await caps(page, '#ah-bar kbd');
-    check(bar.map((c) => `${c.key}:${c.label}`).join() === 'skill1:D-pad up,skill2:D-pad right,skill3:D-pad down,skill4:D-pad left,attack:X,dodge:A,pause:Menu', `the duel's foot shows the four skills on the D-pad, X (×2) and A (Skip): ${bar.map((c) => `${c.key}:${c.label}`)}`);
+    check(bar.map((c) => `${c.key}:${c.label}`).join() === 'skill1:D-pad up,skill2:D-pad right,skill3:D-pad down,skill4:D-pad left,attack:X,pause:Menu', `the duel's foot shows the four skills on the D-pad, X (×2) and Menu (the pause), no button for « Skip »: ${bar.map((c) => `${c.key}:${c.label}`)}`);
     await press(B.X); await frames(4);
     const fast = await page.evaluate(() => window.__arena.speed);
     await press(B.X); await frames(4);
     const slow = await page.evaluate(() => window.__arena.speed);
     check(fast === 2 && slow === 1, `X: ×2 (${fast}), and back (${slow})`);
     await press(B.START);
-    // the pause's words (a cap's own letters left out) and, since journal Passe RG3, its settings line under the pad's Y (RG-2)
-    const pause = await page.evaluate(() => ({ paused: window.__arena.paused, words: [...document.querySelectorAll('#ah-pause span')].filter((s) => !s.closest('kbd') && getComputedStyle(s).display !== 'none').map((s) => s.textContent), cap: document.querySelector('#ah-pause .pad-only kbd')?.getAttribute('aria-label'), set: document.querySelector('#ah-pause .ah-set kbd')?.getAttribute('aria-label') ?? null }));
+    // the pause is a menu (journal Passe MA1): « Resume » in focus under the pad's Start, then « Skip the bout », « Give up » and, since journal Passe RG3, the settings under the pad's Y (RG-2)
+    const pause = await page.evaluate(() => ({ paused: window.__arena.paused, on: !!document.querySelector('#ah-pause.on'), focus: document.activeElement?.dataset?.p ?? null, lines: [...document.querySelectorAll('#ah-pause .ah-pm > button')].map((x) => x.dataset.p).join(), cap: document.querySelector('#ah-pause [data-p="resume"] kbd')?.getAttribute('aria-label') ?? null, set: document.querySelector('#ah-pause .ah-set kbd')?.getAttribute('aria-label') ?? null }));
     await page.screenshot({ path: path.join(outDir, '2-pause.png') });
-    await press(B.START);
+    // (a menu that has just come up takes no press for a moment)
+    await sleep(450); await press(B.START);
     const resumed = await page.evaluate(() => window.__arena.paused);
-    check(pause.paused && pause.cap === 'Menu' && pause.words.join() === 'to resume' && pause.set === 'Y' && !resumed, `Start pauses, under the pad's button (${pause.words}; the settings under ${pause.set}), and resumes (${JSON.stringify({ paused: pause.paused, cap: pause.cap, resumed })})`);
+    check(pause.paused && pause.on && pause.focus === 'resume' && pause.lines === 'resume,skip,giveup,settings' && pause.cap === 'Menu' && pause.set === 'Y' && !resumed, `Start opens the pause's menu and Start resumes: ${JSON.stringify({ ...pause, resumed })}`);
     // a blow taken by Ren in the script: the pad rumbles
     await page.waitForFunction(() => (window.__rumbles ?? []).length > 0, { timeout: 60000 }).catch(() => {});
     const rumbles = await page.evaluate(() => window.__rumbles ?? []);
     check(rumbles.length > 0 && rumbles[0].type === 'dual-rumble' && rumbles[0].duration > 0, `a blow taken makes the pad rumble: ${JSON.stringify(rumbles[0] ?? null)}`);
-    // A « Skip »: the duel's K.O. at once, then its result
+    // no press skips a bout (journal Passe MA1): A, the dodge, during the exchange leaves it running
+    await press(B.A); await frames(4);
+    const kept = await page.evaluate(() => ({ over: window.__arena.sim.over, fade: !!window.__arena.skipFade, overlay: !!document.querySelector('.pm-overlay') }));
+    check(!kept.over && !kept.fade && !kept.overlay, `A (Cross) skips nothing: ${JSON.stringify(kept)}`);
+    const ask = () => page.evaluate(() => ({ paused: window.__arena.paused, focus: document.activeElement?.dataset?.p ?? null, title: document.querySelector('#ah-pause .ah-pm b')?.textContent ?? '' }));
+    // Start, down to « Skip the bout » (past the hand's skills), A: the question, « No » held; down to « Yes », A: the rest played without the player
+    await press(B.START); await sleep(450); await press(B.DOWN); await press(B.DOWN);
+    const line = await ask();
+    check(line.paused && line.focus === 'skip', `Start, then down to « Skip the bout »: ${JSON.stringify(line)}`);
     await press(B.A);
+    const q = await ask();
+    check(q.focus === 'no' && /Skip the bout\?/.test(q.title), `A asks, « No » in focus: ${JSON.stringify(q)}`);
+    await page.screenshot({ path: path.join(outDir, '2-ask.png') });
+    await sleep(450); await press(B.DOWN); await press(B.A);
     await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 30000 }).catch(() => {});
     const won = await page.evaluate(() => ({ over: window.__arena.sim.over, t: window.__arena.sim.t }));
-    check(won.over, `A skips to the end: ${won.t.toFixed(1)} s`);
-    await press(B.A);
+    check(won.over, `« Yes » plays the bout to its end: ${won.t.toFixed(1)} s`);
+    // a bout won offers its cards: A on a card asks (journal Passe MA1), B keeps it, B again leaves them for later
+    await sleep(450);
+    if (await page.evaluate(() => !!document.querySelector('.pm-cards-slot button'))) {
+      await press(B.A);
+      const card = await page.evaluate(() => ({ ask: !!document.querySelector('.pm-cards-slot [data-confirm="yes"]'), taken: (window.__game.state().v2.cards?.taken ?? []).length }));
+      check(card.ask && !card.taken, `A on a card asks, nothing taken: ${JSON.stringify(card)}`);
+      await press(B.B);
+      check(await page.evaluate(() => !document.querySelector('.pm-cards-slot [data-confirm]') && !window.__go), 'B keeps the cards, the page stays');
+      await press(B.B);
+    } else await press(B.A);
     const back = await page.evaluate(() => window.__go);
     check(!!back && !/scene=arena/.test(back), `A « Back to the city »: ${back}`);
     acts.push(...await page.evaluate(() => window.__acts ?? []));

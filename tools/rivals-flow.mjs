@@ -44,7 +44,7 @@ try {
   const openTown = async () => { await open('?play=1&vis=0&noreload=1'); const news = await page.evaluate(() => { const o = document.querySelector('.pm-overlay'); const t = o?.textContent ?? ''; o?.querySelector('.pm-btn')?.click(); return t; }); return news; };
   const run = async (a) => { const r = await page.evaluate((x) => window.__ui.run(x), a); check(r.ok, `run ${JSON.stringify(a).slice(0, 70)}${r.ok ? '' : `: ${r.reason}`}`); if (r.ok) done.push(a); return r; };
   // a person's band: their words, their options, and the news an action left in it
-  const talk = async (who) => { const t = await page.evaluate((w) => { window.__ui.openPerson(w); return document.querySelector('.pm-talk')?.textContent ?? ''; }, who); done.push({ type: 'talk', who }); return t; };
+  const talk = async (who) => { const t = await page.evaluate((w) => { window.__ui.openPerson(w); return document.querySelector('.pm-talk')?.textContent ?? ''; }, who); done.push({ type: 'talk', who, hold: true }); return t; };
   // an action taken in a person's band leaves its news in the band that opens next: the person's own again, as a click on its option does (src/ui/townUi.ts)
   const band = (who) => talk(who);
   const closeBand = () => page.keyboard.press('Escape');

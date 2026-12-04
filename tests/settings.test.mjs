@@ -121,7 +121,7 @@ test('every scene renders with the settings, the address first; none reads its o
 test('the walking keys go through the player\'s keys (RG-7, then the remapping of journal Passe RM2); the list\'s key and its cap too', () => {
   // a key held by its id (its place, or the QWERTY name the pad and the tools give), the walk and the run read through the player's actions
   const actors = src('src/characters/ActorSystem.ts'), plaza = src('src/world/PlazaApp.ts'), arena = src('src/arena/ArenaApp.ts');
-  assert.match(actors, /this\.keys\.add\(keyId\(e\)\);\n      if \(actsOf\(e, 'walk'\)\.includes\('talk'\)\) this\.interact\(\);/);
+  assert.match(actors, /this\.keys\.add\(keyId\(e\)\);\n      if \(!e\.repeat && actsOf\(e, 'walk'\)\.includes\('talk'\)\) this\.interact\(\);/);
   assert.match(plaza, /keys\.add\(keyId\(e\)\)/);
   for (const t of [actors, plaza]) assert.match(t, /keys\.delete\(keyId\(e\)\)/);
   assert.match(arena, /walkKeys\.add\(keyId\(e\)\)/);

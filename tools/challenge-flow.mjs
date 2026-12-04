@@ -98,7 +98,7 @@ try {
     check(face.startsWith('data:image/png'), `${who}'s face in the dialogue: ${face}`);
     await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-0-talk.png`) });
     // (opening the dialogue talks to the fighter: an action of the game, replayed)
-    done.push({ type: 'talk', who });
+    done.push({ type: 'talk', who, hold: true });
     await run({ type: 'challenge', who, stake: 'coins' });
   } else {
     const said = await page.evaluate(() => { window.__ui.openPerson('corra'); return document.querySelector('.pm-talk')?.textContent ?? ''; });
@@ -106,7 +106,7 @@ try {
     const face = await page.evaluate(() => document.querySelector('.pm-talk img')?.getAttribute('src')?.slice(0, 22) ?? 'none');
     check(face.startsWith('data:image/png'), `Corra's face in the dialogue: ${face}`);
     await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-0-talk.png`) });
-    done.push({ type: 'talk', who: 'corra' });
+    done.push({ type: 'talk', who: 'corra', hold: true });
     await run({ type: 'faceMuscle' });
   }
   await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-1-town.png`) });
@@ -151,6 +151,7 @@ try {
   const worn = await page.evaluate(() => window.__arena.sheets?.info.sheets.map((s) => `${s.id} ${s.runtimeUse}`).join(', ') ?? 'none');
   check(worn === `hero-x3-combat production, ${foeId}-x3-combat production`, `the sheets worn: ${worn}`);
   await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-2-gate.png`) });
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
   await page.evaluate(() => { const a = window.__arena; for (let i = 0; i < 40; i++) a.update(1 / 60); });
   await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-3-sand.png`) });
@@ -159,7 +160,7 @@ try {
   const AM = await server.ssrLoadModule('/src/combat/autoMatch.ts'), node = AM.autoOutcome(atArena, 'challenge');
   const won = await page.evaluate((m) => {
     const a = window.__arena, s = a.sim;
-    if (a.auto) a.action('dodge', true);
+    if (a.auto) a.skipBout();
     for (let i = 0; i < 60 * 90 && !(window.__go); i++) {
       if (!s.over && !a.auto) {
         if (m === 'win') { if (s.f.marek.hp > 25) s.f.marek.hp = 25; if (s.f.ren.state === 'idle') { s.f.ren.ap = 5; a.action('t4'); } }
@@ -179,7 +180,8 @@ try {
   const outcome = await page.evaluate(() => window.__outcome);
   console.log(`outcome ${JSON.stringify(outcome)}`);
   check(outcome.winner === node.winner && outcome.playerHp === node.playerHp && outcome.opponentHp === node.opponentHp, `the arena's duel is the game's (${node.winner} at ${node.duel.t} s)`);
-  await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
+  await page.evaluate(() => (document.querySelector('.pm-overlay .pm-foot button') ?? document.querySelector('.pm-overlay .pm-btn')).click());
   await openTown(await page.evaluate(() => window.__go));
   const st = await page.evaluate(() => ({ s: window.__game.state(), h: window.__game.hash() }));
   check(!st.s.v2.challenge, 'the challenge is over');

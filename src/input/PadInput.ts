@@ -1,4 +1,4 @@
-import { contextOf, duelCommands, edges, KEYS, navDir, padFamily, Repeater, rumbleOf, scrollOf, stepIndex, TAB, walkOf, type Dir, type PadContext, type PadFamily, type PadSnapshot } from './pad';
+import { contextOf, duelCommands, edges, KEYS, navDir, ownPresses, padFamily, Repeater, rumbleOf, scrollOf, stepIndex, TAB, walkOf, type Dir, type PadContext, type PadFamily, type PadSnapshot } from './pad';
 import { capKey, prompts } from './prompts';
 import { MODALS, zoneFor } from './zone';
 import { tx } from '../narrative/text';
@@ -45,6 +45,8 @@ export class PadInput {
   private prev = new Map<number, boolean[]>();
   /** the pad used last */
   private active: number | null = null;
+  /** each button's last press and its pad, to leave out a press a second pad mirrors (src/input/pad.ts ownPresses) */
+  private readonly seenPress = new Map<number, { pad: number; at: number }>();
   /** the last device used, and the pad's family */
   mode: 'keys' | 'pad' = 'keys';
   family: PadFamily = 'xbox';
@@ -117,15 +119,22 @@ export class PadInput {
 
   /** one frame: which pad speaks, the context, its commands */
   private frame(dt: number): void {
-    const pads = this.pads();
-    for (const p of pads) {
+    const pads = this.pads(), at = performance.now();
+    // which pad speaks: one that pressed a button of its own (a mirrored press of another pad's is none: MIRROR_MS); else the one speaking, while its stick is out
+    const heard = pads.map((p) => {
       const now = p.buttons.map((b) => b.pressed), was = this.prev.get(p.index) ?? [];
-      const pressed = edges(was, now).down.length > 0, moved = Math.hypot(p.axes[0] ?? 0, p.axes[1] ?? 0) > 0.5 || Math.hypot(p.axes[2] ?? 0, p.axes[3] ?? 0) > 0.5;
-      if (pressed || moved) {
-        if (this.active !== null && this.active !== p.index) this.leave();
-        this.active = p.index; this.use('pad', padFamily(p.id));
-        if (pressed) this.wake();
-      }
+      const pressed = ownPresses(this.seenPress, p.index, edges(was, now).down, at).length > 0, moved = Math.hypot(p.axes[0] ?? 0, p.axes[1] ?? 0) > 0.5 || Math.hypot(p.axes[2] ?? 0, p.axes[3] ?? 0) > 0.5;
+      return { p, pressed, moved };
+    });
+    const speaker = heard.find((h) => h.pressed) ?? (heard.some((h) => h.p.index === this.active && h.moved) ? undefined : heard.find((h) => h.moved));
+    if (speaker) {
+      if (this.active !== null && this.active !== speaker.p.index) this.leave();
+      this.active = speaker.p.index;
+    }
+    const talking = heard.find((h) => h.p.index === this.active);
+    if (talking && (talking.pressed || talking.moved)) {
+      this.use('pad', padFamily(talking.p.id));
+      if (talking.pressed) this.wake();
     }
     const p = pads.find((x) => x.index === this.active);
     const was = p ? this.prev.get(p.index) ?? [] : [];

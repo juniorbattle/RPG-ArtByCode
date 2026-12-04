@@ -70,11 +70,12 @@ try {
   const to = await page.evaluate(() => window.__go);
   check(/scene=arena/.test(to ?? ''), `the town goes to ${to}`);
   await open(to);
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
   // 3. the bout: « Skip » (the dodge's key), the duel decided from the state
   const won = await page.evaluate(() => {
     const a = window.__arena, s = a.sim;
-    if (a.auto) { a.update(1 / 60); a.action('dodge', true); }
+    if (a.auto) { a.update(1 / 60); a.skipBout(); }
     for (let i = 0; i < 60 * 90 && !(window.__go); i++) { a.update(1 / 60); if (s.over && document.querySelector('.pm-overlay')) break; }
     return { winner: a.auto?.winner ?? null };
   });
@@ -99,6 +100,12 @@ try {
   await page.screenshot({ path: path.join(outDir, `${mode}-1-cards.png`) });
   const hBefore = await page.evaluate(() => window.__game.hash());
 
+  // a card cannot be given back: the first press asks, nothing taken (journal Passe MA1)
+  const asked = async (how) => {
+    check(await page.evaluate(() => !!document.querySelector('[data-confirm="yes"]')) && await page.evaluate(() => window.__game.hash()) === hBefore, `${how} asks before the card is taken, nothing changed`);
+    await page.screenshot({ path: path.join(outDir, `${mode}-1b-ask.png`) });
+    await sleep(450);
+  };
   let taken = null;
   if (mode === 'keys') {
     await page.keyboard.press('ArrowRight'); await sleep(80);
@@ -107,10 +114,14 @@ try {
     check(await page.evaluate(() => document.activeElement?.dataset?.card) === tiles[0].id, 'Left comes back');
     await page.keyboard.press('ArrowRight'); await sleep(80);
     await page.keyboard.press('Enter'); await sleep(300);
+    await asked('Enter on a tile');
+    await page.keyboard.press('Enter'); await sleep(300);
     taken = tiles[1].id;
   } else if (mode === 'pad') {
     await padPress(BTN.RIGHT);
     check(await page.evaluate(() => document.activeElement?.dataset?.card) === tiles[1].id, 'the pad\'s D-pad Right moves to the second tile');
+    await padPress(BTN.A); await sleep(300);
+    await asked('the A button on a tile');
     await padPress(BTN.A); await sleep(300);
     taken = tiles[1].id;
   } else {
@@ -148,6 +159,8 @@ try {
     check(list.focus.startsWith(label), 'the list opens on the first card');
     await page.screenshot({ path: path.join(outDir, `${mode}-3-list.png`) });
     await page.keyboard.press('Enter'); await sleep(400);
+    check((await state()).v2.cards.offers.length === 1 && await page.evaluate(() => !!document.querySelector('.pm-talk [data-confirm="yes"]')), 'a line of the list asks first');
+    await sleep(450); await page.keyboard.press('Enter'); await sleep(400);
     st = await state();
     check(st.v2.cards.taken.length === 1 && st.v2.cards.offers.length === 0, `a line of the list takes the card: ${st.v2.cards.taken.join()}`);
     const gone = await page.evaluate(() => [...document.querySelectorAll('.pm-talk .opts .pm-sub')].map((x) => x.textContent.trim()));

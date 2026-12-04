@@ -5,6 +5,7 @@ import { Hud } from './debug/Hud';
 import { loadingError, progressOn, showLoading, toneLoading } from './ui/loading';
 import { applyMotion, detectLayout, onSettings } from './settings/settings';
 import { startLanguage } from './settings/language';
+import { installPressGuards } from './input/press';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const params = new URLSearchParams(location.search);
@@ -12,6 +13,8 @@ const params = new URLSearchParams(location.search);
 // the player's settings before anything shows (journal Passe RG2): the reduced motion, the game's own setting, off by default and never the system's
 // (RG-5, the operator's rule of 2026-11-03), and the keyboard the browser announces (RG-7; a driven browser keeps QWERTY)
 applyMotion(); onSettings(applyMotion); detectLayout();
+// a held Enter presses the button in focus once (the operator's play-test of 04/12/2026, journal Passe MA1, src/input/press.ts)
+installPressGuards();
 // the language before anything shows (journal Passe RG4, RG-9: the browser's at the first launch, then the player's choice; English in a driven browser): at once
 // for English, after the French table (loaded on demand) otherwise
 const languageReady = startLanguage();

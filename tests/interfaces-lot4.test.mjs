@@ -197,7 +197,8 @@ test('IA-09, B-13: the board and Master Corvin say where and when to watch a riv
 
 test('IA-09, C-02: the duel\'s foot says its pause, with the player\'s key; a click on it pauses and resumes', () => {
   assert.match(HUD, /\$\{ctl\('pause', 'pause', t\.pauseBtn, t\.pauseSub\)\}/);
-  assert.match(HUD, /const ctl = \(id: 'speed' \| 'skip' \| 'pause', act: 'attack' \| 'dodge' \| 'pause'/);
+  assert.match(HUD, /const ctl = \(id: 'speed' \| 'skip' \| 'pause', act: 'attack' \| 'pause' \| null/);
+  assert.match(HUD, /\$\{ctl\('skip', null, /, 'no key skips the bout from the bar (journal Passe MA1)');
   assert.match(HUD, /for \(const id of \['speed', 'skip', 'pause'\]\) this\.cls/);
   assert.match(HUD, /pauseBtn: 'Pause', pauseSub: 'the bout waits'/); assert.match(HUD, /pauseBtn: 'Pause', pauseSub: 'le combat attend'/);
   assert.match(HUD, /#arena-hud \.ah-b\.ctl kbd\{width:max-content;min-width:30px;flex:none\}/, 'a cap is never squeezed under its word');

@@ -45,7 +45,8 @@ export function recordSession(s: GameState, stat: TrainedStat): void { if (s.v2)
 export type Action = BaseAction | RoleAction | V2SkillAction | V2GearAction | V2TownAction | V2StoryAction | V2LawAction | V2BarterAction | V2IntelAction | V2RivalAction | V2FestivalAction | V2WorkAction | V2PrepAction | V2QuestAction | V2EncounterAction | V2CardAction | V2SabotageAction;
 type BaseAction =
   | { type: 'move'; to: PlaceId }
-  | { type: 'talk'; who: string }
+  /** `hold`: a version 2 dialogue talks without accepting the quest the person offers (a confirmed line of the dialogue accepts it: the operator's play-test of 04/12/2026) */
+  | { type: 'talk'; who: string; hold?: boolean }
   | { type: 'rest' }
   | { type: 'train'; stat?: TrainedStat }
   | { type: 'wait' }
@@ -94,7 +95,7 @@ const BASE: Table = {
     apply: (s, a, _r, emit) => {
       const k = `met:${a.who}`;
       if (!s.flags[k]) { s.flags[k] = true; emit({ kind: 'action', id: 'meet', cause: 'action:talk', text: tx('talk.meet', { name: PEOPLE[a.who].name, title: titleOf(PEOPLE[a.who], isV2(s)) }), visible: true }); }
-      onTalk(s, a.who, emit);
+      onTalk(s, a.who, emit, a.hold);
       // a version 2 game keeps what the person offers now as seen (MK-5 « Elle part à l’ouverture du dialogue, revient avec une nouveauté », journal Passe MK2):
       // outside the fingerprint (src/simulation/v2offers.ts)
       if (isV2(s)) seeOffers(s, a.who, (Object.values(ACTIONS) as ActionDef[]).flatMap((d) => d.list(s)) as never);

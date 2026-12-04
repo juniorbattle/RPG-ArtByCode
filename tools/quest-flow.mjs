@@ -81,7 +81,20 @@ try {
   /** a page of the game: its news card's text, read and closed */
   const openTown = async () => { await open(q); await sleep(400); const news = await page.evaluate(() => document.querySelector('.pm-overlay')?.textContent ?? ''); await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click()); await sleep(300); return news; };
   const run = async (a) => { const r = await page.evaluate((x) => window.__ui.run(x), a); check(r.ok, `run ${JSON.stringify(a).slice(0, 70)}${r.ok ? '' : `: ${r.reason}`}`); if (r.ok) done.push(a); return r; };
-  const talk = async (who) => { const t = await page.evaluate((w) => { window.__ui.openPerson(w); return document.querySelector('.pm-talk')?.textContent ?? ''; }, who); done.push({ type: 'talk', who }); return t; };
+  // a version 2 greeting holds the quest on offer (journal Passe MA1): its line « Accept the quest » asks, « Yes » takes it
+  const talk = async (who) => { const t = await page.evaluate((w) => { window.__ui.openPerson(w); return document.querySelector('.pm-talk')?.textContent ?? ''; }, who); done.push({ type: 'talk', who, hold: true }); return t; };
+  /** the question a line asked (journal Passe MA1): « Yes », after its breath */
+  const yes = async () => { check(await page.evaluate(() => !!document.querySelector('.pm-talk [data-confirm="yes"]')), 'the line asks first'); await sleep(450); await page.evaluate(() => document.querySelector('.pm-talk [data-confirm="yes"]')?.click()); await sleep(200); };
+  const accept = async (who, id) => {
+    check((await state()).quests[id] === undefined, `greeting ${who} takes no quest`);
+    await page.evaluate((id) => document.querySelector(`.pm-talk [data-quest="${id}"]`)?.click(), id);
+    await yes();
+    check((await state()).quests[id] === 'asked', `the quest accepted once confirmed`);
+    // the dialogue comes back after the quest is taken: a greeting once more, holding nothing new
+    done.push({ type: 'talk', who }, { type: 'talk', who, hold: true });
+  };
+  /** a quest's words as its offer shows them (without the speaker's « Name — ») */
+  const offered = (k) => tx(k).replace(/^[^—]{0,12}— /, '').slice(0, 40);
   const closeBand = async () => { await page.keyboard.press('Escape'); await sleep(250); };
   const journal = async () => { const t = await page.evaluate(() => { window.__ui.openJournal(); return document.querySelector('.pm-days')?.textContent ?? ''; }); return t; };
   const state = () => page.evaluate(() => window.__game.state());
@@ -94,8 +107,9 @@ try {
     check(!!cue && cue.lines.some((l) => l.includes(wantLine)), `the list's preview says Tam's quest by its name: ${JSON.stringify(cue?.lines)}`);
     await page.screenshot({ path: path.join(outDir, 'cargo-0-todo.png') });
     const t = await talk('tam');
-    check(t.includes(tx('v2.quest.cargo.offer').slice(0, 40)), `Tam's dialogue offers the quest: ${JSON.stringify(t.slice(0, 200))}`);
+    check(t.includes(offered('v2.quest.cargo.offer')), `Tam's dialogue offers the quest: ${JSON.stringify(t.slice(0, 200))}`);
     await page.screenshot({ path: path.join(outDir, 'cargo-1-tam.png') });
+    await accept('tam', 'cargo');
     await closeBand();
     await run({ type: 'askPapers' });
     await run({ type: 'haul' }); await openTown();
@@ -118,8 +132,9 @@ try {
   if (kind === 'sharps') {
     await openTown();
     const t = await talk('lio');
-    check(t.includes(tx('v2.quest.sharps.offer').slice(0, 40)), `Lio's dialogue offers the quest: ${JSON.stringify(t.slice(0, 200))}`);
+    check(t.includes(offered('v2.quest.sharps.offer')), `Lio's dialogue offers the quest: ${JSON.stringify(t.slice(0, 200))}`);
     await page.screenshot({ path: path.join(outDir, 'sharps-0-lio.png') });
+    await accept('lio', 'sharps');
     await closeBand();
     await run({ type: 'faceSharps', how: 'pay' }); await openTown();
     check((await state()).facts.includes('sharps-gone'), 'the card sharps gone');
@@ -134,6 +149,7 @@ try {
   }
   if (kind === 'encounter') {
     await open(q); await sleep(400);
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
     await page.waitForFunction(() => !!document.querySelector('.pm-talk[data-encounter]'), { timeout: 8000 }).catch(() => {});
     const band = await page.evaluate(() => { const r = document.querySelector('.pm-talk[data-encounter]'); return r ? { text: r.textContent, buttons: [...r.querySelectorAll('.opts .pm-btn')].map((x) => x.textContent) } : null; });
@@ -143,7 +159,9 @@ try {
     check(fx.reduced === !!process.env.REDUCED && (fx.reduced ? fx.move === '0' : fx.move !== '0'), `the game's reduced motion ${fx.reduced ? 'on' : 'off'} (the system's ${process.env.MOTION ?? 'as headless Chrome reports it'}), --ds-move ${JSON.stringify(fx.move)}`);
     await page.screenshot({ path: path.join(outDir, 'encounter-0-band.png') });
     const c0 = (await state()).player.coins;
+    await sleep(450);
     await page.evaluate(() => [...document.querySelectorAll('.pm-talk[data-encounter] .opts .pm-btn')][1].click());
+    await yes();
     done.push({ type: 'answer', how: 'refuse' });
     await sleep(400);
     const st = await state();
@@ -155,6 +173,7 @@ try {
   if (kind === 'fight' || kind === 'qfight') {
     const quest = kind === 'qfight';
     await open(q); await sleep(400);
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
     let c0;
     if (!quest) {
@@ -162,7 +181,9 @@ try {
       const band = await page.evaluate(() => { const r = document.querySelector('.pm-talk[data-encounter]'); return r ? { buttons: [...r.querySelectorAll('.opts .pm-btn')].map((x) => x.textContent) } : null; });
       check(!!band && band.buttons.length === 3 && band.buttons[2].includes(tx('v2.encounter.sharps.fight', { n: 5 }).slice(0, 20)), `the three answers, the fight last: ${JSON.stringify(band)}`);
       c0 = (await state()).player.coins;
+      await sleep(450);
       await page.evaluate(() => [...document.querySelectorAll('.pm-talk[data-encounter] .opts .pm-btn')][2].click());
+      await yes();
       done.push({ type: 'answer', how: 'fight' });
     } else {
       // the quest's own list: the fight beside paying, its slot in its tag, then the sand's door
@@ -194,6 +215,7 @@ try {
     check(seen.hud.includes(tx('v2.encounter.fightTitle')), 'the HUD says it: ' + tx('v2.encounter.fightTitle'));
     check(seen.worn === 'hero-x3-combat production, npc-m-x3-combat production', `the sheets worn: ${seen.worn}`);
     await page.screenshot({ path: path.join(outDir, 'fight-2-gate.png') });
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
     const atArena = await page.evaluate(() => window.__game.state()), node = AM.autoOutcome(atArena, 'challenge');
     const end = await page.evaluate(() => { const a = window.__arena, s = a.sim; for (let i = 0; i < 60 * 600 && !(s.over && document.querySelector('.pm-overlay')); i++) a.update(1 / 60); return { over: s.over, t: s.t }; });
@@ -201,8 +223,10 @@ try {
     const outcome = await page.evaluate(() => window.__outcome);
     check(end.over && outcome.winner === want && outcome.winner === node.winner && outcome.playerHp === node.playerHp, `the bout ends: ${outcome.winner} wins at ${end.t.toFixed(1)} s, the game's own duel`);
     await page.screenshot({ path: path.join(outDir, 'fight-3-result.png') });
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
     await open(await page.evaluate(() => window.__go));
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
     const st = await state();
     check(!st.v2.challenge && !st.v2.encounter, 'the fight is over');

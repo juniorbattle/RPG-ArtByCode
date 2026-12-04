@@ -17,6 +17,8 @@ import { boutPiece } from '../audio/plan';
 import { RIVALS } from '../narrative/roster';
 import { ACTION_NAMES_EN } from '../narrative/texts';
 
+/** a panel of the arena that comes up by itself (the gate, a result): a press under way never answers it (journal Passe MA1) */
+const ready = (o: { root: HTMLElement; done: Promise<string> }): Promise<string> => { breathe(o.root); return o.done; };
 /** the actions' names in the page's language (journal Passe RG4: the English through the table's `word`) */
 const actionNames = (): Record<string, string> => Object.fromEntries(Object.entries(ACTION_NAMES_EN).map(([k, v]) => [k, word(v)]));
 import { cap, lang, num, said, tx, word, type TextRef } from '../narrative/text';
@@ -25,6 +27,8 @@ import { go, installGameApi, type Boot } from './play';
 import { portraitUrl, preloadPortraits } from './portraits';
 import { writeSave } from './save';
 import { esc, overlay } from './style';
+import { breathe } from '../input/press';
+import type { DuelOutcome } from '../tournament/pool';
 import { standingsHtml } from './board';
 import { fontsReady, installDesign } from './design/system';
 import { progressOn } from './loading';
@@ -62,7 +66,9 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   if (!sheet || (!challenge && (st.slot !== 'afternoon' || m?.winner))) {
     b.loading.remove();
     (window as any).__ready = true;
-    await overlay(`<h2 class="pm-h">${tx('ui.arena.title')}</h2><p>${!sheet ? tx('ui.arena.noBout') : m?.winner ? tx('ui.arena.fought') : tx('ui.arena.afternoon')}</p>`, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]).done;
+    const none = overlay(`<h2 class="pm-h">${tx('ui.arena.title')}</h2><p>${!sheet ? tx('ui.arena.noBout') : m?.winner ? tx('ui.arena.fought') : tx('ui.arena.afternoon')}</p>`, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]);
+    breathe(none.root);
+    await none.done;
     go(b.params);
     return;
   }
@@ -90,7 +96,9 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
       // a challenge or a reprisal in town (lot L2b, EV-5 « L’arène aux gradins vides »): the stands empty, no crowd, the lists' piece of the band
       // the duel's seed goes with its script: the manual mode's presses replay the duel with it (journal Passe CM2: until then a game's arena had none, `press` always refused and the hand
       // only worked on the arena's own page)
-      ? { rules: 'auto', auto: { result: ao.duel, ren: ao.bout.ren, foe: ao.bout.foe, names: { ren: st.player.name, marek: opp.name }, seed: ao.bout.seed }, foe: opp.id, assist: 'subtle', texts, piece: challenge ? 'lices' : boutPiece(m?.stage), ...(challenge ? { empty: true } : {}), ...(master ? { master } : {}), onOver: (r) => void finish(r) }
+      ? { rules: 'auto', auto: { result: ao.duel, ren: ao.bout.ren, foe: ao.bout.foe, names: { ren: st.player.name, marek: opp.name }, seed: ao.bout.seed }, foe: opp.id, assist: 'subtle', texts, piece: challenge ? 'lices' : boutPiece(m?.stage), ...(challenge ? { empty: true } : {}), ...(master ? { master } : {}), onOver: (r) => void finish(r),
+        // given up from the pause (journal Passe MA1): the defeat of a bout left (CM-13), whole, without a note of Master Corvin
+        onGiveUp: () => void settle(leftOutcome(ao)) }
       : dyn
       ? { data: dynSheetData(sheet, actionNames()), rules: 'dynamic', foe: opp.id, assist: view.assist, texts, onOver: (r) => void finish(r) }
       : { data: sheetData(sheet, actionNames()), foe: opp.id, assist: sheet.assist, texts, onOver: (r) => void finish(r) },
@@ -115,7 +123,7 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   // the version 2's gate says that leaving the bout loses it (CM-13); it says who fights only when it is the computer, which the player chose on the sheet (AU-1, journal Passe RT2)
   const byComputer = handIn(st, challenge ? 'challenge' : 'bout') ? '' : `<p class="pm-sub">${esc(tx('v2.arena.byComputer'))}</p>`;
   const gateV2 = `${gate}${byComputer}<p class="pm-sub">${tx('v2.arena.leaveLoses')}</p>`;
-  await overlay(v2 ? gateV2 : `${gate}${report}${prep.length ? `<p class="pm-sub">${tx('ui.arena.prep')}</p><p>${esc(prep.join(' · '))}</p>` : ''}`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true).done;
+  await ready(overlay(v2 ? gateV2 : `${gate}${report}${prep.length ? `<p class="pm-sub">${tx('ui.arena.prep')}</p><p>${esc(prep.join(' · '))}</p>` : ''}`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true));
   app.paused = false; app.moment = false;
   // SY-10 (the operator's « Le résultat de la tactique écrit à l’ouverture », journal Passe SY2) as the operator's CM-13 changed it (« Un combat manuel quitté est perdu », his
   // note « je pense que un combat quitte doit etre perdu qu'importe le mode », journal Passe CM2): the fight under way, a duel the page leaves before its end is LOST, in both
@@ -138,13 +146,17 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   async function finish(r: { winner: 'ren' | 'marek'; hp: Record<string, number>; maxHp: Record<string, number>; finisher: string | null }): Promise<void> {
     // Master Corvin's note (lot 3 of « La Brute »): read from the duel the arena played (the presses of the hand in it), handed in with the result
     const note = ao && !reprisal ? boutNote(app.auto?.result ?? ao.duel, ao.bout.ren, ao.bout.foe, { day: st.day, foe: ao.bout.foeId, kind: challenge ? 'challenge' : 'bout' }) : undefined;
-    const outcome = { winner: r.winner === 'ren' ? 'player' : 'opponent', playerHp: r.hp.ren, playerMaxHp: r.maxHp.ren, opponentHp: r.hp.marek, opponentMaxHp: r.maxHp.marek, finisher: r.finisher, ...(note ? { note } : {}) };
+    await settle({ winner: r.winner === 'ren' ? 'player' : 'opponent', playerHp: r.hp.ren, playerMaxHp: r.maxHp.ren, opponentHp: r.hp.marek, opponentMaxHp: r.maxHp.marek, finisher: r.finisher, ...(note ? { note } : {}) }, note);
+  }
+
+  /** the result handed to the game, saved, and said */
+  async function settle(outcome: DuelOutcome, note?: ReturnType<typeof boutNote>): Promise<void> {
     (window as any).__outcome = outcome;
     if (st.v2) delete st.v2.$pending;
     const res = (window as any).__game.act(challenge ? { type: 'challengeResult', outcome } : { type: 'fight', outcome });
     if (!res.ok) { console.error(res.reason); return; }
     writeSave(st);
-    const won = r.winner === 'ren', lines = (res.events as Array<{ visible: boolean; text: string; kind: string; id: string; $t?: TextRef }>).filter((e) => e.visible && e.id !== 'cards:offered' && (e.kind === 'match' || e.kind === 'consequence' || (!!challenge && e.kind === 'action'))).map((e) => `<p>${esc(said(e.text, e.$t))}</p>`).join('');
+    const won = outcome.winner === 'player', lines = (res.events as Array<{ visible: boolean; text: string; kind: string; id: string; $t?: TextRef }>).filter((e) => e.visible && e.id !== 'cards:offered' && (e.kind === 'match' || e.kind === 'consequence' || (!!challenge && e.kind === 'action'))).map((e) => `<p>${esc(said(e.text, e.$t))}</p>`).join('');
     // the operator's DB11-5 « Le dire partout » (journal Passe DB13): a version 2 bout won says the vigour it gives and the health of the next bout; a challenge won
     // says it gives none (GP-14 « La vigueur pour les combats du tournoi seulement (décision A3 : précise DB7-4) », journal Passe GP2), a reprisal nothing
     const vigour = won && v2 && !challenge ? `<p class="pm-vigour">${esc(tx('v2.result.vigour', { n: VIGOUR_HP, hp: duelStats(st).hp ?? 0, k: num(AUTO_RULES.hpScale) }))}</p>`
@@ -156,9 +168,10 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
     const html = `<p class="pm-big">${won ? tx('ui.arena.victory') : tx('ui.arena.defeat')}</p>${lines}${offer ? '<div class="pm-cards-slot"></div>' : ''}${vigour}${corvin}${challenge ? '' : `<p class="pm-sub">${tx('ui.pool')}</p>${standingsHtml(st, standings(st))}`}`;
     if (offer) {
       const o = overlay(html, [{ id: 'later', label: tx('ui.card.later') }]), foot = o.root.querySelector<HTMLElement>('.pm-foot')!;
+      breathe(o.root);
       mountCards({ slot: o.root.querySelector<HTMLElement>('.pm-cards-slot')!, foot, later: foot.querySelector<HTMLButtonElement>('button')!, state: () => st, act: (a) => (window as any).__game.act(a), backLabel: tx('ui.arena.back') });
       await o.done;
-    } else await overlay(html, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]).done;
+    } else await ready(overlay(html, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]));
     go(b.params);
   }
 }
@@ -176,11 +189,13 @@ async function startTraining(b: Boot, real: GameState): Promise<void> {
   const { seed, reached, result } = pickTrainingSeed(st, ren, foe);
   const q = new URLSearchParams(arenaQuery(real));
   for (const k of ['fps', 'freeze', 'painters', 'hud', 'gpuprof', 'input', 'fx']) if (b.params.has(k)) q.set(k, b.params.get(k)!);
-  const texts = { ...(lang() === 'fr' ? AUTO_TEXTS_FR : AUTO_TEXTS_EN), subtitle: tx('train.title'), subMarek: title };
+  const own = lang() === 'fr' ? AUTO_TEXTS_FR : AUTO_TEXTS_EN;
+  const texts = { ...own, subtitle: tx('train.title'), subMarek: title, giveUpWhat: own.giveUpFree };
   (window as any).__training = { seed, foe: TRAIN_FOE, reached };
   const app = new ArenaApp({
     canvas: b.canvas, params: q, onProgress: progressOn(b.label, b.bar),
-    match: { rules: 'auto', auto: { result, ren, foe, names: { ren: st.player.name, marek: name }, seed }, foe: TRAIN_FOE, assist: 'subtle', texts, piece: 'lices', empty: true, onOver: (r) => void end(r) },
+    // given up (journal Passe MA1): back to the Cité, nothing written, the training still offered (EN-3: nothing is at stake)
+    match: { rules: 'auto', auto: { result, ren, foe, names: { ren: st.player.name, marek: name }, seed }, foe: TRAIN_FOE, assist: 'subtle', texts, piece: 'lices', empty: true, onOver: (r) => void end(r), onGiveUp: () => go(b.params) },
   });
   (window as any).__arena = app;
   await app.init();
@@ -193,7 +208,7 @@ async function startTraining(b: Boot, real: GameState): Promise<void> {
   let n = 0;
   const wait = () => { if (++n > 3) (window as any).__ready = true; else requestAnimationFrame(wait); };
   wait();
-  await overlay(`<p class="pm-sub">${esc(tx('train.title'))}</p><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(title)}</p><p class="pm-sub">${esc(tx('train.gate.hand'))}</p>`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true).done;
+  await ready(overlay(`<p class="pm-sub">${esc(tx('train.title'))}</p><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(title)}</p><p class="pm-sub">${esc(tx('train.gate.hand'))}</p>`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true));
   app.paused = false; app.moment = false;
   // the coach says every lesson, whatever this browser has seen (EN-9)
   const duel = { ren, foe, form: result.form, names: { ren: st.player.name, marek: name } };
@@ -208,8 +223,8 @@ async function startTraining(b: Boot, real: GameState): Promise<void> {
     const note = boutNote(app.auto?.result ?? result, ren, foe, { day: st.day, foe: TRAIN_FOE, kind: 'rehearsal' });
     (window as any).__trainingOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note, raw).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    await overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`,
-      [{ id: 'back', label: tx('train.result.back'), primary: true }]).done;
+    await ready(overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`,
+      [{ id: 'back', label: tx('train.result.back'), primary: true }]));
     go(b.params);
   }
 }
@@ -223,17 +238,18 @@ async function startReview(b: Boot, st: GameState, which: 'win' | 'loss'): Promi
   if (!rv) {
     b.loading.remove();
     (window as any).__ready = true;
-    await overlay(`<h2 class="pm-h">${tx('nb.rehearsal')}</h2><p>${esc(tx('prep.review.none'))}</p>`, [{ id: 'back', label: tx('prep.review.back'), primary: true }]).done;
+    await ready(overlay(`<h2 class="pm-h">${tx('nb.rehearsal')}</h2><p>${esc(tx('prep.review.none'))}</p>`, [{ id: 'back', label: tx('prep.review.back'), primary: true }]));
     go(b.params);
     return;
   }
   const r0 = rv, opp = RIVALS[rv.foeId], q = new URLSearchParams(arenaQuery(st));
   for (const k of ['fps', 'freeze', 'painters', 'hud', 'gpuprof', 'input', 'fx']) if (b.params.has(k)) q.set(k, b.params.get(k)!);
-  const texts = { ...(lang() === 'fr' ? AUTO_TEXTS_FR : AUTO_TEXTS_EN), subtitle: tx('prep.review.title', { name }), subMarek: opp?.epithet ?? '' };
+  const own = lang() === 'fr' ? AUTO_TEXTS_FR : AUTO_TEXTS_EN;
+  const texts = { ...own, subtitle: tx('prep.review.title', { name }), subMarek: opp?.epithet ?? '', giveUpWhat: own.giveUpReview };
   (window as any).__review = { which, seed: rv.seed, foe: rv.foeId };
   const app = new ArenaApp({
     canvas: b.canvas, params: q, onProgress: progressOn(b.label, b.bar),
-    match: { rules: 'auto', auto: { result: rv.result, ren: rv.ren, foe: rv.foe, names: { ren: st.player.name, marek: name } }, foe: rv.foeId, assist: 'subtle', texts, piece: 'lices', empty: true, onOver: (r) => void end(r) },
+    match: { rules: 'auto', auto: { result: rv.result, ren: rv.ren, foe: rv.foe, names: { ren: st.player.name, marek: name } }, foe: rv.foeId, assist: 'subtle', texts, piece: 'lices', empty: true, onOver: (r) => void end(r), onGiveUp: () => go(b.params) },
   });
   (window as any).__arena = app;
   await app.init();
@@ -246,13 +262,13 @@ async function startReview(b: Boot, st: GameState, which: 'win' | 'loss'): Promi
   let n = 0;
   const wait = () => { if (++n > 3) (window as any).__ready = true; else requestAnimationFrame(wait); };
   wait();
-  await overlay(`<p class="pm-sub">${esc(tx('prep.review.title', { name }))}</p><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p>`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true).done;
+  await ready(overlay(`<p class="pm-sub">${esc(tx('prep.review.title', { name }))}</p><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p>`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true));
   app.paused = false; app.moment = false;
   async function end(r: { winner: 'ren' | 'marek' }): Promise<void> {
     const note = boutNote(app.auto?.result ?? r0.result, r0.ren, r0.foe, { day: st.day, foe: r0.foeId, kind: 'rehearsal' });
     (window as any).__reviewOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    await overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'prep.review.won' : 'prep.review.lost')}</p><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`, [{ id: 'back', label: tx('prep.review.back'), primary: true }]).done;
+    await ready(overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'prep.review.won' : 'prep.review.lost')}</p><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`, [{ id: 'back', label: tx('prep.review.back'), primary: true }]));
     go(b.params);
   }
 }

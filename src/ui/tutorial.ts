@@ -27,6 +27,7 @@ import { trained, v2KitOf } from '../simulation/v2';
 import { forgetLessons } from './duelTutorial';
 import { arrowKeys, closeLabel, el, esc, fillFoot, footBtn, pickRow, scrollFade } from './style';
 import { bindCap, keyCap } from '../input/caps';
+import { BREATH_MS } from '../input/press';
 import type { Act } from '../settings/keys';
 
 /** The tutorial of the default game (the operator's request of 2026-11-09 and his sheet, journal Passes TU1 / TU2 / TU3): a tour of six bands over the live page
@@ -74,7 +75,7 @@ const keptPlaces = (): Record<string, string> => readJson<Record<string, string>
 // ------------------------------------------------------------------------------------------------ texts: keys in caps, numbers from the data
 
 /** the caps a text may hold: `[E]` talk, `[Q]` the list, `[Menu]` the menu (Esc, the pad's Start), `[M]` the map, `[Space]`, `[Enter]`, `[Back]` (Esc in a page),
- *  `[J]`, `[K]`, `[L]` the duel's attack, guard and dodge, `[Move]` the walk's four keys, `[Run]` the run. An action's cap shows the player's key, a fixed
+ *  `[J]`, `[K]`, `[L]` the duel's attack, guard and dodge, `[Pause]` its pause, `[Move]` the walk's four keys, `[Run]` the run. An action's cap shows the player's key, a fixed
  *  key's its name in the page's language (the remapping, journal Passe RM2: RM-6, RM-7; src/input/caps.ts) */
 const hints = 'data-cap="hints"', arena = 'data-cap="arena"';
 const CAPS: Record<string, () => string> = {
@@ -83,13 +84,15 @@ const CAPS: Record<string, () => string> = {
   // the duel's keys (journal Passe TU4): the pad's buttons in the duel; in the duel played by the computer the attack's key is ×2 and the dodge's « Skip »
   // (journal Passe LC3, LC3-8: renamed at lot 5)
   J: () => bindCap('attack', arena), K: () => bindCap('guard', arena), L: () => bindCap('dodge', arena),
+  // the duel's pause, whose menu skips or gives up a bout (journal Passe MA1)
+  Pause: () => bindCap('pause', arena),
   Move: () => (['up', 'left', 'down', 'right'] as const).map((a) => bindCap(a, hints)).join(''), Run: () => bindCap('run', hints),
   // the order of the four moved on the match sheet and the skills page (journal Passe LC3): the player's left and right
   Left: () => bindCap('left'), Right: () => bindCap('right'),
   // the tactic's key on the skills page and the match sheet, and the hand's four in the duel (lot 2 of the second redesign, journal Passe SL3)
   C: () => keyCap('C'), Hand: () => (['skill1', 'skill2', 'skill3', 'skill4'] as const).map((a) => bindCap(a, arena)).join(''),
 };
-const CAP_TOKEN = /\[(E|Q|Menu|M|Space|Enter|Back|J|K|L|Move|Run|Left|Right|C|Hand)]/g;
+const CAP_TOKEN = /\[(E|Q|Menu|M|Space|Enter|Back|J|K|L|Pause|Move|Run|Left|Right|C|Hand)]/g;
 /** a line of the table, its caps drawn and the rest escaped */
 export const inline = (t: string): string => esc(t).replace(CAP_TOKEN, (_, k: string) => CAPS[k]());
 /** a text of the table as paragraphs, its caps drawn and the rest escaped */
@@ -263,7 +266,7 @@ export function offerTraining(): Promise<boolean> {
   body.innerHTML = `<p class="tu-step">${tx('train.offer.step')}</p><h2 class="pm-h">${tx('train.offer.title')}</h2>${rich(tx('train.offer.body', { corvin: nameOf('corvin') }))}`;
   return new Promise((done) => {
     let since = 0;
-    const end = (yes: boolean): void => { if (performance.now() - since < 250) return; root.remove(); back?.focus?.({ preventScroll: true }); done(yes); };
+    const end = (yes: boolean): void => { if (performance.now() - since < BREATH_MS) return; root.remove(); back?.focus?.({ preventScroll: true }); done(yes); };
     const go = footBtn('Enter', tx('train.offer.go'), () => end(true), true), later = footBtn('Esc', tx('train.offer.later'), () => end(false));
     const foot = el('div', 'pm-foot'); fillFoot(foot, go, later);
     card.append(body, foot); root.appendChild(card);

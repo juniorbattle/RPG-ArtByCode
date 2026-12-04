@@ -243,7 +243,7 @@ try {
   // the duel played by the computer, in the manual mode (the hand's keys do nothing in auto, journal Passe CM2)
   await bout('manual');
   const caps = await page.evaluate(() => ({ x2: document.querySelector('#ah-bar .ah-b.ctl[data-act="speed"] kbd')?.textContent, skip: document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"] kbd')?.textContent, hand: [...document.querySelectorAll('#ah-bar .ah-b.slot .ord kbd')].map((k) => k.textContent).join('') }));
-  check(caps.x2 === 'U' && caps.hand === 'Y234' && caps.skip === 'L', `the HUD's caps are the player's: ×2 ${caps.x2}, the hand ${caps.hand}, Skip ${caps.skip}`);
+  check(caps.x2 === 'U' && caps.hand === 'Y234' && caps.skip === undefined, `the HUD's caps are the player's: ×2 ${caps.x2}, the hand ${caps.hand}; no key on « Skip » (journal Passe MA1)`);
   check((await speed()) === 1, 'the bout starts at ×1');
   await tap('KeyJ', 'j');
   check((await speed()) === 1, 'J (the old attack key) does not give ×2');

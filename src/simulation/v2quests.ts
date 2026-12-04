@@ -52,6 +52,10 @@ export function offerQuest(s: GameState, who: string, emit: Emit): void {
   emit({ kind: 'action', id: `quest:${id}`, cause: 'action:talk', visible: true, text: tx(OFFER[id]) });
 }
 const OFFER: Record<QuestId, TextKey> = { cargo: 'v2.quest.cargo.offer', herbs: 'v2.quest.herbs.offer', treatise: 'v2.quest.treatise.offer', sharps: 'v2.quest.sharps.offer' };
+/** the words of a quest on offer, before it is taken (the dialogue shows them and a line of it accepts the quest: src/ui/townUi.ts) */
+export const questOfferText = (id: QuestId): string => tx(OFFER[id]);
+/** a quest's deadline in words (« before dusk on day 3 »), taken or not */
+export const deadlineText = (id: QuestId): string => tx(QUESTS[id].deadline.slot === 'afternoon' ? 'v2.quest.deadline.dusk' : 'v2.quest.deadline.night', { day: QUESTS[id].deadline.day });
 const FAILED: Record<QuestId, TextKey> = { cargo: 'v2.quest.cargo.failed', herbs: 'v2.quest.herbs.failed', treatise: 'v2.quest.treatise.failed', sharps: 'v2.quest.sharps.failed' };
 
 /** has the deadline's slot ended (the slot ending now is `s.day` / `s.slot`) */
@@ -106,7 +110,7 @@ export function questStep(s: GameState, id: QuestId): { text: string; place: Pla
 export function questDeadline(s: GameState, id: QuestId): string | null {
   const q = QUESTS[id], st = s.quests[id];
   if (!st || !q.deadline.before.includes(st)) return null;
-  return tx(q.deadline.slot === 'afternoon' ? 'v2.quest.deadline.dusk' : 'v2.quest.deadline.night', { day: q.deadline.day });
+  return deadlineText(id);
 }
 
 // ------------------------------------------------------------------------------------------------ the actions of the quests (the cargo's are roles.ts')

@@ -83,6 +83,7 @@ try {
   const name = PEOPLE[who].name, isChamp = !!CH.masterOf(who), shown = inLang(() => TXT.word(name)), foe = isChamp ? inLang(() => CH.championName(who)) : shown, rep = isChamp ? inLang(() => CH.championTitle(who)) : '';
   if (kind === 'caught') {
     // the news band read and closed, the holder's band opens by itself: their words, the fine and the fight on its two buttons, their face
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
     await page.waitForFunction(() => document.querySelector('.pm-talk[data-caught="1"]'), { timeout: 20000 }).catch(() => null);
     const band = await page.evaluate(() => { const r = document.querySelector('.pm-talk[data-caught="1"]'); return r ? { text: r.textContent, buttons: [...r.querySelectorAll('.pm-btn')].map((x) => x.textContent), face: r.querySelector('img')?.getAttribute('src')?.slice(0, 22) ?? 'none' } : null; });
@@ -102,8 +103,13 @@ try {
     // the fight chosen through the band's button (an action of the game, replayed)
     const clicked = await page.evaluate((t) => { const x = [...document.querySelectorAll('.pm-talk[data-caught="1"] .pm-btn')].find((y) => y.textContent.includes(t)); x?.click(); return !!x; }, say('v2.caught.fight', { name: foe, fine: 2 * fine }));
     check(clicked, 'the fight chosen');
+    // a fight asks first (journal Passe MA1): « Yes », after the question's breath
+    check(await page.evaluate(() => !!document.querySelector('.pm-talk[data-caught="1"] [data-confirm="yes"]')), 'the band asks before the fight');
+    await new Promise((r) => setTimeout(r, 450));
+    await page.evaluate(() => document.querySelector('.pm-talk[data-caught="1"] [data-confirm="yes"]')?.click());
     done.push({ type: 'fightCatch' });
   } else {
+    await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
     const talk = await page.evaluate((w) => { window.__ui.openPerson(w); const r = document.querySelector('.pm-talk'); return { buttons: [...(r?.querySelectorAll('.pm-btn') ?? [])].map((x) => x.textContent), face: r?.querySelector('img')?.getAttribute('src')?.slice(0, 22) ?? 'none' }; }, who);
     const demand = say('v2.seize.label', { item: inLang(() => itemName(PASSERS[who].item)), name, champion: foe });
@@ -112,7 +118,7 @@ try {
     check(talk.face.startsWith('data:image/png'), `${name}'s face in the dialogue: ${talk.face}`);
     await new Promise((r) => setTimeout(r, 500)); // (the band's fade in)
     await page.screenshot({ path: path.join(outDir, `${kind}-${who}-${mode}-0-talk.png`) });
-    done.push({ type: 'talk', who });
+    done.push({ type: 'talk', who, hold: true });
     await run({ type: 'seize', who });
     // the sand's door on the list's key
     const label = await page.evaluate(() => { window.__ui.openHere(); const x = [...document.querySelectorAll('.pm-talk .pm-btn.primary')][0]; const t = x?.textContent ?? ''; x?.click(); return t; });
@@ -166,6 +172,7 @@ try {
   check(await page.evaluate((t) => document.body.textContent.toLowerCase().includes(t), foe.toLowerCase()), `the HUD names ${foe}`);
   const gateFace = await page.evaluate(() => { const i = document.querySelector('.pm-overlay .pm-rep img'); return i ? { src: i.getAttribute('src')?.slice(0, 22), px: getComputedStyle(i).imageRendering } : null; });
   check(isChamp ? gateFace?.src?.startsWith('data:image/png') && gateFace.px === 'pixelated' : gateFace === null, `the gate shows ${isChamp ? `the master's face (${JSON.stringify(gateFace)})` : 'no master'}`);
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
   await page.evaluate(() => { const a = window.__arena; for (let i = 0; i < 60 * 25; i++) a.update(1 / 60); });
   await page.screenshot({ path: path.join(outDir, `${kind}-${who}-${mode}-2-sand.png`) });
@@ -180,8 +187,10 @@ try {
   check(!isChamp || result.toLowerCase().includes(foe.toLowerCase()), `the result screen names ${foe}: ${result.slice(0, 160)}`);
   check(end.over && outcome.winner === want, `the bout ends: ${outcome.winner} wins at ${end.t.toFixed(1)} s`);
   check(outcome.winner === node.winner && outcome.playerHp === node.playerHp && outcome.opponentHp === node.opponentHp, `the arena's duel is the game's (${node.winner} at ${node.duel.t} s)`);
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn').click());
   await open(await page.evaluate(() => window.__go));
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
   const st = await page.evaluate(() => ({ s: window.__game.state(), h: window.__game.hash() }));
   check(!st.s.v2.challenge && !st.s.v2.caught, 'the fight is over, nobody holds the player');

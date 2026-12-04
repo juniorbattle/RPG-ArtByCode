@@ -33,7 +33,7 @@ async function prepare(page) {
   if (MOTION) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: MOTION }]);
 }
 fs.mkdirSync(outDir, { recursive: true });
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--no-sandbox', '--window-size=1280,720', '--hide-scrollbars'], defaultViewport: { width: 1280, height: 720 }, protocolTimeout: READY });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--no-sandbox', '--window-size=1280,720', '--mute-audio', '--hide-scrollbars'], defaultViewport: { width: 1280, height: 720 }, protocolTimeout: READY });
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };
 const server = await createServer({ root: path.resolve(import.meta.dirname, '..'), configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
@@ -86,7 +86,10 @@ try {
       const t2 = A.auto.t - t1, fast = A.speed; A.action('attack', true);
       // « Skip » behind the black: the curtain down before the duel jumps, its K.O. reached under it, then lifted and gone (on the arena's own clock)
       const fade = { maxOp: 0, overAt: -1, opAtOver: -1, frames: 0 };
+      // no key skips (journal Passe MA1): the dodge's leaves the replay running; the confirmed « Skip » of the pause (skipBout) plays it behind the black
       A.action('dodge', true);
+      const kept = !A.skipFade && !A.auto.over;
+      A.skipBout();
       for (let i = 0; i < 60; i++) {
         A.update(1 / 60);
         const el = document.querySelector('.ar-skip-fade'), op = el ? +el.style.opacity : 0;
@@ -95,18 +98,19 @@ try {
       }
       fade.left = !!document.querySelector('.ar-skip-fade');
       const PT = A.set.portraits;
-      return { steps, slots, ctl, jumped, moments: moments.length, off: off.slice(0, 6), nOff: off.length, ren: seen.ren.size, marek: seen.marek.size, cards, end, res: { hp: res.hp, winner: res.winner, t: res.t }, t1, t2, fast, skipped: { over: A.auto.over, t: A.auto.t }, fade, body: { ren: [body.ren.max, body.ren.snaps], marek: [body.marek.max, body.marek.snaps] }, landed, sheets: A.sheets?.info.sheets.map((s) => `${s.id} ${s.runtimeUse}`), face: [PT.ren?.width, PT.marek?.width] };
+      return { kept, steps, slots, ctl, jumped, moments: moments.length, off: off.slice(0, 6), nOff: off.length, ren: seen.ren.size, marek: seen.marek.size, cards, end, res: { hp: res.hp, winner: res.winner, t: res.t }, t1, t2, fast, skipped: { over: A.auto.over, t: A.auto.t }, fade, body: { ren: [body.ren.max, body.ren.snaps], marek: [body.marek.max, body.marek.snaps] }, landed, sheets: A.sheets?.info.sheets.map((s) => `${s.id} ${s.runtimeUse}`), face: [PT.ren?.width, PT.marek?.width] };
     });
     const sc = AV.sceneAutoDuel(foe);
     check(JSON.stringify(r.res) === JSON.stringify({ hp: sc.result.hp, winner: sc.result.winner, t: sc.result.t }), `${foe}: the page's duel is Node's (${r.res.winner === 0 ? 'Ren' : r.res.winner === 1 ? foe : 'decided on health'} at ${r.res.t} s, ${r.res.hp.join(' / ')})`);
     check(r.end.ren === r.res.hp[0] && r.end.marek === r.res.hp[1] && /Victory|Defeat|Victoire|Défaite/.test(r.end.ko ?? ''), `${foe}: the replay ends on it (${r.end.ko})`);
-    check(r.slots.join() === sc.ren.skills.map((a) => a.id).join() && r.ctl.join() === 'speed:attack,skip:dodge,pause:pause' /* the pause since journal Passe IA6, IA-09, C-02 */, `${foe}: the foot: ${r.slots.join(', ')} | ${r.ctl.join(', ')}`);
+    check(r.slots.join() === sc.ren.skills.map((a) => a.id).join() && r.ctl.join() === 'speed:attack,skip:undefined,pause:pause' /* the pause since journal Passe IA6, IA-09, C-02; no key on « Skip » since journal Passe MA1 */, `${foe}: the foot: ${r.slots.join(', ')} | ${r.ctl.join(', ')}`);
     // (half the steps at least: under the model a haste shortens the charges, a four-blow enchaînement takes the rest; journal Passe BL1, Vessa 54 %)
     check(r.cards[0] > 0.5 * r.steps && r.cards[1] > 0.5 * r.steps, `${foe}: each card shows its charge on the timeline (Ren ${Math.round(100 * r.cards[0] / r.steps)} %, ${foe} ${Math.round(100 * r.cards[1] / r.steps)} % of the steps)`);
     check(r.sheets?.join(', ') === `hero-x3-combat production, ${foe}-x3-combat production` && r.face[1] === 32, `${foe}: the sheets worn: ${r.sheets?.join(', ')}; faces ${r.face}`);
     check(r.nOff === 0, `${foe}: every step drawn with baked frames (${r.ren} of Ren's, ${r.marek} of ${foe}'s)${r.nOff ? `: ${r.off.join('; ')}` : ''}`);
     check(r.jumped.length >= 8, `${foe}: ${r.jumped.length} of ${r.moments} scripted moments (${r.jumped.join(', ')})`);
     check(r.fast === 2 && Math.abs(r.t2 - 2 * r.t1) < 0.05, `${foe}: ×2 doubles the clock (${r.t1.toFixed(2)} s then ${r.t2.toFixed(2)} s for 1 s)`);
+    check(r.kept, `${foe}: the dodge's key skips nothing`);
     check(r.skipped.over && Math.abs(r.skipped.t - r.end.t) < 0.5, `${foe}: « Skip » reaches the K.O. (${r.skipped.t.toFixed(1)} s)`);
     check(r.fade.maxOp === 1 && r.fade.opAtOver === 1 && r.fade.overAt >= 10 && !r.fade.left && r.fade.frames <= 40, `${foe}: « Skip » behind the black: the K.O. reached under the curtain at frame ${r.fade.overAt} (opacity ${r.fade.opAtOver}), lifted and gone after ${r.fade.frames} frames`);
     check(r.body.ren[1] === 0 && r.body.marek[1] === 0 && r.body.ren[0] <= 0.6 && r.body.marek[0] <= 0.6, `${foe}: the bodies never jump on the floor (largest step ${r.body.ren[0].toFixed(2)} m for Ren, ${r.body.marek[0].toFixed(2)} m for ${foe}, a frame at 60 fps)`);
@@ -245,8 +249,9 @@ try {
   const node = AM.autoOutcome(G.advance(st0, actions[0]).state), nodeHand = AM.autoOutcome(G.advance(st0, actions[0]).state, 'bout', { hand: true });
   check(a.rules === 'auto' && a.order.join() === order.join(), `the arena plays the order set: ${a.order.join(', ')}`);
   check(a.end === nodeHand.duel.t && a.hp.join() === [nodeHand.playerHp, nodeHand.opponentHp].join(), `the arena's duel is Node's on that state (${a.end} s, ${a.hp.join(' / ')})`);
+  await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
   await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
-  await page.evaluate(() => { const A = window.__arena; A.update(1 / 60); A.action('dodge', true); for (let i = 0; i < 400 && !document.querySelector('.pm-overlay .pm-btn'); i++) A.update(1 / 60); });
+  await page.evaluate(() => { const A = window.__arena; A.update(1 / 60); A.skipBout(); for (let i = 0; i < 400 && !document.querySelector('.pm-overlay .pm-btn'); i++) A.update(1 / 60); });
   await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 20000 });
   await page.screenshot({ path: path.join(outDir, 'sheet-3-result.png') });
   const outcome = await page.evaluate(() => window.__outcome), h = await page.evaluate(() => window.__game.hash());

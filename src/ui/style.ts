@@ -47,6 +47,8 @@ const CSS = `
 .pm-table tr.me .pm-num{color:var(--ds-accent)}
 .pm-table td.pts{text-align:right;white-space:nowrap}
 .pm-gap{margin-top:12px!important}
+/* the question before an action that spends, fights or cannot be undone (src/ui/confirm.ts, journal Passe MA1): what is asked about, large, over its consequences */
+.pm-ask-what{margin:2px 0 6px;font-size:var(--ds-fs-label);color:var(--ds-ivory)}
 .pm-center{text-align:center}
 .pm-toggle{cursor:pointer}
 .pm-overlay .pm-card.pm-two{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);column-gap:72px;width:min(1280px,100%);height:min(880px,calc(100vh - 64px));max-height:none;overflow:hidden;padding:6px 0 0;--hs:4}

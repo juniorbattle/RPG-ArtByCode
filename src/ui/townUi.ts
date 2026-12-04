@@ -16,7 +16,10 @@ import { newsLines } from './news';
 import { ENCOUNTERS, encounterOf } from '../simulation/v2encounter';
 import { NPC_FIGHTERS } from '../narrative/npcFighters';
 import { masterOf, masterName, championName, championHead, championTitle } from '../narrative/champions';
-import { QUEST } from '../simulation/v2questData';
+import { QUEST, TITLE, type QuestId } from '../simulation/v2questData';
+import { deadlineText, questOfferText, questOffered } from '../simulation/v2quests';
+import { askIn, confirmLines, needsConfirm } from './confirm';
+import { breathe } from '../input/press';
 import { skillsPage } from './skills';
 import { cap, itemText, lang, num, said, shortName, skillName, tx, word, type TextKey, type TextRef } from '../narrative/text';
 import { groupHere, isSabotage } from './listModel';
@@ -297,6 +300,8 @@ export class TownUi {
     card.appendChild(side); root.appendChild(card);
     document.body.appendChild(root); document.body.classList.add('pm-talking');
     this.current = root; scrollFade(list); this.fitWho(card);
+    // it comes up by itself, once the news are read: the press meant for them never answers it (journal Passe MA1)
+    breathe(root);
     ((list.querySelector('.pm-btn:not(:disabled)') as HTMLButtonElement | null) ?? leave).focus();
   }
 
@@ -318,7 +323,7 @@ export class TownUi {
     const shown = v2 ? v2Ranking(s).map((id) => rows.find((r) => r.id === id)!) : rows;
     const o = overlay(`<p class="pm-big">${v2 ? tx('v2.end.title') : tx('ui.end.title')}</p><p class="pm-sub pm-center">${v2 ? tx('v2.end.sub') : tx('ui.end.sub')}</p>${told.map((t) => `<p>${t}</p>`).join('')}<p class="pm-sub">${v2 ? tx('v2.end.order') : tx('ui.pool')}</p>${standingsHtmlRows(s, shown)}`,
       [{ id: 'stay', label: tx('ui.end.stay'), primary: true }, { id: 'title', label: tx('ui.end.back') }]);
-    this.current = o.root;
+    this.current = o.root; breathe(o.root);
     const r = await o.done;
     this.modal = false; this.current = null;
     if (r === 'title') leavePage(location.pathname);
@@ -406,6 +411,8 @@ export class TownUi {
     for (const o of opts) list.appendChild(this.optionButton(o, () => { if (o.action.type === 'fightCatch' && this.st.v2?.challenge) this.openChallengeSheet(); }));
     side.append(list, footOf(enterFoot(list, tx('ui.foot.choose')))); arrowKeys(side); card.appendChild(side); root.appendChild(card);
     document.body.appendChild(root); this.current = root; scrollFade(list); this.fitWho(card);
+    // it comes up by itself, over whatever the player was doing (journal Passe MA1)
+    breathe(root);
     (list.querySelector('.pm-btn:not(:disabled)') as HTMLButtonElement | null)?.focus();
     // opened on the page's first frame, before the baked faces are painted (a keeper on a square: found by tools/npc-duel-flow.mjs): drawn again with the face
     if (!url) void portraitsReady().then(() => { if (this.current === root && portraitUrl(c.by)) this.openCaught(); });
@@ -441,10 +448,8 @@ export class TownUi {
     const line = (o: ActionOption): HTMLButtonElement => {
       const b = this.optionButton(v2 && (o.action.type === 'rest' || o.action.type === 'wait') ? { ...o, label: o.action.type === 'rest' ? tx('v2.self.rest') : tx('v2.self.wait') } : o, undefined, o.action.type !== 'takeCard');
       // a theft says what being seen costs on the line itself (the operator's IA-09, C-14 of journal Passe IA1: the line said « free »)
-      if (v2 && (o.action.type === 'steal' || o.action.type === 'pickpocket')) {
-        const n = o.action.type === 'pickpocket' ? STEAL_REP.pocket : forced(s, o.action.shop) ? STEAL_REP.night : STEAL_REP.day;
-        b.querySelector('span')?.insertAdjacentHTML('beforeend', `<span class="pm-who">${esc(tx('ui.steal.risk', { n }))}</span>`);
-      }
+      const risk = v2 ? this.theftRisk(s, o) : null;
+      if (risk) b.querySelector('span')?.insertAdjacentHTML('beforeend', `<span class="pm-who">${esc(risk)}</span>`);
       return b;
     };
     // a version 2 game's list by groups (IA-04, src/ui/listModel.ts): the answer an encounter waits for under its own title, what the place is for, the people, then
@@ -482,12 +487,32 @@ export class TownUi {
     ((list.querySelector(v2 ? '.pm-btn:not(:disabled):not([data-group])' : '.pm-btn:not(:disabled)') as HTMLButtonElement | null) ?? close).focus();
   }
 
-  /** `gate`: asked first (a sale: IA-07); it is given what the click does once it is answered */
+  /** what being seen at a theft costs, in words (null: not a theft): on its line in the list and in the question before it */
+  private theftRisk(s: GameState, o: { action: Action }): string | null {
+    if (o.action.type !== 'steal' && o.action.type !== 'pickpocket') return null;
+    const n = o.action.type === 'pickpocket' ? STEAL_REP.pocket : forced(s, o.action.shop) ? STEAL_REP.night : STEAL_REP.day;
+    return tx('ui.steal.risk', { n });
+  }
+
+  /** the question before an action that spends, fights or cannot be undone (the operator's play-test of 04/12/2026, journal Passe MA1; src/ui/confirm.ts): the lines of the
+   *  box give way to it, « Yes » does what the click would have done */
+  private ask(o: ActionOption, line: HTMLButtonElement, go: () => void): void {
+    const root = line.closest<HTMLElement>('.pm-talk, .pm-overlay'), box = line.parentElement;
+    if (!root || !box) return;
+    const risk = this.theftRisk(this.st, o);
+    askIn({ root, box, line, title: shortLabel(o), lines: confirmLines(o, risk ? [risk] : []), yes: go });
+  }
+
+  /** `gate`: asked in its own words (a sale: IA-07); else a version 2 game asks before every action that spends, fights or cannot be undone; `go` is what the click does once
+   *  answered */
   private optionButton(o: ActionOption, after?: () => void, tag = true, gate?: (go: () => void, line: HTMLButtonElement) => void): HTMLButtonElement {
     // a challenge is once a phase: said on the offer, not only at the refusal (the operator's IA-09, C-11 of journal Passe IA1)
     const b = el('button', 'pm-btn', `<span>${esc(shortLabel(o))}${o.ok ? '' : `<span class="why">${esc(o.reason ?? '')}</span>`}</span>${tag ? costTag(o) : ''}${tag && o.ok && o.action.type === 'challenge' ? `<span class="cost">${esc(tx('ui.oncePhase'))}</span>` : ''}`);
     b.disabled = !o.ok;
-    b.addEventListener('click', () => { const go = (): void => { this.run(o.action); after?.(); }; if (gate) gate(go, b); else go(); });
+    b.addEventListener('click', () => {
+      const go = (): void => { this.run(o.action); after?.(); };
+      if (gate) gate(go, b); else if (isV2(this.st) && needsConfirm(o)) this.ask(o, b, go); else go();
+    });
     return b;
   }
 
@@ -521,7 +546,7 @@ export class TownUi {
     const inBand = isV2(this.st) && news.length > 0 && (this.opening || document.body.classList.contains('pm-talking'));
     if (inBand) this.said.push(...news);
     this.render();
-    if (!inBand) this.questLines.clear();
+    if (!inBand && !this.said.length) this.questLines.clear();
     if (!inBand && news.length) this.flash(news);
     return r;
   }
@@ -535,6 +560,9 @@ export class TownUi {
   /** the lines of the news that are a quest offered (the operator's IA-09 « Tout dire là où le joueur décide », journal Passe IA2; C-19 of journal Passe IA1: talking to the
    *  giver started the quest as one more line of words): said under the name « New quest », with where it is kept */
   private questLines = new Set<string>();
+  private offerHtml(id: QuestId): string {
+    return `<p class="news quest offer"><b>${esc(tx('ui.quest.offer'))}</b><small>${esc(tx('ui.quests.deadline', { when: deadlineText(id) }))}</small><span>${esc(questOfferText(id).replace(/^[^—]{0,12}— /, ''))}</span></p>`;
+  }
   private saidHtml(): string {
     const h = this.said.map((t) => this.questLines.has(t)
       ? `<p class="news quest" role="status"><b>${esc(tx('ui.quest.new'))}</b><small>${esc(tx('ui.quest.noted'))}</small><span>${esc(t.replace(/^[^—]{0,12}— /, ''))}</span></p>`
@@ -576,7 +604,8 @@ export class TownUi {
     this.modal = true; this.prompt.classList.remove('on');
     if (!band) document.body.classList.add('pm-full');
     const o = overlay(html, [{ id: 'ok', label: ok, primary: ok !== tx('ui.close') }], band);
-    this.current = o.root;
+    // the news and the results come up by themselves: a press meant for what was there never closes them unread (journal Passe MA1)
+    this.current = o.root; breathe(o.root);
     const r = await o.done;
     this.modal = false; this.current = null;
     return r;
@@ -613,9 +642,10 @@ export class TownUi {
     if (!p) return;
     const talk = actions(s).find((o) => o.action.type === 'talk' && (o.action as { who: string }).who === who);
     if (!talk?.ok) { this.said = []; void this.card(`<p>${esc(talk?.reason ?? tx('avail.notHere', { name: p.name }))}</p>`, tx('ui.close'), true); return; }
+    // a version 2 giver's quest is on offer, not taken by talking: its line below asks first (the operator's play-test of 04/12/2026, journal Passe MA1)
     this.opening = true;
-    try { this.run({ type: 'talk', who }); } finally { this.opening = false; }
-    const st = this.st, lines = linesOf(st, who), url = portraitUrl(who);
+    try { this.run(isV2(s) ? { type: 'talk', who, hold: true } : { type: 'talk', who }); } finally { this.opening = false; }
+    const st = this.st, lines = linesOf(st, who), url = portraitUrl(who), offer = isV2(st) ? questOffered(st, who) : null;
     const opts = actions(st).filter((o) => offeredBy(o.action as never) === who && !(o.action.type === 'scout' && (o.action as { who: string }).who !== who));
     const goods = opts.some(isWare);
     this.closeModal();
@@ -624,12 +654,20 @@ export class TownUi {
     const root = el('div', 'pm pm-talk'), card = el('div', 'pm-dlg'), side = el('div', 'side');
     if (isV2(st)) this.host.focus?.(who);
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', p.name);
-    card.innerHTML = `${url ? `<span class="port"><img src="${url}" alt=""></span>` : ''}<div class="who"><h2 class="pm-h">${esc(p.name)}<small>${esc(titleOf(p, isV2(this.st)))}</small></h2><div class="pm-line">${lines.map((l) => `<q>${esc(l)}</q>`).join('')}</div>${this.saidHtml()}</div>`;
+    card.innerHTML = `${url ? `<span class="port"><img src="${url}" alt=""></span>` : ''}<div class="who"><h2 class="pm-h">${esc(p.name)}<small>${esc(titleOf(p, isV2(this.st)))}</small></h2><div class="pm-line">${lines.map((l) => `<q>${esc(l)}</q>`).join('')}</div>${this.saidHtml()}${offer ? this.offerHtml(offer) : ''}</div>`;
     const list = el('div', 'opts');
+    const again = () => { if (this.current === root) this.openPerson(who); };
+    if (offer) {
+      const title = tx('ui.quest.accept', { title: tx(TITLE[offer]) });
+      const b = el('button', 'pm-btn', `<span>${esc(title)}</span>`);
+      b.dataset.quest = offer;
+      b.addEventListener('click', () => askIn({ root, box: list, line: b, title, lines: [tx('ui.confirm.quest', { when: deadlineText(offer) })], yes: () => { this.run({ type: 'talk', who }); again(); } }));
+      list.appendChild(b);
+    }
     if (goods) { const b = el('button', 'pm-btn', `<span>${tx(who === 'bram' ? 'ui.wares.seeForge' : 'ui.wares.see')}</span>`); b.addEventListener('click', () => this.openShop(who)); list.appendChild(b); }
     // Master Corvin keeps his notebook (lot 3 of « La Brute »): Esc back to him
     // (his rehearsal first among his offers, then his notebook)
-    const again = () => { if (this.current === root) this.openPerson(who); }, first = opts.filter((o) => o.action.type === 'rehearse');
+    const first = opts.filter((o) => o.action.type === 'rehearse');
     for (const o of first) list.appendChild(this.optionButton(o, again));
     if (who === 'corvin' && isV2(st)) { const b = el('button', 'pm-btn', `<span>${tx('nb.see')}</span>`); b.addEventListener('click', () => { this.openNotebook(); this.back = () => this.openPerson(who); }); list.appendChild(b); }
     // the plan against the next opponent, which his rehearsal plays (GP-12 « La fiche dès que l’adversaire est connu »)
