@@ -159,6 +159,9 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     const at = of.findIndex((x, i) => i !== except && x !== id && skillRank(x) === r);
     return at < 0 ? '' : tx('ui.sk.rankTaken', { rank: tx(RANK[r]).toLowerCase(), name: skillName(of[at]), n: at + 1 });
   };
+  /** why a skill of the catalogue cannot come beside the places that count (one emptied on the screen does not), or '': its detail says it in full, its tile short (journal Passe PV5: the
+   *  long line made the tile's row taller, and one row of tiles only held) */
+  const refused = (id: string): string => (placeOf(id) >= 0 ? '' : rankMsg(id, four().map((x, i) => (i === S.free ? '' : x))));
   const said = (m: string): void => { S.msg = m; };
   const focusKey = (): string => (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-fk]')?.dataset.fk ?? '';
   const refocus = (k: string): void => { (card.querySelector<HTMLElement>(`[data-fk="${CSS.escape(k)}"]`) ?? card.querySelector<HTMLElement>('[data-fk]'))?.focus({ preventScroll: false }); };
@@ -245,15 +248,15 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   const paintTiles = (): void => {
     const o = four();
     tiles.innerHTML = owned.filter((id) => S.filter === 'all' || famOf(id) === S.filter).map((id) => {
-      const at = o.indexOf(id), why = at < 0 ? rankMsg(id, S.free !== null ? o.map((x, i) => (i === S.free ? '' : x)) : o) : '';
-      const st = at >= 0 ? tx('ui.sk.inPlace', { n: at + 1 }) : why || tx('ui.sk.tileFree');
+      const at = o.indexOf(id), why = refused(id);
+      const st = at >= 0 ? tx('ui.sk.inPlace', { n: at + 1 }) : why ? tx('ui.sk.rankShort', { rank: cap(tx(RANK[skillRank(id)])) }) : tx('ui.sk.tileFree');
       return `<button class="pm-btn sk-tile${why ? ' warn' : ''}" type="button" data-fk="tile:${esc(id)}" data-skill="${esc(id)}" aria-pressed="${at >= 0}"><b>${esc(skillName(id))}</b><small><span class="fam">${esc(cap(tx(FAMILY[famOf(id)])))} · </span>${esc(`${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })}`)}</small><span class="st">${esc(st)}</span></button>`;
     }).join('');
   };
   const paintDetail = (): void => {
     const st = host.state(), id = S.sel || owned[0];
     if (!id) { detail.innerHTML = ''; return; }
-    const lv = lvOf(id), vs = host.vs?.() ?? null, f = skillFigures(st, id, lv, vs), up = nextLevel(st, id), k = SKILL_BOOK[id];
+    const why = refused(id), lv = lvOf(id), vs = host.vs?.() ?? null, f = skillFigures(st, id, lv, vs), up = nextLevel(st, id), k = SKILL_BOOK[id];
     // whom the skills page reckons its figures against (GP-12: the next opponent, no longer the pool's Marek)
     const against = solo ? figuresAgainst(st) : null, vsLine = against ? tx('ui.skill.against', { name: RIVALS[against.foe]?.name ?? against.foe, day: against.day }) : '';
     // the next level: the practice sand's up to its cap, then Master Corvin's lesson (the operator's NC-11, journal Passe SK4)
@@ -263,7 +266,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     const sig = from ? tx('ui.skill.signature', { name: from }) : '';
     const when = placeOf(id) >= 0 ? `<p class="ab pm-when">${esc(manual() ? tx('ui.sk.handDetail') : whenText(st, id, foe))}</p>` : '';
     const role = roleName(id);
-    detail.innerHTML = `<p class="nm">${esc(skillName(id))}</p><p class="what">${esc(cap(tx(FAMILY[k?.family ?? 'offensive'])))} · ${esc(rankName(id))}${role ? ` · ${esc(tx('ui.skill.role', { role }))}` : ''} · ${tx('v2.skills.level', { level: lv })}</p><p class="ab">${esc(doesWhat(f))}</p>${when}${cmpHtml(f, up ? skillFigures(st, id, up.level, vs) : null, up?.level ?? lv)}${vsLine ? `<p class="what">${esc(vsLine)}</p>` : ''}<p class="what">${esc(next)}</p>${sig ? `<p class="what">${esc(sig)}</p>` : ''}`;
+    detail.innerHTML = `<p class="nm">${esc(skillName(id))}</p>${why ? `<p class="ab sk-why">${esc(why)}</p>` : ''}<p class="what">${esc(cap(tx(FAMILY[k?.family ?? 'offensive'])))} · ${esc(rankName(id))}${role ? ` · ${esc(tx('ui.skill.role', { role }))}` : ''} · ${tx('v2.skills.level', { level: lv })}</p><p class="ab">${esc(doesWhat(f))}</p>${when}${cmpHtml(f, up ? skillFigures(st, id, up.level, vs) : null, up?.level ?? lv)}${vsLine ? `<p class="what">${esc(vsLine)}</p>` : ''}<p class="what">${esc(next)}</p>${sig ? `<p class="what">${esc(sig)}</p>` : ''}`;
     fit();
   };
   const slotOf = (fk: string): number => (/^slot:\d$/.test(fk) ? +fk.slice(5) : -1);
@@ -280,12 +283,24 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
       onSlot ? moveBtn('left') : null, onSlot ? moveBtn('right') : null, go, close);
     if (go) go.disabled = S.free !== null;
   };
+  /** journal Passe PV5: a window can be too short for a sheet as it stands (four narrow places wrap their long line while the catalogue keeps its two rows), the skill's detail crushed or
+   *  the foot out of the card. It hangs on the width, the language and the sheet, so no size rule holds it: measured, and folded (src/ui/style.ts, .sk-tight: under 56 px of detail the name alone showed). Once folded
+   *  a sheet stays so while the keyboard moves; `again`, the window changed, measures it anew */
+  const fold = (again = false): void => {
+    if (solo) return;
+    if (again) card.classList.remove('sk-tight');
+    if (card.classList.contains('sk-tight')) return;
+    const crushed = detail.clientHeight < 56 && detail.scrollHeight > detail.clientHeight;
+    if (!crushed && foot.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 1) return;
+    card.classList.add('sk-tight'); fit();
+  };
   /** every part drawn again, the control that had the keyboard keeping it (`keep`, else the one focused now) */
   function paint(keep?: string): void {
     const fk = keep ?? focusKey();
     paintLab(); paintPlaces(); paintNote(); paintBar(); paintTiles(); paintDetail(); paintFoot();
     if (fk) refocus(fk);
     paintFoot();
+    fold();
   }
 
   // ---- the gestures (CM-03)
@@ -330,7 +345,10 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     card.querySelectorAll('.pm-btn.on').forEach((x) => x.classList.remove('on')); b.classList.add('on');
     if (b.dataset.skill) { S.sel = b.dataset.skill; paintDetail(); }
     paintFoot();
+    fold();
   });
+  // the first time the card has its size, then at every change of the window's
+  new ResizeObserver(() => fold(true)).observe(card);
   card.addEventListener('mouseover', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('.pm-btn[data-fk]'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });
   const ctrls = (): HTMLElement[] => (S.conds !== null && !manual() ? [...card.querySelectorAll<HTMLElement>('.sk-conds [data-fk]')] : [...card.querySelectorAll<HTMLElement>('[data-fk]')]);
   card.addEventListener('keydown', (e) => {

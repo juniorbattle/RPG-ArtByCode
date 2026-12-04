@@ -123,6 +123,16 @@ test('IA-05: the catalogue\'s row keeps two rows of tiles, the detail folds on a
   assert.ok(french && +french[1] >= 200, 'a French sheet\'s tile holds its longest line');
   assert.ok(4 * +english[1] + 3 * 8 <= 784, 'English keeps its four columns on the widest sheet');
   assert.match(src('src/settings/language.ts'), /document\.documentElement\.setAttribute\('lang', 'fr'\)/, 'the page says its language to the style');
+  // journal Passe PV5: a sheet whose detail would be crushed or whose foot would leave the card folds, measured by the page (no size rule holds it)
+  assert.match(s, /\.pm-skills\.sk-tight \.sk-slot \.sk-main small\{display:none\}/, 'folded, the places\' long line leaves');
+  assert.match(s, /\.pm-skills\.sk-tight \.pm-goods \.pm-detail\{--fade:22px/, 'folded, the detail\'s fade shortens');
+  assert.match(s, /@media \(min-height:801px\)\{\.pm-skills\.sk-tight \.sk-legend\{display:none\}\}/, 'folded above 800 px, the rank rule\'s line leaves');
+  const page = src('src/ui/skills.ts');
+  const fold = page.slice(page.indexOf('const fold = '), page.indexOf('function paint('));
+  assert.match(fold, /if \(solo\) return;/, 'the skills page of its own never folds');
+  assert.match(fold, /detail\.clientHeight < 56 && detail\.scrollHeight > detail\.clientHeight/, 'a detail under 56 px with more to read is crushed');
+  assert.match(fold, /foot\.getBoundingClientRect\(\)\.bottom <= card\.getBoundingClientRect\(\)\.bottom \+ 1/, 'or the foot leaves the card');
+  assert.match(page, /new ResizeObserver\(\(\) => fold\(true\)\)\.observe\(card\);/, 'measured again when the window changes');
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- IA-07

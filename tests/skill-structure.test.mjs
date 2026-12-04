@@ -74,6 +74,11 @@ test('SK-2: one ultimate and one super at most among the four; the match sheet\'
   // places and, on each skill that cannot come, why, before any click
   const page = fs.readFileSync(path.join(ROOT, 'src/ui/skills.ts'), 'utf8');
   assert.match(page, /kitRankFault\(next\)/); assert.match(page, /tx\('ui\.sk\.legend'\)/); assert.match(page, /tx\('ui\.sk\.rankTaken'/); assert.match(page, /v2\.loadout\.ultimate/);
+  // journal Passe PV5 (the operator's « Oui, corrige » of the sheet's long line, which made the catalogue's row taller and left one row of tiles): the tile says it short, its detail in full,
+  // right under the name
+  assert.match(page, /tx\('ui\.sk\.rankShort', \{ rank: cap\(tx\(RANK\[skillRank\(id\)\]\)\) \}\)/, 'the tile');
+  assert.match(page, /<p class="nm">\$\{esc\(skillName\(id\)\)\}<\/p>\$\{why \? `<p class="ab sk-why">\$\{esc\(why\)\}<\/p>` : ''\}/, 'the detail');
+  assert.equal(FR['ui.sk.rankShort'], '{rank} déjà portée'); assert.equal(FR['ui.sk.rankTaken'], 'Une {rank} au plus : {name} est à la place {n}.');
 });
 
 test('SK-7: before day 6 a challenge teaches the first day\'s three their support or defence; from day 6 every rival its signature, named on the challenge', () => {

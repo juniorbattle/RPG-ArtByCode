@@ -212,6 +212,11 @@ const CSS = `
    two (801 to 900 px high; in French from 1280 px wide on, in English at 1280, both at 1100 x 900). A sheet's tile is never narrower than its longest line: 186 px in English
    (« Support · technique · level 1 »), 198 px in French (« Défense · technique · niveau 1 »), and 2 px of border */
 @media (min-width:1001px) and (min-height:801px){.pm-skills:not(.pm-solo) .pm-glist.sk-tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}:root:lang(fr) .pm-skills:not(.pm-solo) .pm-glist.sk-tiles{grid-template-columns:repeat(auto-fill,minmax(202px,1fr))}}
+/* Journal Passe PV5: a sheet that would crush its skill's detail or push its foot off the card folds, measured by the page (src/ui/skills.ts, fold): the places' long line leaves (the detail
+   says it), the detail's fade shortens as on a short window, and above 800 px the rank rule's line leaves too, as under 760 (the blocked tile and its detail still say the rule) */
+.pm-skills.sk-tight .sk-slot .sk-main small{display:none}
+.pm-skills.sk-tight .pm-goods .pm-detail{--fade:22px;scroll-padding-block:22px}
+@media (min-height:801px){.pm-skills.sk-tight .sk-legend{display:none}}
 /* B-16(journal Passe IA1: the foot of « When does X leave? » fell under the card, by 11 px at 1920 x 1080 and 137 px at 1280 x 720): while the conditions are open they take the catalogue's place, at every window, as they do on a phone held sideways; the row of the places gives the room */
 .pm-skills .pm-goods:has(.sk-conds){grid-template-rows:auto auto minmax(0,1fr) auto auto}.pm-skills .pm-goods:has(.sk-conds) .sk-bar,.pm-skills .pm-goods:has(.sk-conds) .sk-tiles,.pm-skills .pm-goods:has(.sk-conds) .pm-detail{display:none}.pm-skills .pm-goods:has(.sk-conds) .sk-places{min-height:0;overflow:auto;align-content:start}
 .pm-detail .nm{margin:0;font:400 var(--ds-fs-label)/1.2 var(--ds-title)}

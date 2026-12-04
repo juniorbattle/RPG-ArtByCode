@@ -4,7 +4,9 @@
 // the height of the box that holds the tiles, how many rows of tiles are whole in it, the height of the detail and whether the foot and every control stand inside the card
 // and the window. A measure of the layout, not of the pleasure of reading it.
 //   node tools/catalogue-sizes.mjs [--sizes=1280x720,1366x768,...] [--min=2] [--json=f]   (DEV server: named states; BASE_URL, CHROME_PATH as play-flow; PAGE_LANG=fr;
-//   exit 1 when a page shows fewer whole rows than --min at a size of 1280 x 720 and up, or a control outside its card)
+//   exit 1 when a page shows fewer whole rows than --min at a size of 1280 x 720 and up, a control outside its card, or a sheet's detail under --detail px on a window wider than 1000 and taller than 600; at 600 px of height
+//   the challenge's detail is 27 px and sheet-ult's 29 from 1280 wide, as before journal Passe PV5: recorded there, printed and not failed)
+//   Since journal Passe PV5, `sheet-ult`: the match sheet with another ultimate carried, the Thrust's refusal near the top of the catalogue (a long line there left one row of tiles).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 
@@ -13,7 +15,7 @@ const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Applicatio
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/', LANG = process.env.PAGE_LANG || 'en';
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).slice(k.length + 3);
 const SIZES = arg('sizes', '1920x1080,1600x900,1440x900,1366x768,1280x720,1280x600,1024x768').split(',').map((s) => s.split('x').map(Number));
-const MIN = +arg('min', 2), JSON_OUT = arg('json', ''), ONLY = arg('pages', '').split(',').filter(Boolean), SHOT = arg('shots', '');
+const MIN = +arg('min', 2), FLOOR = +arg('detail', 36), JSON_OUT = arg('json', ''), ONLY = arg('pages', '').split(',').filter(Boolean), SHOT = arg('shots', '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const gl = process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=d3d11'];
 const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', '--hide-scrollbars'], protocolTimeout: 600000 });
@@ -37,6 +39,7 @@ const PAGES = [
   ['G', 'v2-day1-morning', '__ui.openGear()', { tiles: '.pm-gear .gp-tiles', card: '.pm-gear' }],
   ['Mara', 'v2-day1-morning', "__ui.openShop('mara')", { tiles: '.pm-gear .gp-tiles', card: '.pm-gear' }],
   ['sheet', 'v2-day2-afternoon', '__ui.openMatchSheet()', { tiles: '.pm-skills .sk-tiles', card: '.pm-skills' }],
+  ['sheet-ult', 'v2-day2-afternoon', "(() => { const k = __game.state().v2.kit; k.loadout = k.loadout.map((x) => (x === 't4' ? 'n_grace' : x)); delete k.order; })(); __ui.openMatchSheet()", { tiles: '.pm-skills .sk-tiles', card: '.pm-skills' }],
   ['challenge', 'v2-training-morning', "__game.act({ type: 'talk', who: 'orla' }); __game.act({ type: 'challenge', who: 'orla', stake: 'coins' }); __ui.openChallengeSheet()", { tiles: '.pm-skills .sk-tiles', card: '.pm-skills' }],
 ];
 const result = {};
@@ -57,9 +60,10 @@ for (const [name, state, open, sel] of PAGES) {
     await page.evaluate(open); await sleep(700);
     const m = await page.evaluate(measure, sel);
     (result[`${w}x${h}`] ??= {})[name] = m;
-    const ok = !m || ((w < 1280 || h < 720 || m.rows >= Math.min(MIN, m.rowsAll)) && m.outside.length === 0);
+    const crushed = !!m && /^(sheet|challenge)/.test(name) && w >= 1001 && h > 600 && m.detail < FLOOR;
+    const ok = !m || ((w < 1280 || h < 720 || m.rows >= Math.min(MIN, m.rowsAll)) && m.outside.length === 0 && !crushed);
     if (!ok) fails++;
-    console.log(`${ok ? 'OK ' : 'KO '} ${String(w).padStart(4)}x${String(h).padEnd(4)} ${name.padEnd(5)} ${m ? `tiles ${String(m.box).padStart(3)} px (a tile ${m.tileH}), ${m.rows} whole row(s) of ${m.rowsAll}, detail ${String(m.detail).padStart(3)} px (+${m.detailScroll}), foot at ${m.foot}/${h}${m.outside.length ? `, OUTSIDE: ${m.outside.join(', ')}` : ''}` : 'not open'}`);
+    console.log(`${ok ? 'OK ' : 'KO '} ${String(w).padStart(4)}x${String(h).padEnd(4)} ${name.padEnd(9)} ${m ? `tiles ${String(m.box).padStart(3)} px (a tile ${m.tileH}), ${m.rows} whole row(s) of ${m.rowsAll}, detail ${String(m.detail).padStart(3)} px (+${m.detailScroll})${crushed ? ' CRUSHED' : ''}, foot at ${m.foot}/${h}${m.outside.length ? `, OUTSIDE: ${m.outside.join(', ')}` : ''}` : 'not open'}`);
     if (SHOT) { fs.mkdirSync(SHOT, { recursive: true }); await page.screenshot({ path: `${SHOT}/${name}-${w}x${h}.png` }); }
     await page.keyboard.press('Escape'); await sleep(250);
     await page.evaluate(() => { document.querySelectorAll('.pm-overlay').forEach((x) => x.remove()); window.__ui.closeModal?.(); });

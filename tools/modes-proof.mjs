@@ -63,9 +63,9 @@ try {
   await key(page, ' ');
   const s2 = await slots();
   check(s2[1] !== before && s2.includes(await page.evaluate(() => document.querySelector('.pm-skills .sk-slot:nth-child(2) .sk-main b')?.textContent)) && (await kit()).loadout.length === 4, `a skill replaces another in its place: ${s2.join(', ')}`);
-  // one ultimate at most, said on the tile and refused with its reason
-  const ult = await page.evaluate(() => [...document.querySelectorAll('.pm-skills .sk-tile.warn .st')].map((x) => x.textContent));
-  check(ult.length >= 1 && /\d/.test(ult[0]), `a skill that cannot come says why before any click: ${ult[0]}`);
+  // one ultimate at most, said short on the tile (journal Passe PV5: a long line made its row taller and one row only held), in full in that tile's detail, and refused with its reason
+  const ult = await page.evaluate(() => [...document.querySelectorAll('.pm-skills .sk-tile.warn')].map((x) => { x.focus(); return [x.querySelector('.st').textContent, document.querySelector('.pm-skills .pm-detail .sk-why')?.textContent ?? '']; }));
+  check(ult.length >= 1 && ult[0][0].length < 24 && /\d/.test(ult[0][1]), `a skill that cannot come says why before any click: « ${ult[0]?.[0]} » on the tile, « ${ult[0]?.[1]} » in its detail`);
   // ---- a game left to the computer (the box of a challenge's sheet, or a save from before): its conditions shown, and the way back to the hand
   // (the page opened again: no message of what was just done takes the mode's line's place)
   check((await kit()).mode === 'manual' && await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4), 'a new game starts in manual: the four places show their key');
@@ -119,7 +119,7 @@ try {
       return { a: a.ok, t: t.ok, c: c.ok, reason: c.reason };
     }, mode);
     check(ran.a && ran.t && ran.c, `${tag}: Orla's challenge put (${ran.reason ?? 'ok'})`);
-    await page.evaluate(() => { window.__ui.openHere(); const b = [...document.querySelectorAll('.pm-talk .pm-btn.primary')].find((x) => /sand/.test(x.textContent)); b?.click(); });
+    await page.evaluate(() => { window.__ui.openHere(); const b = [...document.querySelectorAll('.pm-talk .pm-btn.primary')].find((x) => /sand|sable/.test(x.textContent)); b?.click(); });
     await sleep(800);
     const box = () => page.evaluate(() => { const b = document.querySelector('.pm-skills .sk-hand[role="checkbox"][data-fk="mode"]'); return b ? { on: b.getAttribute('aria-checked'), off: b.disabled, text: b.textContent } : null; });
     const read = () => page.evaluate(() => ({ caps: document.querySelectorAll('.pm-skills .sk-slot .n kbd').length, chips: document.querySelectorAll('.pm-skills .sk-slot .chip').length }));
