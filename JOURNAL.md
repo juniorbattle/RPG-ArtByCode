@@ -465,9 +465,19 @@ Séance annexe. Les mots de l'opérateur, tels quels, après son essai à la man
 - Un appui n'a pas de destinataire : il va à ce qui a le focus au moment où il arrive. Tout panneau qui apparaît de lui-même doit donc se taire un instant, et rien qui coûte ne doit tenir à un seul appui.
 - Une preuve qui presse une fois puis lit l'état valide l'ancien défaut : après ce changement il a fallu faire demander puis répondre dans une vingtaine d'outils.
 
+## Passe MA2 — « Passer » reste dans les combats du tournoi (2026-12-04)
+
+### La demande
+La question laissée par la Passe MA1, posée à l'opérateur : « Garder « Passer » dans les combats du tournoi, où l'ordinateur finit alors à votre place ? » Sa réponse, telle quelle : « Oui, garder ».
+
+### La décision — [OK]
+- Rien ne change dans le jeu : « Passer », sur question, reste offert dans un combat du tournoi ; en manuel, l'ordinateur finit le combat à partir de ce moment.
+- Elle se lit à côté de MS-2 (« les combats du tournoi à la main ») : le combat du tournoi se joue à la main, et le joueur peut le passer en le confirmant. Consigné aussi dans `AGENTS.md`.
+- Non tranché : le focus des questions (« Oui » en ville, « Non » dans le duel). Pas d'essai à la vraie manette signalé.
+
 ## À reprendre (par priorité)
 
-**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) sa réponse sur « Passer » dans un combat de tournoi (l'ordinateur finit, à côté de MS-2) et sur le focus des questions (« Oui » en ville, « Non » dans le duel) ; (3) d'avant : au chapitre des événements du guide, `[J]` (le journal) dessine la touche d'attaque du duel.
+**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; reste le focus des questions (« Oui » en ville, « Non » dans le duel), s'il veut l'uniformiser ; (3) d'avant : au chapitre des événements du guide, `[J]` (le journal) dessine la touche d'attaque du duel.
 
 **00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) le pied de ces fiches, qui sortait de la fenêtre en français (de 1024 × 600 à 1200 × 768), tient (Passe PV3, « Oui, corrige-le ») ; (5) les deux rangées de tuiles reviennent sur les fenêtres de 801 à 900 de haut (Passe PV4, « Oui, corrige ») ; (6) le refus court sur la tuile et la fiche qui se replie pour garder son détail et son pied (Passe PV5, « Oui, corrige ») ; (7) deux restes d’avant, sur des fenêtres peu courantes, laissés tels quels par l’opérateur (03/12/2026, à « Je corrige aussi ces deux restes, visibles sur des fenêtres peu courantes ? » : « Non, laisser ») : sur une fiche de match, une place de moins de 120 px (701 à 900 de large, 1001 à 1020) fait passer le nom sous sa touche ; à 600 px de haut le détail d’une fiche de défi ne fait que 27 px. Ne pas les reproposer sans une demande.
 
