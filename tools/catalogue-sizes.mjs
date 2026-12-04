@@ -1,5 +1,6 @@
 // How much of a catalogue the player sees (journal Passe IA4; B-20, B-04, B-06, C-05 of journal Passe IA1, the operator's IA-05 « Deux rangées au moins, le détail se replie »):
-// for each window size, the skills page (K), the gear page (G), Mara's goods and the match sheet of the first afternoon's bout, each opened in a version 2 game with a full bag:
+// for each window size, the skills page (K), the gear page (G), Mara's goods, the match sheet of the first afternoon's bout and a challenge's sheet (journal Passe PV3: run it in French too,
+// the longer language: the foot went off a 1024 x 768 window in French only), each opened in a version 2 game with a full bag:
 // the height of the box that holds the tiles, how many rows of tiles are whole in it, the height of the detail and whether the foot and every control stand inside the card
 // and the window. A measure of the layout, not of the pleasure of reading it.
 //   node tools/catalogue-sizes.mjs [--sizes=1280x720,1366x768,...] [--min=2] [--json=f]   (DEV server: named states; BASE_URL, CHROME_PATH as play-flow; PAGE_LANG=fr;
@@ -36,6 +37,7 @@ const PAGES = [
   ['G', 'v2-day1-morning', '__ui.openGear()', { tiles: '.pm-gear .gp-tiles', card: '.pm-gear' }],
   ['Mara', 'v2-day1-morning', "__ui.openShop('mara')", { tiles: '.pm-gear .gp-tiles', card: '.pm-gear' }],
   ['sheet', 'v2-day2-afternoon', '__ui.openMatchSheet()', { tiles: '.pm-skills .sk-tiles', card: '.pm-skills' }],
+  ['challenge', 'v2-training-morning', "__game.act({ type: 'talk', who: 'orla' }); __game.act({ type: 'challenge', who: 'orla', stake: 'coins' }); __ui.openChallengeSheet()", { tiles: '.pm-skills .sk-tiles', card: '.pm-skills' }],
 ];
 const result = {};
 let fails = 0;

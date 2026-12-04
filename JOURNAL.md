@@ -411,9 +411,37 @@ Le point relevé à la Passe PV1, posé avec ma proposition (Page ↓ lit la col
 - « La première zone qui déborde » laisse sans clavier tout ce qui déborde après elle : dès qu'une page a deux textes à lire, la règle doit dire leur ordre.
 - Une mise en page se mesure dans la langue la plus longue : l'anglais tenait, le français sortait de l'écran.
 
+## Passe PV3 — Le pied de la fiche de match tient en français (2026-12-03)
+
+### La demande
+Le défaut relevé à la Passe PV2, posé avec la question « Je corrige le pied de la fiche, coupé en français à 1024 × 768 ? » ; la réponse de l'opérateur : « Oui, corrige-le ».
+
+### La mesure avant — [KO] confirmé, plus large que dit
+En français, fiche de match et fiche d'un défi, des boutons du pied hors de la carte et le détail de la compétence écrasé à 10 px : à 1024 × 600, 1024 × 768, 1101 × 768, 1152 × 864 (les cinq boutons), 1200 × 768, et à 1100 × 768 sur la fiche d'un défi ; à 800 × 600 dans les deux langues. 1280 de large et plus : rien.
+
+### La correction — [OK] (`src/ui/style.ts`, la fiche seule, jamais la page des compétences)
+- La « fiche étroite » de PV1 (701 à 1100 px) va maintenant jusqu'à 1279 px : entre 1101 et 1279, la ligne répétée d'une place et ses deux flèches faisaient des cartes de 200 à 307 px.
+- Sur cette fiche étroite, deux titres qui répètent la ligne voisine partent : celui des quatre places (la ligne sous les places dit la même chose) et « Possédées (4) : un clic les place » (les filtres restent) ; le pied se resserre (18 px au lieu de 20, écarts réduits) et tient sur deux lignes.
+- **Écarté après mesure** : laisser le catalogue descendre à une rangée. Le pied rentrait, mais c'était revenir sur « Deux rangées au moins » (IA-05), et l'anglais, qui tenait, y perdait.
+- Après : pied dans la carte à toutes les tailles ci-dessus ; à 1024 × 768 en français, deux rangées de tuiles et un détail de 94 px (match) et 69 px (défi) au lieu de 10. À 1280 × 720 et au-delà, rien ne change.
+
+### Preuves
+- **[OK]** `tools/catalogue-sizes.mjs`, qui contrôlait déjà « tout bouton dans la carte » : la fiche d'un défi ajoutée, et lancé **en français**. Ancien style : 11 échecs ; corrigé : aucun, en français comme en anglais (1920 × 1080, puis de 1366 × 768 à 1024 × 600). Élargi ensuite à 1600 × 900 et 1440 × 900 : quatre échecs en français d'une autre nature, identiques avec l'ancien style (relevé plus bas).
+- **[OK]** Contrôles voisins (Chrome muet) : `ui-text.mjs` sur les deux fiches (français et anglais, cinq tailles, 20 / 20) ; `small-screen.mjs` (français, anglais) ; `interfaces-proof.mjs` (français 1024 × 768 et 1280 × 720, anglais 1280 × 600) ; `interfaces2-proof.mjs` (par défaut, et français 1024 × 768) ; `interfaces5-proof.mjs` ; `pad-proof.mjs`.
+- **[OK]** `typecheck`, `build`, `art:validate` (0 erreur), `npm test` : 958 sur 958.
+
+### Limites et relevés — [?]
+- Ce que la fiche étroite ne montre plus (les deux titres) vaut aussi en anglais, où rien ne débordait : une seule mise en page pour les deux langues. C'est un choix de ma part, à défaire si vous préférez.
+- À 800 × 600 la fiche d'un défi garde un détail d'une ligne au plus. La page des compétences (K) à 1024 × 600 en français ne montre aucune tuile entière (tuile de 105 px dans une rangée de 84) : d'avant, non touché.
+- **Relevé, d'avant, non corrigé** : en français à 1400 × 900, 1440 × 900, 1500 × 900, 1536 × 864 (un écran 1920 × 1080 réglé à 125 %, en plein écran) et 1600 × 900, la fiche de match et celle d'un défi ne montrent qu'une rangée entière de tuiles au lieu de deux (IA-05 les promettait « au moins », mesurées alors à 1280 × 720 et 1366 × 768) : une tuile de 105 px dans une boîte de 182, quatre colonnes, le texte passe à la ligne. Deux rangées à 1280 × 720, 1280 × 800, 1366 × 768, 1463 × 724 (la fenêtre maximisée de l'opérateur), 1680 × 1050 et au-delà.
+- PV1 avait lancé `catalogue-sizes` en anglais seul et donné le pied pour corrigé.
+
+### Pensée
+- Un contrôle de mise en page qui ne tourne que dans la langue courte ne prouve rien pour l'autre.
+
 ## À reprendre (par priorité)
 
-**00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) à 1024 × 768 en français, le détail de ces fiches est écrasé et leur pied sort de la fenêtre (« Entrer sur le sable » et « Échap Fermer » hors d’atteinte à la souris ; défaut d’avant PV2, non corrigé).
+**00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) le pied de ces fiches, qui sortait de la fenêtre en français (de 1024 × 600 à 1200 × 768), tient (Passe PV3, « Oui, corrige-le ») ; (5) en français à 1440 × 900, 1536 × 864 et 1600 × 900, ces fiches ne montrent qu’une rangée entière de tuiles au lieu de deux (d’avant, relevé à la Passe PV3, non corrigé).
 
 **00f. L'ouverture du jeu (Passes OV1 à OV4)** : reprise sur le « Tout recommandé » de l'opérateur (un récit de huit lignes, le titre au début, un plan sur le quartier marchand jusqu'à Ren, environ une minute), construite, prouvée et fusionnée. **Reste** : son essai en jeu (le rythme des lignes, les passages entre cadrages du quai, le midi du survol puis le matin du quai, le son, une vraie manette), sa réponse sur « Sur le parvis » (la fiche disait « Au parvis »), le coût GPU de deux places ensemble.
 

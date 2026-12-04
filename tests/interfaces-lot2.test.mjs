@@ -106,7 +106,14 @@ test('IA-05: the catalogue\'s row keeps two rows of tiles, the detail folds on a
   // a narrow match sheet drops a place's repeated line and its two arrows (the foot, A and D, the triggers keep the order), never a condition
   const floor = s.indexOf('@media (max-height:700px){.pm-skills{--sk-two:var(--sk-tile)}.pm-skills .sk-tiles{--fade:18px;scroll-padding-block:18px}}');
   assert.ok(floor > s.indexOf('.pm-skills{--sk-tile:84px'), 'one row at least on a window of 700 px of height or less');
-  assert.match(s, /@media \(min-width:701px\) and \(max-width:1100px\)\{\.pm-skills:not\(\.pm-solo\) \.sk-slot \.cd:not\(\.chip\),\.pm-skills:not\(\.pm-solo\) \.sk-ctl \[data-mv\]\{display:none\}/, 'the narrow sheet\'s places');
+  // journal Passe PV3 (French, the longer language, put the foot off the window from 1024 x 600 to 1200 x 768): the narrow sheet is every one under 1280 px wide; the two titles
+  // that repeat the line beside them leave (the places' keeps its cell of the grid: hidden by height, never taken out of the flow) and the foot tightens
+  const narrow = s.split('\n').find((l) => l.startsWith('@media (min-width:701px) and (max-width:1279px){')) ?? '';
+  assert.match(narrow, /\.pm-skills:not\(\.pm-solo\) \.sk-slot \.cd:not\(\.chip\),\.pm-skills:not\(\.pm-solo\) \.sk-ctl \[data-mv\]\{display:none\}/, 'the narrow sheet\'s places');
+  assert.match(narrow, /\.pm-skills:not\(\.pm-solo\) \.sk-places-lab\{height:0;padding:0;overflow:hidden;visibility:hidden\}/, 'the places\' title, its cell kept');
+  assert.match(narrow, /\.pm-skills:not\(\.pm-solo\) \.sk-bar \.sk-lab\{display:none\}/, 'the catalogue\'s title, the filters kept');
+  assert.match(narrow, /\.pm-skills:not\(\.pm-solo\) \.pm-foot\{column-gap:16px;padding-top:8px\}\.pm-skills:not\(\.pm-solo\) \.pm-foot \.pm-btn\{gap:8px;font-size:var\(--ds-fs-body\)\}/, 'the foot tightens, its text not under the body size');
+  assert.equal(/--sk-two/.test(narrow), false, 'the two rows of tiles are not given up for it');
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- IA-07
