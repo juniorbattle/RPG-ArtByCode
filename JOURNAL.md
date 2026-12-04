@@ -475,9 +475,36 @@ La question laissée par la Passe MA1, posée à l'opérateur : « Garder « Pas
 - Elle se lit à côté de MS-2 (« les combats du tournoi à la main ») : le combat du tournoi se joue à la main, et le joueur peut le passer en le confirmant. Consigné aussi dans `AGENTS.md`.
 - Non tranché : le focus des questions (« Oui » en ville, « Non » dans le duel). Pas d'essai à la vraie manette signalé.
 
+## Passe DA1 — Deux défauts d'affichage relevés à la Passe MA1 : la touche du journal au guide, le nom au sable (2026-12-04)
+
+### La demande
+Séance annexe : vérifier puis corriger les deux défauts d'avant relevés à la Passe MA1, en français et en anglais.
+
+### Reproduits d'abord — [OK]
+- **Le guide, chapitre des événements** : « le journal [J] » dessinait la touche d'attaque du duel (`data-bind="attack"`). Sur un clavier d'origine la lettre est la même, d'où le défaut caché : à la manette le bouton **X**, et la touche du journal remappée sur U montrait encore **J** (quatre cas sur quatre, anglais et français, au navigateur).
+- **Le nom au sable** (l'arène, duel contre le champion d'une passante) : à 1280 × 720, « Nell Marrow's champion » sur deux lignes (55 px pour une police de 25), en français « La championne de Nell Marrow » aussi (44 px pour 19,8) ; `tools/npc-duel-flow.mjs … seize win` le compte en échec dans les deux langues.
+- **Plus large que dit** : la taille se choisissait au nombre de lettres (`long`, `xlong`), jamais à la mesure. À 1280 × 720 : un nom anglais (à 1 px) et quatre français ; à 1024 × 768 : neuf anglais et quatorze français.
+
+### La correction — [OK]
+- **Guide** : un jeton `[Journal]` (`src/ui/tutorial.ts`) pour la touche du journal, dans les deux tables ; il suit le remappage. À la manette il est masqué (`body.pm-pad kbd.kb`), comme les autres raccourcis que le menu atteint : la phrase se lit sans touche. `[J]`, `[K]`, `[L]` restent au duel, un test le tient pour les deux langues.
+- **Nom** (`src/arena/AutoHud.ts`, `nameSize` / `fitName`) : mesuré sur sa carte, contre le chiffre de santé le plus large ; réduit juste assez pour une ligne, jamais sous 16 px (14 au téléphone) ; refait quand la largeur de la carte change et quand les polices sont là. Les deux cartes. Les tailles au nombre de lettres restent le point de départ.
+
+### Preuves
+- **[OK]** Guide au navigateur (Chrome muet, serveur sur 5431) : anglais et français, touches d'origine et journal sur U, puis fausse manette.
+- **[OK]** Balayage des noms des quinze qui combattent pour la ville, en anglais et en français, onze fenêtres : à partir de 1280 × 720, un nom par ligne partout ; aucun débordement.
+- **[OK]** `npc-duel-flow` après la correction : `seize win` (Nell Marrow, Maud Fairweather) et `caught win` (maître Corvin), anglais et français, tous contrôles passés ; `npm test` 971 sur 971 ; `npm run build` (typecheck compris) ; `art:validate` 0 erreur.
+- **[?]** Sous 1280 de large, un nom que le plancher ne tient pas passe encore à la ligne : à 1241 × 700 un français (Maud Fairweather), à 1024 × 768 aucun en anglais et quatre en français (trois à 1 ou 10 px près, avec un chiffre de santé à quatre chiffres), davantage à 800 × 600 et au téléphone (jusqu'à quatre lignes à 568 × 320, comme avant). Mettre le chiffre de santé sous le nom les ferait presque tous tenir : un choix de mise en page, non fait.
+
+### Relevé, non corrigé — [?]
+- Sur la capture du duel à 1280 × 720 en français, la barre d'un combat laissé à l'ordinateur coupe « Comme l'automatique », « deux fois plus vite » et « le combat attend » au bord des boutons.
+
+### Pensée
+- **Une lettre juste sur le clavier d'origine peut être la mauvaise action** : un jeton nomme une action, pas une lettre.
+- Une taille choisie au nombre de lettres ne dit rien de la largeur : la mesurer dans la page (déjà la leçon de PV5).
+
 ## À reprendre (par priorité)
 
-**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; reste le focus des questions (« Oui » en ville, « Non » dans le duel), s'il veut l'uniformiser ; (3) d'avant : au chapitre des événements du guide, `[J]` (le journal) dessine la touche d'attaque du duel.
+**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; reste le focus des questions (« Oui » en ville, « Non » dans le duel), s'il veut l'uniformiser ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; restent, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne, et la barre d'un combat laissé à l'ordinateur coupe ses libellés à 1280 × 720 en français.
 
 **00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) le pied de ces fiches, qui sortait de la fenêtre en français (de 1024 × 600 à 1200 × 768), tient (Passe PV3, « Oui, corrige-le ») ; (5) les deux rangées de tuiles reviennent sur les fenêtres de 801 à 900 de haut (Passe PV4, « Oui, corrige ») ; (6) le refus court sur la tuile et la fiche qui se replie pour garder son détail et son pied (Passe PV5, « Oui, corrige ») ; (7) deux restes d’avant, sur des fenêtres peu courantes, laissés tels quels par l’opérateur (03/12/2026, à « Je corrige aussi ces deux restes, visibles sur des fenêtres peu courantes ? » : « Non, laisser ») : sur une fiche de match, une place de moins de 120 px (701 à 900 de large, 1001 à 1020) fait passer le nom sous sa touche ; à 600 px de haut le détail d’une fiche de défi ne fait que 27 px. Ne pas les reproposer sans une demande.
 

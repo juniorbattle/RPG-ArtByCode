@@ -74,12 +74,14 @@ const keptPlaces = (): Record<string, string> => readJson<Record<string, string>
 
 // ------------------------------------------------------------------------------------------------ texts: keys in caps, numbers from the data
 
-/** the caps a text may hold: `[E]` talk, `[Q]` the list, `[Menu]` the menu (Esc, the pad's Start), `[M]` the map, `[Space]`, `[Enter]`, `[Back]` (Esc in a page),
+/** the caps a text may hold: `[E]` talk, `[Q]` the list, `[Menu]` the menu (Esc, the pad's Start), `[M]` the map, `[Journal]` the journal's key
+ *  (a page's shortcut: hidden on a gamepad, which reaches the page through the menu; `[J]` is the duel's attack, never the journal), `[Space]`, `[Enter]`, `[Back]` (Esc in a page),
  *  `[J]`, `[K]`, `[L]` the duel's attack, guard and dodge, `[Pause]` its pause, `[Move]` the walk's four keys, `[Run]` the run. An action's cap shows the player's key, a fixed
  *  key's its name in the page's language (the remapping, journal Passe RM2: RM-6, RM-7; src/input/caps.ts) */
 const hints = 'data-cap="hints"', arena = 'data-cap="arena"';
 const CAPS: Record<string, () => string> = {
   E: () => bindCap('talk', hints), Q: () => bindCap('list', hints), Menu: () => keyCap('Esc', hints), M: () => bindCap('map', hints),
+  Journal: () => bindCap('journal', 'class="kb"'),
   Space: () => keyCap('Space'), Enter: () => keyCap('Enter'), Back: () => keyCap('Esc'),
   // the duel's keys (journal Passe TU4): the pad's buttons in the duel; in the duel played by the computer the attack's key is ×2 and the dodge's « Skip »
   // (journal Passe LC3, LC3-8: renamed at lot 5)
@@ -92,7 +94,7 @@ const CAPS: Record<string, () => string> = {
   // the tactic's key on the skills page and the match sheet, and the hand's four in the duel (lot 2 of the second redesign, journal Passe SL3)
   C: () => keyCap('C'), Hand: () => (['skill1', 'skill2', 'skill3', 'skill4'] as const).map((a) => bindCap(a, arena)).join(''),
 };
-const CAP_TOKEN = /\[(E|Q|Menu|M|Space|Enter|Back|J|K|L|Pause|Move|Run|Left|Right|C|Hand)]/g;
+const CAP_TOKEN = /\[(E|Q|Menu|M|Journal|Space|Enter|Back|J|K|L|Pause|Move|Run|Left|Right|C|Hand)]/g;
 /** a line of the table, its caps drawn and the rest escaped */
 export const inline = (t: string): string => esc(t).replace(CAP_TOKEN, (_, k: string) => CAPS[k]());
 /** a text of the table as paragraphs, its caps drawn and the rest escaped */
@@ -516,7 +518,7 @@ body:has(.tu-hint) #pm-status,body:has(.tu-hint) #pm-figs{opacity:0}
 .pm-col .pm-detail p.tu-done{color:var(--ds-accent)}
 .pm-col .pm-detail p.tu-lead{font-size:var(--ds-fs-label);line-height:1.3;margin:0 0 8px}
 .pm-detail p kbd,.tu-band p kbd,.tu-hint p kbd,.tu-k>span kbd{margin:0 2px}
-body.pm-pad .tu-k.kb,body.pm-pad .pm-sub.kb{display:none}
+body.pm-pad .tu-k.kb,body.pm-pad .pm-sub.kb,body.pm-pad kbd.kb{display:none}
 /* a duel's lesson (journal Passes TU4, LC5): the duel's HUD stays over its band (the cards, the four, ×2 and « Skip » in sight, as the tour leaves the
    interface: the light veils the scene, its rule marks the element spoken of), its own veil at the foot gives way to the band's, its buttons wait */
 body.tu-lesson #arena-hud{z-index:41}

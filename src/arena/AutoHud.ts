@@ -10,6 +10,7 @@ import { skillRank } from '../combat/autoData';
 import { actName, bindCap, keyCap } from '../input/caps';
 import { activates, BREATH_MS, breathe } from '../input/press';
 import { actsOf } from '../settings/settings';
+import { MIN_TEXT, PHONE_QUERY } from '../ui/design/tokens';
 
 /** The HUD of the duel played by the computer (lot 2 of briefs/combat-auto.md § 17.3, journal Passe LC3): « deux barres de charge, les PV, les jauges, les PA,
  *  les quatre compétences et leurs recharges, ×2 et « Passer » » (§ 17.3). Built on the arena HUD's rules (ArenaHud.ts and DynamicHud.ts: direction A
@@ -132,6 +133,31 @@ html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
 @media (max-height:480px){#arena-hud .ah-ch{margin-top:3px;gap:2px}}
 `;
 
+/** the font size that holds a name on one line (journal Passe DA1): its own (`base`) when it fits the `room` beside the health figure, else shrunk in proportion to its
+ *  `natural` width, never under the interface's floor `min` (a name the floor cannot hold wraps) */
+export function nameSize(natural: number, room: number, base: number, min: number): number {
+  if (natural <= room || natural <= 0) return base;
+  return Math.max(Math.min(min, base), Math.floor((10 * base * room) / natural) / 10);
+}
+/** a card's name sized by `nameSize`. The class sizes by the letters' count (`long`, `xlong`) are where it starts: « Nell Marrow's champion » still wrapped at 1280 x 720
+ *  (22 letters, the card 1 px short), so the width is measured, against the widest health figure the card can show */
+function fitName(card: HTMLElement): void {
+  const nm = card.querySelector<HTMLElement>('.ah-nm'), em = nm?.querySelector('em'), text = nm?.firstChild;
+  if (!nm || !em || !text || !nm.clientWidth) return;
+  nm.style.fontSize = '';
+  const shown = em.textContent, max = card.querySelector('.ah-hp')!.getAttribute('aria-valuemax')!;
+  em.textContent = `${max} / ${max}`;
+  const gap = getComputedStyle(em), room = nm.clientWidth - em.offsetWidth - parseFloat(gap.marginLeft) - parseFloat(gap.marginRight) - 1;
+  em.textContent = shown;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  nm.style.whiteSpace = 'nowrap';
+  const natural = range.getBoundingClientRect().width;
+  nm.style.whiteSpace = '';
+  const base = parseFloat(getComputedStyle(nm).fontSize), size = nameSize(natural, room, base, matchMedia(PHONE_QUERY).matches ? MIN_TEXT.phone : MIN_TEXT.desktop);
+  if (size < base) nm.style.fontSize = `${size}px`;
+}
+
 export class AutoHud {
   readonly el: HTMLDivElement;
   private c = new Map<string, unknown>();
@@ -196,6 +222,12 @@ export class AutoHud {
       this.btn.set(id, b);
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAction(id, true); this.flash(id); });
     });
+    // each fighter's name on one line (journal Passe DA1), measured on its card, again whenever the card's width changes
+    for (const c of this.el.querySelectorAll<HTMLElement>('.ah-card')) {
+      let w = -1;
+      new ResizeObserver(() => { if (c.clientWidth !== w) { w = c.clientWidth; fitName(c); } }).observe(c);
+      void document.fonts.ready.then(() => fitName(c));
+    }
     // the hand (SY-09): a click on a skill's line presses it, as its key does
     this.el.querySelectorAll<HTMLButtonElement>('.ah-b.slot').forEach((b, i) => {
       this.btn.set(`slot:${b.dataset.slot}`, b); this.btn.set(`skill${i + 1}`, b);

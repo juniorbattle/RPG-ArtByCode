@@ -170,3 +170,22 @@ test('the card\'s face is the champion\'s own (the operator\'s « le portrait du
   assert.match(C, /d = \(y \* \(S \/ 3\) \+ \(S \/ 3 - 1 - x\)\) \* 4/);
   assert.match(C, /\(oy \+ 3 \* y \+ 1\) \* fw \+ ox \+ 3 \* x \+ 1/);
 });
+
+// journal Passe DA1 (recorded at Passe MA1): « Nell Marrow's champion » wrapped at 1280 x 720, the class size chosen by the letters' count and never measured
+test('a name on the arena’s card is sized by its measured width: one line, never under the interface’s floor', async () => {
+  const { nameSize } = await load('/src/arena/AutoHud.ts');
+  const { MIN_TEXT } = await load('/src/ui/design/tokens.ts');
+  // measured at 1280 x 720: the name's natural width and the room beside the health figure
+  assert.equal(nameSize(275, 274, 25, MIN_TEXT.desktop), 24.9);
+  assert.ok(275 * nameSize(275, 274, 25, MIN_TEXT.desktop) / 25 <= 274);
+  const fr = nameSize(335, 274, 19.8, MIN_TEXT.desktop);
+  assert.ok(fr >= 16 && 335 * fr / 19.8 <= 274, String(fr));
+  assert.equal(nameSize(200, 274, 25, 16), 25, 'a name that fits keeps its size');
+  assert.equal(nameSize(335, 152, 19.8, MIN_TEXT.desktop), 16, 'never under 16 px on a computer');
+  assert.equal(nameSize(251, 92, 14.9, MIN_TEXT.phone), 14, 'never under 14 px on a phone');
+  assert.equal(nameSize(300, -5, 16, 16), 16, 'no room at all: the floor');
+  assert.equal(nameSize(0, 274, 25, 16), 25, 'nothing measured: left alone');
+  const AH = fs.readFileSync(path.join(ROOT, 'src/arena/AutoHud.ts'), 'utf8');
+  assert.match(AH, /new ResizeObserver\(\(\) => \{ if \(c\.clientWidth !== w\) \{ w = c\.clientWidth; fitName\(c\); \} \}\)\.observe\(c\);/);
+  assert.match(AH, /document\.fonts\.ready\.then\(\(\) => fitName\(c\)\)/);
+});

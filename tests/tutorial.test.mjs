@@ -40,7 +40,7 @@ test('the texts: in the table, numbers only through slots, every cap known (TU-5
   for (const k of tutKeys.filter((x) => /^tut\.(ch|hint)\./.test(x))) assert.doesNotMatch(EN[k], /\d/, `${k} writes a number: ${EN[k]}`);
   // a key in a text is a cap the gamepad and the keyboard layout redraw, never a letter in the prose
   // [Move] and [Run], the walk's keys and the run, since the remapping (journal Passe RM2, RM-6: the words « the arrow keys », « Shift » became caps that follow)
-  for (const k of tutKeys) for (const m of EN[k].matchAll(/\[([^\]]+)\]/g)) assert.ok(['E', 'Q', 'Menu', 'M', 'Space', 'Enter', 'Back', 'J', 'K', 'L', 'Pause', 'Move', 'Run', 'Left', 'Right', 'C', 'Hand'].includes(m[1]), `${k}: unknown cap [${m[1]}]`);
+  for (const k of tutKeys) for (const m of EN[k].matchAll(/\[([^\]]+)\]/g)) assert.ok(['E', 'Q', 'Menu', 'M', 'Space', 'Enter', 'Back', 'J', 'K', 'L', 'Pause', 'Move', 'Run', 'Left', 'Right', 'C', 'Hand', 'Journal'].includes(m[1]), `${k}: unknown cap [${m[1]}]`);
   // an action's cap carries its action (data-bind) and shows the player's key; a fixed key's carries its English name (data-key) and shows its name
   const html = TU.rich('Press [E], then [Menu]; <b>x</b>');
   assert.match(html, /<kbd data-bind="talk" data-cap="hints">E<\/kbd>/);
@@ -350,4 +350,18 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   // GP-12 (« La fiche dès que l’adversaire est connu », journal Passe GP3): the eve's hint sends to the match sheet and the rehearsal
   assert.match(EN['tut.hint.eve.body'], /set your plan against your opponent on their match sheet \(in the menu\) and rehearse it with Master Corvin/);
   assert.match(EN['tut.tour.end.body'], /you prepare it, then fight it, launching your skills yourself/);
+});
+
+// journal Passe DA1 (a defect recorded at Passe MA1): the guide's chapter on the events wrote [J] for the journal, the token of the duel's attack: the pad showed X,
+// a remapped keyboard the attack's key
+test('the journal’s key in a text is the journal’s cap; [J], [K], [L] are the duel’s alone, in both languages', () => {
+  for (const [lang, table] of [['en', EN], ['fr', FR]]) {
+    const html = TU.rich(table['tut.ch.events.body']);
+    assert.match(html, new RegExp(`<kbd data-bind="journal" class="kb">${CAP.actName('journal')}</kbd>`), lang);
+    assert.doesNotMatch(html, /data-bind="(attack|guard|dodge)"/, lang);
+    for (const k of Object.keys(EN).filter((x) => x.startsWith('tut.') && !/^tut\.(ch\.duel|duel)\./.test(x)))
+      assert.doesNotMatch(table[k], /\[(J|K|L)\]/, `${lang} ${k}: a duel's cap outside the duel's texts`);
+  }
+  // a gamepad reaches the journal through the menu: the cap is hidden there, never a button of the duel
+  assert.match(src('src/ui/tutorial.ts'), /body\.pm-pad \.tu-k\.kb,body\.pm-pad \.pm-sub\.kb,body\.pm-pad kbd\.kb\{display:none\}/);
 });
