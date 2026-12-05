@@ -126,14 +126,18 @@ try {
     await press(B.A);
     const asked = await page.evaluate(() => ({ coins: window.__game.state().player.coins, items: window.__game.state().player.items, foot: [...document.querySelectorAll('.pm-wares .pm-foot button')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }));
     check(asked.coins === coins && !asked.items.includes('whetstone') && asked.foot.some((t) => /Yes/.test(t)) && asked.foot.some((t) => /No/.test(t)), `A asks before buying, nothing spent: ${JSON.stringify(asked)}`);
-    await sleep(450); await press(B.A);
+    // the keyboard is on « No » (« Non » partout, journal Passe DA2): A there buys nothing; the D-pad reaches « Yes »
+    const onAnswer = () => page.evaluate(() => document.activeElement?.dataset?.confirm ?? null);
+    await sleep(450); check(await onAnswer() === 'no', 'the question\'s keyboard is on « No »'); await press(B.A);
+    check(await page.evaluate((c) => window.__game.state().player.coins === c, coins), 'A without moving buys nothing');
+    await press(B.A); await press(B.LEFT); check(await onAnswer() === 'yes', 'the D-pad reaches « Yes »'); await sleep(450); await press(B.A);
     const bought = await page.evaluate(() => ({ coins: window.__game.state().player.coins, items: window.__game.state().player.items, wares: !!document.querySelector('.pm-wares') }));
     check(bought.coins === coins - 8 && bought.items.includes('whetstone') && bought.wares, `A buys it, the page stays: ${JSON.stringify(bought)}`);
     await page.screenshot({ path: path.join(outDir, '1-goods.png') });
     // and a piece to wear, bought the same way (the gear page below plays it)
     await page.evaluate(() => [...document.querySelectorAll('.pm-glist .pm-btn b')].find((b) => b.textContent === 'Padded jack')?.closest('button')?.focus());
     await press(B.A);
-    await sleep(450); await press(B.A);
+    await press(B.LEFT); await sleep(450); await press(B.A);
     check(await page.evaluate(() => { const g = window.__game.state().v2.gear; return g.armour === 'padded-jack' || g.bag.includes('padded-jack'); }), 'and the padded jack, confirmed the same way');
     await press(B.B);
     check(await page.evaluate(() => !document.querySelector('.pm-wares') && !!document.querySelector('.pm-talk .pm-dlg')), 'B goes back to Mara');
@@ -145,7 +149,7 @@ try {
     await press(B.B);
     check(await page.evaluate(() => !document.querySelector('.pm-talk')), 'B closes it');
     // the gear page (journal Passe EP3): from the menu; the pad plays it through the game's own actions (a piece bought at Mara's, taken off, worn again, sold)
-    // A takes the worn piece off, X (Space) wears it again, Y asks to sell and A sells, B leaves
+    // A takes the worn piece off, X (Space) wears it again, Y asks to sell, A there keeps the piece, the D-pad and A sell, B leaves
     await press(B.START);
     for (let i = 0; i < 14 && !(await page.evaluate(() => document.activeElement?.textContent?.startsWith('Gear') ?? false)); i++) await press(B.DOWN);
     await press(B.A);
@@ -165,9 +169,12 @@ try {
     await press(B.Y);
     g0 = await gp();
     check(g0.ask && g0.coins === coins0 && g0.armour === 'padded-jack', 'Y asks first, nothing sold yet');
-    await press(B.A);
+    await sleep(450); await press(B.A);
     g0 = await gp();
-    check(g0.coins === coins0 + 7 && g0.armour === null && !g0.bag.includes('padded-jack'), `A on the question sells it for 7: ${coins0} -> ${g0.coins}`);
+    check(g0.coins === coins0 && g0.armour === 'padded-jack', 'A without moving keeps the piece (the keyboard on « Keep the piece »)');
+    await press(B.Y); await press(B.LEFT); await sleep(450); await press(B.A);
+    g0 = await gp();
+    check(g0.coins === coins0 + 7 && g0.armour === null && !g0.bag.includes('padded-jack'), `the D-pad to « Sell », A sells it for 7: ${coins0} -> ${g0.coins}`);
     await page.screenshot({ path: path.join(outDir, '1-gear.png') });
     await press(B.B);
     check(!(await gp()).open, 'B leaves the page');

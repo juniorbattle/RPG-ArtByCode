@@ -45,7 +45,8 @@ test('IA-01: the game is created once; the page consumes `new` only after its sa
 
 test('IA-01 / A-09: « New game » over a save asks before it replaces it, naming the game; Esc and « Back » keep it; a held Enter never answers', () => {
   const s = src('src/ui/title.ts');
-  assert.match(s, /if \(save && !asked\) \{[\s\S]*?replaceAsk[\s\S]*?replaceYes[\s\S]*?go\.focus\(\);[\s\S]*?return;[\s\S]*?\}/, 'the first press asks, the button now says what it does and has the keyboard');
+  // the keyboard goes to « Back » since the operator's « « Non » partout » (journal Passe DA2)
+  assert.match(s, /if \(save && !asked\) \{[\s\S]*?replaceAsk[\s\S]*?replaceYes[\s\S]*?back\.focus\(\);[\s\S]*?return;[\s\S]*?\}/, 'the first press asks, the button now says what it does, and the keyboard is on « Back »');
   assert.match(s, /e\.key === 'Enter'\) \{ e\.preventDefault\(\); if \(!e\.repeat\) start\(\);/, 'a key held down does not press twice, and the Enter that asks is consumed (the button the focus moves to is not pressed by it)');
   assert.match(s, /performance\.now\(\) - asked < 400/, 'nor a second press within a breath');
   assert.match(s, /e\.key === 'Escape' && asked[\s\S]*?menuButtons\(\)/, 'Esc keeps the save');

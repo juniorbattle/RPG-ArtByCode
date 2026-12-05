@@ -140,8 +140,8 @@ test('IA-05: the catalogue\'s row keeps two rows of tiles, the detail folds on a
 test('IA-07: a sale in a dialogue asks first, as the gear page does; the press that asks never answers, Esc keeps the piece', () => {
   const t = src('src/ui/townUi.ts');
   assert.match(t, /o\.action\.type === 'sell' \? \(go, line\) => this\.askSale\(o, list, root, go, line\) : undefined/, 'Mara\'s sell lines are gated');
-  assert.match(t, /if \(performance\.now\(\) - at < 400\) return;/, 'a held or double Enter does not answer');
-  assert.match(t, /e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); back\(\);/, 'Esc keeps the piece and gives the dialogue back');
+  // the breath and Esc are the one rule of every question since journal Passe DA2 (src/ui/confirm.ts armQuestion, tested in press-confirm)
+  assert.match(t, /armQuestion\(root, yes, keep, \{ yes: go, no: \(\) => \{ list\.replaceChildren\(\.\.\.saved\); line\.focus\(\); \} \}\)/, 'a held or double press does not answer, Esc keeps the piece and gives the dialogue back');
   assert.match(t, /tx\('ui\.gear\.confirm', \{ item: bare\(itemName\(item\)\), n \}\)[\s\S]*?tx\('ui\.gear\.confirmWhat'\)/, 'the gear page\'s own question and its half-price line');
   // what the question says is the game\'s: the sale\'s price is the action\'s gain, half the list price
   const st = G.makeV2(G.namedState('v2-day1-morning'));

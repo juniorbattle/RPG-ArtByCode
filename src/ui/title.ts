@@ -135,23 +135,27 @@ export function showTitle(c: TitleChoice): { live(): void } {
     // the gamepad's B goes back as this button does (journal Passe MN2: the keyboard's Esc answers in the field only)
     back.dataset.padBack = '';
     // a save is replaced only after a question (the operator's IA-01, journal Passe IA2; A-09 of journal Passe IA1: Enter in the name's field erased it, the
-    // warning being text only): the first press asks, naming the game, the button then says what it does and keeps the keyboard; the second goes, Esc or « Back » keeps
+    // warning being text only): the first press asks, naming the game, the button then says what it does; the keyboard goes to « Back » (the operator's « « Non » partout »
+    // of 04/12/2026, journal Passe DA2), so a second press that has not moved keeps the saved game; replacing it is an arrow up, then a press
     let asked = 0;
     // the button says whose game it starts (A-13, journal Passe IA1: at the pad nothing can be typed, and an empty field starts « Ren » without a word of it)
     const sayGo = () => { if (!asked) go.textContent = tx('ui.title.enter', { name: cleanName(input.value) }); };
     input.addEventListener('input', sayGo); sayGo();
+    const breath = (): boolean => !!asked && performance.now() - asked < 400;
     const start = () => {
       if (save && !asked) {
         asked = performance.now();
         menu.querySelector('.warn')!.textContent = tx('ui.title.replaceAsk', { name: save.player.name, day: save.day });
-        go.textContent = tx('ui.title.replaceYes'); input.readOnly = true; go.focus();
+        go.textContent = tx('ui.title.replaceYes'); input.readOnly = true;
+        // the accent says the one the keyboard is on
+        go.classList.remove('primary'); back.focus();
         return;
       }
-      // the press that asked never answers (the same Enter would press the button that just took the focus), nor a second one within a breath
-      if (asked && performance.now() - asked < 400) return;
+      // the press that asked never answers, nor a second one within a breath
+      if (breath()) return;
       leaveTo(`?play=1&new=1&name=${encodeURIComponent(cleanName(input.value))}`);
     };
-    go.addEventListener('click', start); back.addEventListener('click', menuButtons);
+    go.addEventListener('click', start); back.addEventListener('click', () => { if (!breath()) menuButtons(); });
     // a key held down repeats Enter: it never answers the question the first one asked; the key is consumed, so the button the focus moves to is not pressed by it
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } if (e.key === 'Escape') menuButtons(); });
     (menu as HTMLElement).addEventListener('keydown', (e) => { if (e.key === 'Escape' && asked) { e.stopPropagation(); menuButtons(); } });

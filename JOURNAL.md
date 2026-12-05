@@ -502,9 +502,38 @@ Séance annexe : vérifier puis corriger les deux défauts d'avant relevés à l
 - **Une lettre juste sur le clavier d'origine peut être la mauvaise action** : un jeton nomme une action, pas une lettre.
 - Une taille choisie au nombre de lettres ne dit rien de la largeur : la mesurer dans la page (déjà la leçon de PV5).
 
+## Passe DA2 — « Non » partout : toute question qui engage présélectionne le refus (2026-12-04)
+
+### La décision
+Question posée à l'opérateur par la séance de coordination : « En ville, quel bouton présélectionner dans les confirmations ? » (réponses proposées : « « Non » partout » / « Garder « Oui » »). Sa réponse, mot pour mot : « « Non » partout ». Reçue ici par cette séance, avec la tâche. Elle clôt le point laissé ouvert aux Passes MA1 et MA2 (« Oui » en ville, « Non » dans le duel) et, étant la plus récente, remplace « Enter sells, Esc keeps » (PE-6) et le « Enter sells » d'IA-07.
+
+### Ce qui présélectionnait « Oui » — [OK]
+- La confirmation de ville (`src/ui/confirm.ts` : actions, quête acceptée, carte du vainqueur) : un second appui sur ✕ après les 0,4 s validait.
+- La vente dans le dialogue de Mara (`TownUi.askSale`).
+- La page d'équipement : la vente et l'achat n'avaient pas de boutons à focus, Entrée valait « Oui » où que fût le clavier.
+- « Nouvelle partie » par-dessus une sauvegarde (`src/ui/title.ts`) : le bouton « Oui, remplacer » gardait le focus.
+- Déjà sur le refus : les questions de la pause du duel (Passe MA1).
+
+### La correction — [OK]
+- Une règle pour les trois premiers (`armQuestion`) : le focus au refus ; les quatre flèches (la croix de la manette) vont d'une réponse à l'autre ; Échap (○) refuse aussitôt ; les deux réponses sont sourdes 0,4 s (« Non » aussi, désormais : sinon un double appui fermait la question sans qu'on l'ait lue). « Oui » ne porte plus la couleur du bouton principal : l'accent dit celui qui a le focus.
+- Page d'équipement : les deux réponses sont au pied (« Vendre » / « Garder la pièce », « Oui » / « Non »), le focus au refus, qui rend le clavier à la ligne d'où venait la question ; Entrée presse la réponse qui a le focus, plus rien d'autre ne vend ni n'achète ; le pointeur qui va vers une réponse ne déplace plus le focus.
+- Titre : après la question, le focus va à « Retour » (sourd 0,4 s lui aussi), « Oui, remplacer » une flèche au-dessus.
+- Aucun texte du jeu ni du guide ne disait qu'Entrée confirme : rien à changer.
+- Laissé tel quel : l'offre de l'entraînement (EN-4 « Entrée commence, Échap remet » : rien n'est en jeu, EN-3) ; la fiche courte avant le sable et la fiche de match (Entrée y entre au sable : ce ne sont pas des questions oui / non, et le combat a déjà été confirmé ou programmé).
+
+### Preuves
+- **[OK]** `tests/press-confirm.test.mjs` : trois tests ajoutés (la question de ville et ses gardes, jouées sur un faux document ; la vente du dialogue ; la page d'équipement et le titre lus dans leur source) ; quatre contrôles anciens qui figeaient « Entrée vend » ou le focus sur « Oui » récrits.
+- **[OK]** Navigateur (Chrome muet, serveur sur 5431), preuves adaptées pour valider d'abord sans bouger (rien ne se fait) puis par une flèche : `gear-proof` (1280 × 720, français, 568 × 320), `interfaces-proof` et `interfaces2-proof` (anglais et français), `interfaces4-proof`, `pad-proof` (fausse manette : ✕ sans bouger n'achète ni ne vend), `cards-flow` (clavier, manette, plus tard), `play-day`, `npc-duel-flow`, `quest-flow`, `sabotage-flow` : tous contrôles passés.
+- **[?]** Non essayé : une vraie manette. Les autres preuves de la Passe MA1 qui cliquent « Oui » à la souris n'ont pas été rejouées toutes.
+- **[OK]** `npm test` 974 sur 974 ; `npm run build` (typecheck compris) ; `art:validate` 0 erreur.
+
+### Pensée
+- Le focus d'une question est la réponse de qui n'a pas lu : il doit être celle qui ne fait rien.
+- Deux boutons de la même couleur ne disent pas lequel a le focus : une seule marque, celle du focus.
+
 ## À reprendre (par priorité)
 
-**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; reste le focus des questions (« Oui » en ville, « Non » dans le duel), s'il veut l'uniformiser ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; restent, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne, et la barre d'un combat laissé à l'ordinateur coupe ses libellés à 1280 × 720 en français.
+**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; restent, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne, et la barre d'un combat laissé à l'ordinateur coupe ses libellés à 1280 × 720 en français.
 
 **00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) le pied de ces fiches, qui sortait de la fenêtre en français (de 1024 × 600 à 1200 × 768), tient (Passe PV3, « Oui, corrige-le ») ; (5) les deux rangées de tuiles reviennent sur les fenêtres de 801 à 900 de haut (Passe PV4, « Oui, corrige ») ; (6) le refus court sur la tuile et la fiche qui se replie pour garder son détail et son pied (Passe PV5, « Oui, corrige ») ; (7) deux restes d’avant, sur des fenêtres peu courantes, laissés tels quels par l’opérateur (03/12/2026, à « Je corrige aussi ces deux restes, visibles sur des fenêtres peu courantes ? » : « Non, laisser ») : sur une fiche de match, une place de moins de 120 px (701 à 900 de large, 1001 à 1020) fait passer le nom sous sa touche ; à 600 px de haut le détail d’une fiche de défi ne fait que 27 px. Ne pas les reproposer sans une demande.
 
@@ -988,6 +1017,7 @@ l'alerte du nouveau duel chevauche ses cartes (plus hautes) sur les fenêtres ba
 ### Interface et entrées
 - Rien qui coûte, engage un combat ou ne se défait pas ne tient à un seul appui ; un panneau venu de lui-même ne prend aucun appui pendant un instant (Passe MA1).
 - Un bouton d'esquive ou de retour ne porte jamais une action qui ne se défait pas (« Passer » sur ✕ : Passe MA1).
+- Toute question qui engage présélectionne le refus ; une question nouvelle passe par `armQuestion` (Passe DA2, « « Non » partout »).
 
 ### Personnages : art et critique
 - La densité d'un sprite se choisit par la taille de son texel à l'écran dans le cadrage où il vit (l'arène : ×2 pour ≈ 3 px / texel en 1080p,

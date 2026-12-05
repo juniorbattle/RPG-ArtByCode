@@ -4,8 +4,8 @@
 //   - G: four places and a catalogue of tiles, the first piece owned has the keyboard; the arrows go from tile to tile, down the grid and left to the places; Space wears a
 //     piece of the bag (the old one to the bag) and takes a worn one off; an accessory with both places taken asks which one it replaces (the keyboard goes to the places, the
 //     « after » follows the place, Enter puts it there, Esc cancels without closing the page); a place's Remove button; a free place filters the catalogue to what fits;
-//     C asks before selling, Esc keeps the piece, Enter sells it for half its list price;
-//   - Mara's goods: the Buy / Sell switch (PE-6's note), Enter buys the article, the Sell panel lists what she buys and asks first;
+//     C asks before selling, the keyboard on « Keep the piece » (Enter without moving sells nothing), Esc keeps it, an arrow then Enter sells it for half its list price;
+//   - Mara's goods: the Buy / Sell switch (PE-6's note), Enter asks, « Yes » an arrow away buys the article, the Sell panel lists what she buys and asks first;
 //   - the pointer: it selects the tile under it, and a page drawn again under a pointer that does not move leaves the keyboard where it was;
 //   - a short phone: the four places stay on top as pastilles, the list and the detail side by side, the foot below (PE-9), every control inside the card.
 //   node tools/gear-proof.mjs <outDir>   (DEV server: named states; BASE_URL, CHROME_PATH as play-flow; W / H the window (default 1280 x 720; 568 x 320 the phone), PAGE_LANG=fr, REDUCED=1, MOTION=reduce)
@@ -50,6 +50,8 @@ const foot = (page) => page.evaluate(() => [...document.querySelectorAll('.pm-ge
 const key = async (page, k, n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await sleep(110); } };
 const focusFk = (page, id) => page.evaluate((id) => document.querySelector(`[data-fk="${id}"]`)?.focus(), id);
 const asks = (t) => t.includes('?');
+/** which of a question's two answers has the keyboard */
+const answer = (page) => page.evaluate(() => document.activeElement?.dataset?.confirm ?? null);
 const inside = (page) => page.evaluate(() => { const c = document.querySelector('.pm-gear').getBoundingClientRect(); return [...document.querySelectorAll('.pm-gear [data-fk], .pm-gear .pm-foot .pm-btn')].filter((x) => x.offsetParent !== null).every((x) => { const r = x.getBoundingClientRect(), p = x.closest('.pm-scroll')?.getBoundingClientRect(); return r.bottom <= (p ? p.bottom : c.bottom) + 1 && r.top >= (p ? p.top : c.top) - 1 && r.right <= c.right + 1 && r.left >= c.left - 1 || !!p; }); });
 
 try {
@@ -112,9 +114,16 @@ try {
   await page.screenshot({ path: path.join(outDir, `3-sell-asks-${W}x${H}.png`) });
   await key(page, 'Escape');
   check((await gear(page)).coins === before && (await gear(page)).bag.includes('viper-blade'), 'Esc keeps the piece');
-  await focusFk(page, 'tile:viper-blade'); await key(page, 'c'); await key(page, 'Enter');
+  // the question's keyboard is on « Keep the piece » (« Non » partout, journal Passe DA2): Enter without moving sells nothing; an arrow reaches « Sell »
+  await focusFk(page, 'tile:viper-blade'); await key(page, 'c');
+  check((await answer(page)) === 'no', `the question's keyboard is on the refusal: ${await answer(page)}`);
+  await sleep(450); await key(page, 'Enter');
+  check((await gear(page)).coins === before && (await gear(page)).bag.includes('viper-blade') && (await fk(page)) === 'tile:viper-blade', `Enter without moving keeps the piece, the keyboard back on it: ${await fk(page)}`);
+  await key(page, 'c'); await key(page, 'ArrowLeft');
+  check((await answer(page)) === 'yes', 'an arrow reaches « Sell »');
+  await sleep(450); await key(page, 'Enter');
   g = await gear(page);
-  check(g.coins === before + 13 && !g.bag.includes('viper-blade'), `Enter sells it for half its list price (26 -> 13): ${before} -> ${g.coins}`);
+  check(g.coins === before + 13 && !g.bag.includes('viper-blade'), `then Enter sells it for half its list price (26 -> 13): ${before} -> ${g.coins}`);
   await page.close();
 
   // ---- Mara's goods: the Buy / Sell switch
@@ -123,10 +132,12 @@ try {
   await page.screenshot({ path: path.join(outDir, `4-mara-buy-${W}x${H}.png`) });
   check((await fk(page)).startsWith('good:'), `the first article has the keyboard: ${(await fk(page)).slice(0, 30)}`);
   const c0 = (await gear(page)).coins;
-  // a purchase asks first (journal Passe MA1): Enter asks, Enter again (after the question's breath) buys
+  // a purchase asks first (journal Passe MA1), its keyboard on « No » (journal Passe DA2): Enter asks, Enter again buys nothing; an arrow reaches « Yes »
   await key(page, 'Enter');
-  check((await gear(page)).coins === c0 && /Enter/.test(await foot(page)) && /Esc/.test(await foot(page)), `Enter asks before buying, nothing spent: ${await foot(page)}`);
+  check((await gear(page)).coins === c0 && (await answer(page)) === 'no' && /Esc/.test(await foot(page)), `Enter asks before buying, nothing spent, the keyboard on « No »: ${await foot(page)}`);
   await sleep(450); await key(page, 'Enter');
+  check((await gear(page)).coins === c0 && (await fk(page)).startsWith('good:'), 'Enter without moving buys nothing, the keyboard back on the article');
+  await key(page, 'Enter'); await key(page, 'ArrowLeft'); await sleep(450); await key(page, 'Enter');
   check((await gear(page)).coins < c0, 'Enter on « Yes » buys the article');
   await page.click('[data-fk="panel:sell"]'); await sleep(300);
   check((await page.evaluate(() => document.querySelector('[data-fk="panel:sell"]').getAttribute('aria-pressed'))) === 'true', 'the Sell panel is on');
@@ -135,10 +146,10 @@ try {
   await page.screenshot({ path: path.join(outDir, `5-mara-sell-${W}x${H}.png`) });
   const c1 = (await gear(page)).coins;
   await page.click('[data-fk="sell:padded-jack"]'); await sleep(300);
-  check(asks(await detail(page)) && /Enter/.test(await foot(page)) && /Esc/.test(await foot(page)), `a click asks first, the foot gives Enter and Esc: ${await foot(page)}`);
-  await key(page, 'Enter');
+  check(asks(await detail(page)) && (await answer(page)) === 'no' && /Esc/.test(await foot(page)), `a click asks first, the keyboard on the refusal, Esc on it: ${await foot(page)}`);
+  await key(page, 'ArrowRight'); await sleep(450); await key(page, 'Enter');
   g = await gear(page);
-  check(g.coins === c1 + 7 && !g.bag.includes('padded-jack'), `Enter sells the jack for 7: ${c1} -> ${g.coins}`);
+  check(g.coins === c1 + 7 && !g.bag.includes('padded-jack'), `an arrow to « Sell », Enter sells the jack for 7: ${c1} -> ${g.coins}`);
   // today's keepers other than Mara have no switch
   await page.close();
   page = await open('v2-forecourt-morning', '__ui.openShop("hilde")');

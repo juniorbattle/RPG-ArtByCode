@@ -181,10 +181,11 @@ test('every text the page uses is in both tables with the same slots, and the sa
     if (!['ui.gear.placeN'].includes(k)) assert.notEqual(FR_TEXTS[k], EN[k], `${k}: the French is written, not the English left`);
   }
   const page = src('src/ui/gearPage.ts');
-  // PE-6: C and the button only ask; Enter on the question sells, Esc keeps the piece; nothing sells in one press
+  // PE-6: C and the button only ask; nothing sells in one press. Since the operator's « « Non » partout » (journal Passe DA2) the question's keyboard is on « Keep the
+  // piece » (it replaces PE-6's « Enter sells »): Enter presses the answer in focus, Esc keeps the piece
   assert.match(page, /const askSell = /); assert.match(page, /const confirmSell = /);
-  assert.match(page, /if \(S\.ask\) \{ confirmSell\(\); return; \}/, 'Enter on the question sells');
-  assert.match(page, /if \(S\.ask\) \{ S\.ask = null;[^}]*paint\(\); return; \}/, 'Esc keeps the piece');
+  assert.match(page, /if \(S\.ask\) \{ question\(tx\('ui\.gear\.sellIt'\), tx\('ui\.gear\.keep'\), confirmSell\); return; \}/, 'the sale is answered on the question\'s own buttons');
+  assert.match(page, /no: \(\) => \{ S\.ask = null; S\.buy = null; paint\(S\.sel\); \}/, 'Esc and the refusal keep the piece');
   assert.doesNotMatch(page, /data-sell[^;]{0,200}run\(\{ type: 'sell'/, 'the Sell button asks first');
 });
 

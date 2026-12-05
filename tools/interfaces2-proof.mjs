@@ -3,7 +3,7 @@
 //   - IA-06 (B-02, B-03, B-17, B-18, B-19): the skills page: Down from a place reaches a tile in ONE press, the four arrows walk the page as the gear page's; a place is moved
 //     earlier or later by A and D (the pad's LT and RT), never by the arrows (Right on a place moves the keyboard, the order is the game's and stays); « Free this place » says
 //     what it does and Space on the freed place keeps its skill; the mode has its line, auto then manual; the key cap of a manual place never bites its text;
-//   - IA-07 (B-08, B-09, B-11, B-23): Mara's dialogue asks before it sells (the question, Esc keeps the piece, a double Enter and a held one never sell, then Enter sells at half
+//   - IA-07 (B-08, B-09, B-11, B-23): Mara's dialogue asks before it sells (the question, the keyboard on « Keep the piece », Esc or Enter there keeps it, a double Enter and a held one never sell, then an arrow and Enter sells at half
 //     the list price); the gear page away from Mara says why a worn piece or a piece of the bag cannot be sold; a purchase says the piece is worn and where the old one went;
 //     after a sale on the Sell panel the detail says the sale and no longer the question;
 //   - IA-05 is measured by tools/catalogue-sizes.mjs.
@@ -171,17 +171,21 @@ try {
     await key(page, 'Escape');
     const back = await sellLines();
     check(back.length === lines.length && JSON.stringify(await stateNow()) === JSON.stringify(s0) && await page.evaluate(() => !!document.querySelector('.pm-talk')), 'Esc keeps the piece and gives the dialogue back (it did not close)');
+    check(asked.focus === say('ui.gear.keep'), `the keyboard is on the refusal: « ${asked.focus} »`);
     // a double Enter never sells
     await focusSell();
     await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await sleep(300);
     check(JSON.stringify(await stateNow()) === JSON.stringify(s0), 'a double Enter does not sell');
     await key(page, 'Escape');
-    // the answer: yes
-    await focusSell(); await key(page, 'Enter'); await sleep(550);
+    // Enter without moving, after the breath: the piece kept, the dialogue back (« Non » partout, journal Passe DA2)
+    await focusSell(); await key(page, 'Enter'); await sleep(550); await key(page, 'Enter'); await sleep(300);
+    check(JSON.stringify(await stateNow()) === JSON.stringify(s0) && (await sellLines()).length === lines.length, 'Enter without moving keeps the piece and gives the dialogue back');
+    // the answer: yes, an arrow away
+    await focusSell(); await key(page, 'Enter'); await sleep(550); await key(page, 'ArrowUp');
     const price = await page.evaluate(() => Number(/(\d+)/.exec(document.activeElement?.textContent ?? '')?.[1] ?? 0));
     await key(page, 'Enter'); await sleep(600);
     const s1 = await stateNow();
-    check(s1.coins === s0.coins + price && price > 0 && s1.bag.length === s0.bag.length - 1, `the second Enter sells: ${s0.coins} → ${s1.coins} coins (+${price}), the bag ${s0.bag.length} → ${s1.bag.length}`);
+    check(s1.coins === s0.coins + price && price > 0 && s1.bag.length === s0.bag.length - 1, `an arrow to « Sell », then Enter sells: ${s0.coins} → ${s1.coins} coins (+${price}), the bag ${s0.bag.length} → ${s1.bag.length}`);
     await page.close();
   }
   {
@@ -209,7 +213,7 @@ try {
     const coins = await page.evaluate(() => __game.state().player.coins);
     await key(page, 'Enter'); await sleep(500);
     check(await page.evaluate(() => __game.state().player.coins) === coins, 'Enter asks before buying, nothing spent');
-    await key(page, 'Enter'); await sleep(500);
+    await key(page, 'ArrowLeft'); await key(page, 'Enter'); await sleep(500);
     const news = await page.evaluate(() => document.querySelector('.pm-gear .pm-detail .news')?.textContent ?? '');
     check(pat('ui.gear.boughtSwap').test((news.match(new RegExp(`${escRe(say('ui.gear.boughtSwap')).replace(/\\\{old\\\}/, '.+?')}`)) ?? [''])[0]) || (FR ? /Vous la portez maintenant ;/ : /You wear it now;/).test(news), `a purchase says the piece is worn and the old one goes to the bag: « ${news} »`);
     await shot(page, 'ia07-bought');
@@ -220,7 +224,7 @@ try {
     await page.keyboard.press('c'); await sleep(300);
     const q1 = await page.evaluate(() => document.querySelector('.pm-gear .pm-detail')?.textContent ?? '');
     check(pat('ui.gear.confirm').test((q1.match(/^.*\?/) ?? [''])[0]) || q1.includes(say('ui.gear.confirm').split('{item}')[0]), `C asks: « ${q1.slice(0, 80)} »`);
-    await key(page, 'Enter'); await sleep(500);
+    await sleep(300); await key(page, 'ArrowLeft'); await key(page, 'Enter'); await sleep(500);
     const after = await page.evaluate(() => ({ detail: document.querySelector('.pm-gear .pm-detail')?.textContent ?? '' }));
     check(!after.detail.includes(say('ui.gear.confirmWhat')) && after.detail.length > 0, `after the sale the detail no longer holds the question: « ${after.detail.slice(0, 100)} »`);
     await shot(page, 'ia07-sold');

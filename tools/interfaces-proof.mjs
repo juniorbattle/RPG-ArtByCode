@@ -106,11 +106,11 @@ try {
     await title(); await askName();
     check(await page.evaluate(() => document.querySelector('#title-menu .warn')?.textContent) === say('ui.title.replaces'), 'the warning is written before the question');
     await page.keyboard.press('Enter'); await sleep(500);
-    const asked = await page.evaluate(() => ({ warn: document.querySelector('#title-menu .warn')?.textContent, go: document.activeElement?.textContent, here: !!document.querySelector('#title-screen'), search: location.search }));
+    const asked = await page.evaluate(() => ({ warn: document.querySelector('#title-menu .warn')?.textContent, go: document.querySelector('#title-menu .pm-btn')?.textContent, focus: document.activeElement?.textContent, here: !!document.querySelector('#title-screen'), search: location.search }));
     check(asked.here && !/play=1/.test(asked.search), `Enter in the name's field asks first and leaves nothing (address ${asked.search || '(bare)'})`);
     const wantAsk = new RegExp(`^${escRe(say('ui.title.replaceAsk')).replace(escRe('{name}'), 'Ren').replace(escRe('{day}'), '\\d+')}$`);
     check(wantAsk.test(asked.warn ?? ''), `the question names the game: « ${asked.warn} »`);
-    check(asked.go === say('ui.title.replaceYes'), `the button says what it does and has the keyboard: « ${asked.go} »`);
+    check(asked.go === say('ui.title.replaceYes') && asked.focus === say('ui.title.back'), `the button says what it does (« ${asked.go} »), the keyboard is on the refusal (« ${asked.focus} »)`);
     check((await save(page)) === saved, 'the save is untouched by the first Enter');
     await shot(page, 'ia01-title-ask');
     await page.keyboard.press('Escape'); await sleep(400);
@@ -120,8 +120,12 @@ try {
     await page.evaluate(() => document.querySelector('#title-name').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })));
     await sleep(300);
     check(await page.evaluate(() => document.querySelector('#title-menu .warn')?.textContent) === say('ui.title.replaces'), 'a held Enter (repeat) does not even ask');
-    // the answer: yes (a second Enter within a breath of the question is a double press, not an answer)
-    await page.keyboard.press('Enter'); await sleep(650);
+    // Enter without moving, after the breath: the refusal (« Non » partout, journal Passe DA2), the save kept
+    // (the form the held Enter left as it was: Enter asks, Enter again answers on « Back »)
+    await page.keyboard.press('Enter'); await sleep(650); await page.keyboard.press('Enter'); await sleep(400);
+    check(await page.evaluate(() => !!document.querySelector('#title-menu [data-id="new"]') && !document.querySelector('#title-name')) && (await save(page)) === saved, 'Enter without moving keeps the save and goes back to the menu');
+    // the answer: yes, an arrow up then Enter
+    await askName(); await page.keyboard.press('Enter'); await sleep(650); await page.keyboard.press('ArrowUp'); await sleep(100);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), page.keyboard.press('Enter')]);
     await ready(page); await sleep(1000);
     const made = await page.evaluate(() => ({ name: __game.state().player.name, search: location.search, day: __game.state().day }));

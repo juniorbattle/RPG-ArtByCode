@@ -18,7 +18,7 @@ import { NPC_FIGHTERS } from '../narrative/npcFighters';
 import { masterOf, masterName, championName, championHead, championTitle } from '../narrative/champions';
 import { QUEST, TITLE, type QuestId } from '../simulation/v2questData';
 import { deadlineText, questOfferText, questOffered } from '../simulation/v2quests';
-import { askIn, confirmLines, needsConfirm } from './confirm';
+import { armQuestion, askIn, confirmLines, needsConfirm } from './confirm';
 import { breathe } from '../input/press';
 import { skillsPage } from './skills';
 import { cap, itemText, lang, num, said, shortName, skillName, tx, word, type TextKey, type TextRef } from '../narrative/text';
@@ -517,19 +517,16 @@ export class TownUi {
   }
 
   /** a sale in a dialogue asks before it sells (the operator's IA-07 « Toute vente demande, les messages disent le port et la vente », journal Passe IA2; B-08 of journal
-   *  Passe IA1: « Sell X to Mara » sold at one Enter where the gear page and its Sell panel ask): the line is replaced by the question, as the gear page words it; Enter sells,
-   *  Esc or the second line keeps the piece and gives the dialogue back. The press that opened the question never answers it (a breath of 0.4 s) */
+   *  Passe IA1: « Sell X to Mara » sold at one Enter where the gear page and its Sell panel ask): the line is replaced by the question, as the gear page words it; the second
+   *  line, « Keep the piece », is preselected (the operator's « « Non » partout » of 04/12/2026, journal Passe DA2; it replaces IA-07's « Enter sells »): Enter there or Esc
+   *  keeps the piece and gives the dialogue back, selling is an arrow away. The press that opened the question never answers it (a breath of 0.4 s) */
   private askSale(o: ActionOption, list: HTMLElement, root: HTMLElement, go: () => void, line: HTMLButtonElement): void {
-    const item = (o.action as { item: string }).item, n = o.gain ?? 0, saved = [...list.children], at = performance.now();
+    const item = (o.action as { item: string }).item, n = o.gain ?? 0, saved = [...list.children];
     const q = el('p', 'pm-sub', esc(tx('ui.gear.confirm', { item: bare(itemName(item)), n }))), what = el('p', 'pm-sub', esc(tx('ui.gear.confirmWhat')));
-    const yes = el('button', 'pm-btn primary', `<span>${esc(tx('ui.wares.sell', { n }))}</span>`), keep = el('button', 'pm-btn', `<span>${esc(tx('ui.gear.keep'))}</span>`);
-    const back = (): void => { root.removeEventListener('keydown', esc1, true); list.replaceChildren(...saved); line.focus(); };
-    const esc1 = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); } };
-    root.addEventListener('keydown', esc1, true);
-    yes.addEventListener('click', () => { if (performance.now() - at < 400) return; root.removeEventListener('keydown', esc1, true); go(); });
-    keep.addEventListener('click', back);
+    const yes = el('button', 'pm-btn', `<span>${esc(tx('ui.wares.sell', { n }))}</span>`), keep = el('button', 'pm-btn', `<span>${esc(tx('ui.gear.keep'))}</span>`);
+    yes.dataset.confirm = 'yes'; keep.dataset.confirm = 'no';
     list.replaceChildren(q, what, yes, keep);
-    yes.focus();
+    armQuestion(root, yes, keep, { yes: go, no: () => { list.replaceChildren(...saved); line.focus(); } });
   }
 
   /** applies an action: a reload for a new slot or place, otherwise the panels and the news */

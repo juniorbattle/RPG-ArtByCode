@@ -204,10 +204,101 @@ test('a controller seen twice (a virtual pad beside the real one) presses once',
   assert.deepEqual(P.ownPresses(seen, 1, [A], 1100 + P.MIRROR_MS), [A], 'the same pad may press again at once');
 });
 
+// ------------------------------------------------------------------------------------------------- « Non » partout
+
+// The coordination session's question to the operator, « En ville, quel bouton présélectionner dans les confirmations ? », answered « « Non » partout » (04/12/2026,
+// journal Passe DA2): every question that engages something preselects the refusal, and validating without moving the focus does nothing.
+
+/** a document, a panel and its box, just enough for a question to be asked and answered; the clock is the test's */
+const stage = async (f) => {
+  const had = globalThis.document, now = performance.now;
+  let t = 1000;
+  const doc = { activeElement: null };
+  const make = (tag) => {
+    const on = {};
+    const node = {
+      tag, className: '', innerHTML: '', disabled: false, dataset: {}, children: [],
+      addEventListener: (type, g) => { (on[type] ??= []).push(g); }, removeEventListener: (type, g) => { on[type] = (on[type] ?? []).filter((x) => x !== g); },
+      replaceChildren(...c) { node.children = c; }, focus() { doc.activeElement = node; },
+      click() { for (const g of [...(on.click ?? [])]) g({}); },
+      key(k) { let taken = 0; for (const g of [...(on.keydown ?? [])]) g({ key: k, preventDefault: () => taken++, stopPropagation: () => {} }); return taken > 0; },
+    };
+    return node;
+  };
+  doc.createElement = make;
+  globalThis.document = doc;
+  performance.now = () => t;
+  try { await f({ doc, make, later: (ms = 500) => { t += ms; } }); } finally { globalThis.document = had; performance.now = now; }
+};
+
+test('a town\'s question puts the keyboard on « No »: a press that has not moved does nothing, even after the breath; « Yes » is an arrow away', async () => {
+  const C = await load('/src/ui/confirm.ts');
+  await stage(({ doc, make, later }) => {
+    const root = make('div'), box = make('div'), line = make('button');
+    box.children = [line];
+    let done = 0;
+    const ask = () => { box.children = [line]; C.askIn({ root, box, line, title: 'Rest', lines: ['It takes this moment of the day.'], yes: () => done++ }); return { yes: box.children.find((c) => c.dataset.confirm === 'yes'), no: box.children.find((c) => c.dataset.confirm === 'no') }; };
+    let q = ask();
+    assert.equal(doc.activeElement, q.no, 'the refusal has the keyboard');
+    assert.ok(!/primary/.test(q.yes.className), '« Yes » does not wear the accent of the button in focus');
+    // a hurried second press: nothing, the question stays
+    doc.activeElement.click();
+    assert.deepEqual([done, box.children.includes(q.no)], [0, true]);
+    // a considered press without moving: the lines come back, nothing done
+    later(); doc.activeElement.click();
+    assert.deepEqual([done, box.children, doc.activeElement], [0, [line], line]);
+    // an arrow (the pad's D-pad presses it) reaches « Yes »; it too is deaf for the breath
+    q = ask();
+    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+      assert.ok(root.key(k), `${k} is the question's`);
+      assert.equal(doc.activeElement, q.yes); root.key(k); assert.equal(doc.activeElement, q.no);
+    }
+    root.key('ArrowUp'); q.yes.click(); assert.equal(done, 0, 'deaf');
+    later(); q.yes.click(); assert.equal(done, 1);
+    // Esc (the pad's B) refuses at once and the question takes its keys off
+    q = ask();
+    assert.ok(root.key('Escape'));
+    assert.deepEqual([done, box.children, root.key('ArrowUp')], [1, [line], false]);
+  });
+});
+
+test('a sale in a dialogue puts the keyboard on « Keep the piece » (it replaces IA-07\'s « Enter sells »)', async () => {
+  await stage(({ doc, make, later }) => {
+    const root = make('div'), list = make('div'), line = make('button');
+    list.children = [line];
+    let sold = 0;
+    const offer = { action: { type: 'sell', item: 'imported-blade' }, gain: 12 };
+    TownUi.prototype.askSale.call({}, offer, list, root, () => sold++, line);
+    const keep = list.children.find((c) => c.dataset.confirm === 'no'), yes = list.children.find((c) => c.dataset.confirm === 'yes');
+    assert.equal(doc.activeElement, keep);
+    later(); doc.activeElement.click();
+    assert.deepEqual([sold, list.children, doc.activeElement], [0, [line], line], 'a press that has not moved keeps the piece');
+    TownUi.prototype.askSale.call({}, offer, list, root, () => sold++, line);
+    root.key('ArrowUp'); later(); doc.activeElement.click();
+    assert.equal(sold, 1);
+    assert.ok(yes && keep);
+  });
+});
+
+test('the gear page\'s two questions and the new game over a save preselect the refusal too', () => {
+  const gear = src('src/ui/gearPage.ts'), title = src('src/ui/title.ts');
+  // the gear page: both questions answered on the foot, through the one rule (focus on the refusal); Enter presses the answer in focus and nothing else confirms
+  assert.match(gear, /if \(S\.ask\) \{ question\(tx\('ui\.gear\.sellIt'\), tx\('ui\.gear\.keep'\), confirmSell\); return; \}/);
+  assert.match(gear, /if \(S\.buy\) \{ question\(tx\('ui\.confirm\.yes'\), tx\('ui\.confirm\.no'\), confirmBuy\); return; \}/);
+  assert.match(gear, /drop = armQuestion\(card, y, n, \{ yes, no:/);
+  assert.equal([...gear.matchAll(/confirmSell\b/g)].length, 2, 'declared, and given to the question: no other way to sell');
+  assert.equal([...gear.matchAll(/confirmBuy\b/g)].length, 2, 'declared, and given to the question: no other way to buy');
+  // the pointer going to an answer does not take the keyboard from the question
+  assert.match(gear, /if \(b && !S\.ask && !S\.buy && document\.activeElement !== b\)/);
+  // a new game over a save: the keyboard goes to « Back », which waits the breath as « Yes, replace » does
+  assert.match(title, /go\.classList\.remove\('primary'\); back\.focus\(\);/);
+  assert.match(title, /back\.addEventListener\('click', \(\) => \{ if \(!breath\(\)\) menuButtons\(\); \}\)/);
+});
+
 test('the shops, the cards and the panels that come up by themselves', () => {
   const gear = src('src/ui/gearPage.ts'), cards = src('src/ui/cardsPage.ts'), ui = src('src/ui/townUi.ts'), play = src('src/ui/playArena.ts');
-  // a purchase or a bargain on the goods' page asks, its « Yes » deaf for a breath
-  assert.match(gear, /const confirmBuy = \(\): void => \{[\s\S]{0,200}BREATH_MS/);
+  // a purchase or a bargain on the goods' page asks; its answers are deaf for a breath (armQuestion, tested above)
+  assert.match(gear, /const askBuy = \(fk: string\): void => \{ S\.buy = fk;/);
   // a card of a victory is taken once confirmed
   assert.match(cards, /askIn\(\{[\s\S]{0,260}yes: take \}\)/);
   // an encounter, the end of the tournament, a theft caught, a card: each takes its breath; so do the arena's gate and results

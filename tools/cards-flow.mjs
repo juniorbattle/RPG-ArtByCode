@@ -25,7 +25,7 @@ const errors = [], actionsDone = [], pageActs = [];
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const BTN = { A: 0, B: 1, RIGHT: 15, LEFT: 14 };
+const BTN = { A: 0, B: 1, UP: 12, RIGHT: 15, LEFT: 14 };
 
 /** the fake pad of tools/pad-proof.mjs, defined before the page's scripts */
 function fakePad() {
@@ -106,6 +106,7 @@ try {
     await page.screenshot({ path: path.join(outDir, `${mode}-1b-ask.png`) });
     await sleep(450);
   };
+  const refused = async (how) => check(await page.evaluate(() => !document.querySelector('[data-confirm]') && !!document.activeElement?.dataset?.card) && await page.evaluate(() => window.__game.hash()) === hBefore, `${how} takes nothing: the tiles are back, the keyboard on the card`);
   let taken = null;
   if (mode === 'keys') {
     await page.keyboard.press('ArrowRight'); await sleep(80);
@@ -115,7 +116,10 @@ try {
     await page.keyboard.press('ArrowRight'); await sleep(80);
     await page.keyboard.press('Enter'); await sleep(300);
     await asked('Enter on a tile');
+    // the keyboard is on « No » (« Non » partout, journal Passe DA2): Enter there takes nothing and gives the tiles back
     await page.keyboard.press('Enter'); await sleep(300);
+    await refused('Enter without moving');
+    await page.keyboard.press('Enter'); await sleep(450); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter'); await sleep(300);
     taken = tiles[1].id;
   } else if (mode === 'pad') {
     await padPress(BTN.RIGHT);
@@ -123,6 +127,8 @@ try {
     await padPress(BTN.A); await sleep(300);
     await asked('the A button on a tile');
     await padPress(BTN.A); await sleep(300);
+    await refused('A without moving');
+    await padPress(BTN.A); await sleep(450); await padPress(BTN.UP); await padPress(BTN.A); await sleep(300);
     taken = tiles[1].id;
   } else {
     await page.keyboard.press('Escape'); await sleep(600);
@@ -160,7 +166,7 @@ try {
     await page.screenshot({ path: path.join(outDir, `${mode}-3-list.png`) });
     await page.keyboard.press('Enter'); await sleep(400);
     check((await state()).v2.cards.offers.length === 1 && await page.evaluate(() => !!document.querySelector('.pm-talk [data-confirm="yes"]')), 'a line of the list asks first');
-    await sleep(450); await page.keyboard.press('Enter'); await sleep(400);
+    await page.keyboard.press('ArrowUp'); await sleep(450); await page.keyboard.press('Enter'); await sleep(400);
     st = await state();
     check(st.v2.cards.taken.length === 1 && st.v2.cards.offers.length === 0, `a line of the list takes the card: ${st.v2.cards.taken.join()}`);
     const gone = await page.evaluate(() => [...document.querySelectorAll('.pm-talk .opts .pm-sub')].map((x) => x.textContent.trim()));

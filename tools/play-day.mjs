@@ -59,9 +59,11 @@ try {
   await page.screenshot({ path: path.join(outDir, 'day1-mara-goods.png') });
   const coins = await page.evaluate(() => window.__game.state().player.coins);
   await page.keyboard.press('Enter');
-  // a version 2 purchase asks first (journal Passe MA1): Enter asks, nothing spent; after the question's breath, Enter on « Yes » buys
+  // a version 2 purchase asks first (journal Passe MA1): Enter asks, nothing spent; after the question's breath, Enter on « Yes » buys; the keyboard is on « No » (journal Passe DA2), an arrow away
   if (V2) {
     check(await page.evaluate(() => window.__game.state().player.coins) === coins, 'Enter asks before buying, nothing spent');
+    check(await page.evaluate(() => document.activeElement?.dataset?.confirm) === 'no', 'the keyboard is on « No »');
+    await page.keyboard.press('ArrowLeft');
     await new Promise((r) => setTimeout(r, 450));
     await page.keyboard.press('Enter');
   }

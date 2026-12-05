@@ -10,8 +10,7 @@ import { HAND, KIND_TEXT, PLACES, bagOf, hitPlacesFor, kindOfId, kindOfPlace, ow
 import { bare, cmpHtml, figHtml, goodsLine, insteadOf, isArg, isGoods, isWare, pieceAbout, sellOf, statsHtml, type Line, type WaresHost } from './wares';
 import { closeLabel, el, esc, fillFoot, footBtn, scrollFade } from './style';
 import { arrowFocus } from './nav';
-import { confirmLines } from './confirm';
-import { BREATH_MS } from '../input/press';
+import { armQuestion, confirmLines } from './confirm';
 
 /** The gear and the keepers' goods, made again for the operator's request of 16/11/2026 (« il faudra faire pareil pour les equipements afin d'avoir un aspect intuitif et
  *  manipulable pour gerer nos armes/armure/accessoires », journal Passes EP1 to EP3; the sheet https://claude.ai/artifact/Q2F5qVfX6u6vL2Sp1aKQa1, PE-1 to PE-10 read back ten of
@@ -19,13 +18,15 @@ import { BREATH_MS } from '../input/press';
  *  PE-2 « A » the hero and his four places on the left (a weapon, an armour, two accessories, in the same drawing as the skills' four places), a catalogue of tiles on the
  *  right, the detail and the foot below it; PE-3 each place says its kind, its piece, its points, with « Remove » and, where Mara buys it, « Sell »; PE-4 a free place is
  *  dashed and says what can go there and what the bag holds for it, or who sells it; PE-5 one catalogue of everything owned, a piece worn marked, a click wears or removes;
- *  PE-6 Space and Enter wear or remove (in a shop Space stays « Haggle » on an article), a sale has its button, C (the pad's Y) and a confirmation, and the operator's note
+ *  PE-6 Space and Enter wear or remove (in a shop Space stays « Haggle » on an article), a sale has its button, C (the pad's Y) and a confirmation (whose refusal is preselected: see below), and the operator's note
  *  « Je veux un panel Achat/Vente lors que nous sommes dans le shop Mara »: Mara's goods have two panels, Buy and Sell; PE-7 the section « Worn » is gone (the places are the
  *  worn pieces); PE-8 a keeper's goods in tiles above what is owned, a click or Enter buys; PE-9 the short phone keeps the four places on top, the list on the left, the
  *  detail on the right and the foot below. The rules stay the game's own (`equip`, `unequip`, `sell`, `shopBuy`, the bargain; src/simulation/preview.ts gives the before and
  *  after on a copy of the state): the page holds none of its own. Today's game (`v2=0`) keeps the former page (src/ui/wares.ts).
  *  Since the operator's play-test of 04/12/2026 (journal Passe MA1) a purchase and an argument ask first too, in the detail with « Yes » and « No » on the foot (PE-8's « a
- *  click or Enter buys » now asks, then buys). */
+ *  click or Enter buys » now asks, then buys).
+ *  Since the operator's « « Non » partout » of 04/12/2026 (journal Passe DA2) the two questions, a sale and a purchase, have their two answers on the foot with the keyboard on
+ *  the refusal: Enter there keeps things as they are, the arrows reach « Sell » or « Yes » (PE-6's « Enter sells » no longer holds). */
 
 type Filter = 'all' | Kind;
 type Panel = 'buy' | 'sell';
@@ -48,8 +49,8 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
    *  (`ask`, its key), a purchase or an argument waiting for its confirmation (`buy`, its control; the operator's play-test of 04/12/2026, journal Passe MA1), the kind shown in the
    *  catalogue, the panel (Mara's), a bargain open on a piece of the goods, the line said under the title */
   const S: { sel: string; armed: string | null; ask: string | null; buy: string | null; filter: Filter; panel: Panel; mode: string | null; msg: string } = { sel: '', armed: null, ask: null, buy: null, filter: 'all', panel: 'buy', mode: null, msg: '' };
-  /** when the question was asked: the press that asked never answers it (BREATH_MS) */
-  let askedAt = 0;
+  /** takes the listener of the question on the foot off (src/ui/confirm.ts armQuestion) */
+  let drop: (() => void) | null = null;
 
   // ---- what the game holds
   /** the keeper's goods as lines: a piece's bargains go with it (lot L2a) */
@@ -218,8 +219,9 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     const s = host.state(), fk = S.sel, pk = resolve(s, fk), sale = saleOf(s, pk);
     const wear = (): HTMLElement => footBtn('Space', S.armed ? tx('ui.gear.putHere') : pk && (pk.kind === 'case' ? placeId(s, pk.place) && placeId(s, pk.place) !== HAND : pk.kind === 'tile' && pk.o.place !== null) ? tx('ui.wares.takeOff') : pk?.kind === 'case' ? tx('ui.gear.show') : tx('ui.wares.wear'), () => activate(S.sel, 'space'));
     const sellBtn = (): HTMLElement | null => (sale?.ok && !S.armed ? footBtn('C', tx('ui.wares.sell', { n: sale.n }), () => askSell()) : null);
-    if (S.ask) { fillFoot(foot, footBtn('Enter', tx('ui.gear.sellIt'), () => confirmSell(), true), footBtn('Esc', tx('ui.gear.keep'), () => { S.ask = null; paint(); })); return; }
-    if (S.buy) { fillFoot(foot, footBtn('Enter', tx('ui.confirm.yes'), () => confirmBuy(), true), footBtn('Esc', tx('ui.confirm.no'), () => { S.buy = null; paint(); })); return; }
+    drop?.(); drop = null;
+    if (S.ask) { question(tx('ui.gear.sellIt'), tx('ui.gear.keep'), confirmSell); return; }
+    if (S.buy) { question(tx('ui.confirm.yes'), tx('ui.confirm.no'), confirmBuy); return; }
     if (pk?.kind === 'arg') { fillFoot(foot, pk.l.ok ? footBtn('Enter', pk.l.verb, () => activate(S.sel, 'enter'), true) : null, footBtn('Esc', tx('ui.wares.back'), () => leaveMode()), null); return; }
     if (pk?.kind === 'good') {
       const l = pk.l, haggle = l.args?.some((x) => x.ok);
@@ -236,6 +238,14 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     fillFoot(foot, close);
   };
 
+  /** the two answers of a question on the foot: the keyboard goes to the refusal, which keeps things as they are and gives the keyboard back to where the question came from */
+  function question(yesLabel: string, noLabel: string, yes: () => void): void {
+    const y = el('button', 'pm-btn', `<span>${esc(yesLabel)}</span>`), n = footBtn('Esc', noLabel, () => {});
+    y.dataset.confirm = 'yes'; n.dataset.confirm = 'no';
+    fillFoot(foot, y, n);
+    drop = armQuestion(card, y, n, { yes, no: () => { S.ask = null; S.buy = null; paint(S.sel); } });
+  }
+
   /** every part drawn again, the control that had the keyboard keeping it */
   function paint(keep?: string): void {
     const s = host.state(), fk = keep ?? focusKey();
@@ -250,7 +260,7 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
   // ---- the gestures
   const askSell = (): void => {
     const s = host.state(), pk = resolve(s, S.sel), sale = saleOf(s, pk);
-    if (S.armed || !pk || !sale?.ok || !(pk.kind === 'case' || pk.kind === 'tile' || pk.kind === 'sell')) return;
+    if (S.ask || S.buy || S.armed || !pk || !sale?.ok || !(pk.kind === 'case' || pk.kind === 'tile' || pk.kind === 'sell')) return;
     const o = pk.kind === 'case' ? owned(s).find((x) => x.place === pk.place) : pk.o;
     if (!o) return;
     S.ask = o.key; S.msg = ''; paintDetail(); paintFoot();
@@ -269,9 +279,8 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     const o = actions(s).find((x) => JSON.stringify(x.action) === JSON.stringify(pk.l.action));
     return o ? confirmLines(o) : [tx('ui.confirm.final')];
   };
-  const askBuy = (fk: string): void => { S.buy = fk; S.sel = fk; S.msg = ''; askedAt = performance.now(); paintDetail(); paintFoot(); };
+  const askBuy = (fk: string): void => { S.buy = fk; S.sel = fk; S.msg = ''; paintDetail(); paintFoot(); };
   const confirmBuy = (): void => {
-    if (performance.now() - askedAt < BREATH_MS) return;
     const s = host.state(), fk = S.buy, pk = fk ? resolve(s, fk) : null;
     S.buy = null;
     if (!pk || (pk.kind !== 'good' && pk.kind !== 'arg')) { paint(); return; }
@@ -329,17 +338,18 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
   card.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b) return;
-    const s = host.state();
-    if (b.dataset.rm !== undefined) { const v = b.dataset.rm, place = (v === 'weapon' || v === 'armour' ? v : +v) as WornPlace; if (run({ type: 'unequip', slot: place })) paint(`case:${v}`); return; }
-    if (b.dataset.sell !== undefined) { S.sel = `case:${b.dataset.sell}`; askSell(); card.querySelector<HTMLElement>(`[data-fk="case:${b.dataset.sell}"]`)?.focus({ preventScroll: true }); void s; return; }
+    if (b.dataset.rm !== undefined) { S.ask = null; S.buy = null; const v = b.dataset.rm, place = (v === 'weapon' || v === 'armour' ? v : +v) as WornPlace; if (run({ type: 'unequip', slot: place })) paint(`case:${v}`); return; }
+    // a place's « Sell » asks too: the keyboard stays on the question's refusal
+    if (b.dataset.sell !== undefined) { S.ask = null; S.buy = null; S.sel = `case:${b.dataset.sell}`; askSell(); return; }
     const fk = b.dataset.fk; if (fk) activate(fk, 'click');
   });
   card.addEventListener('focusin', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fk]');
     if (!b) return;
     card.querySelectorAll('[data-fk].on').forEach((x) => x.classList.remove('on')); b.classList.add('on');
-    if (b.dataset.fk === S.sel) return;
-    S.sel = b.dataset.fk!; S.msg = ''; if (S.ask) S.ask = null; S.buy = null;
+    // the keyboard back on a control while a question waits (a click, Tab) is a refusal of it
+    if (b.dataset.fk === S.sel && !S.ask && !S.buy) return;
+    S.sel = b.dataset.fk!; S.msg = ''; S.ask = null; S.buy = null;
     // a piece's places light up (the kind it takes), and its detail is read
     markHit(host.state()); paintDetail(); paintFoot();
   });
@@ -350,7 +360,7 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     px = e.clientX; py = e.clientY;
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fk]');
     // a question waits where it was asked: the pointer going to « Yes » or « No » never moves the selection under it
-    if (b && !S.buy && document.activeElement !== b) b.focus({ preventScroll: true });
+    if (b && !S.ask && !S.buy && document.activeElement !== b) b.focus({ preventScroll: true });
   });
   /** the arrows go to the control nearest in their direction, over the whole page: from a place to the tiles and back, along the grid of tiles, up to the filters (src/ui/nav.ts, one rule for this page and the skills page: IA-06) */
   const go = (key: string): boolean => arrowFocus(card, key, { col: (x) => x.closest('.pm-self, .pm-goods'), rows: '.gp-tiles' });
@@ -358,6 +368,12 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     // a held Enter from the dialogue must not buy the first line
     if (e.key === 'Enter' && e.repeat) { e.preventDefault(); return; }
     const fk = focusKey();
+    // while a question waits, its arrows and Esc are its own (armQuestion); Enter presses the answer the keyboard is on
+    if (e.key === 'Enter' && (S.ask || S.buy)) {
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) (document.activeElement as HTMLElement | null)?.closest<HTMLButtonElement>('.pm-foot button')?.click();
+      return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault(); e.stopPropagation();
       go(e.key);
@@ -367,15 +383,11 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     if (e.key === 'Enter') {
       e.preventDefault(); e.stopPropagation();
       if (e.repeat) return;
-      if (S.ask) { confirmSell(); return; }
-      if (S.buy) { confirmBuy(); return; }
       if (fk) activate(fk, 'enter');
       return;
     }
     if (e.key === 'Escape') {
-      // the innermost thing first: a sale waiting for its confirmation, an accessory waiting for its place, a bargain
-      if (S.ask) { S.ask = null; e.preventDefault(); e.stopPropagation(); paint(); return; }
-      if (S.buy) { S.buy = null; e.preventDefault(); e.stopPropagation(); paint(); return; }
+      // the innermost thing first (a question takes its own Esc): an accessory waiting for its place, a bargain
       if (S.armed) { S.armed = null; S.msg = ''; e.preventDefault(); e.stopPropagation(); paint(); return; }
       if (S.mode) { e.preventDefault(); e.stopPropagation(); leaveMode(); }
       return;
