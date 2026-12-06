@@ -13,7 +13,7 @@ const outDir = process.argv[2];
 if (!outDir || !exe) { console.error('usage: node tools/arena-bar-proof.mjs <outDir> (BASE_URL, CHROME_PATH)'); process.exit(2); }
 fs.mkdirSync(outDir, { recursive: true });
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/';
-const SIZES = (process.env.SIZES || '1920x1080,1500x900,1366x768,1280x720,1241x700,1240x700,1100x700,1024x768,800x600,667x375').split(',').map((s) => s.split('x').map(Number));
+const SIZES = (process.env.SIZES || '1920x1080,1500x900,1366x768,1280x720,1241x700,1240x700,1100x700,1024x768,800x600,667x375,568x320').split(',').map((s) => s.split('x').map(Number));
 const SHOT = process.env.SHOT || '1280x720';
 const EXTRA = process.env.EXTRA || '';
 let failures = 0;
