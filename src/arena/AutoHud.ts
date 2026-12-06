@@ -123,6 +123,8 @@ body.cdt-settings #ah-pause>div{visibility:hidden}
 @keyframes ahu{to{box-shadow:inset 0 0 0 2px var(--ds-accent),0 0 6px color-mix(in srgb,var(--ds-accent) 20%,transparent)}}
 html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
 @media (max-width:1240px){.ah-b.slot .rk{display:none!important}}
+/* a laptop window (journal Passe DA3): the bar's single row no longer holds the controls' second lines beside the four skills' (« Comme l’automatique », « deux fois plus vite »: 7 labels cut at 1280 px wide in French); the controls keep their key and their name, the sentence is in the guide and the tutorial */
+@media (min-width:1241px) and (max-width:1500px){#arena-hud.auto .ah-b.ctl em{display:none}#arena-hud.auto .ah-b.ctl{grid-template-columns:auto auto}#arena-hud.auto .ah-b.ctl b{grid-row:1 / span 2;align-self:center}#arena-hud.auto .ah-b{column-gap:8px;padding:0 8px 0 4px}}
 #arena-hud .ah-tags b.op{color:var(--ds-accent);border-color:var(--ds-accent)}
 #ah-dmg div small{display:block;margin-top:2px;font:600 var(--ds-fs-small)/1.2 var(--ds-text);-webkit-text-stroke:4px var(--ds-ink);paint-order:stroke fill;color:var(--ds-accent);text-align:center}
 .ah-b.ctl b{color:var(--ds-ivory)}

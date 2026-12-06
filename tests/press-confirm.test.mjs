@@ -309,3 +309,19 @@ test('the shops, the cards and the panels that come up by themselves', () => {
   assert.match(src('src/narrative/text/en.ts'), /'ui\.confirm\.yes'/);
   assert.match(src('src/narrative/text/fr-texts.ts'), /"?ui\.confirm\.yes/);
 });
+
+// journal Passe DA3 (recorded at Passe MA1, DA1): the bar of a duel left to the computer cut its labels at 1280 x 720 in French (« Comme l’automatique », « deux fois plus vi »,
+// « le combat atte »: seven controls, measured by `tools/arena-bar-proof.mjs`, which fails on the base): the single row holds the four skills' second lines OR the controls' sentences, not both
+test('the arena’s bottom bar keeps its controls to a key and a name on a laptop window, and the narrow layouts as they were', () => {
+  const AH = src('src/arena/AutoHud.ts');
+  const rule = AH.match(/@media \(min-width:1241px\) and \(max-width:1500px\)\{([^\n]*)\}\n/);
+  assert.ok(rule, 'a rule for the single-row band, 1241 to 1500 px wide (the stacked layout below 1241 held)');
+  assert.match(rule[1], /#arena-hud\.auto \.ah-b\.ctl em\{display:none\}/, 'the controls’ second lines leave');
+  assert.match(rule[1], /#arena-hud\.auto \.ah-b\{column-gap:8px;padding:0 8px 0 4px\}/, 'a tighter button');
+  // the rule never reaches the stacked layouts (≤ 1240 px) nor the larger windows where the bar holds whole (> 1500 px)
+  assert.doesNotMatch(AH, /@media \(max-width:1500px\)\{#arena-hud\.auto \.ah-b\.ctl/);
+  // the sentences are still in the tables, said in the guide and the tutorial
+  assert.match(AH, /speedSub: 'deux fois plus vite'/);
+  assert.match(src('src/narrative/text/fr-texts.ts'), /"tut\.duel\.speed\.handBody": "\[J\] joue le combat deux fois plus vite/);
+  assert.match(src('tools/arena-bar-proof.mjs'), /a text sticking out of its button or clipped by it fails/);
+});

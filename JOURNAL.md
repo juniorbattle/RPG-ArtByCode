@@ -531,9 +531,30 @@ Question posée à l'opérateur par la séance de coordination : « En ville, qu
 - Le focus d'une question est la réponse de qui n'a pas lu : il doit être celle qui ne fait rien.
 - Deux boutons de la même couleur ne disent pas lequel a le focus : une seule marque, celle du focus.
 
+## Passe DA3 — La barre du duel laissé à l'ordinateur ne coupe plus ses libellés (2026-12-06)
+
+### Le défaut (laissé ouvert aux Passes MA1 et DA1) — [OK] reproduit
+Mesuré dans la page de l'arène (`?scene=arena&vis=0`), pour chaque bouton de la barre le texte le plus large contre le bord de son bouton et contre toute boîte qui le coupe :
+- **Français, 1280 × 720** : sept boutons sur sept coupés (« Comme l'automatique » de 15 px, « deux fois plus vi », « le combat atte », les capuchons de touche de 25 à 30 px) ; de 1241 à 1500 px de large, jusqu'à 37 px ; rien de coupé à 1500 et au-dessus ni à 1240 et en dessous (la disposition empilée tient).
+- Anglais : 2 à 10 px à 1280 et 1241.
+- Cause : la rangée unique porte la ligne du bas des quatre compétences (la condition, jusqu'à 15 em) et les phrases des trois commandes (« deux fois plus vite », « au résultat », « le combat attend ») ; la barre est plafonnée à la largeur de la fenêtre moins 32 px, les boutons se rétrécissent (`overflow:hidden`) et le texte sort.
+
+### La correction — [OK]
+Une règle de `src/arena/AutoHud.ts`, pour 1241 à 1500 px de large seulement (aucune autre disposition touchée) : les commandes ne gardent que leur touche et leur nom (la phrase est au guide et au tutoriel, ses clés inchangées), les boutons se resserrent (écart 8 px, marge 4 / 8 px). Les compétences gardent leur condition. Aucun texte sous le plancher du système (16 px).
+
+### Preuves
+- **[OK]** Nouvel outil `tools/arena-bar-proof.mjs` (serveur DEV, Chrome muet) : onze tailles de 1920 × 1080 à 568 × 320, anglais et français, 22 contrôles ; tous passent, la barre à 66-1214 sur 1280 en français (16-1264, coupée, avant). **Contrôle négatif** : sur la base (la règle retirée) il échoue à 1280 × 720 et à 1366 × 768 en français.
+- **[OK]** `tools/auto-arena-proof.mjs` en anglais et en français (le duel de Marek : HUD, ×2, « Passer », pause, rejeu = Node, aucune erreur de page).
+- **[OK]** `tests/press-confirm.test.mjs` : un test (la règle n'existe que pour la bande 1241-1500, jamais pour la disposition empilée ; les phrases restent dans les tables).
+- **[OK]** `npm run typecheck`, `npm test`, `npm run build`, `art:validate`.
+- **[?]** Non couvert : un combat joué à la main (la barre y est plus étroite, non mesurée) ; une vraie manette.
+
+### Pensée
+- Une rangée qui porte deux lignes secondaires doit être mesurée à la plus étroite des fenêtres où elle reste une rangée : la mesure du texte contre son bouton a trouvé en dix secondes ce que des captures regardées une à une avaient laissé passer.
+
 ## À reprendre (par priorité)
 
-**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; restent, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne, et la barre d'un combat laissé à l'ordinateur coupe ses libellés à 1280 × 720 en français.
+**00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; reste, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne ; la barre d'un combat laissé à l'ordinateur ne coupe plus ses libellés (Passe DA3).
 
 **00g. Les retours d’essai du 03/12 (Passes RT1, RT2)** : fiche « Tout recommandé » construite, prouvée et fusionnée (inscrit d’office, l’auto caché tant qu’il n’est pas utile, l’entraînement d’un seul duel à la main, le fondu du survol au quai sans écran de chargement). **Reste** : (1) l’essai de l’opérateur en jeu (une vraie manette PlayStation, le son au changement de page, la ligne « Reprendre la main » que j’ai ajoutée sur la page des compétences) ; (2) les quinze contrôles d’outils sont triés (Passe PV1 : onze outils périmés, quatre défauts d’écran corrigés) ; (3) la colonne de gauche d’une fiche de match se lit au clavier et à la manette (Passe PV2, « Oui, corrige-la » : après le détail, `zoneFor`) ; (4) le pied de ces fiches, qui sortait de la fenêtre en français (de 1024 × 600 à 1200 × 768), tient (Passe PV3, « Oui, corrige-le ») ; (5) les deux rangées de tuiles reviennent sur les fenêtres de 801 à 900 de haut (Passe PV4, « Oui, corrige ») ; (6) le refus court sur la tuile et la fiche qui se replie pour garder son détail et son pied (Passe PV5, « Oui, corrige ») ; (7) deux restes d’avant, sur des fenêtres peu courantes, laissés tels quels par l’opérateur (03/12/2026, à « Je corrige aussi ces deux restes, visibles sur des fenêtres peu courantes ? » : « Non, laisser ») : sur une fiche de match, une place de moins de 120 px (701 à 900 de large, 1001 à 1020) fait passer le nom sous sa touche ; à 600 px de haut le détail d’une fiche de défi ne fait que 27 px. Ne pas les reproposer sans une demande.
 
