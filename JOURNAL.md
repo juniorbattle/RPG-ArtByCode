@@ -619,7 +619,34 @@ Ses réponses sur la fiche republiée (07/12/2026, mot pour mot) : NK-17 « Adap
 - « Cohérence globale » peut se lire de deux façons : la même règle pour tous (le souffle actuel l'est déjà) ou le même résultat pour tous (la part du duel où un effet pèse). Une règle qui ne vaut que pour certaines compétences (F4) répond à la seconde en cassant la première : ne pas la proposer à quelqu'un qui demande la cohérence. Ce qui rend les effets inégaux est la durée de chacun contre son repos : un nombre de compétence, non une règle ; la règle ne le borne qu'en étant coûteuse (la course s'effondre).
 - Une carte qui annonce un nombre (« 5 s ») doit être relue contre ce que le duel en fait : le facteur de durée de la cadence (3) fait d'une protection de « 5 s » une protection de 15 s. Mesurer et construire sur le nombre du duel, signaler l'écart.
 
+## Passe VX1 — L'étude du dépôt glsl-studies pour les effets et le rendu (2026-12-07)
+
+### La demande
+- L'opérateur : « tu peux profiter pour etudier ce repo https://github.com/gokayfem/glsl-studies qui pourra nous aider a ameliorer nos vfx de competences par exemple et notre design de maniere generrale ». Étude seule : aucun fichier de `src/` ne change.
+
+### Lu et fait — [OK]
+- Le dépôt au commit `1191447`, en lecture seule, hors du projet, **aucun de ses programmes exécuté** : licence **MIT** (© 2026 Gökay Aydoğan), aides tierces MIT / CC0, aucune licence restrictive trouvée ; 547 études GLSL autonomes, des scènes complètes tracées par rayons : rien ne se colle tel quel.
+- Côté jeu : le moteur d'effets, ses recettes et palettes, les cinématiques, `PostFX.ts`, `ShaderChunks.ts`, `GroundShaders.ts` ; du journal : l'en-tête, les passes OV3 / OV4, « À reprendre » et les principes sur le rendu (pas les passes RT1 à SK5 en entier).
+- Le rapport : `briefs/etude-glsl-studies.md` (pistes classées, une fiche de cinq cartes proposée, **non publiée** : à publier après sa relecture).
+
+### Trouvé : de nuit, la discipline de palette efface les couleurs froides des effets — [?] à décider
+- `PostFX` réduit l'écart rouge / vert hors de l'ambre (`palette` 0,85 la nuit, 0 le jour) : cela s'applique aux effets du duel, que l'exception de la Passe FX4 devait garder dans leurs couleurs.
+- Observé (captures de l'arène de nuit, `palette` 0,85 contre 0) : le Tourbillon, vert turquoise, sort blanc crème ; les bleus de la Taille éclair, de la Fente et de la Fente de la Lame-Vive virent à la pervenche. Image : `screenshots/calibration/known-issues/vx1-couleurs-effets-nuit.jpg`.
+- Calculé (sans lueur ni mélange) : la saturation qui reste au bord, vent 44 %, soin 52 %, nature 68 %, poison et éclair 69 %, glace 79 % ; or, feu, sang, sacré, terre inchangés. Les palettes soin, poison, nature, arcane et ombre ne servent à aucune recette.
+- Rien n'est corrigé : un écart entre une décision et le rendu est à l'opérateur (carte 1 de la fiche proposée). Mettre `palette` à 0 change aussi le décor : ce n'est pas le correctif.
+
+### [KO → corrigé] Une capture sans son effet
+- La première prise d'une page (`HOLD=1`) n'avait aucun effet : probablement `engine.settle()`, au premier `present`, qui efface ce qui vient d'être joué. Une prise à blanc d'abord.
+
+### Restes
+- L'archivage du journal (passes gardées ≈ 78 Ko, au-delà des 60 Ko, déjà avant cette passe) est laissé à la passe suivante : la branche `claude/sk6-souffle`, en cours, écrit dans le même fichier.
+
+### Pensée
+- Une exception d'art décidée « on garde la couleur » se vérifie sur l'image finale, après l'étalonnage, pas sur la palette de la recette.
+
 ## À reprendre (par priorité)
+
+**00k. L'étude de glsl-studies (Passe VX1, 07/12)** : le rapport `briefs/etude-glsl-studies.md` attend ta relecture ; sa fiche de cinq cartes (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, une silhouette par compétence empruntée, l'onde de choc) n'est pas publiée. Rien de `src/` n'a changé.
 
 **00j. D'autres compétences (Passe SK5)** : neuf compétences construites et fusionnées (aucune décision A3). **Reste** : (1) la règle du souffle de NK-20 (les charges qui reviennent une à une, ×1,3, décision A3 du 07/12/2026) et les durées des trois sorts de NK-21 à construire (Passe SK6) ; NK-22 : la Garde d'épines reste à 15 s ; (2) un lot de compétences conditionnelles (sa note sur NK-1) ; (3) son essai en jeu ; (4) l'outil `tools/auto-lab.mjs price` périmé.
 
@@ -954,6 +981,7 @@ l'alerte du nouveau duel chevauche ses cartes (plus hautes) sur les fenêtres ba
 - Une mesure GPU se lance la séance immobile : l'application qui affiche la séance a tenu 30 % de la 780M pendant qu'un agent travaillait (Passe FX1 : 1 tour propre sur 5, puis 4 ou 5 sur 5).
 - Un moteur qui crée ses matériaux à la volée paie sa compilation au premier effet (Passe FX3 : 70 à 150 ms en plein duel) : chaque matériau se dessine une fois sous l'écran de chargement et reste en vie, caché ; disposer le dernier matériau d'un programme le supprime.
 ### Visibilité, rendu, caméras
+- Une couleur d’effet se juge sur l’image finale, après l’étalonnage : la nuit, la discipline de palette efface une grande part des verts, des turquoises et des violets (Passe VX1).
 - Toute coupe de géométrie se prouve par un diff d'images `static=1`, culling actif contre `vis=0`, avec `occ=0` : la phase du fondu de
   reveal entre deux régénérations fabrique de faux écarts (1 377 px sur B).
 - La rastérisation dépend de la position d'une tuile dans sa cible : les comptes bruts ne se comparent qu'à mise en page égale ; la
