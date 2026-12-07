@@ -120,7 +120,7 @@ test('NK-21 and NK-22: the three spells last 12 s, the Hex ×3 and the Numbing T
   const len = (id) => AD.autoEffectLen(AD.autoSkill(id, 1));
   assert.deepEqual([len('q_dust'), len('q_hex'), len('q_palsy')], [12, 12, 12], 'NK-21: no spell over 12 s');
   const S = AD.AUTO_SKILL_STATES;
-  assert.deepEqual([S.q_hex.mul, S.q_palsy.mul, S.q_dust.mul], [1.5, 1.5, 1.4], 'the strengths he adopted do not move (the card of NK-21)');
+  assert.deepEqual([S.q_hex.mul, S.q_palsy.mul, S.q_dust.mul], [3, 2, 1.4], 'the strengths of NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % », the Powder as it was');
   assert.equal(len('q_thorns'), 15, 'NK-22 « Garder 15 s, comme mesuré »');
 });
 

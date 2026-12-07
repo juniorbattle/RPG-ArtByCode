@@ -398,11 +398,21 @@ Ses réponses sur la fiche republiée (07/12/2026, mot pour mot) : NK-17 « Adap
 ### Reste
 - Attendre que la fiche soit remplie, la relire (`decisions`), consigner mot pour mot avant toute construction.
 
+## Passe SK7 — Après le souffle : ses trois réponses (2026-12-07)
+
+**Ses réponses** (fiche https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF, mot pour mot, aucune note) : NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % » (à la recommandation), NK-24 « Garder 1 min 21 » (contre la recommandation), NK-25 « Les laisser, je juge à mon essai » (à la recommandation).
+
+- [OK] NK-23 construit : le Maléfice ×3 la force de l'état (Attaque −75 %), le Toucher engourdissant ×2 (60 % d'actions figées), 12 s chacun ; 78 / 60 / 54 et 76 / 56 / 49 au test « chaque adversaire a ses réponses ». La course n'est pas recalée : les joueurs du laboratoire ne portent pas ces sorts (60 parties aux mêmes empreintes, Passe SK6).
+- NK-24 : la poule reste à 1 min 21. La carte nommait sa décision SL1-2 (« la poule environ 2min ») ; l'écart est désormais accepté par lui, rien ne change dans le jeu.
+- NK-25 : le Rempart et la Peau de fer ne changent pas ; à juger à son essai.
+
+**Validation** : 995 tests, `npm run typecheck`, `npm run build`, `npm run art:validate`. La description des deux sorts n'a pas été revue à l'écran : ses nombres viennent des données du duel (`skillFigures`, tenus par `tests/new-skills-sk5.test.mjs`).
+
 ## À reprendre (par priorité)
 
 **00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé.
 
-**00j. D'autres compétences et le souffle (Passes SK5, SK6)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites et fusionnées. **Reste** : (1) trois questions à l'opérateur : la force du Maléfice et du Toucher engourdissant à 12 s, la poule à 1 min 21 contre « environ 2min » (SL1-2, A3), les protections qui pèsent plus de 60 % d'un duel ; (2) un lot de compétences conditionnelles (sa note sur NK-1) ; (3) son essai en jeu ; (4) l'outil `tools/auto-lab.mjs price` périmé.
+**00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) un lot de compétences conditionnelles (sa note sur NK-1) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
 **00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; reste, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne ; la barre d'un combat laissé à l'ordinateur ne coupe plus ses libellés (Passe DA3).
 

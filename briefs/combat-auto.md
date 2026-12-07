@@ -2052,10 +2052,10 @@ Au test « chaque adversaire a ses réponses » (AC-12, chaque rival à son nive
 
 | À 12 s | Maléfice | Toucher engourdissant | Poudre |
 |---|---|---|---|
-| à la force adoptée (construit) | 53 / 32 / 23 | 68 / 46 / 33 | 75 / 58 / 56 |
-| force ×2 de plus sur le Maléfice, ×1,33 sur le Toucher (mesuré, non construit) | 78 / 60 / 54 | 76 / 56 / 49 | 75 / 58 / 56 |
+| à la force d’abord adoptée (NK-3, NK-4) | 53 / 32 / 23 | 68 / 46 / 33 | 75 / 58 / 56 |
+| à la force montée (NK-23, construite, § 49.6) : Maléfice −75 %, Toucher 60 % | 78 / 60 / 54 | 76 / 56 / 49 | 75 / 58 / 56 |
 
-Le Maléfice raccourci ne répond plus bien à personne au tableau ni en finale : la question de sa force est posée à l’opérateur (NK-23), le jeu gardant sa force.
+À la force d’abord adoptée le Maléfice raccourci ne répondait plus bien au tableau ni en finale : la question lui a été posée (NK-23, § 49.6).
 
 ### 49.4 La course recalée (PB-3)
 
@@ -2078,6 +2078,12 @@ Rythme (référence, 1 000 duels) : 39 coups par minute (RY-1).
 - **La poule dure 1 min 21** (médiane, planificateur ; 1 min 42 avant cette passe) contre « la poule environ 2min » de SL1-2 (A3) : l'écart consigné à la Passe SO2 s'agrandit. Tableau 3 min 00 et finale 3 min 30 restent dans les bornes.
 - **Les protections couvrent plus de 60 % du duel** quand la main les relance dès qu'elles sont prêtes (Rempart 77 %, Peau de fer 74 %). La carte NK-21 portait sur les trois sorts : elles ne sont pas touchées.
 - Le kit de référence n'a rien à lancer 44 % d'un duel du jour 10 (plus long creux moyen 10,6 s), contre 51 % et 17,8 s avec l'ancienne règle.
+
+### 49.6 Ses réponses aux trois points (07/12/2026, mot pour mot, aucune note)
+
+- NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % » : construit (journal Passe SK7), les durées restant à 12 s ; la course ne bouge pas (les joueurs du laboratoire ne les portent pas). Les « ×3 » et « ×2 » de la force de l’état dans `AUTO_SKILL_STATES`. Les nombres du § 49.3 « La force ne bouge pas » valent pour la construction d’avant cette réponse.
+- NK-24 « Garder 1 min 21 » : la poule reste plus courte que « la poule environ 2min » (SL1-2) ; la carte nommait cette décision, l’écart est accepté par lui.
+- NK-25 « Les laisser, je juge à mon essai ».
 
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 
