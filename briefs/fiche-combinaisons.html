@@ -1,0 +1,346 @@
+<meta charset="utf-8">
+<title>Combinaisons entre compétences</title>
+<meta name="claude:search" content="Fiche de décision du jeu Cité du Tournoi sur les combinaisons et synergies entre compétences de combat : deux réglages, comment montrer les combinaisons, les effets que personne ne lit, un plafond par coup. Cartes de décision en français avec mesures, choix enregistrés sur la page.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 10px; }
+.shots.one { grid-template-columns: 1fr; }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #000; display: block; width: 100%; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); border-radius: 6px; }
+.shots.vids { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+.shot figcaption { font-size: 13px; color: var(--muted); }
+.tblwrap { overflow-x: auto; max-width: 100%; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { font-weight: 600; color: var(--muted); font-size: 13px; }
+.tbl td:first-child { font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+dialog { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .82); }
+dialog img { display: block; max-width: 96vw; max-height: 88vh; width: auto; height: auto; border-radius: 6px; }
+dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 07/12/2026</span>
+    <h1>Combinaisons entre compétences</h1>
+    <p class="lede">Ta note sur le Choc du rempart, mot pour mot : « Cela peut etre une bonne combinaison de competences a avoir dans son set-up, c’est une direction qui peut etre tres interessante de maniere generale, on va s’y concentrer... ». J’ai mesuré les paires du catalogue. Il y a une vraie combinaison aujourd’hui, des effets que personne n’exploite, et deux des compétences que je viens d’ajouter sont trop fortes : ma mesure d’avant ne les essayait pas à cette place. Rien du jeu ne change avant ta réponse.</p>
+    <p class="src">Les chiffres sont des combats gagnés sur trois étapes (poule, tableau, finale) et sept rivaux, joués par l’automatique. À la main, un bon joueur peut faire mieux.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne, puis je construis ce que la fiche retient dans le jeu par défaut, en anglais et en français, clavier et manette, avec ses tests et ses preuves, et je le fusionne.</p>
+    <p class="src">Les mesures se rejouent avec tools/auto-synergy.mjs. Les réglages proposés n’existent que dans le laboratoire.</p>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-cap"></p></dialog>
+
+<script>
+// Les apostrophes : typographiques (’) partout ; chaînes entre accents graves.
+const GROUPS = [
+  { id: 'reglages', title: 'D’abord, deux réglages', fam: 'var(--cendre)',
+    sub: `Quand le kit porte trois attaques, « une autre compétence vient de toucher » ou « est à sec » est presque toujours vrai. Les quatre compétences au niveau 1 ; au niveau 3 presque tout gagne à cette place et les écarts s’effacent.`,
+    table: [['La quatrième place, à côté de Taille éclair, Estoc et Peau de fer', 'Combats gagnés'],
+      ['Ferveur (le kit de départ)', '48 %'], ['Lame vive', '63 %'], ['Frappe au poignet (la meilleure d’avant)', '76 %'], ['Tout pour le tout', '82 %'], ['Dans la foulée', '86 %']],
+    items: [
+    { id: 'CO-1', tag: 'Dans la foulée', title: `Dans la foulée : la rendre à ce qu’elle devait être`,
+      ctx: `Aujourd’hui : ×6 quand n’importe quelle autre compétence a touché dans les 15 secondes. Je propose : ×6 seulement après une ultime ou une super qui touche (Estoc, Tourbillon, Coup de grâce…). Elle devient une combinaison à monter dans son kit, au lieu d’un bonus presque permanent.`,
+      table: [['Combats gagnés', 'À la quatrième place', 'À la place de la Taille éclair'], ['Aujourd’hui', '86 %', '57 %'], ['Après une ultime ou une super', '57 %', '57 %'], ['×4 au lieu de ×6', '74 %', '50 %']],
+      rec: `Après une ultime ou une super : elle ne dépasse plus les autres, ne perd rien à côté de l’Estoc seul, et demande de la préparer.`,
+      opts: ['Après une ultime ou une super', 'La garder, à ×4', 'La laisser comme aujourd’hui'], recIdx: 0,
+      src: `tools/auto-synergy.mjs --candidates (80 graines)` },
+    { id: 'CO-2', tag: 'Tout pour le tout', title: `Tout pour le tout : un peu moins fort`,
+      ctx: `Aujourd’hui : ×5,5 quand une autre de tes compétences n’a plus d’usage. Attendre que deux autres soient à sec l’éteint (60 % et 39 %). Une limite à savoir : au niveau 3, les autres se vident moins, et à la place de la Taille éclair elle reste à 67 % contre 88 pour le kit de départ, quel que soit le multiplicateur.`,
+      table: [['Combats gagnés', 'À la quatrième place', 'À la place de la Taille éclair'], ['Aujourd’hui (×5,5)', '82 %', '61 %'], ['×4', '72 %', '52 %']],
+      rec: `×4 : elle reste au-dessus d’une attaque ordinaire et sous la Frappe au poignet.`,
+      opts: ['×4', 'La laisser à ×5,5', 'Autrement (en note)'], recIdx: 0,
+      src: `tools/auto-synergy.mjs --candidates` },
+  ]},
+  { id: 'combos', title: 'Les combinaisons', fam: 'var(--voile)',
+    sub: `« Gain ensemble » : les points de combats gagnés que les deux apportent en plus de ce que chacune apporte seule.`,
+    table: [['Ce qui prépare', 'Ce qui en profite', 'Gain ensemble'],
+      ['Poudre aveuglante, Maléfice, Toucher engourdissant', 'Détonation', '+43 à +55 : la vraie combinaison'],
+      ['Armes à état (maudite et engourdissante les meilleures)', 'Détonation', '+19 à +46'],
+      ['Pas de côté', 'Contre-pied', '+10'],
+      ['Coup sauvage', 'Bascule', '+12'],
+      ['Feinte, Brèche, parade', 'Estoc', '+3 à +9'],
+      ['N’importe quelle protection', 'Choc du rempart', 'rien à monter : toujours là'],
+      ['Ralliement', 'Tout pour le tout', '−17 : il remplit les réserves, le moment disparaît'],
+      ['Concentration', 'Estoc, Bascule, Dans la foulée', '−10 à −14'],
+      ['Cri de guerre, Frappe au poignet, Désarmement', 'personne', '—']],
+    items: [
+    { id: 'CO-3', tag: 'à l’écran', title: `Dire au joueur ce qui va avec quoi`,
+      ctx: `Aujourd’hui, rien ne dit qu’une compétence en prépare une autre : il faut lire chaque condition et deviner. Je propose une ligne sur la page des compétences et chez maître Corvin. Par exemple, sur la Détonation : « Va avec : Poudre aveuglante, Maléfice, Toucher engourdissant, une arme à état » ; sur la Poudre : « Prépare : Détonation » ; sur Tout pour le tout : « Gênée par : Ralliement ».`,
+      rec: `La ligne seule : elle suffit à choisir son kit, sans rien ajouter à l’écran de combat où « ×n » dit déjà quand c’est le moment.`,
+      opts: ['La ligne « Va avec »', 'La ligne, et un lien entre deux places du kit qui vont ensemble', 'Rien : au joueur de découvrir'], recIdx: 0,
+      src: `src/ui/skills.ts, src/ui/wares.ts` },
+    { id: 'CO-4', tag: 'affaiblir', title: `La Détonation sur un adversaire ralenti ou désarmé`,
+      ctx: `Le Cri de guerre ralentit, le Désarmement ôte les protections : aucune compétence n’en profite. Je propose que la Détonation compte aussi dans ces deux cas (12 secondes après un désarmement). La sape de la Frappe au poignet resterait à part : l’y ajouter donne 89 %, trop fort.`,
+      table: [['La Détonation avec', 'Aujourd’hui', 'Aussi ralenti ou désarmé'], ['Cri de guerre', '24 %', '44 %'], ['Désarmement', '43 %', '60 %'], ['Maléfice, pour repère', '73 %', '73 %']],
+      rec: `Oui : deux nouvelles façons de monter un kit, sans nouvelle compétence, et aucune ne dépasse les meilleures.`,
+      opts: ['Aussi ralenti ou désarmé', 'Seulement les états, comme aujourd’hui', 'Plutôt de nouvelles compétences pour ces effets (une autre fiche)'], recIdx: 0,
+      src: `tools/auto-synergy.mjs --candidates` },
+  ]},
+  { id: 'gros', title: 'Les gros coups', fam: 'var(--ronce)', sub: `Les multiplicateurs se multiplient entre eux : le moment d’une compétence, la Fureur, la Concentration, la rupture.`, items: [
+    { id: 'CO-5', tag: 'un plafond', title: `Jusqu’où un seul coup peut aller`,
+      ctx: `Avec le kit de départ, le plus gros coup ôte environ un tiers de la vie. En empilant Fureur, Concentration et Tout pour le tout, un coup en ôte jusqu’à 82 %. Ces kits-là gagnent bien moins souvent que le kit de départ. Un plafond de 40 % de la vie par coup, pour tous les combattants, ne change presque aucun résultat (le kit de départ passe de 59 à 60 %).`,
+      rec: `Un plafond de 40 % : une combinaison réussie reste plus forte que le plus gros coup d’aujourd’hui, sans finir un combat en deux coups.`,
+      opts: ['Un coup ôte au plus 40 % de la vie', 'Au plus 50 %', 'Pas de plafond : le gros coup est la récompense'], recIdx: 0,
+      src: `tools/auto-synergy.mjs --stacks et --candidates` },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    if (g.table) {
+      const [head, ...rows] = g.table;
+      sec.append(el('div', { class: 'card tblwrap' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((v) => el('td', {}, v))))))));
+    }
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  // un tableau de mesures : la première ligne en tête
+  if (it.table) {
+    const t = el('table', { class: 'tbl' }), [head, ...rows] = it.table;
+    t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { scope: 'col' }, h)))));
+    t.append(el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((v) => el('td', {}, v))))));
+    c.append(el('div', { class: 'tblwrap' }, t));
+  }
+  if (it.shots) {
+    const grid = el('div', { class: 'shots vids' + (it.one ? ' one' : '') });
+    for (const [src, cap] of it.shots) {
+      // un film : joué sur place, en boucle, sans son (les films de duel-clip n’en ont pas)
+      if (/.mp4$/.test(src)) { grid.append(el('figure', { class: 'shot' }, el('video', { src, controls: '', muted: '', loop: '', playsinline: '', preload: 'metadata', 'aria-label': cap }), el('figcaption', {}, cap))); continue; }
+      grid.append(el('figure', { class: 'shot' },
+        el('button', { type: 'button', 'aria-label': 'Agrandir : ' + cap, onclick: () => zoom(src, cap) }, el('img', { src, alt: cap, loading: 'lazy' })),
+        el('figcaption', {}, cap)));
+    }
+    c.append(grid);
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.tag });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+const dlg = document.getElementById('zoom');
+function zoom(src, cap) { document.getElementById('zoom-img').src = src; document.getElementById('zoom-img').alt = cap; document.getElementById('zoom-cap').textContent = cap; dlg.showModal(); }
+dlg.addEventListener('click', () => dlg.close());
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>

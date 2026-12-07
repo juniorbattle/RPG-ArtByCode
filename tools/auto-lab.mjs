@@ -611,4 +611,4 @@ try {
   else if (cmd === 'cinematics') cinematics();
   else if (cmd !== 'lib') console.log('commands: games | refs | rhythm | kits | offscreen | level | modes | fit | judge | damage | price (see the header)');
 } finally { if (cmd !== 'lib') await server.close(); }
-export { AU, AD, AM, LAB, ST, range, med, q, pct, rate, server };
+export { AU, AD, AM, LAB, ST, GE, STAGE_DAY, range, med, q, pct, rate, server };

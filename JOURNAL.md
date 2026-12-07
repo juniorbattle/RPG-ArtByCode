@@ -505,11 +505,43 @@ Aucune partie entière avec les huit ; le joueur à la main modélisé (`tools/a
 
 **Pensée** : deux cartes sans case mais avec une note ne sont pas deux refus ; le dire à voix haute a laissé à l'opérateur le moyen de me corriger.
 
+## Passe SC3 — Combinaisons et synergies : l'atelier mesuré, la fiche publiée (2026-12-07)
+
+**Sa demande** (note sur CS-8, puis son message, mot pour mot) : « cela peut donc nous permettre de peaufiner nos competences de manieres general en y integrand combinaison et synergie ».
+
+### Fait — [OK]
+- Laboratoire `tools/auto-synergy.mjs` (`tools/auto-lab.mjs` exporte en plus `GE` et `STAGE_DAY` ; `src/` inchangé) : les paires « ce qui prépare / ce qui profite » sur le test AC-12 en quatre kits (sans, l'une, l'autre, les deux ; graines 1 à 120), `--stacks` (le plus gros coup quand les amplificateurs s'empilent), `--candidates` (les réglages de la fiche, mis dans le duel au chargement).
+- Gain ensemble, en points de combats gagnés : un sort + Détonation **+43 à +55** (la seule vraie combinaison), une arme à état + Détonation +19 à +46, Coup sauvage + Bascule +12, Pas de côté + Contre-pied +10, Feinte / Brèche / parade + Estoc +3 à +9 ; Ralliement + Tout pour le tout **−17** (il remplit les réserves), Concentration −10 à −14. Protection → Choc du rempart, autre compétence → Foulée / Tout : rien à monter, tout kit les nourrit. Personne ne lit le ralentissement, la sape ni le désarmement.
+- Un seul coup : kit de départ au plus 32 à 33 % de la vie adverse ; avec Fureur et Concentration, jusqu'à **82 %** (kits qui gagnent bien moins).
+
+### [KO] Mon erreur, déjà dans le jeu
+La mesure de SC1 et SC2 n'essayait chaque compétence qu'à la place de celle de sa famille. À la **quatrième place d'un kit de trois attaques** (les quatre au niveau 1, kit de départ 48 %) : Dans la foulée **86 %**, Tout pour le tout **82 %**, contre 63 % pour la Lame vive et 76 % pour la Frappe au poignet, la meilleure d'avant. Les deux sont fusionnées (`3864bec`) ; rien n'est changé sans sa réponse (CO-1, CO-2).
+
+| Candidat | 4e place | à la place de la Taille éclair |
+|---|---|---|
+| Foulée après une ultime ou une super | 57 | 57 |
+| Foulée ×4 / Tout ×4 | 74 / 72 | 50 / 52 |
+| Tout : deux autres à sec | 60 | 39 |
+
+Détonation élargie au ralenti et au désarmé : 24 → 44 et 43 → 60 % ; au sapé aussi : 89 % avec la Frappe au poignet (écarté). Plafond de 40 % de la vie par coup, pour tous : résultats presque inchangés (kit de départ 59 → 60).
+
+### Ce qui n'a pas tenu dans la mesure — [KO]
+- Quand la compétence d'une paire était déjà dans le kit de départ, « sans elle » la contenait encore : un bouche-trou à sa place.
+- Une condition que tout kit remplit (une protection, une autre compétence) ne se mesure pas en échangeant une source contre une autre.
+
+### La fiche
+https://claude.ai/artifact/E4YhcruVLTTe2XrgLbiD53 (`briefs/fiche-combinaisons.html`), CO-1 à CO-5, privée ; base `decisions` vide à la publication ; relue à l'écran (5 cartes, aucune erreur de console). Aucune décision A3.
+
+### Reste
+Attendre ses réponses, les consigner mot pour mot, construire. [?] Aucune partie entière ; le joueur à la main non modélisé ; la course PB-3 à revérifier si un plafond ou un réglage est retenu.
+
+**Pensée** : j'ai déclaré « aucune ne domine » sur une seule place du kit. Une compétence se juge à chaque place où le joueur peut la mettre, avec le kit qui nourrit le mieux sa condition.
+
 ## À reprendre (par priorité)
 
 **00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé. La méthode de fabrication est écrite et éprouvée (Passe VX3 : `art-lab/vfx/README.md`, effet d'essai « Couperet d'ambre ») ; **à faire plus tard, à sa demande : en tirer un skill** ; son avis sur l'effet n'est pas encore donné.
 
-**00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; **à faire : l'atelier « combinaisons et synergies »** (sa note sur CS-8), avec sa fiche avant tout changement ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
+**00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; l'atelier « combinaisons et synergies » (sa note sur CS-8) est mesuré et sa fiche publiée (Passe SC3, https://claude.ai/artifact/E4YhcruVLTTe2XrgLbiD53, CO-1 à CO-5), **attend ses réponses** — dont **Dans la foulée et Tout pour le tout, trop fortes dans un kit de trois attaques, déjà en jeu** ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
 **00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; reste, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne ; la barre d'un combat laissé à l'ordinateur ne coupe plus ses libellés (Passe DA3).
 
@@ -1261,3 +1293,4 @@ l'alerte du nouveau duel chevauche ses cartes (plus hautes) sur les fenêtres ba
 - Un outil de preuve se périme sans bruit quand il saute ce qu'il ne trouve plus ou attend une présence plutôt qu'un état stable : il nomme ce qui lui manque et s'arrête, un test écrit à la main la liste de ce qu'il mesure, et il attend le dernier dessin d'une page avant d'y taper (Passe OP1 : `remap-proof` et `auto-tactics`, stales depuis SL3 et BL1).
 - Une récompense à familles se mesure famille par famille avant d'être offerte avec les autres : la bourse entière valait presque deux fois un point de statistique pour le joueur que l'or limite, et l'offre aurait eu une réponse évidente et deux cartes de décor ; et son nombre se juge à ce qu'il laisse choisir (l'écart entre le joueur qui lit et celui qui tire au hasard), pas à ce qu'il donne (Passe CV1).
 - Une récompense qui lit un palier se mesure au jour où le palier tombe, pas à la fin de la partie : une partie qui gagne finit à 100 de renommée avec ou sans elle, et l'unité et le plafond se choisissent contre les seuils pour qu'elle ne donne aucun palier seule (Passe CV2).
+- Une compétence se juge à chaque place du kit où le joueur peut la mettre, à niveau égal et avec ce qui nourrit le mieux sa condition : « aucune ne domine » à une seule place laissait passer deux compétences à 82 et 86 % (Passe SC3).
