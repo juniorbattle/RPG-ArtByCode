@@ -33,6 +33,7 @@ const ROLE: Record<AutoRole, TextKey> = {
   exploit: 'ui.role.exploit', punish: 'ui.role.punish', pierce: 'ui.role.pierce', breaker: 'ui.role.breaker', opener: 'ui.role.opener', interrupt: 'ui.role.interrupt',
   ward: 'ui.role.ward', parry: 'ui.role.parry', haste: 'ui.role.haste', slow: 'ui.role.slow', load: 'ui.role.load',
   finisher: 'ui.role.finisher', strip: 'ui.role.strip', evade: 'ui.role.evade', recover: 'ui.role.recover', sap: 'ui.role.sap',
+  hex: 'ui.role.hex', mend: 'ui.role.mend', thorns: 'ui.role.thorns', frenzy: 'ui.role.frenzy', rally: 'ui.role.rally', flurry: 'ui.role.flurry', laststand: 'ui.role.laststand',
 };
 /** a skill's role in the duel, in words (PB-1: « un rôle par compétence ») */
 export const roleName = (id: string): string => { const r = AUTO_ROLES[id]?.role; return r ? tx(ROLE[r]) : ''; };
@@ -52,10 +53,17 @@ function doesWhat(f: SkillFigures): string {
   if (f.role === 'slow') return tx('ui.skill.slow', { dur: f.dur, pct: pct(AUTO_RULES.slow.k) });
   if (f.role === 'load' && f.boost) return tx('ui.skill.load', { dur: f.dur, what: both(tx('ui.skill.moreHit', { pct: pct(f.boost.damage) }), f.boost.resist !== 1 ? tx('ui.skill.moreGauge', { pct: pct(f.boost.resist) }) : '') });
   if (f.role === 'parry') return tx('ui.skill.parry', { dur: f.dur, open: AUTO_RULES.parry.open });
-  if (f.ward) return tx('ui.skill.ward', { dur: f.dur, what: both(f.ward.damage !== 1 ? tx('ui.skill.lessHit', { pct: pct(f.ward.damage) }) : '', f.ward.resist !== 1 ? tx('ui.skill.lessGauge', { pct: pct(f.ward.resist) }) : '') });
+  // the skills of journal Passe SK5: a hex says its state's length and strength, a remedy what it gives back, the thorns what they return on top of the ward, a frenzy, a rally and a
+  // flurry their effect, a last stand its multiplier on top of the blow
+  if (f.role === 'hex' && f.hex) return tx(f.hex.state === 'blind' ? 'ui.skill.hexBlind' : f.hex.state === 'curse' ? 'ui.skill.hexCurse' : 'ui.skill.hexParalysis', { dur: f.hex.dur, pct: num(f.hex.pct), freeze: num(f.hex.freeze) });
+  if (f.role === 'mend') return tx('ui.skill.mend', { pct: Math.round(AUTO_RULES.mend.share * 100) });
+  if (f.role === 'frenzy') return tx('ui.skill.frenzy', { dur: f.dur, dealt: pct(AUTO_RULES.frenzy.dealt), taken: pct(AUTO_RULES.frenzy.taken) });
+  if (f.role === 'rally') return tx('ui.skill.rally', { dur: f.dur, pct: pct(AUTO_RULES.haste.k) });
+  if (f.role === 'flurry') return tx('ui.skill.flurry', { dur: f.dur, pct: pct(AUTO_RULES.flurry.k) });
+  if (f.ward) return `${tx('ui.skill.ward', { dur: f.dur, what: both(f.ward.damage !== 1 ? tx('ui.skill.lessHit', { pct: pct(f.ward.damage) }) : '', f.ward.resist !== 1 ? tx('ui.skill.lessGauge', { pct: pct(f.ward.resist) }) : '') })}${f.role === 'thorns' ? ` ${tx('ui.skill.thornsBack', { pct: Math.round(AUTO_RULES.thorns.reflect * 100) })}` : ''}`;
   if (f.boost) return tx('ui.skill.boost', { dur: f.dur, what: both(f.boost.damage !== 1 ? tx('ui.skill.moreHit', { pct: pct(f.boost.damage) }) : '', f.boost.resist !== 1 ? tx('ui.skill.moreGauge', { pct: pct(f.boost.resist) }) : '') });
   // a skill that strikes several blows says so, their damage added up as the duel adds it (journal Passe CO2)
-  return `${f.hits > 1 ? tx('ui.skill.strikes', { n: f.hits, damage: f.damage, gauge: f.gauge }) : tx('ui.skill.strike', { damage: f.damage, gauge: f.gauge })}${f.pierce ? ` ${tx('ui.skill.pierce')}` : ''}`;
+  return `${f.hits > 1 ? tx('ui.skill.strikes', { n: f.hits, damage: f.damage, gauge: f.gauge }) : tx('ui.skill.strike', { damage: f.damage, gauge: f.gauge })}${f.pierce ? ` ${tx('ui.skill.pierce')}` : ''}${f.role === 'laststand' ? ` ${tx('ui.skill.lastStand', { k: num(AUTO_RULES.laststand.hi), pct: Math.round(AUTO_RULES.laststand.below * 100) })}` : ''}`;
 }
 
 /** the figures now and at the next level */
@@ -82,6 +90,7 @@ const AUTO_TEXT: Record<AutoRole, TextKey> = {
   exploit: 'ui.skill.autoExploit', punish: 'ui.skill.autoOff', pierce: 'ui.skill.autoOff', breaker: 'ui.skill.autoOff', opener: 'ui.skill.autoOpener', interrupt: 'ui.skill.autoInterrupt',
   ward: 'ui.skill.autoWard', parry: 'ui.skill.autoParry', haste: 'ui.skill.autoHaste', slow: 'ui.skill.autoSlow', load: 'ui.skill.autoLoad',
   finisher: 'ui.skill.autoFinisher', strip: 'ui.skill.autoStrip', evade: 'ui.skill.autoEvade', recover: 'ui.skill.autoRecover', sap: 'ui.skill.autoOff',
+  hex: 'ui.skill.autoHex', mend: 'ui.skill.autoMend', thorns: 'ui.skill.autoThorns', frenzy: 'ui.skill.autoFrenzy', rally: 'ui.skill.autoRally', flurry: 'ui.skill.autoFlurry', laststand: 'ui.skill.autoLastStand',
 };
 /** when a skill leaves, said in a sentence: its condition, the automatic's own rule spelt out for its role */
 function whenText(s: GameState, id: string, foe?: string): string {

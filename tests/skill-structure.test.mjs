@@ -26,14 +26,14 @@ const SHEET = 'https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX';
 
 test('SK-1 / SK-12: nineteen skills, twenty-four since the town fighters\' five (NC-1, journal Passe SK4), each its family, its rank by its role, its role; four ultimates and three supers, a defence and a support always a technique', () => {
   const ids = Object.keys(SB.SKILL_BOOK).filter((id) => id !== 'heavy');
-  assert.equal(ids.length, 24);
+  assert.equal(ids.length, 33);
   const by = (r) => ids.filter((id) => AD.skillRank(id) === r).sort();
-  assert.deepEqual(by('ultimate'), ['m_ironfall', 'm_smite', 'n_grace', 't4']);
+  assert.deepEqual(by('ultimate'), ['m_ironfall', 'm_smite', 'n_grace', 'q_last', 't4']);
   assert.deepEqual(by('super'), ['m_cleave', 'm_wild', 't3']);
   for (const id of ids) {
     const role = AD.AUTO_ROLES[id].role;
     // (NC-9 « Garder la règle »: « finir » donne une ultime)
-    assert.equal(AD.skillRank(id), role === 'exploit' || role === 'finisher' ? 'ultimate' : role === 'breaker' ? 'super' : 'technique', id);
+    assert.equal(AD.skillRank(id), role === 'exploit' || role === 'finisher' || role === 'laststand' ? 'ultimate' : role === 'breaker' ? 'super' : 'technique', id);
     if (SB.SKILL_BOOK[id].family !== 'offensive') assert.equal(AD.skillRank(id), 'technique', `${id}: a defence or a support never strikes`);
   }
   // the decisions quoted word for word where the rank is decided
@@ -85,7 +85,7 @@ test('SK-7: before day 6 a challenge teaches the first day\'s three their suppor
   assert.equal(SB.SIGNATURE_DAY, VT.RIVALS_CHALLENGE_DAY, 'the second phase of the challenges');
   const early = v2();
   // (a town fighter teaches its own skill in both phases since journal Passe SK4: tests/new-skills.test.mjs)
-  assert.deepEqual(['orla', 'ilse', 'vessa', 'marek', 'aldric', 'corra'].map((w) => S.challengeSkill(early, w)), ['k_cry', 'k_parry', 'k_focus', null, 'n_disarm', null]);
+  assert.deepEqual(['orla', 'ilse', 'vessa', 'marek', 'aldric', 'corra'].map((w) => S.challengeSkill(early, w)), ['k_cry', 'k_parry', 'k_focus', null, 'n_disarm', 'q_last']);
   const late = structuredClone(early); late.day = SB.SIGNATURE_DAY;
   for (const [foe, id] of Object.entries(SB.SIGNATURES)) assert.equal(S.challengeSkill(late, foe), id, foe);
   assert.equal(S.challengeSkill(late, 'aldric'), 'n_disarm', 'a town fighter teaches its own skill in both phases');

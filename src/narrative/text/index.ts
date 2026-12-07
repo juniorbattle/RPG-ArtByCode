@@ -161,6 +161,8 @@ const SKILL_KEYS: Record<string, TextKey> = {
   m_ironfall: 'skill.m_ironfall', m_smite: 'skill.m_smite', m_wild: 'skill.m_wild', m_cleave: 'skill.m_cleave', m_riposte: 'skill.m_riposte', m_shoulder: 'skill.m_shoulder', m_lunge: 'skill.m_lunge',
   // the town fighters' skills (journal Passe SK4)
   n_grace: 'skill.n_grace', n_disarm: 'skill.n_disarm', n_sidestep: 'skill.n_sidestep', n_wind: 'skill.n_wind', n_wrist: 'skill.n_wrist',
+  // the skills of journal Passe SK5
+  q_dust: 'skill.q_dust', q_hex: 'skill.q_hex', q_palsy: 'skill.q_palsy', q_remedy: 'skill.q_remedy', q_thorns: 'skill.q_thorns', q_fury: 'skill.q_fury', q_rally: 'skill.q_rally', q_flurry: 'skill.q_flurry', q_last: 'skill.q_last',
 };
 export function skillName(id: string): string { const k = SKILL_KEYS[id]; return k ? tx(k) : id; }
 

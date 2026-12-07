@@ -138,7 +138,7 @@ export function boutNote(r: AutoResult, ren: AutoFighter, foe: AutoFighter, meta
 export function adviceOf(n: BoutNote, ren: AutoFighter, feint: string | undefined, cut: number, dodged: number, foe?: AutoFighter): Advice {
   const N = NOTE_RULES, f = feint ? n.skills.find((x) => x.id === feint) : undefined;
   const role = (id: string) => ren.skills.find((a) => a.id === id);
-  const isExploit = (id: string) => role(id)?.role === 'exploit', isUlt = (id: string) => role(id)?.role === 'exploit' || role(id)?.role === 'finisher', isBlow = (id: string) => { const a = role(id); return !!a && !a.ward && !a.boost && a.role !== 'haste' && a.role !== 'slow' && a.role !== 'load'; };
+  const isExploit = (id: string) => role(id)?.role === 'exploit', isUlt = (id: string) => role(id)?.role === 'exploit' || role(id)?.role === 'finisher' || role(id)?.role === 'laststand', isBlow = (id: string) => { const a = role(id); return !!a && !a.ward && !a.boost && a.role !== 'haste' && a.role !== 'slow' && a.role !== 'load'; };
   if (f && f.used >= N.feintFrom && cut * 2 <= f.used) return { k: 'feint', skill: f.id, ...(n.foeTop ? { foeSkill: n.foeTop.id } : {}), n: f.used - cut, of: f.used };
   for (const x of n.skills) if (isExploit(x.id) && x.landed > 0 && x.clean < x.landed) return { k: 'exploit', skill: x.id, n: x.landed - x.clean, of: x.landed };
   // an ultimate that failed (dodged, parried, cut or lost in a clash: it plays no cinematic, its use spent; the operator's note on SK-6, journal Passe SK2)

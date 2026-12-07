@@ -173,7 +173,7 @@ export const AUTO_RULES = {
    *  (an ultimate at full strength at least, SK-6; the Finishing Blow); a recover's share of one's gauge emptied (Second Wind); a sap's wait (s) on the target's
    *  skills and heavy blow (Wrist Strike); an evade stance dodges every blow that can be dodged, even while charging (Sidestep) */
   finisher: { hi: 2.5, lo: 1, below: 0.5 }, recover: { share: 0.35 }, sap: { delay: 15 },
-  /** the roles of the skills of journal Passe SK5: a mend's share of one's maximum health given back at once (and its states cured); a thorns ward's share of the damage it
+  /** the roles of the skills of journal Passe SK5 (the operator's NK-5 « L’adopter à 5 % », NK-6 to NK-10 each « L’adopter avec ces nombres », the sheet https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF): a mend's share of one's maximum health given back at once (and its states cured); a thorns ward's share of the damage it
    *  lets through sent back to its striker; a frenzy's length, its damage dealt × and taken × on both sides' blows; a flurry's length and its light attack's charge ×;
    *  a last stand × `hi` when one's own health is under `below` of its maximum, × `lo` else */
   mend: { share: 0.05 }, thorns: { reflect: 1 }, frenzy: { dur: 15, dealt: 1.75, taken: 1.25 }, flurry: { dur: 15, k: 0.3 }, rally: { uses: 1, haste: 6 }, laststand: { hi: 3, lo: 1, below: 0.45 },

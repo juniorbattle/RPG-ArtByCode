@@ -81,7 +81,7 @@ function rule(st, a) {
     // the forge's own tiers: the Wyrmsteel is no tier since the steel cargo was rewritten (the operator's Q-02 « Attaque +1, en plus des paliers, tout de suite », journal
     // Passe QE2)
     case 'upgradeWeapon': { const tier = Math.min(3, st.v2.gear.tier); return tier >= 3 ? 0 : [10, 25, 40][tier]; }
-    case 'buySkill': return Math.round({ t3: 45, k_sunder: 40, k_iron: 35 }[a.skill] * (st.player.reputation >= 40 ? 0.9 : 1) * (st.flags[`lesson:${st.day}`] ? 0.8 : 1));
+    case 'buySkill': return Math.round({ t3: 45, k_sunder: 40, k_iron: 35, q_dust: 30, q_hex: 35, q_palsy: 35, q_remedy: 40, q_thorns: 40, q_rally: 50 }[a.skill] * (st.player.reputation >= 40 ? 0.9 : 1) * (st.flags[`lesson:${st.day}`] ? 0.8 : 1));
     case 'checkGear': return 5;
     // lot L3 (journal Passe EVL5): a rumour of the next opponent, a round at Lio's 3, the stranger's word 8; Clerk Odo's strongroom on the eve of a bout 5
     case 'rumour': return { lio: 3, stranger: 8 }[a.src];

@@ -11,7 +11,7 @@ import { DYN_PROFILES, PROFILES, duelData, dynDuelData } from '../combat/profile
 import { v2DuelData, type V2Duel, type V2Kit } from '../combat/v2duel';
 import { hitFactor, skillPower } from '../combat/stats';
 import { Rng } from '../core/rng';
-import { AUTO_RULES, autoGaugeHit, type AutoFighter, type AutoRole } from '../combat/auto';
+import { AUTO_RULES, autoGaugeHit, type AutoFighter, type AutoInflict, type AutoRole, type AutoStateId } from '../combat/auto';
 import { AUTO_PIECE_VIV, autoFoe, autoKitFor, autoOrderOf, autoRaceSheet, autoRen, autoSkill } from '../combat/autoData';
 import { autoNextBout } from '../combat/autoMatch';
 import { piecesViv, v2Stats, wornPieces } from './v2gear';
@@ -72,6 +72,15 @@ export interface SkillFigures {
   /** a ward's or a boost's length (s) and what it multiplies, 0 and none for a blow */
   dur: number; ward: { damage: number; resist: number } | null; boost: { damage: number; resist: number } | null;
   pierce: boolean;
+  /** the state a hex puts on the opponent (journal Passe SK5): which, how long (s), its strength in percent (the blows that miss, the Attack lost, the actions frozen) and the freeze's length (s) */
+  hex?: { state: AutoStateId; dur: number; pct: number; freeze: number };
+}
+
+/** what a hex does to the opponent, from the duel's own numbers: the state's length times the skill's, its strength times the skill's */
+function hexFigures(i: AutoInflict): NonNullable<SkillFigures['hex']> {
+  const S = AUTO_RULES.states, m = i.mul ?? 1;
+  const k = i.state === 'blind' ? S.blind.miss * m : i.state === 'curse' ? S.curse.k * m : i.state === 'paralysis' ? Math.min(1, S.paralysis.chance * m) : 0;
+  return { state: i.state, dur: +(S[i.state].dur * (i.dur ?? 1)).toFixed(1), pct: +(k * 100).toFixed(1), freeze: S.paralysis.freeze };
 }
 
 /** the four brought, with this skill among them (in the first slot when it is not) */
@@ -104,11 +113,11 @@ export function skillFigures(s: GameState, id: string, level: number, vs?: { ren
     // power, Tourbillon's three of 0.36 are 1.08 of it (journal Passe CO2)
     const off = !e, hits = a.hits ?? [1], k = hitFactor(ren.atk, foe.def);
     return {
-      // (a role of the workshop SK3 never reaches a page: the laboratory alone carries one)
       ap: 0, role: a.role as AutoRole | undefined, uses: a.uses ?? 0, gapS: +((a.cooldown ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1), breathS: +((a.breath ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1), power: off ? +(a.power ?? 0).toFixed(1) : 0, hits: off ? hits.length : 0,
       damage: off ? hits.reduce((n, sh) => n + Math.max(1, Math.round((a.power ?? 0) * sh * k)), 0) : 0,
       gauge: off ? +hits.reduce((n, sh) => n + autoGaugeHit(a, sh, foe.end), 0).toFixed(1) : 0, charge: +(a.charge * (ren.tempo / Math.max(1, ren.viv))).toFixed(2),
       dur: e?.dur ?? 0, ward: a.ward ? { damage: a.ward.dmg, resist: a.ward.gauge } : null, boost: a.boost ? { damage: a.boost.dmg, resist: a.boost.gauge } : null, pierce: !!a.pierce,
+      ...(a.role === 'hex' && a.inflict ? { hex: hexFigures(a.inflict) } : {}),
     };
   }
   const k = v2KitOf(s), { data: d, tiers } = skillDuel(s, withSkill(s, id), { ...k.levels, [id]: level });

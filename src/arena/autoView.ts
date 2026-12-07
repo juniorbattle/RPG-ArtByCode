@@ -241,7 +241,23 @@ export class AutoReplay {
         if (e.ev === 'ward') s.ward = k; else s.boost = { ...k, ...(a.role === 'load' ? { load: true } : {}) };
         s.charge = null;
         this.release(seat, tell);
+        // a rally (Ralliement, journal Passe SK5): every other skill's wait (its gap, its breath) and the heavy blow's end, its uses given back, as the duel does it
+        if (a.role === 'rally') for (const x of [...this.fighters[seat].skills, this.fighters[seat].heavy]) if (x.id !== a.id) { delete s.cd[x.id]; delete s.rest[x.id]; if (AUTO_RULES.rally.uses && x.kind === 'skill') s.used[x.id] = 0; }
         if (tell) this.emit({ type: 'effect', who: seat, action: a.id, family: e.ev === 'ward' ? 'defensive' : 'support', dur: eff.dur });
+        break;
+      }
+      // a remedy (Remède, journal Passe SK5): health given back to its user and every state of theirs cured, told (the number, the states ended)
+      case 'heal': {
+        if (e.hp !== undefined) s.side.hp = e.hp;
+        for (const k of Object.keys(s.sts) as AutoStateId[]) { delete s.sts[k]; if (tell) this.emit({ type: 'stateEnd', who: seat, state: k }); }
+        if (tell) this.emit({ type: 'heal', who: seat, action: e.act, amount: e.dmg ?? 0, hp: s.side.hp });
+        break;
+      }
+      // the thorns' return (Garde d’épines): a share of the blow that went through back to its striker, told as a number over them; it can end the duel
+      case 'reflect': {
+        if (e.hp !== undefined) s.side.hp = e.hp;
+        if (tell) this.emit({ type: 'reflect', who: seat, action: e.act, damage: e.dmg ?? 0, hp: s.side.hp });
+        if (e.hp !== undefined && e.hp <= 0) this.ko(seat, true);
         break;
       }
       case 'hit': case 'guarded': case 'dodged': {

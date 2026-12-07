@@ -46,7 +46,8 @@ test('GE-4 / GE-7 / GE-12 and EQ-2 / EQ-3: the weapon families and their counter
   // (GC-4 « Des familles d’armes seulement »: no rival carries the curse or the paralysis, no armour or accessory keeps them off)
   for (const [id, st] of Object.entries(AD.AUTO_STYLES)) assert.ok(!['curse', 'paralysis'].includes(st.inflict?.state) && !('curse' in (st.resist ?? {})) && !('paralysis' in (st.resist ?? {})), `${id} carries and resists neither`);
   for (const fam of [...Object.values(AD.STATE_ARMOUR_FAMILIES), ...Object.values(AD.STATE_CHARM_FAMILIES)]) assert.ok(!('curse' in fam) && !('paralysis' in fam));
-  for (const s of Object.values(AD.AUTO_SKILL_STATES)) assert.ok(!['curse', 'paralysis'].includes(s.state), 'no signature carries them');
+  // (the three hexes of journal Passe SK5, `q_*`, put these states by themselves: tests/new-skills.test.mjs; no signature does)
+  for (const [id, s] of Object.entries(AD.AUTO_SKILL_STATES)) if (!id.startsWith('q_')) assert.ok(!['curse', 'paralysis'].includes(s.state), 'no signature carries them');
   assert.deepEqual(AD.STATE_ARMOUR_FAMILIES, { leather: { poison: 0.5 }, padded: { burn: 0.5 }, mail: { bleed: 0.5 } });
   assert.deepEqual(AD.STATE_CHARM_FAMILIES, { bezoar: { poison: 1 }, salamander: { burn: 1 }, hood: { blind: 1 }, tourniquet: { bleed: 1 } });
   // workstream 5 made them pieces (the operator's EQ-2 « Ces six armes, à 26-30 pièces » and EQ-3 « Ces armures et ces quatre charmes, avec un petit bonus », journal Passe GP5-2):
@@ -72,7 +73,7 @@ test('GE-4 / GE-7 / GE-12 and EQ-2 / EQ-3: the weapon families and their counter
 });
 
 test('GE-5 / GE-6: the four signatures carry their state, the rivals\' weapons and resistances; a generic fighter takes its rival\'s', () => {
-  assert.deepEqual(AD.AUTO_SKILL_STATES, { m_ironfall: { state: 'burn', chance: 1, on: 'any', dur: 1.5 }, m_smite: { state: 'blind', chance: 1, dur: 1.5 }, m_cleave: { state: 'bleed', chance: 1 }, m_riposte: { state: 'poison', chance: 1, dose: 2 } });
+  assert.deepEqual(Object.fromEntries(Object.entries(AD.AUTO_SKILL_STATES).filter(([id]) => !id.startsWith('q_'))), { m_ironfall: { state: 'burn', chance: 1, on: 'any', dur: 1.5 }, m_smite: { state: 'blind', chance: 1, dur: 1.5 }, m_cleave: { state: 'bleed', chance: 1 }, m_riposte: { state: 'poison', chance: 1, dose: 2 } });
   const want = { vessa: [{ state: 'bleed', chance: 0.04 }, undefined], tobin: [{ state: 'blind', chance: 0.05 }, { blind: 0.5 }], cassius: [{ state: 'poison', chance: 0.06 }, { poison: 1 }], orla: [undefined, { bleed: 0.5 }], ilse: [undefined, { blind: 1 }], marek: [{ state: 'burn', chance: 0.08, on: 'any' }, { burn: 1 }], rhosk: [undefined, { bleed: 1 }] };
   for (const [id, [inf, res]] of Object.entries(want)) {
     assert.deepEqual([AD.AUTO_STYLES[id].inflict, AD.AUTO_STYLES[id].resist], [inf, res], id);

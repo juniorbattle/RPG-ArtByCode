@@ -77,7 +77,8 @@ export const SKILL_BOOK: Record<string, SkillInfo> = {
   n_sidestep: { id: 'n_sidestep', family: 'defensive', source: 'challenge', teacher: 'piers', looks: 'd1' },
   n_wind: { id: 'n_wind', family: 'support', source: 'challenge', teacher: 'ambrose', looks: 's1' },
   n_wrist: { id: 'n_wrist', family: 'offensive', source: 'challenge', teacher: 'kell', looks: 't1' },
-  // the skills of journal Passe SK5 (candidates: where each is learnt waits for the operator's sheet)
+  // the skills of journal Passe SK5 (the operator's NK-11 « Cette répartition », the sheet https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF: six bought from Master Corvin at 30 to 50 coins, two
+  // drilled on the practice sand, the Last Stand taught by Corra Dunmere; each borrows another skill's recipe and sound, NK-13 « Ces noms et ces emprunts »)
   q_dust: { id: 'q_dust', family: 'support', source: 'buy', price: 30, looks: 'k_feint' }, q_hex: { id: 'q_hex', family: 'support', source: 'buy', price: 35, looks: 'k_focus' },
   q_palsy: { id: 'q_palsy', family: 'support', source: 'buy', price: 35, looks: 'k_feint' }, q_remedy: { id: 'q_remedy', family: 'support', source: 'buy', price: 40, looks: 's1' },
   q_thorns: { id: 'q_thorns', family: 'defensive', source: 'buy', price: 40, looks: 'k_iron' }, q_fury: { id: 'q_fury', family: 'support', source: 'train', looks: 'k_cry' },

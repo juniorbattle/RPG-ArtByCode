@@ -39,12 +39,12 @@ test('NC-1 / NC-9 / NC-12: twenty-four skills; the five of the town fighters, ea
     assert.deepEqual([info.family, AD.skillRank(id), AD.AUTO_ROLES[id].role, info.source, info.teacher, SB.looksOf(id)], [family, rank, role, 'challenge', teacher, looks], id);
     assert.equal(SB.taughtBy(teacher), id, `${teacher} teaches ${id}`);
   }
-  assert.deepEqual(AD.RANK_OF_ROLE, { exploit: 'ultimate', finisher: 'ultimate', breaker: 'super' });
+  assert.deepEqual(AD.RANK_OF_ROLE, { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super' });
   // the kit's rule counts the Finishing Blow as an ultimate
   assert.equal(AD.kitRankFault(['t1', 't4', 'n_grace', 'd1']), 'ultimate');
   assert.equal(AD.kitRankFault(['t1', 'n_grace', 'n_sidestep', 'n_wind']), null);
-  // NC-2: the Leg Sweep set aside, Corra teaches nothing
-  assert.equal(SB.SKILL_BOOK.n_sweep, undefined); assert.equal(SB.taughtBy('corra'), null);
+  // NC-2: the Leg Sweep set aside; Corra taught nothing then, and teaches the Last Stand since the sheet of journal Passe SK5 (NK-11: tests/new-skills-sk5.test.mjs)
+  assert.equal(SB.SKILL_BOOK.n_sweep, undefined); assert.equal(SB.taughtBy('corra'), 'q_last');
   // the decisions quoted word for word where they are built
   for (const [f, words] of [['src/combat/autoData.ts', ['« Adopter ces cinq, enseignées par les combattants de la ville »', '« Ces nombres »', '« Garder la règle »', SHEET]], ['src/combat/skillbook.ts', ['« L’écarter ; Corra n’enseigne rien »', '« Ainsi »', SHEET]], ['src/simulation/v2skills.ts', ['« (a) Les leçons de maître Corvin, 30 / 60 pièces »', SHEET]]]) {
     const src = joined(f); for (const w of words) assert.ok(src.includes(w), `${f}: ${w}`);
@@ -130,10 +130,10 @@ test('NC-7 Wrist Strike: when it lands unguarded, the target\'s skills and heavy
   assert.ok(g.log.some((e) => e.act === 'wr' && e.ev === 'guarded') && !g.log.some((e) => e.ev === 'sap'), 'guarded: no wait');
 });
 
-test('NC-8: a town fighter teaches its skill in both phases, learnt then raised a level; Corra teaches nothing', () => {
+test('NC-8: a town fighter teaches its skill in both phases, learnt then raised a level (Corra the Last Stand since journal Passe SK5)', () => {
   const early = v2(), late = structuredClone(early); late.day = SB.SIGNATURE_DAY;
   for (const [id, [, , , teacher]] of Object.entries(FIVE)) { assert.equal(S.challengeSkill(early, teacher), id); assert.equal(S.challengeSkill(late, teacher), id); }
-  assert.equal(S.challengeSkill(early, 'corra'), null); assert.equal(S.challengeSkill(late, 'corra'), null);
+  assert.equal(S.challengeSkill(early, 'corra'), 'q_last'); assert.equal(S.challengeSkill(late, 'corra'), 'q_last');
   const st = v2(); S.learnFromChallenge(st, 'lucan', () => {}); assert.equal(st.v2.kit.levels.n_grace, 1);
   st.day = 7; S.learnFromChallenge(st, 'lucan', () => {}); assert.equal(st.v2.kit.levels.n_grace, 2, 'raised in the second phase');
 });

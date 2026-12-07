@@ -97,7 +97,7 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   n_grace: { family: 'offensive', powerK: 0.8 }, n_disarm: { family: 'offensive', powerK: 1.5 },
   n_sidestep: { family: 'defensive', ward: { dur: 2, dmg: 1, gauge: 1 } }, n_wind: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
   n_wrist: { family: 'offensive', powerK: 1 },
-  // the skills of journal Passe SK5 (candidates until the operator's sheet): the supports and the ward carry their role's own effect (the duel reads the role), the Last Stand the Finishing Blow's power
+  // the skills of journal Passe SK5 (the operator's NK-1 « Les neuf », NK-16 « Construire maintenant », his sheet https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF, read back sixteen of sixteen at the recommendation): the supports and the ward carry their role's own effect (the duel reads the role), the Last Stand the Finishing Blow's power
   q_dust: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_hex: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_palsy: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
   q_remedy: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_fury: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_rally: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
   q_flurry: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_thorns: { family: 'defensive', ward: { dur: 5, dmg: 0.6, gauge: 0.6 } }, q_last: { family: 'offensive', powerK: 0.8 },
@@ -153,7 +153,7 @@ export const AUTO_ROLES: Record<string, { role: AutoRole; gap: keyof typeof AUTO
   // Wrist Strike's fast
   n_grace: { role: 'finisher', gap: 'L' }, n_disarm: { role: 'strip', gap: 'M', unparry: true }, n_sidestep: { role: 'evade', gap: 'M' },
   n_wind: { role: 'recover', gap: 'L' }, n_wrist: { role: 'sap', gap: 'R' },
-  // the skills of journal Passe SK5
+  // the skills of journal Passe SK5 (NK-11 « Cette répartition »: who teaches each; NK-12 « Une ultime, la cinématique de l’Estoc »: the Last Stand's rank follows its role; NK-15 « Ces conditions »: one condition a role)
   q_dust: { role: 'hex', gap: 'M' }, q_hex: { role: 'hex', gap: 'M' }, q_palsy: { role: 'hex', gap: 'M' }, q_remedy: { role: 'mend', gap: 'L' }, q_thorns: { role: 'thorns', gap: 'M' },
   q_fury: { role: 'frenzy', gap: 'L' }, q_rally: { role: 'rally', gap: 'L' }, q_flurry: { role: 'flurry', gap: 'M' }, q_last: { role: 'laststand', gap: 'L' },
 };
@@ -315,7 +315,7 @@ export const AUTO_SKILL_STATES: Record<string, AutoInflict> = {
   m_smite: { state: 'blind', chance: 1, dur: 1.5 },
   m_cleave: { state: 'bleed', chance: 1 },
   m_riposte: { state: 'poison', chance: 1, dose: 2 },
-  // the hexes of journal Passe SK5: a state put on the opponent by the skill alone (no blow), its length × 1.5
+  // the hexes of journal Passe SK5 (NK-2, NK-3 and NK-4, each « L’adopter avec ces nombres »): a state put on the opponent by the skill alone (no blow), its length × 1.5
   q_dust: { state: 'blind', chance: 1, dur: 2, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 3.5, mul: 1.5 }, q_palsy: { state: 'paralysis', chance: 1, dur: 2.2, mul: 1.5 },
 };
 
@@ -495,7 +495,7 @@ export const AUTO_CONDS_BY_ROLE: Record<AutoRole, readonly AutoCond[]> = {
   evade: ['auto', 'incoming', 'ready', 'never'],
   recover: ['auto', 'gauge', 'hurt', 'never'],
   sap: ['auto', 'ready', 'start', 'open', 'never'],
-  // the roles of journal Passe SK5
+  // the roles of journal Passe SK5 (NK-15 « Ces conditions »: the automatic's condition and the plan's choices for each)
   hex: ['auto', 'ready', 'start', 'incoming', 'never'], mend: ['auto', 'hurt', 'ready', 'never'], thorns: ['auto', 'incoming', 'gauge', 'ready', 'never'],
   frenzy: ['auto', 'start', 'finish', 'hurt', 'ready', 'never'], rally: ['auto', 'ready', 'broken', 'open', 'never'], flurry: ['auto', 'ready', 'start', 'broken', 'never'],
   laststand: ['auto', 'hurt', 'finish', 'open', 'broken', 'ready'],
