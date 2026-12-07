@@ -463,9 +463,26 @@ Fiche https://claude.ai/artifact/E4YhcruVLTTe2XrgLbiD53 (Passe SC3), relue sur �
 
 **Pensée** : un multiplicateur « après une autre compétence » est presque toujours vrai dans un kit d'attaques ; demander une compétence précise (ici le rang) rend la combinaison choisie au lieu de subie.
 
+## Passe VX5 — La fiche des effets relue : cinq sur cinq ; la suite est d'optimiser les effets du jeu (2026-12-07)
+
+La fiche https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX (`briefs/fiche-etude-glsl.html`), sa base `decisions` lue : cinq cartes sur cinq à la recommandation, aucune note, choisies le 07/12 vers 14 h 30 UTC. Aucune décision A3.
+
+- VX-1 (les couleurs froides des effets, la nuit) : « Autour de l’effet seulement (un essai) ».
+- VX-2 (un vrai bouclier à hexagones) : « Un essai avant / après ».
+- VX-3 (des coups en aplats, avec trait d’encre) : « Un essai sur le coup lourd d’abord ».
+- VX-4 (un effet propre aux 14 compétences qui en empruntent un) : « Oui, par petits lots, avec le son emprunté ».
+- VX-5 (une onde de choc qui déforme l’image) : « Plus tard, après les coups ».
+
+Puis, mot pour mot : « avec cette nouvelle methode on peut optimiser nos vfx existants ». La suite est une tâche à part, avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`). Rien n'en est commencé ; rien de `src/` n'a changé.
+
+- **[?]** VX-4 portait sur les 14 compétences qui empruntaient un effet quand la fiche a été publiée (`n_*`, `q_*`). Les huit compétences sous condition (`c_*`, Passe SC2) en empruntent aussi un : 22 aujourd'hui (`src/combat/skillbook.ts`, `looks`). La réponse ne couvre pas ces huit : à lui demander.
+- **[KO]** La fiche était remplie et je lui ai encore écrit qu'elle attendait : sa base n'avait pas été relue.
+
+**Pensée** : avant de dire qu'une fiche attend, lire sa base.
+
 ## À reprendre (par priorité)
 
-**00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé. La méthode de fabrication est écrite et le skill `effet-vfx` la fait suivre (Passes VX3, VX4 : `art-lab/vfx/README.md`, les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire ») ; son avis sur ces effets n'est pas encore donné.
+**00k. Les effets de combat (Passes VX1 à VX5, 07/12)** : sa fiche est relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), un essai montré avant d'entrer dans le jeu : le coup lourd en aplats d'abord (VX-3), le bouclier à hexagones avant / après (VX-2), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné.
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; les combinaisons (sa note sur CS-8) sont mesurées, tranchées et construites (Passes SC3, SC4 : la Foulée après une ultime ou une super, Tout pour le tout ×4, la Détonation aussi sur un ralenti ou un désarmé, une action au plus 40 % de la vie) ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
