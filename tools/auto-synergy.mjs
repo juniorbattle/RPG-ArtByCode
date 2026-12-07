@@ -3,8 +3,8 @@
 // as a library; nothing in src/ reads this file, and it changes no rule of the game.
 //   node tools/auto-synergy.mjs [--stage=0,1,2] [--seeds=1..120] [--only=<group>,...] [--json=f]   the pairs of the catalogue
 //   node tools/auto-synergy.mjs --stacks [--stage=1] [--seeds=..]        how big a blow gets when the amplifiers pile up
-//   node tools/auto-synergy.mjs --candidates [--seeds=1..80]             what the decision sheet proposes, each candidate put into the duel by a transform of
-//                                                                       src/combat/auto.ts as it is loaded (it stops with the name of a line it did not find)
+//   node tools/auto-synergy.mjs --built [--seeds=1..80]                  the three tables of the decision sheet CO-1 to CO-5 on the game as it stands since its
+//                                                                       answers were built (journal Passe SC4): the places, the detonation, the cap off and on
 // A pair is a piece that sets something up (a skill, or a weapon) and a skill that reads it. Four kits on AC-12's test (each rival at the level where the start kit wins
 // 85 / 65 / 50 % against it, every offensive skill at its reference level): the start kit, with the first alone, with the second alone, with both, each in a place of its
 // own. The combination's worth over its parts = both − first − second + start (in points of bouts won): above 0 the two feed each other, about 0 they only add up, under
@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const MODE = process.argv.includes('--candidates') ? 'candidates' : process.argv.includes('--stacks') ? 'stacks' : 'pairs';
+const MODE = process.argv.includes('--built') ? 'built' : process.argv.includes('--stacks') ? 'stacks' : 'pairs';
 
 /** [what sets up, what reads it]; `w:<weapon>` a weapon worn */
 export const PAIRS = {
@@ -37,28 +37,10 @@ const BASE = ['t1', 't4', 'd1', 's1'];
 /** what holds a place whose start skill is one of the pair's own (so that « without it » really is without it) */
 const FILL = [['t2'], ['m_lunge', 't2'], ['k_iron'], ['k_cry']];
 
-// the candidates of the sheet, off until a global says otherwise: __bigOnly (Follow-through counts after an ultimate or a super only), __dryN (All In wants this many
-// skills dry), __wide ('slow' the Detonation also on a slowed or disarmed opponent, 'sap' on a sapped one too), __cap (a blow takes at most this share of a life)
-if (MODE === 'candidates') {
-  globalThis.__labPlugins = [{ name: 'synergy-candidates', enforce: 'pre', transform(code, id) {
-    if (!id.split(String.fromCharCode(92)).join('/').endsWith('/src/combat/auto.ts')) return null;
-    let out = code.split('\r\n').join('\n');
-    const swap = (a, b) => { if (out.split(a).length !== 2) throw new Error(`auto-synergy: line not found once in src/combat/auto.ts: ${a}`); out = out.replace(a, () => b); };
-    swap('x.skillId !== x.id;\n', 'x.skillId !== x.id && (!globalThis.__bigOnly || globalThis.__bigOnly.has(x.skillId));\n');
-    swap('const dry = f.x.skills.some(', 'const dry = f.x.skills.filter(');
-    swap('>= (s.uses ?? Infinity));\n  let statesUntil', '>= (s.uses ?? Infinity)).length >= (globalThis.__dryN ?? 1);\n  let statesUntil');
-    swap('return { at, id, defAt: f.defAt,', 'if (globalThis.__wide) statesUntil = Math.max(statesUntil, g.slowUntil, g.strippedUntil ?? 0, globalThis.__wide === \'sap\' ? g.sappedUntil ?? 0 : 0);\n  return { at, id, defAt: f.defAt,');
-    swap('g.cd[s.id] = Math.max(g.cd[s.id] ?? 0, t + R.sap.delay);\n', 'g.cd[s.id] = Math.max(g.cd[s.id] ?? 0, t + R.sap.delay);\n      g.sappedUntil = t + R.sap.delay;\n');
-    swap('{ g.ward = null; g.hasteUntil', '{ g.strippedUntil = t + 12; g.ward = null; g.hasteUntil');
-    swap('const dmg = Math.max(1, Math.round((a.power ?? 0) * share * k));', 'const dmg = Math.min(Math.ceil((globalThis.__cap ?? 9) * g.maxHp), Math.max(1, Math.round((a.power ?? 0) * share * k)));');
-    return { code: out, map: null };
-  } }];
-}
-
 process.argv.splice(2, 0, 'lib');
 const LAB = await import('./auto-lab.mjs');
 const { AD, AU, server } = LAB;
-if (MODE !== 'candidates' && !process.argv.includes('--equal')) process.argv.push('--equal');
+if (MODE !== 'built' && !process.argv.includes('--equal')) process.argv.push('--equal');
 const RIVALS = Object.keys(LAB.ST.RIVAL_SHEETS);
 
 /** `fn` with `rival` at the level where the start kit wins the stage's target against it */
@@ -99,15 +81,8 @@ if (MODE === 'stacks') {
     const r = blowsOf({ loadout }, null, stage, levels, seeds);
     console.log(`  ${loadout.join(', ').padEnd(36)} gagnés ${pts(r.wins)} %   plus gros coup ${Math.round(100 * r.top)} % (${r.topAct})   un coup de plus du quart : ${Math.round(100 * r.heavy)} % des combats`);
   }
-} else if (MODE === 'candidates') {
-  const seeds = LAB.range(arg('seeds', '1..80')), when = JSON.stringify(AU.AUTO_RULES.when);
-  const big = new Set(Object.keys(AD.AUTO_ROLES).filter((i) => AD.skillRank(i) !== 'technique'));
-  const set = (o = {}) => {
-    Object.assign(AU.AUTO_RULES.when, JSON.parse(when));
-    for (const [role, p] of Object.entries(o.when ?? {})) Object.assign(AU.AUTO_RULES.when[role], p);
-    globalThis.__bigOnly = o.bigOnly ? big : null; globalThis.__dryN = o.dryN; globalThis.__wide = o.wide; globalThis.__cap = o.cap;
-  };
-  const LV = {}, levelsOf = (stage) => { set(); return (LV[stage] ??= LAB.rivalLevels(stage, LAB.STAGE_TARGET[stage], seeds)); };
+} else if (MODE === 'built') {
+  const seeds = LAB.range(arg('seeds', '1..80')), cap = AU.AUTO_RULES.cap, LV = {};
   /** the bouts won by a kit over the stages and the seven rivals; `level`: every skill at it (null: the reference's levels) */
   const won = (loadout, level, stages = [0, 1, 2]) => {
     let sum = 0;
@@ -117,33 +92,23 @@ if (MODE === 'stacks') {
     }
     return sum / (seeds.length * stages.length * RIVALS.length);
   };
-  for (const stage of [0, 1, 2]) levelsOf(stage);
+  for (const stage of [0, 1, 2]) LV[stage] = LAB.rivalLevels(stage, LAB.STAGE_TARGET[stage], seeds);
 
   console.log(`\n1. La place d'une compétence, les quatre au même niveau (${seeds.length} graines, trois étapes, sept rivaux)`);
   console.log('   X'.padEnd(38), 'X, Estoc, Peau de fer, Ferveur N1 N3 | Taille éclair, Estoc, Peau de fer, X  N1 N3');
-  for (const [name, first, fourth, o] of [
-    ['kit de départ', 't1', 's1'], ['Lame vive', 'm_lunge', 'm_lunge'], ['Frappe au poignet', 'n_wrist', 'n_wrist'],
-    ['Dans la foulée, aujourd’hui (×6)', 'c_chain', 'c_chain'], ['Dans la foulée à ×4', 'c_chain', 'c_chain', { when: { chain: { mul: 4 } } }],
-    ['Dans la foulée après ultime ou super', 'c_chain', 'c_chain', { bigOnly: true }],
-    ['Tout pour le tout, aujourd’hui (×5,5)', 'c_allin', 'c_allin'], ['Tout pour le tout à ×4', 'c_allin', 'c_allin', { when: { allin: { mul: 4 } } }],
-    ['Tout pour le tout, deux autres à sec', 'c_allin', 'c_allin', { dryN: 2 }],
-  ]) {
-    set(o);
+  for (const [name, first, fourth] of [['kit de départ', 't1', 's1'], ['Lame vive', 'm_lunge', 'm_lunge'], ['Frappe au poignet', 'n_wrist', 'n_wrist'], ['Dans la foulée', 'c_chain', 'c_chain'], ['Tout pour le tout', 'c_allin', 'c_allin']]) {
     console.log(`   ${name.padEnd(38)}${pts(won([first, 't4', 'd1', 's1'], 1))}${pts(won([first, 't4', 'd1', 's1'], 3))}          |          ${pts(won(['t1', 't4', 'd1', fourth], 1))}${pts(won(['t1', 't4', 'd1', fourth], 3))}`);
   }
 
-  console.log('\n2. La Détonation et les affaiblissements (N1 N3) : aujourd’hui | aussi ralenti ou désarmé | aussi sapé');
-  for (const loadout of [['c_burst', 't4', 'd1', 'k_cry'], ['c_burst', 't4', 'd1', 'n_disarm'], ['c_burst', 't4', 'd1', 'n_wrist'], ['c_burst', 't4', 'd1', 'q_hex']]) {
-    const row = [undefined, 'slow', 'sap'].map((wide) => { set({ wide }); return `${pts(won(loadout, 1))}${pts(won(loadout, 3))}`; });
-    console.log(`   ${loadout.join(', ').padEnd(36)}${row.join('  |')}`);
-  }
+  console.log('\n2. La Détonation et ce qui la prépare (N1 N3)');
+  for (const loadout of [['c_burst', 't4', 'd1', 'k_cry'], ['c_burst', 't4', 'd1', 'n_disarm'], ['c_burst', 't4', 'd1', 'n_wrist'], ['c_burst', 't4', 'd1', 'q_hex']]) console.log(`   ${loadout.join(', ').padEnd(36)}${pts(won(loadout, 1))}${pts(won(loadout, 3))}`);
 
-  console.log('\n3. Un plafond au coup (part de la vie), niveaux de la référence, tableau et finale : sans | 50 % | 40 %');
+  console.log('\n3. Le plafond d’une action, niveaux de la référence, tableau et finale : sans | celui du jeu');
   for (const loadout of [...STACKS, ['t1', 't4', 'd1', 'c_chain'], ['c_burst', 'q_hex', 't4', 'd1']]) {
-    const row = [undefined, 0.5, 0.4].map((cap) => { set({ cap }); return pts(won(loadout, null, [1, 2])); });
+    const row = [0, cap].map((c) => { AU.AUTO_RULES.cap = c; return pts(won(loadout, null, [1, 2])); });
+    AU.AUTO_RULES.cap = cap;
     console.log(`   ${loadout.join(', ').padEnd(36)}${row.join('  |')}`);
   }
-  set();
 } else {
   const slotOf = (id) => { const f = AD.AUTO_SKILLS[id]?.family; return AD.skillRank(id) === 'ultimate' ? 1 : f === 'offensive' ? 0 : f === 'defensive' ? 2 : 3; };
   /** the four kits of a pair: {none, first, second, both}. Each skill of the pair has its own place; without it that place holds the start skill, or a filler when the

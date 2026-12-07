@@ -2114,6 +2114,34 @@ Les huit sont dans le jeu par défaut (`c_*`, `AUTO_RULES.when`, `AUTO_RULES.rep
 
 À venir, de sa note sur CS-8 : combinaisons et synergies sur tout le catalogue, un atelier et une fiche à part.
 
+### 50.2 Les combinaisons : ses réponses et la construction (07/12/2026, journal Passes SC3 / SC4)
+
+Fiche https://claude.ai/artifact/E4YhcruVLTTe2XrgLbiD53 (`briefs/fiche-combinaisons.html`), relue le 07/12/2026, sans note, aucune décision A3. Ses réponses, mot pour mot : CO-1 « Après une ultime ou une super » ; CO-2 « ×4 » ; CO-3 « Rien : au joueur de découvrir » ; CO-4 « Aussi ralenti ou désarmé » ; CO-5 « Un coup ôte au plus 40 % de la vie ».
+
+Construit dans le jeu par défaut (`src/combat/auto.ts`) :
+
+| Règle | Dans le duel |
+|---|---|
+| Dans la foulée (CO-1) | ×6 quand la dernière de ses compétences à avoir touché est une ultime ou une super (`AUTO_BIG_ROLES`), depuis 15 s au plus. Une compétence manquée, esquivée ou parée ne change rien. |
+| Tout pour le tout (CO-2) | ×4 au lieu de ×5,5. |
+| Détonation (CO-4) | ×4,5 aussi sur un adversaire ralenti, ou 12 s après un désarmement qui a ôté quelque chose. La sape ne compte pas. |
+| Le plafond (CO-5) | Une action ôte au plus 40 % de la vie maximale de sa cible, ses coups additionnés (`AUTO_RULES.cap`), pour tous les combattants ; le renvoi des épines est borné de même. La fiche avait mesuré le plafond coup par coup ; « par action » est la lecture retenue (une action à trois coups ne doit pas le dépasser). |
+| Les écrans (CO-3) | Rien ne dit quelle compétence va avec quelle autre. Le guide « Le duel » dit le plafond. |
+
+« Dans la foulée » avait deux lectures possibles, mesurées avant de construire : « la dernière compétence à avoir touché » (les nombres de la fiche) ou « une ultime ou une super depuis 15 s » (66 % au lieu de 57 à la quatrième place, au niveau 1). La première est construite.
+
+Le jeu construit, rejoué (`tools/auto-synergy.mjs --built`, 80 graines, niveau 1 / niveau 3) :
+
+| | À la place de la Taille éclair | À la quatrième place |
+|---|---|---|
+| kit de départ | 47 / 87 | 47 / 87 |
+| Lame vive | 55 / 92 | 62 / 96 |
+| Frappe au poignet | 65 / 95 | 75 / 98 |
+| Dans la foulée | 58 / 84 | 57 / 93 |
+| Tout pour le tout | 51 / 66 | 71 / 97 |
+
+La Détonation : avec le Cri de guerre 44 / 84, le Désarmement 60 / 86, la Frappe au poignet 65 / 95, le Maléfice 72 / 99.
+
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 
 Passe AU3, en réponse au chantier n° 1 de la Passe AU2 :

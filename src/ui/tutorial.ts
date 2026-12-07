@@ -348,7 +348,7 @@ ${tx('tut.ch.prepare.cards', { offered: CARD_RULES.offered, point: CARD.point, c
       const R = AUTO_RULES, hits = Object.values(AUTO_WEAPONS).map((w) => w.hits.length);
       // the openings and the clash (lot 2 of « La Brute »): the duel's own seconds and multiplier
       return tx(c.body, { cool: AUTO_COOLDOWN, lo: Math.min(...hits), hi: Math.max(...hits), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form),
-        open: Math.round((R.open.dmg - 1) * 100), opener: R.opener, cut: R.interrupt.open, parry: R.parry.open, whiff: R.whiff, w: R.clash.w, cmax: CINE_RULE.max ?? 0, cgap: CINE_RULE.gap ?? 0 });
+        open: Math.round((R.open.dmg - 1) * 100), opener: R.opener, cut: R.interrupt.open, parry: R.parry.open, whiff: R.whiff, w: R.clash.w, cap: pct(R.cap), cmax: CINE_RULE.max ?? 0, cgap: CINE_RULE.gap ?? 0 });
     }
     // the panache (the operator's CL-3, journal Passe CV2): what the crowd sees of a bout and what it gives, read from the table
     case 'renown': return `${tx(c.body, { hale: nameOf('hale'), parade: Math.max(...daysOfKind('free')) })}\n${tx('tut.ch.renown.flair', { exploit: FLAIR.exploit, cut: FLAIR.cut, parry: FLAIR.parry, cap: FLAIR.cap })}`;

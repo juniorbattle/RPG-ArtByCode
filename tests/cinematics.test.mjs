@@ -146,7 +146,7 @@ test('CI-1’s note: an ultra sees both fighters whole, the zoom slight; a super
 
 test('the guide says the cinematics with the rule’s numbers, in English and in French; the guide loads the rule alone, not the replay', async () => {
   const T = await load('/src/narrative/text/index.ts'), { FR } = await load('/src/narrative/text/fr.ts');
-  const slots = { cool: 5, lo: 1, hi: 3, times: 2, glo: 30, ghi: 70, stun: 10, dmg: 1.4, form: 15, open: 25, opener: 4, cut: 6, parry: 6, whiff: 2.5, w: 0.3, cmax: C.CINE_RULE.max, cgap: C.CINE_RULE.gap };
+  const slots = { cool: 5, lo: 1, hi: 3, times: 2, glo: 30, ghi: 70, stun: 10, dmg: 1.4, form: 15, open: 25, opener: 4, cut: 6, parry: 6, whiff: 2.5, w: 0.3, cap: 40, cmax: C.CINE_RULE.max, cgap: C.CINE_RULE.gap };
   assert.match(T.tx('tut.ch.duel.body', slots), /An ultimate that lands in full plays its cinematic in the black, a super its own in the arena; 3 supers a bout at most, 20 seconds apart\. \[L\] cuts one, \[J\] plays it twice as fast/s);
   T.useLanguage('fr', FR);
   try { assert.match(T.tx('tut.ch.duel.body', slots), /Une ultime qui touche pleinement joue sa cinématique dans le noir, une super la sienne dans l’arène ; au plus 3 supers par combat, 20 secondes entre deux\. \[L\] en coupe une, \[J\] la joue deux fois plus vite/s); } finally { T.useLanguage('en'); }

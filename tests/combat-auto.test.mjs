@@ -47,6 +47,7 @@ test('the port: the same duels as the final workshop\'s copy under SK2, event fo
   const keepStates = { skills: { ...AD.AUTO_SKILL_STATES }, styles: Object.fromEntries(Object.entries(AD.AUTO_STYLES).map(([k, v]) => [k, { inflict: v.inflict, resist: v.resist }])) };
   for (const id of Object.keys(AD.AUTO_SKILL_STATES)) delete AD.AUTO_SKILL_STATES[id];
   for (const st of Object.values(AD.AUTO_STYLES)) { delete st.inflict; delete st.resist; }
+  // so is the cap on one action (CO-5, journal Passe SC4: tests/combos-sc4.test.mjs); the copy has none
   // and the breath (the operator's SF-1 to SF-3, journal Passe SO2) is a rule of its own, tested apart: the copy has the uses per duel of PB-2
   const keepBreath = AD.AUTO_BRUTE.breath; AD.AUTO_BRUTE.breath = 0;
   try {
@@ -63,7 +64,7 @@ test('the port: the same duels as the final workshop\'s copy under SK2, event fo
       // the presses are the manual mode's (journal Passe CM2: no semi-automatic): the port's hand fighter takes them and launches no skill by itself, which the copy plays as a
       // plan whose every line is « never » with the same presses
       const Ap = cmds ? { ...A, hand: true } : A, As = cmds ? { ...A, tactic: A.skills.map(() => 'never') } : A;
-      const m = AU.autoDuel(Ap, B, seed, { log: true, commands: cmds }), p = SIM.duel({ ...As, gear: g }, B, seed, { log: true, commands: cmds }, cfg); n++;
+      const m = AU.autoDuel(Ap, B, seed, { log: true, commands: cmds, rules: { ...AU.AUTO_RULES, cap: 0 } }), p = SIM.duel({ ...As, gear: g }, B, seed, { log: true, commands: cmds }, cfg); n++;
       assert.deepEqual(m.log, p.log, `${loadout} against ${foe} (stage ${stage}, gear ${gi}), seed ${seed}`);
       assert.deepEqual([m.t, m.hp, m.maxHp, m.winner, m.leadChanges], [p.t, p.hp, p.maxHp, p.winner, p.leadChanges]);
       for (const e of m.log) { if (e.ev in seen) seen[e.ev]++; if (e.beat) seen.beat++; if ((e.hit ?? 1) > 1) seen.chain++; if (e.act === 'heavy' || e.act === 'm_heavy') seen.heavy++; }
@@ -165,7 +166,7 @@ const noHeavy = () => act({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 })
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: act(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', light: act({ charge: 1e7, power: 1 }), brain: 'rival', ...o });
 /** the rules with only what a test isolates: no form, no reaction, no gauge decay, the light attack's charge ×1, health ×1, unless given */
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.cap = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 const blows = (r, who = 'a') => r.log.filter((e) => e.who === who && ['hit', 'guarded', 'dodged'].includes(e.ev));
 const duel = (A, B, seed, R, o = {}) => AU.autoDuel(A, B, seed, { rules: R, log: true, ...o });
 

@@ -75,7 +75,7 @@ function whenLine(role: AutoRole | undefined): string {
   const line = role === 'counter' ? tx('ui.skill.whenCounter', { k: num(w.counter.mul), win: w.counter.win })
     : role === 'topple' ? tx('ui.skill.whenTopple', { k: num(w.topple.mul), g: num(w.topple.gauge), pct: Math.round(w.topple.above * 100) })
     : role === 'allin' ? tx('ui.skill.whenAllin', { k: num(w.allin.mul) })
-    : role === 'burst' ? tx('ui.skill.whenBurst', { k: num(w.burst.mul) })
+    : role === 'burst' ? tx('ui.skill.whenBurst', { k: num(w.burst.mul), win: w.burst.disarmed })
     : role === 'chain' ? tx('ui.skill.whenChain', { k: num(w.chain.mul), win: w.chain.win })
     : role === 'bash' ? tx('ui.skill.whenBash', { k: num(w.bash.mul), g: num(w.bash.gauge) })
     : role === 'first' ? tx('ui.skill.whenFirst', { k: num(w.first.mul), pct: Math.round(w.first.above * 100) }) : '';

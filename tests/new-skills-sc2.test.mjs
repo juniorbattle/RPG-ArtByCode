@@ -25,7 +25,8 @@ const EIGHT = {
   c_first: ['offensive', 'first', 30, 't2', 't2'], c_brink: ['support', 'reprieve', 40, 's1', 'q_remedy'],
 };
 // the sheet's numbers: what a blow counts more in its moment, and on the gauge
-const MUL = { c_counter: [4, 1], c_topple: [5, 5], c_allin: [5.5, 1], c_burst: [4.5, 1], c_chain: [6, 1], c_bash: [3.5, 1.5], c_first: [6, 1] };
+// (All In at ×4 since the sheet of the combinations, CO-2: tests/combos-sc4.test.mjs)
+const MUL = { c_counter: [4, 1], c_topple: [5, 5], c_allin: [4, 1], c_burst: [4.5, 1], c_chain: [6, 1], c_bash: [3.5, 1.5], c_first: [6, 1] };
 
 const v2 = () => G.makeV2(G.namedState('day1-morning'));
 const act = (st, a) => { const r = G.advance(st, a); assert.ok(r.ok, `${a.type}: ${r.reason}`); return r.state; };
@@ -74,14 +75,14 @@ test('CS-1 to CS-9, CS-11, CS-12: forty-one skills and the heavy blow; the eight
 });
 
 test('autoWhen: each moment alone opens its own skill, nothing else does, the windows to their bounds', () => {
-  const none = { at: 100, id: 'x', dry: false, wardUntil: 0, hp: 0.9, foe: { hp: 0.5, gauge: 0, broken: false, statesUntil: 0 } };
+  const none = { at: 100, id: 'x', dry: false, wardUntil: 0, hp: 0.9, foe: { hp: 0.5, gauge: 0, broken: false, statesUntil: 0, slowUntil: 0, disarmedUntil: 0 } };
   const yes = (role, o = {}, foe = {}) => AU.autoWhen(role, { ...none, ...o, foe: { ...none.foe, ...foe } });
   for (const role of ['counter', 'topple', 'allin', 'burst', 'chain', 'bash', 'first', 'reprieve']) assert.equal(yes(role), false, `${role} outside its moment`);
   assert.equal(yes('counter', { defAt: 93 }), true); assert.equal(yes('counter', { defAt: 92.9 }), false);
   assert.equal(yes('topple', {}, { gauge: 35 }), true); assert.equal(yes('topple', {}, { gauge: 34.9 }), false); assert.equal(yes('topple', {}, { gauge: 70, broken: true }), false, 'a broken opponent is not toppled');
   assert.equal(yes('allin', { dry: true }), true);
   assert.equal(yes('burst', {}, { statesUntil: 100.1 }), true); assert.equal(yes('burst', {}, { statesUntil: 100 }), false);
-  assert.equal(yes('chain', { skillAt: 85, skillId: 'y' }), true); assert.equal(yes('chain', { skillAt: 84.9, skillId: 'y' }), false); assert.equal(yes('chain', { skillAt: 99, skillId: 'x' }), false, 'not its own opener');
+  assert.equal(yes('chain', { skillAt: 85, skillRole: 'exploit' }), true); assert.equal(yes('chain', { skillAt: 84.9, skillRole: 'exploit' }), false); assert.equal(yes('chain', { skillAt: 99, skillRole: 'chain' }), false, 'not its own opener');
   assert.equal(yes('bash', { wardUntil: 100.1 }), true);
   assert.equal(yes('first', {}, { hp: 0.71 }), true); assert.equal(yes('first', {}, { hp: 0.7 }), false);
   assert.equal(yes('reprieve', { hp: 0.34 }), true); assert.equal(yes('reprieve', { hp: 0.35 }), false);
@@ -123,12 +124,12 @@ test('CS-3 Tipping Point: ×5 on the damage and on the gauge once the opponent\'
   assert.ok(seen[0] >= 1 && seen[1] >= 1, `${seen[0]} below half, ${seen[1]} above`);
 });
 
-test('CS-4 All In: ×5.5 while another of one\'s skills has no use left, ×1 else', () => {
+test('CS-4 All In: ×4 (CO-2) while another of one\'s skills has no use left, ×1 else', () => {
   const spare = plain('spare', { charge: 4, uses: 1 });
   const r = duel(fighter({ skills: [quick('c_allin', { cooldown: 2 }), spare], tactic: ['ready', 'ready'] }), dummy(), 4, rules({ maxT: 25 }));
   const spent = r.log.find((e) => e.who === 'a' && e.act === 'spare' && e.ev === 'charge'); assert.ok(spent);
   const mine = hitsOf(r, 'a', 'c_allin'); assert.ok(mine.some((e) => e.t <= spent.t) && mine.some((e) => e.t > spent.t));
-  for (const e of mine) assert.equal(e.dmg, e.t > spent.t ? 550 : 100, `at ${e.t}, spent at ${spent.t}`);
+  for (const e of mine) assert.equal(e.dmg, e.t > spent.t ? 400 : 100, `at ${e.t}, spent at ${spent.t}`);
   // its own stock does not count
   const alone = duel(fighter({ skills: [quick('c_allin', { uses: 1 })], tactic: ['ready'] }), dummy(), 4, rules({ maxT: 25 }));
   assert.deepEqual(hitsOf(alone, 'a', 'c_allin').map((e) => e.dmg), [100]);
@@ -142,15 +143,15 @@ test('CS-5 Detonation: ×4.5 while a state weighs on the opponent, ×1 else', ()
   assert.ok(mine.some((e) => e.dmg === 450));
 });
 
-test('CS-6 Follow-through: ×6 within 15 s of another of one\'s skills striking; never its own opener, never a light attack', () => {
-  const opener = plain('op', { charge: 1, uses: 1 });
+test('CS-6 Follow-through: ×6 within 15 s of one\'s ultimate or super striking (CO-1); never its own opener, never a light attack', () => {
+  const opener = plain('op', { charge: 1, uses: 1, role: 'breaker' });
   const r = duel(fighter({ skills: [opener, quick('c_chain', { cooldown: 4 })], tactic: ['ready', 'ready'] }), dummy(), 6, rules({ maxT: 40 }));
   const hit = hitsOf(r, 'a', 'op')[0]; assert.ok(hit);
   const mine = hitsOf(r, 'a', 'c_chain'); assert.ok(mine.some((e) => e.t > hit.t + 15));
-  // (its own blows are the last skill to strike after the first of them: the opener counts only until another skill of one's own has struck, as the sheet says « another skill struck »)
+  // (its own blows are the last skill to strike after the first of them: the super counts only until another skill of one's own has struck, « juste après »)
   for (const e of mine) {
     const last = r.log.slice(0, r.log.indexOf(e)).reverse().find((x) => x.who === 'a' && x.ev === 'hit' && x.act !== 'light');
-    assert.equal(e.dmg, last && last.act !== 'c_chain' && e.t - last.t <= 15 + 1e-9 ? 600 : 100, `at ${e.t}, the last skill ${last?.act} at ${last?.t}`);
+    assert.equal(e.dmg, last && last.act === 'op' && e.t - last.t <= 15 + 1e-9 ? 600 : 100, `at ${e.t}, the last skill ${last?.act} at ${last?.t}`);
   }
   assert.ok(mine.some((e) => e.dmg === 600));
   const alone = duel(fighter({ skills: [quick('c_chain')], tactic: ['ready'], light: A({ charge: 1, power: 1 }) }), dummy(), 6, rules({ maxT: 20 }));
@@ -240,8 +241,8 @@ test('CS-12: the words in English and in French, the roles, when each counts mor
   const st = v2();
   for (const id of Object.keys(MUL)) { const f = P.skillFigures(st, id, 1); assert.ok(f.damage > 0 && f.role === EIGHT[id][1], id); }
   assert.equal(P.skillFigures(st, 'c_brink', 1).role, 'reprieve');
-  assert.equal(T.tx('ui.skill.whenChain', { k: T.num(AU.AUTO_RULES.when.chain.mul), win: AU.AUTO_RULES.when.chain.win }), '×6 if another of your skills struck in the last 15 s.');
-  assert.equal(inFrench(() => T.tx('ui.skill.whenAllin', { k: T.num(AU.AUTO_RULES.when.allin.mul) })), '×5,5 quand une autre de vos compétences n’a plus d’usage.');
+  assert.equal(T.tx('ui.skill.whenChain', { k: T.num(AU.AUTO_RULES.when.chain.mul), win: AU.AUTO_RULES.when.chain.win }), '×6 right after your ultimate or super: the last skill that struck, within 15 s.');
+  assert.equal(inFrench(() => T.tx('ui.skill.whenAllin', { k: T.num(AU.AUTO_RULES.when.allin.mul) })), '×4 quand une autre de vos compétences n’a plus d’usage.');
   const page = fs.readFileSync(path.join(ROOT, 'src/ui/skills.ts'), 'utf8');
   for (const k of keys.filter((x) => x.startsWith('ui.skill.when') || x === 'ui.skill.reprieve')) assert.ok(page.includes(k), `the page says ${k}`);
   // the sound and the effects each borrows (CS-12)

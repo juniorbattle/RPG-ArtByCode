@@ -1,4 +1,4 @@
-import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
 import { autoFoe, autoRaceSheet, autoRen } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
@@ -71,7 +71,7 @@ interface State {
   sts: Partial<Record<AutoStateId, { until: number; dose: number }>>;
   /** what a conditional skill reads (journal Passe SC2, as the duel keeps it): when this fighter last dodged, guarded or parried, when one of its skills last struck and
    *  which; and its charges' quickening and slowing (the mark reads the condition when the blow would arrive) */
-  defAt?: number; skillAt?: number; skillId?: string; hasteUntil: number; slowUntil: number;
+  defAt?: number; skillAt?: number; skillRole?: AutoRole; disarmedUntil?: number; hasteUntil: number; slowUntil: number;
 }
 
 /** the HUD's reading of one fighter */
@@ -286,7 +286,7 @@ export class AutoReplay {
         if (e.hp !== undefined) o.side.hp = e.hp;
         // what the conditional skills read (journal Passe SC2), as the duel keeps it: the target's defence, the striker's skill that struck
         if (e.ev === 'guarded' || (e.ev === 'dodged' && !e.miss)) o.defAt = e.t;
-        if (a.kind === 'skill' && e.ev !== 'dodged') { s.skillAt = e.t; s.skillId = a.id; }
+        if (a.kind === 'skill' && e.ev !== 'dodged') { s.skillAt = e.t; s.skillRole = a.role; }
         // the gauge this blow fills: the duel writes it on the blow's line (`g`, traced), so the HUD shows it at the blow (journal Passe LC5's note; lot 4 computed
         // it here, the model's gear and loads now in it)
         if (e.g !== undefined && e.ev !== 'dodged' && !o.broken) { o.g = e.g; o.gT = e.t; }
@@ -329,6 +329,7 @@ export class AutoReplay {
         const b = o.boost ? this.acts[other].get(o.boost.id ?? '')?.role : undefined;
         if (o.boost && (b === 'haste' || b === 'load')) { o.boost = null; if (tell) this.emit({ type: 'boostEnd', who: other }); }
         o.hasteUntil = Math.min(o.hasteUntil, e.t);
+        o.disarmedUntil = e.t + AUTO_RULES.when.burst.disarmed;
         if (tell) this.emit({ type: 'strip', who: other, by: seat, action: e.act });
         break;
       }
@@ -519,9 +520,9 @@ export class AutoReplay {
       default: break;
     }
     const yes = autoWhen(a.role, {
-      at, id: a.id, defAt: s.defAt, skillAt: s.skillAt, skillId: s.skillId, wardUntil: s.ward?.until ?? 0, hp,
+      at, id: a.id, defAt: s.defAt, skillAt: s.skillAt, skillRole: s.skillRole, wardUntil: s.ward?.until ?? 0, hp,
       dry: x.skills.some((b) => b.id !== a.id && this.usesLeft(s, b, at) <= 0),
-      foe: { hp: foeHp, gauge: broken ? R.gauge.max : Math.max(0, o.g - R.gauge.decay * (now - o.gT)), broken, statesUntil: Math.max(0, ...Object.values(o.sts).map((v) => v?.until ?? 0)) },
+      foe: { hp: foeHp, gauge: broken ? R.gauge.max : Math.max(0, o.g - R.gauge.decay * (now - o.gT)), broken, statesUntil: Math.max(0, ...Object.values(o.sts).map((v) => v?.until ?? 0)), slowUntil: o.slowUntil, disarmedUntil: o.disarmedUntil ?? 0 },
     });
     if (!yes) return 0;
     return a.role === 'reprieve' ? R.reprieve.hi / R.reprieve.lo : (R.when as Partial<Record<string, { mul: number }>>)[a.role ?? '']?.mul ?? 0;
