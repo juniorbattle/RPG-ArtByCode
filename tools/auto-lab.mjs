@@ -65,7 +65,7 @@ const load = (f) => server.ssrLoadModule(f);
 const AU = await load('/src/combat/auto.ts'), AD = await load('/src/combat/autoData.ts'), AM = await load('/src/combat/autoMatch.ts');
 const PR = await load('/src/simulation/v2prep.ts');
 const LAB = await load('/src/tournament/lab.ts'), ST = await load('/src/combat/stats.ts'), V2 = await load('/src/simulation/v2.ts');
-const TABLES = { CADENCE: AD.AUTO_CADENCE, RULES: AU.AUTO_RULES, SKILLS: AD.AUTO_SKILLS, FOES: AD.AUTO_FOES, RACE: AD.AUTO_RACE, WEAPONS: AD.AUTO_WEAPONS, LIGHT: AD.AUTO_LIGHT, BRUTE: AD.AUTO_BRUTE, ROLES: AD.AUTO_ROLES, STYLES: AD.AUTO_STYLES, GEARFX: AD.AUTO_GEAR_FX };
+const TABLES = { CADENCE: AD.AUTO_CADENCE, RULES: AU.AUTO_RULES, SKILLS: AD.AUTO_SKILLS, FOES: AD.AUTO_FOES, RACE: AD.AUTO_RACE, WEAPONS: AD.AUTO_WEAPONS, LIGHT: AD.AUTO_LIGHT, BRUTE: AD.AUTO_BRUTE, ROLES: AD.AUTO_ROLES, STYLES: AD.AUTO_STYLES, GEARFX: AD.AUTO_GEAR_FX, SKST: AD.AUTO_SKILL_STATES, BOOK: (await load('/src/combat/skillbook.ts')).SKILL_BOOK };
 const RIVALS = Object.keys(ST.RIVAL_SHEETS);
 export const TAC = makeTactics(AU, AD);
 /** candidate automatics for every fighter (SY-07): the game's, and tactics of the second workshop played by everyone */
@@ -193,7 +193,7 @@ export function duelsOf({ day = 4, loadout = ['t1', 't4', 'd1', 's1'], weapon, f
   const R = weaponSwap(REF[day], weapon), st = stage ?? (day >= 10 ? 2 : day >= 6 ? 1 : 0), rd = round ?? (st === 0 ? AD.autoRound(day) : 0);
   // a rival's signature (journal Passes SK1 / SK2) at the level of Ren's skill of its rank: an ultimate the Thrust's, a technique that strikes the Flash cut's (the reference drills those two)
   // a town fighter's skill likewise (journal Passe SK3): its ultimate the Thrust's level, a technique that strikes the Flash cut's
-  const sig = (id) => /^m_/.test(id) && AD.AUTO_ROLES[id]?.role, nw = (id) => /^n_/.test(id) && AD.AUTO_SKILLS[id]?.family === 'offensive' && AD.skillRank(id);
+  const sig = (id) => /^m_/.test(id) && AD.AUTO_ROLES[id]?.role, nw = (id) => /^[nq]_/.test(id) && AD.AUTO_SKILLS[id]?.family === 'offensive' && AD.skillRank(id);
   // --equal: every offensive technique at the Flash cut's level and every ultimate at the Thrust's (the Feint, Breach and the Lunge too: the workshop SK3)
   const rank = (id) => (process.argv.includes('--equal') && AD.AUTO_SKILLS[id]?.family === 'offensive' && id !== 'heavy' ? (AD.skillRank(id) === 'ultimate' ? R.t4 : AD.skillRank(id) === 'technique' ? R.t1 : 1)
     : id === 't1' || ['punish', 'pierce', 'opener'].includes(sig(id)) || nw(id) === 'technique' ? R.t1 : id === 't4' || sig(id) === 'exploit' || nw(id) === 'ultimate' ? R.t4 : 1);
@@ -256,6 +256,12 @@ Object.assign(KITS, {
 Object.assign(KITS, {
   'grâce': { loadout: ['t1', 'n_grace', 'd1', 's1'] }, 'désarme': { loadout: ['n_disarm', 't4', 'd1', 's1'] }, 'pas': { loadout: ['t1', 't4', 'n_sidestep', 's1'] },
   'souffle': { loadout: ['t1', 't4', 'd1', 'n_wind'] }, 'poignet': { loadout: ['n_wrist', 't4', 'd1', 's1'] }, 'feinte-dép.': { loadout: ['k_feint', 't4', 'd1', 's1'] },
+});
+// the skills of journal Passe SK5: each in place of the start skill of its family (the Last Stand in place of the Thrust)
+Object.assign(KITS, {
+  'poudre': { loadout: ['t1', 't4', 'd1', 'q_dust'] }, 'sort': { loadout: ['t1', 't4', 'd1', 'q_hex'] }, 'toucher': { loadout: ['t1', 't4', 'd1', 'q_palsy'] },
+  'remède': { loadout: ['t1', 't4', 'd1', 'q_remedy'] }, 'épines': { loadout: ['t1', 't4', 'q_thorns', 's1'] }, 'fureur': { loadout: ['t1', 't4', 'd1', 'q_fury'] },
+  'ralliement': { loadout: ['t1', 't4', 'd1', 'q_rally'] }, 'rafale': { loadout: ['t1', 't4', 'd1', 'q_flurry'] }, 'sursaut': { loadout: ['t1', 'q_last', 'd1', 's1'] },
 });
 /** the rivals' level scaled by `f` for one measure (the pool's factors, or the stage's), given back after */
 export function withLevel(stage, f, fn) {

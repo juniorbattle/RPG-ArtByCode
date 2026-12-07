@@ -26,9 +26,10 @@ export type AutoFamily = 'offensive' | 'defensive' | 'support';
  *  enseignées par les combattants de la ville », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4) five more: finish (× under half of the target's health), strip (the target's ward, haste and load lifted; it
  *  cannot be parried), evade (a stance in which every blow that can be dodged is dodged), recover (one's own gauge emptied by a share), sap (the target's skills and
  *  heavy blow wait) */
-export type AutoRole = 'exploit' | 'punish' | 'pierce' | 'breaker' | 'opener' | 'interrupt' | 'ward' | 'parry' | 'haste' | 'slow' | 'load' | 'finisher' | 'strip' | 'evade' | 'recover' | 'sap';
+export type AutoRole = 'exploit' | 'punish' | 'pierce' | 'breaker' | 'opener' | 'interrupt' | 'ward' | 'parry' | 'haste' | 'slow' | 'load' | 'finisher' | 'strip' | 'evade' | 'recover' | 'sap'
+  | 'hex' | 'mend' | 'thorns' | 'frenzy' | 'rally' | 'flurry' | 'laststand';
 /** a ward (on oneself: the damage and the gauge one takes ×) or a support's effect, for `dur` seconds */
-export interface AutoEffect { dur: number; dmg: number; gauge: number }
+export interface AutoEffect { dur: number; dmg: number; gauge: number; reflect?: number }
 /** A harmful state (the operator's note on GP-21, word for word « prevoit aussi un chantier d'optimisation concernant les stats d'etat nefastes comme poison,
  *  brulure, blind etc... qui peuvent etre utile dans un combat et devrait etre integre ainsi des competences mais surtout des armes equipes donnera des effets
  *  avantageux ou des armures/accessoires qui donnent des protections a ces effets », journal Passe GP2; the workshop of journal Passe GP4-1, briefs/combat-auto.md
@@ -44,9 +45,9 @@ export const AUTO_STATE_IDS: readonly AutoStateId[] = ['poison', 'burn', 'blind'
  *  workstream 5, no rival and no protection) */
 /** what a blow carries: on each of its hits that lands (`on` 'hit': neither guarded nor dodged, the default; 'any': a guarded hit too), this chance (before the
  *  target's resistance) of the state; `dose` the doses it puts at once (1), `dur` its length × (1) */
-export interface AutoInflict { state: AutoStateId; chance: number; on?: 'hit' | 'any'; dose?: number; dur?: number }
+export interface AutoInflict { state: AutoStateId; chance: number; on?: 'hit' | 'any'; dose?: number; dur?: number; mul?: number }
 /** a state on a fighter: until when, its doses, its next tick (the poison and the burn, each `tick` s) */
-export interface AutoStateOn { until: number; dose: number; next: number }
+export interface AutoStateOn { until: number; dose: number; next: number; mul?: number }
 /** an action on the timeline */
 export interface AutoAction {
   id: string;
@@ -170,6 +171,10 @@ export const AUTO_RULES = {
    *  (an ultimate at full strength at least, SK-6; the Finishing Blow); a recover's share of one's gauge emptied (Second Wind); a sap's wait (s) on the target's
    *  skills and heavy blow (Wrist Strike); an evade stance dodges every blow that can be dodged, even while charging (Sidestep) */
   finisher: { hi: 2.5, lo: 1, below: 0.5 }, recover: { share: 0.35 }, sap: { delay: 15 },
+  /** the roles of the skills of journal Passe SK5: a mend's share of one's maximum health given back at once (and its states cured); a thorns ward's share of the damage it
+   *  lets through sent back to its striker; a frenzy's length, its damage dealt × and taken × on both sides' blows; a flurry's length and its light attack's charge ×;
+   *  a last stand × `hi` when one's own health is under `below` of its maximum, × `lo` else */
+  mend: { share: 0.05 }, thorns: { reflect: 1 }, frenzy: { dur: 15, dealt: 1.75, taken: 1.25 }, flurry: { dur: 15, k: 0.3 }, rally: { uses: 1, haste: 6 }, laststand: { hi: 3, lo: 1, below: 0.45 },
   /** the harmful states (the operator's sheet https://claude.ai/artifact/DqsBjqLm1UQG4ChPC2EeRW, thirteen of thirteen at the recommendation, journal Passe GP4-2; GE-1 « Ces quatre », GE-2 « Ces nombres », GE-3 « Un état n’achève pas »; briefs/combat-auto.md § 41): their length (s), their doses
    *  at most (a new one refreshes the length), the poison's and the burn's share of the target's maximum health each `tick` s by dose, the blindness's miss, the
    *  bleeding's share of the maximum health each action its fighter starts, by dose; `lethal` false: a state leaves its fighter at 1 health at least (a blow ends the
@@ -197,7 +202,7 @@ export type AutoRules = typeof AUTO_RULES;
  *  `act` its opponent charged; 'afflict': `who`'s blow `act` put the state `state` on its opponent, its doses `dose` and its length `len` (s); 'tick': the state `state` took `dmg` from `who`; a
  *  blow `dodged` with `miss` missed by its striker's blindness; 'clash' (BL1-8): without `beat`, `who`'s blow `act` and its opponent's `vs` met, neither landing; with `beat`, `who`'s light
  *  attack `act` was lost to its opponent's big action `beat`, which lands. */
-export interface AutoEvent { t: number; who: string; ev: 'charge' | 'ward' | 'boost' | 'hit' | 'guarded' | 'dodged' | 'break' | 'parry' | 'interrupt' | 'clash' | 'strip' | 'sap' | 'afflict' | 'tick' | 'freeze'; act?: string; at?: number; dmg?: number; hp?: number; hit?: number; s?: [number, number]; g?: number; fx?: number; dur?: number; vs?: string; beat?: string; state?: AutoStateId; dose?: number; len?: number; miss?: number }
+export interface AutoEvent { t: number; who: string; ev: 'charge' | 'ward' | 'boost' | 'hit' | 'guarded' | 'dodged' | 'break' | 'parry' | 'interrupt' | 'clash' | 'strip' | 'sap' | 'afflict' | 'tick' | 'freeze' | 'heal' | 'reflect'; act?: string; at?: number; dmg?: number; hp?: number; hit?: number; s?: [number, number]; g?: number; fx?: number; dur?: number; vs?: string; beat?: string; state?: AutoStateId; dose?: number; len?: number; miss?: number }
 export interface AutoCount { acts: number; skills: number; heavies: number; lights: number; dodged: number; guarded: number; hit: number; hits: number; breaks: number; dmg: number; dmgBroken: number; skillDmg: number; wasted: number; opened: number; interrupts: number; parried: number; clashes: number }
 /** the harmful states' counts of a fighter (GE-1), apart from AutoCount: the states it put on its opponent, the damage they did, its blows
  *  its blindness made miss */
@@ -250,12 +255,14 @@ interface Load { until: number; dmg: number; gauge: number }
 interface Combo { a: AutoAction; hits: readonly number[]; i: number; k: number; load: Load | null }
 export interface AutoSide {
   i: 0 | 1; x: AutoFighter; hp: number; maxHp: number; g: number; gT: number; broken: boolean; stunEnd: number; cd: Record<string, number>;
-  ward: { until: number; dmg: number; gauge: number; parry: boolean; evade?: boolean } | null;
+  ward: { until: number; dmg: number; gauge: number; parry: boolean; evade?: boolean; reflect?: number } | null;
   act: AutoAction | null; at: number; pending: boolean; combo: Combo | null; comboAt: number; form: number; n: AutoCount; dec: number;
   /** the gear's effects worn; a load waiting for the next offensive action; each skill's uses spent; the opening's end; the haste's and the slow's ends */
   gfx: AutoGearFx; next: Load | null; used: Record<string, number>; openUntil: number; hasteUntil: number; slowUntil: number;
   /** frozen by a paralysis until (GC-3) */
   frozenUntil?: number;
+  /** the frenzy's and the flurry's ends (journal Passe SK5) */
+  frenzyUntil?: number; flurryUntil?: number;
   /** the harmful states on it (GE-1) and its counts of them */
   sts: Partial<Record<AutoStateId, AutoStateOn>>; sn: AutoStateCount;
 }
@@ -303,7 +310,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   // a skill with a use left and its gap run out; a base attack its cooldown run out
   const usable = (f: AutoSide, a: AutoAction): boolean => (a.kind !== 'skill' || (f.used[a.id] ?? 0) < (a.uses ?? Infinity)) && (!a.cooldown || (f.cd[a.id] ?? 0) <= t + 1e-9);
   // an action's charge: its time at the fighter's Speed, the light attack's × (its gear's and the rules'), the haste and the slow on it (the laboratory's order)
-  const chargeFor = (f: AutoSide, a: AutoAction): number => a.charge * speed(f) * (a.kind === 'light' ? (f.gfx.lightCharge ?? 1) * R.lightCharge : 1) * ((f.hasteUntil > t ? R.haste.k : 1) * (f.slowUntil > t ? R.slow.k : 1));
+  const chargeFor = (f: AutoSide, a: AutoAction): number => a.charge * speed(f) * (a.kind === 'light' ? (f.gfx.lightCharge ?? 1) * R.lightCharge : 1) * ((f.hasteUntil > t ? R.haste.k : 1) * (f.slowUntil > t ? R.slow.k : 1)) * (a.kind === 'light' && (f.flurryUntil ?? 0) > t ? R.flurry.k : 1);
   const view = (f: AutoSide): AutoView => { let c = 0; const d = f.dec; return { t, me: f, foe: other(f), rules: R, usable: (a) => usable(f, a), gauge: gaugeNow, chargeOf: chargeFor, rand: () => autoDraw(s0, f.i, d, c++, DRAW.decide) }; };
   // the hand (the operator's SY-09 « Au prochain choix de Ren, une compétence en attente », journal Passe SY2): a skill pressed leaves at the first fighter's next
   // choice once it is usable (a use left, its gap run out), waiting until it is, his base attacks meanwhile; one waits at a time, a later press replacing it.
@@ -332,7 +339,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     settle(f);
     // a paralysis (GC-3): the action may freeze instead of starting, its own keyed draw; its fighter neither guards nor dodges while frozen
     const pz = f.sts.paralysis;
-    if (pz && pz.until > t && autoDraw(s0, f.i, f.n.acts, f.dec, DRAW.freeze) < R.states.paralysis.chance) {
+    if (pz && pz.until > t && autoDraw(s0, f.i, f.n.acts, f.dec, DRAW.freeze) < Math.min(1, R.states.paralysis.chance * (pz.mul ?? 1))) {
       f.frozenUntil = t + R.states.paralysis.freeze; f.pending = true; f.at = f.frozenUntil; f.sn.frozen = (f.sn.frozen ?? 0) + 1;
       log && put({ t: T(), who: f.x.id, ev: 'freeze', act: a.id, len: R.states.paralysis.freeze }); return;
     }
@@ -366,12 +373,12 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     if (p <= 0 || autoDraw(s0, f.i, c.k, c.i, DRAW.inflict) >= p) return;
     const S = R.states[inf.state], cur = g.sts[inf.state], live = !!cur && cur.until > t;
     const add = inf.dose ?? 1, dose = Math.min(S.max, (live ? cur!.dose : 0) + add), tick = 'tick' in S ? (S as { tick: number }).tick : 0;
-    g.sts[inf.state] = { until: Math.max(live ? cur!.until : 0, t + S.dur * (inf.dur ?? 1)), dose, next: live ? cur!.next : t + tick };
+    g.sts[inf.state] = { until: Math.max(live ? cur!.until : 0, t + S.dur * (inf.dur ?? 1)), dose, next: live ? cur!.next : t + tick, ...(inf.mul || cur?.mul ? { mul: Math.max(inf.mul ?? 1, live ? cur?.mul ?? 1 : 1) } : {}) };
     anyState = true; f.sn.afflicted[inf.state] = (f.sn.afflicted[inf.state] ?? 0) + 1;
     log && put({ t: T(), who: f.x.id, ev: 'afflict', act: a.id, state: inf.state, dose, len: +(g.sts[inf.state]!.until - t).toFixed(2) });
   }
   /** a fighter's Attack as a blow reads it: lowered by a curse (GC-1) */
-  const atkOf = (f: AutoSide): number => (f.sts.curse && f.sts.curse.until > t ? f.x.atk * (1 - R.states.curse.k) : f.x.atk);
+  const atkOf = (f: AutoSide): number => (f.sts.curse && f.sts.curse.until > t ? f.x.atk * (1 - R.states.curse.k * (f.sts.curse.mul ?? 1)) : f.x.atk);
   /** the next tick of a fighter's poison or burn (Infinity: none) */
   const tickAt = (f: AutoSide): number => { let m = Infinity; for (const k of DOT) { const s = f.sts[k]; if (s && s.next < m) m = s.next; } return m; };
   /** a fighter's poison and burn tick: each whose tick is now takes its share × its doses; one past its length is gone */
@@ -397,7 +404,23 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       else f.next = { until: t + R.load.dur, dmg: R.load.dmg, gauge: R.load.gauge };
       log && put({ t: T(), who: f.x.id, ev: 'boost', act: a.id }); return false;
     }
-    if (a.ward) { f.ward = { until: t + a.ward.dur, dmg: a.ward.dmg, gauge: a.ward.gauge, parry: a.role === 'parry', ...(a.role === 'evade' ? { evade: true } : {}) }; log && put({ t: T(), who: f.x.id, ev: 'ward', act: a.id }); return false; }
+    // the supports of journal Passe SK5: a hex puts its state on the opponent (a draw of its own, resisted as a blow's state is), a mend gives health back and cures one's states, a frenzy
+    // and a flurry run for their length, a rally brings every other skill's wait (its gap, its breath) and the heavy blow's to an end
+    if (a.role === 'hex' || a.role === 'mend' || a.role === 'frenzy' || a.role === 'flurry' || a.role === 'rally') {
+      const g = other(f);
+      if (a.role === 'frenzy') f.frenzyUntil = t + R.frenzy.dur;
+      else if (a.role === 'flurry') f.flurryUntil = t + R.flurry.dur;
+      else if (a.role === 'rally') { for (const s of [...f.x.skills, f.x.heavy]) if (s.id !== a.id) { f.cd[s.id] = 0; if (R.rally.uses && s.kind === 'skill') f.used[s.id] = 0; } if (R.rally.haste) f.hasteUntil = Math.max(f.hasteUntil, t + R.rally.haste); }
+      else if (a.role === 'mend') {
+        const heal = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * R.mend.share)); f.hp += heal;
+        for (const k of Object.keys(f.sts) as AutoStateId[]) delete f.sts[k];
+        log && put({ t: T(), who: f.x.id, ev: 'heal', act: a.id, dmg: heal, hp: f.hp });
+      }
+      log && put({ t: T(), who: f.x.id, ev: 'boost', act: a.id });
+      if (a.role === 'hex' && a.inflict) afflict(f, g, a, a.inflict, { a, hits: [1], i: 0, k: f.n.acts, load: null });
+      return false;
+    }
+    if (a.ward) { f.ward = { until: t + a.ward.dur, dmg: a.ward.dmg, gauge: a.ward.gauge, parry: a.role === 'parry', ...(a.role === 'evade' ? { evade: true } : {}), ...(a.role === 'thorns' ? { reflect: R.thorns.reflect } : {}) }; log && put({ t: T(), who: f.x.id, ev: 'ward', act: a.id }); return false; }
     // the clash (BL1-8): the opponent's blow leaves within w s of this one
     const g = other(f), ga = g.act, C = R.clash;
     if (C && !g.broken && ga && !g.combo && isBlow(ga) && g.at - t <= C.w + 1e-9) {
@@ -427,7 +450,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     // the blindness (GE-1): a blinded fighter's hit misses by its own keyed draw, told as dodged with `miss` (the arena says « Missed »); a big action missed opens its
     // striker as one dodged does; it is not a blow the opponent dodged (`wasted`, the notebook's word, does not count it)
     const bd = f.sts.blind;
-    if (bd && bd.until > t && autoDraw(s0, f.i, c.k, c.i, DRAW.blind) < R.states.blind.miss) {
+    if (bd && bd.until > t && autoDraw(s0, f.i, c.k, c.i, DRAW.blind) < R.states.blind.miss * (bd.mul ?? 1)) {
       f.sn.missed++;
       if (a.kind !== 'light' && c.i === 1 && R.whiff) { f.openUntil = Math.max(f.openUntil, t + R.whiff); g.n.opened++; }
       log && put({ t: T(), who: f.x.id, ev: 'dodged', act: a.id, miss: 1 }); return;
@@ -463,6 +486,10 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     if (a.role === 'exploit') k *= open || g.broken || exposed ? R.exploit.hi : R.exploit.lo;
     if (a.role === 'punish' && exposed) k *= R.punish;
     if (a.role === 'finisher') k *= g.hp / g.maxHp < R.finisher.below ? R.finisher.hi : R.finisher.lo;
+    if (a.role === 'laststand') k *= f.hp / f.maxHp < R.laststand.below ? R.laststand.hi : R.laststand.lo;
+    // a frenzy (journal Passe SK5): the blows of the fighter in it count more, the blows it takes too
+    if ((f.frenzyUntil ?? 0) > t) k *= R.frenzy.dealt;
+    if ((g.frenzyUntil ?? 0) > t) k *= R.frenzy.taken;
     // a piercer through the ward: its × taken back (the laboratory's order of the operations, to the bit)
     if (wardOn && a.pierceWard) k /= g.ward!.dmg;
     if (a.kind === 'light' && g.gfx.lightTaken) k *= g.gfx.lightTaken;
@@ -473,6 +500,13 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     const line: AutoEvent | null = log ? { t: T(), who: f.x.id, ev: res, act: a.id, dmg, hp: g.hp, hit: c.i, ...(o.trace ? { fx: wardOn ? 1 : 0 } : {}) } : null;
     if (line) put(line);
     if (g.hp <= 0) { over = true; winner = f === F[0] ? 0 : 1; finisher = a.kind; return; }
+    // a thorns ward (journal Passe SK5): its share of the damage that went through goes back to the striker, never the blow that took the parry's way
+    if (wardOn && g.ward!.reflect) {
+      const back = Math.max(1, Math.round(dmg * g.ward!.reflect));
+      f.hp = Math.max(0, f.hp - back); g.n.dmg += back; if (f.broken) g.n.dmgBroken += back;
+      log && put({ t: T(), who: f.x.id, ev: 'reflect', act: a.id, dmg: back, hp: f.hp });
+      if (f.hp <= 0) { over = true; winner = g === F[0] ? 0 : 1; finisher = 'skill'; return; }
+    }
     // an opener leaves the opponent open; an interrupt cancels the big action it charges (its use spent), staggers and opens it
     if (c.i === 1 && a.role === 'opener') { g.openUntil = Math.max(g.openUntil, t + R.opener); f.n.opened++; }
     if (c.i === 1 && a.role === 'interrupt' && g.act && g.act.kind !== 'light' && !g.combo && !g.broken) {
@@ -601,6 +635,8 @@ function running(v: AutoView, s: AutoAction): boolean {
   if (s.role === 'haste') return me.hasteUntil > t;
   if (s.role === 'slow') return foe.slowUntil > t;
   if (s.role === 'load') return !!me.next && me.next.until > t;
+  if (s.role === 'frenzy') return (me.frenzyUntil ?? 0) > t;
+  if (s.role === 'flurry') return (me.flurryUntil ?? 0) > t;
   return false;
 }
 /** an interrupt lands while the opponent still charges a big action (and before it leaves) */
@@ -632,6 +668,16 @@ export function autoRole(v: AutoView, x: AutoFighter, s: AutoAction): boolean {
     case 'evade': { const foeLeft = foe.act ? foe.at - t : 0; return !!foe.act && foe.act.kind !== 'light' && foeLeft > v.chargeOf(me, s); }
     case 'recover': return v.gauge(me) >= (2 / 3) * v.rules.gauge.max;
     case 'sap': return true;
+    // the skills of journal Passe SK5: a hex while the state is not on the opponent; a mend once something is to be mended (past a fifth of the health, or a state); a thorns ward as a ward
+    // is raised; a frenzy while the opponent is under 70 % of its health and one's own above 40 %; a rally when two of one's skills wait; a flurry as soon as it is ready; a last stand
+    // when one's health is low (or the opponent's)
+    case 'hex': return !(foe.sts[s.inflict!.state] && foe.sts[s.inflict!.state]!.until > t + 2);
+    case 'mend': return me.hp / me.maxHp < 1 - v.rules.mend.share * 1.5 || Object.keys(me.sts).length > 0;
+    case 'thorns': { const foeLeft = foe.act ? foe.at - t : 0, foeBig = !!foe.act && foe.act.kind !== 'light'; return (foeBig && foeLeft > v.chargeOf(me, s)) || v.gauge(me) >= (2 / 3) * v.rules.gauge.max; }
+    case 'frenzy': return foe.hp / foe.maxHp < 0.7 && me.hp / me.maxHp > 0.4;
+    case 'rally': return [...x.skills, x.heavy].filter((o) => o !== s && !v.usable(o)).length >= 2;
+    case 'flurry': return true;
+    case 'laststand': return me.hp / me.maxHp < v.rules.laststand.below || foe.hp / foe.maxHp < 0.25;
     default: return true;
   }
 }

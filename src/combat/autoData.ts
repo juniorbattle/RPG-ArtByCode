@@ -97,6 +97,10 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   n_grace: { family: 'offensive', powerK: 0.8 }, n_disarm: { family: 'offensive', powerK: 1.5 },
   n_sidestep: { family: 'defensive', ward: { dur: 2, dmg: 1, gauge: 1 } }, n_wind: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
   n_wrist: { family: 'offensive', powerK: 1 },
+  // the skills of journal Passe SK5 (candidates until the operator's sheet): the supports and the ward carry their role's own effect (the duel reads the role), the Last Stand the Finishing Blow's power
+  q_dust: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_hex: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_palsy: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
+  q_remedy: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_fury: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_rally: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
+  q_flurry: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_thorns: { family: 'defensive', ward: { dur: 5, dmg: 0.6, gauge: 0.6 } }, q_last: { family: 'offensive', powerK: 0.8 },
 };
 /** DB5-3 « 5 × le temps de charge » (A3): the heavy blow comes back this many times its charge time at level 1 after its charge begins (SY-02); the skills since
  *  PB-1 their gap between two uses (AUTO_BRUTE.gap) */
@@ -140,6 +144,9 @@ export const AUTO_ROLES: Record<string, { role: AutoRole; gap: keyof typeof AUTO
   // Wrist Strike's fast
   n_grace: { role: 'finisher', gap: 'L' }, n_disarm: { role: 'strip', gap: 'M', unparry: true }, n_sidestep: { role: 'evade', gap: 'M' },
   n_wind: { role: 'recover', gap: 'L' }, n_wrist: { role: 'sap', gap: 'R' },
+  // the skills of journal Passe SK5
+  q_dust: { role: 'hex', gap: 'M' }, q_hex: { role: 'hex', gap: 'M' }, q_palsy: { role: 'hex', gap: 'M' }, q_remedy: { role: 'mend', gap: 'L' }, q_thorns: { role: 'thorns', gap: 'M' },
+  q_fury: { role: 'frenzy', gap: 'L' }, q_rally: { role: 'rally', gap: 'L' }, q_flurry: { role: 'flurry', gap: 'M' }, q_last: { role: 'laststand', gap: 'L' },
 };
 /** a skill's rank (the operator's SK-1 « Adopter ces trois étiquettes », the sheet https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX, journal Passe SK2): its role decides it, without exception: an exploit an ultimate, a breaker a
  *  super, every other skill a technique (a ward and a support never strike: techniques). Its family (offensive, defensive, support) says what it does, its role when
@@ -147,7 +154,7 @@ export const AUTO_ROLES: Record<string, { role: AutoRole; gap: keyof typeof AUTO
 export type SkillRank = 'technique' | 'super' | 'ultimate';
 /** the roles that give a rank above a technique (SK-1: an exploit an ultimate, a breaker a super; the operator's NC-9 « Garder la règle », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4: the finisher an
  *  ultimate too, « « finir » donne une ultime, une défense ou un soutien reste une technique ») */
-export const RANK_OF_ROLE: Partial<Record<AutoRole, SkillRank>> = { exploit: 'ultimate', finisher: 'ultimate', breaker: 'super' };
+export const RANK_OF_ROLE: Partial<Record<AutoRole, SkillRank>> = { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super' };
 export const rankOfRole = (role: AutoRole): SkillRank => RANK_OF_ROLE[role] ?? 'technique';
 export const skillRank = (id: string): SkillRank => { const r = AUTO_ROLES[id]?.role; return r ? rankOfRole(r) : 'technique'; };
 /** the four brought (SK-2 « Quatre places : une ultime au plus, une super au plus »): at most this many of a rank; two ultimates won 73 % of the planner's finals
@@ -299,6 +306,8 @@ export const AUTO_SKILL_STATES: Record<string, AutoInflict> = {
   m_smite: { state: 'blind', chance: 1, dur: 1.5 },
   m_cleave: { state: 'bleed', chance: 1 },
   m_riposte: { state: 'poison', chance: 1, dose: 2 },
+  // the hexes of journal Passe SK5: a state put on the opponent by the skill alone (no blow), its length × 1.5
+  q_dust: { state: 'blind', chance: 1, dur: 2, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 3.5, mul: 1.5 }, q_palsy: { state: 'paralysis', chance: 1, dur: 2.2, mul: 1.5 },
 };
 
 /** the states a fighter puts on its opponent, each with where it comes from ('weapon' its light attack and heavy blow, else a skill's id), in the order weapon then skills */
@@ -329,7 +338,7 @@ export function autoBrute(a: AutoAction, level: number, o: { parry?: boolean } =
   if (R.pierce) b.pierce = true;
   if (R.pierceWard) b.pierceWard = true;
   if (R.unparry) b.unparry = true;
-  if (AUTO_SKILL_STATES[a.id] && !a.ward && !a.boost) b.inflict = AUTO_SKILL_STATES[a.id];
+  if (AUTO_SKILL_STATES[a.id] && ((!a.ward && !a.boost) || role === 'hex')) b.inflict = AUTO_SKILL_STATES[a.id];
   if (b.power) b.power *= B.usePower;
   b.charge = a.charge * B.charge * (B.roleCharge[role] ?? 1);
   if (role === 'parry') b.ward = { ...(a.ward ?? { gauge: 0.5 }), dur: U.parry.dur, dmg: 0.05 };
@@ -337,6 +346,10 @@ export function autoBrute(a: AutoAction, level: number, o: { parry?: boolean } =
   if (role === 'haste') b.boost = { dur: U.haste.dur, dmg: 1, gauge: 1 };
   else if (role === 'slow') b.boost = { dur: U.slow.dur, dmg: 1, gauge: 1 };
   else if (role === 'load') b.boost = { dur: U.load.dur, dmg: U.load.dmg, gauge: U.load.gauge };
+  else if (role === 'frenzy') b.boost = { dur: U.frenzy.dur, dmg: U.frenzy.dealt, gauge: 1 };
+  else if (role === 'flurry') b.boost = { dur: U.flurry.dur, dmg: 1, gauge: 1 };
+  else if (role === 'rally') b.boost = { dur: U.rally.haste, dmg: 1, gauge: 1 };
+  else if (role === 'hex' || role === 'mend') b.boost = { dur: 0, dmg: 1, gauge: 1 };
   return b;
 }
 
@@ -447,6 +460,10 @@ export const AUTO_CONDS_BY_ROLE: Record<AutoRole, readonly AutoCond[]> = {
   evade: ['auto', 'incoming', 'ready', 'never'],
   recover: ['auto', 'gauge', 'hurt', 'never'],
   sap: ['auto', 'ready', 'start', 'open', 'never'],
+  // the roles of journal Passe SK5
+  hex: ['auto', 'ready', 'start', 'incoming', 'never'], mend: ['auto', 'hurt', 'ready', 'never'], thorns: ['auto', 'incoming', 'gauge', 'ready', 'never'],
+  frenzy: ['auto', 'start', 'finish', 'hurt', 'ready', 'never'], rally: ['auto', 'ready', 'broken', 'open', 'never'], flurry: ['auto', 'ready', 'start', 'broken', 'never'],
+  laststand: ['auto', 'hurt', 'finish', 'open', 'broken', 'ready'],
 };
 /** the conditions the plan's page offers for a skill: its role's (a skill without one: its family's) */
 export function autoCondsFor(id: string): readonly AutoCond[] {

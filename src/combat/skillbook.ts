@@ -34,6 +34,12 @@ export const NEW_SKILLS: Record<string, DynActionDef> = {
   n_sidestep: ren({ id: 'n_sidestep', name: 'Sidestep', family: 'defensive', apCost: 2 }),
   n_wind: ren({ id: 'n_wind', name: 'Second Wind', family: 'support', apCost: 3 }),
   n_wrist: ren({ id: 'n_wrist', name: 'Wrist Strike', family: 'offensive', apCost: 2 }),
+  // the skills of journal Passe SK5 (their numbers are the duel played by the computer's, src/combat/autoData.ts)
+  q_dust: ren({ id: 'q_dust', name: 'Blinding Powder', family: 'support', apCost: 2 }), q_hex: ren({ id: 'q_hex', name: 'Hex', family: 'support', apCost: 2 }),
+  q_palsy: ren({ id: 'q_palsy', name: 'Numbing Touch', family: 'support', apCost: 2 }), q_remedy: ren({ id: 'q_remedy', name: 'Remedy', family: 'support', apCost: 3 }),
+  q_thorns: ren({ id: 'q_thorns', name: 'Thorn Guard', family: 'defensive', apCost: 2 }), q_fury: ren({ id: 'q_fury', name: 'Reckless Fury', family: 'support', apCost: 3 }),
+  q_rally: ren({ id: 'q_rally', name: 'Rally', family: 'support', apCost: 3 }), q_flurry: ren({ id: 'q_flurry', name: 'Flurry', family: 'support', apCost: 2 }),
+  q_last: ren({ id: 'q_last', name: 'Last Stand', family: 'offensive', apCost: 4 }),
 };
 
 /** every skill of the catalogue: the heavy attack (journal Passe CH1), today's six and the six new ones (thirteen: the brief's « une douzaine au
@@ -71,6 +77,12 @@ export const SKILL_BOOK: Record<string, SkillInfo> = {
   n_sidestep: { id: 'n_sidestep', family: 'defensive', source: 'challenge', teacher: 'piers', looks: 'd1' },
   n_wind: { id: 'n_wind', family: 'support', source: 'challenge', teacher: 'ambrose', looks: 's1' },
   n_wrist: { id: 'n_wrist', family: 'offensive', source: 'challenge', teacher: 'kell', looks: 't1' },
+  // the skills of journal Passe SK5 (candidates: where each is learnt waits for the operator's sheet)
+  q_dust: { id: 'q_dust', family: 'support', source: 'buy', price: 30, looks: 'k_feint' }, q_hex: { id: 'q_hex', family: 'support', source: 'buy', price: 35, looks: 'k_focus' },
+  q_palsy: { id: 'q_palsy', family: 'support', source: 'buy', price: 35, looks: 'k_feint' }, q_remedy: { id: 'q_remedy', family: 'support', source: 'buy', price: 40, looks: 's1' },
+  q_thorns: { id: 'q_thorns', family: 'defensive', source: 'buy', price: 40, looks: 'k_iron' }, q_fury: { id: 'q_fury', family: 'support', source: 'train', looks: 'k_cry' },
+  q_rally: { id: 'q_rally', family: 'support', source: 'buy', price: 50, looks: 's1' }, q_flurry: { id: 'q_flurry', family: 'support', source: 'train', looks: 's1' },
+  q_last: { id: 'q_last', family: 'offensive', source: 'challenge', teacher: 'corra', looks: 't4' },
 };
 /** the skill whose recipe and sound an action plays (its own, or the one it borrows: NC-10) */
 export const looksOf = (id: string): string => SKILL_BOOK[id]?.looks ?? id;

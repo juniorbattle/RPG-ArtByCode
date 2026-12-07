@@ -552,6 +552,43 @@ Une règle de `src/arena/AutoHud.ts`, pour 1241 à 1500 px de large seulement (a
 ### Pensée
 - Une rangée qui porte deux lignes secondaires doit être mesurée à la plus étroite des fenêtres où elle reste une rangée : la mesure du texte contre son bouton a trouvé en dix secondes ce que des captures regardées une à une avaient laissé passer.
 
+## Passe SK5 — D'autres compétences : l'atelier mesuré, la fiche publiée (2026-12-06)
+
+La demande de l'opérateur (06/12/2026, mot pour mot) : « Je voudrais atteindre d'autres compétences afin d'avoir un large éventail et proposer une diversité dans le gameplay combat ». Séance lancée par la séance de coordination, branche `claude/focused-solomon-ecf90f` depuis `main` = 87c5571. Cette passe va jusqu'à la fiche d'arbitrages ; la construction attend sa réponse (Passe suivante).
+
+### L'inventaire — [OK]
+24 compétences de Ren (16 attaques, 4 défenses, 4 soutiens ; source : 4 départ, 2 entraînement, 3 achat, 15 défi), seize rôles. Sept leviers du duel qu'aucune compétence ne touche : poser soi-même un état nuisible à l'adversaire (les six états existent, portés par des coups, des armes et des signatures de rivaux seulement) ; se soigner et se purger ; renvoyer les coups reçus ; un pari (frapper plus fort, recevoir plus) ; remettre à zéro ses propres attentes ; accélérer le seul coup simple ; une ultime de retour qui compte sur la santé perdue.
+
+### Le lot et son moteur (prototype dans cette branche, non fusionné) — [OK] mesuré
+Neuf compétences, identifiants `q_*`, de nouveaux rôles de `AutoRole` (`hex`, `mend`, `thorns`, `frenzy`, `rally`, `flurry`, `laststand`) : `src/combat/auto.ts` (`land`, `hitOnce`, `chargeFor`, `autoRole`, `AUTO_RULES`), `autoData.ts` (`AUTO_SKILLS`, `AUTO_ROLES`, `AUTO_SKILL_STATES` avec le nouveau champ `mul`, `AUTO_CONDS_BY_ROLE`), `skillbook.ts`, `skills.ts` (`EXTRA_CHARGE`), `dynamic.ts` (le type `q_${string}`), `tools/auto-lab.mjs` (les kits `poudre`, `sort`, `toucher`, `remède`, `épines`, `fureur`, `ralliement`, `rafale`, `sursaut`, et les tables `SKST` et `BOOK` pour `--set`). Les multiplicateurs ajoutés sont neutres tant qu'aucune compétence ne les porte : `tests/combat-auto.test.mjs` (identité au duel du laboratoire) passe.
+
+Mesure : le test AC-12 (`kits --stage=N --seeds=1..60 --norm=rival --equal`, chaque rival réglé pour que le kit de départ gagne 85 / 65 / 50 % ; le kit de départ fait 86 / 66 / 50 de moyenne), la compétence à la place de la Ferveur (la Garde d'épines : du Rempart ; le Dernier sursaut : de l'Estoc). Moyennes poule / tableau / finale des réglages retenus :
+- Poudre aveuglante (aveuglement ×2 de durée, 49 % de coups ratés) 79 / 61 / 60 — Ilse y est insensible (3 en finale), Tobin y résiste de moitié ; première version (×1,5, 35 %) 65 / 40 / 41.
+- Maléfice (malédiction ×3,5 de durée, Attaque −37,5 %) 81 / 58 / 51 ; première version (×1,5) 51 / 24 / 15 : morte.
+- Toucher engourdissant (paralysie ×2,2, 45 % des actions) 75 / 51 / 54.
+- Remède (5 % de la santé et la purge) 78 / 59 / 49 ; à 12 % : 94 / 87 / 87 (domine partout) ; à 3 / 5 / 7 % : 66/45/34, 78/59/49, 85/71/65.
+- Garde d'épines (5 s, coups à 60 %, retour à 100 %) 85 / 66 / 51.
+- Fureur téméraire (15 s, ×1,75 donné, ×1,25 reçu) 80 / 58 / 49 ; première version (×1,4 / ×1,3, 12 s) 76 / 48 / 38.
+- Ralliement (attentes à zéro, usages rendus, charges ×0,7 pendant 6 s) 81 / 57 / 53 ; sans l'accélération 56 / 40 / 37 puis 64 / 41 / 45 avec les usages rendus ; avec 10 s 85 / 65 / 62 (trop fort).
+- Rafale (charge du coup simple à 30 % pendant 15 s) 85 / 67 / 50 ; à 55 % et 12 s 62 / 43 / 31, à 45 % 75 / 51 / 42, à 35 % 80 / 61 / 45, à 35 % et 18 s 82 / 61 / 61.
+- Dernier sursaut (ultime, ×3 sous 45 % de santé) 72 / 58 / 55 ; première version (×2,5 sous 40 %) 63 / 48 / 44.
+Aucune ne domine ni n'est morte ; chacune est la bonne réponse (à 10 points du meilleur, en finale) contre au moins un rival : Poudre (Marek, Rhosk), Toucher (Marek), Remède (Rhosk). Le test « domine partout » : aucune ; la ligne « test non tenu » de l'outil précède cette passe (la Feinte à niveau égal).
+
+Parties entières (200 parties tenues à part, graines 101 à 300, `games`) : planificateur 21 % des titres, référence 27 %, curieux 47 % ; **mêmes chiffres avec et sans le Dernier sursaut de Corra** (`--set=BOOK.q_last.source=none`) : aucun des trois joueurs du laboratoire ne porte ces compétences, la course (PB-3) n'est donc pas recalée.
+
+### Ce qui échoue, volontairement, jusqu'à la construction — [?]
+- `npm run typecheck` : les tables `Record<AutoRole,…>` de `src/simulation/v2scout.ts` et `src/ui/skills.ts` n'ont pas les sept rôles nouveaux.
+- `npm test` : 9 tests sur 975 figent le catalogue (24 compétences, Corra n'enseigne rien, les clés de `AUTO_SKILL_STATES`, les conditions par rôle, le prix des options) ; ils se corrigent avec la construction, selon la réponse de l'opérateur.
+- `tools/auto-lab.mjs price` : sa ligne « tel quel » donne 62 / 16 / 3 sur cette base (la rejouée des combats du planificateur ne retombe pas sur ses vraies parties : 92 / 100 / 92) ; non reprise ici, l'outil n'est pas utilisé pour cette fiche.
+
+### La fiche — [OK] publiée, relecture à venir
+https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF (`briefs/fiche-competences-sk5.html`, NK-1 à NK-16, privée) : le lot (les neuf / un noyau de six / cinq / aucune), une carte par compétence (adopter, adopter avec des nombres à revoir, écarter), qui enseigne (six à l'achat chez maître Corvin de 30 à 50 pièces, deux à l'entraînement, le Dernier sursaut par Corra), le rang du Dernier sursaut (une ultime, la cinématique de l'Estoc), les noms et les emprunts, la course non recalée, les conditions du plan, la construction. La collection `decisions` est vide (vérifiée avec `db_list`). Rendu vérifié dans le navigateur (16 cartes, 11 tableaux, aucune erreur de console).
+
+### Pensée
+- Une compétence qui pose un état se mesure sur la durée **et** la force de l'état : le réglage d'origine (la durée d'un coup × 1,5) rendait le Maléfice mort (15 % en finale) ; la durée et la part de l'effet sont deux boutons.
+- Un test d'identité qui passe prouve qu'un nouveau chemin de code est neutre tant que rien ne le porte ; il ne dit rien de l'équilibre, que seul AC-12 mesure.
+- L'outil `price` est périmé sur cette base : à reprendre dans une passe d'outils, non ici.
+
 ## À reprendre (par priorité)
 
 **00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; reste, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne ; la barre d'un combat laissé à l'ordinateur ne coupe plus ses libellés (Passe DA3).

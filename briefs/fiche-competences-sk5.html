@@ -1,0 +1,385 @@
+<title>D’autres compétences : un large éventail</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 10px; }
+.shots.one { grid-template-columns: 1fr; }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #000; display: block; width: 100%; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); border-radius: 6px; }
+.shots.vids { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+.shot figcaption { font-size: 13px; color: var(--muted); }
+.tblwrap { overflow-x: auto; max-width: 100%; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { font-weight: 600; color: var(--muted); font-size: 13px; }
+.tbl td:first-child { font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+dialog { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .82); }
+dialog img { display: block; max-width: 96vw; max-height: 88vh; width: auto; height: auto; border-radius: 6px; }
+dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 06/12/2026</span>
+    <h1>D’autres compétences pour un large éventail de combats</h1>
+    <p class="lede">Ta demande : atteindre d’autres compétences pour un large éventail et de la diversité dans le combat, surtout à la main, qui est le jeu par défaut depuis MS-1. Je propose neuf compétences, chacune sur un levier du duel qu’aucune compétence ne touche (trois sorts qui posent un état nuisible, un remède, des épines, un pari, un ralliement, une rafale, un sursaut). Toutes sont mesurées sur le jeu lui-même : le test « chaque adversaire a ses réponses, rien ne domine », puis des parties entières tenues à part. Rien du jeu par défaut ne change avant ta relecture. Pour chaque choix : ce qui est mesuré, ma recommandation et tes options. Clique ton choix ; une note est facultative. Tes choix sont enregistrés au fur et à mesure, et je les relis directement.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne dans le journal et la spécification, puis je construis ce que la fiche retient dans le jeu par défaut, en anglais et en français, manette comprise, avec ses tests et ses preuves dans le navigateur, et je fusionne.</p>
+    <p class="src">Sources : journal Passe SK5 ; src/combat/auto.ts (les rôles et AUTO_RULES) ; src/combat/autoData.ts ; src/combat/skillbook.ts ; tools/auto-lab.mjs (kits --equal, graines 1 à 60 ; games, graines 101 à 300).</p>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-cap"></p></dialog>
+
+<script>
+// Les apostrophes : typographiques (’) partout dans les chaînes.
+const KITS = {"départ":[[87,88,85,82,87,87,87,86],[67,67,67,65,65,65,65,66],[48,50,50,52,52,52,50,50]],"poudre":[[73,83,88,95,48,80,87,79],[45,65,72,90,20,68,65,61],[62,37,68,80,3,83,90,60]],"sort":[[52,100,85,93,77,70,93,81],[32,80,80,65,57,45,48,58],[28,60,50,68,35,47,67,51]],"toucher":[[60,85,72,72,80,80,73,75],[42,45,57,58,65,58,30,51],[43,43,43,57,60,78,53,54]],"remède":[[57,87,78,80,82,62,100,78],[48,57,67,72,45,37,90,59],[43,50,28,50,25,50,97,49]],"épines":[[82,90,95,87,75,88,80,85],[75,68,95,67,43,63,48,66],[42,55,72,45,32,65,50,51]],"fureur":[[77,82,93,80,63,75,88,80],[62,63,73,48,55,48,57,58],[47,52,65,35,27,52,63,49]],"ralliement":[[70,95,87,87,78,82,70,81],[50,65,77,67,45,55,42,57],[42,68,40,40,27,68,88,53]],"rafale":[[63,100,93,88,88,82,82,85],[38,85,73,82,62,73,55,67],[20,52,30,65,55,68,62,50]],"sursaut":[[67,80,58,80,73,57,87,72],[63,53,38,73,50,53,77,58],[58,62,45,73,45,42,63,55]]};
+// Les apostrophes : typographiques (’) partout ; chaînes entre accents graves.
+const RIV = ['Vessa', 'Tobin', 'Cassius', 'Orla', 'Ilse', 'Marek', 'Rhosk'];
+// le tableau d’une compétence : poule / tableau / finale, par rival, avec le kit de départ en regard
+const kt = (k, repl) => [[`Test AC-12 : ${repl} (kit de départ : 86 / 66 / 50)`, ...RIV, 'Moyenne'],
+  ['Poule (graines 1 à 60)', ...KITS[k][0]], ['Tableau', ...KITS[k][1]], ['Finale', ...KITS[k][2]]].map((r) => r.map(String));
+const ADOPT = ['L’adopter avec ces nombres', 'L’adopter, des nombres à revoir (en note)', 'L’écarter'];
+const GROUPS = [
+  { id: 'lot', title: 'Le constat et le lot', sub: `Ta demande du 06/12/2026, mot pour mot : « Je voudrais atteindre d’autres compétences afin d’avoir un large éventail et proposer une diversité dans le gameplay combat ». Rien du jeu par défaut ne change avant ta relecture : les neuf candidates tournent dans le laboratoire (tools/auto-lab.mjs kits --equal) et dans une copie de travail.`, fam: 'var(--astre)', items: [
+    { id: 'NK-1', tag: 'le lot', title: `Neuf compétences sur sept leviers du duel que le catalogue ne touche pas`,
+      ctx: `L’inventaire : 24 compétences (16 attaques, 4 défenses, 4 soutiens ; 4 au départ, 2 à l’entraînement, 3 à l’achat, 15 par défi). Seize rôles, mais ce que fait le duel offre davantage : sept leviers n’ont aucune compétence. (1) Poser soi-même un état nuisible sur l’adversaire : le poison, la brûlure, l’aveuglement, le saignement, la malédiction et la paralysie existent, mais seuls des coups, des armes et les signatures des rivaux les portent. (2) Se soigner et se purger de ses états : rien ne rend de la santé. (3) Renvoyer les coups reçus. (4) Un pari : frapper plus fort en acceptant de recevoir plus. (5) Remettre à zéro ses propres attentes (le délai entre deux usages et le souffle de 30 s). (6) Accélérer seulement le coup simple. (7) Une ultime de retour, qui compte sur la santé perdue et non sur une faille. Je propose neuf compétences, trois sorts (une compétence qui ne frappe pas et pose un état), les six autres chacune sur un levier. Elles gardent les trois étiquettes de SK-1 (famille, rang donné par le rôle, rôle) ; le catalogue passe de 24 à 33 (les soutiens de 4 à 11). Dans le mode manuel, qui est le jeu par défaut, chacune est un instant à choisir : le sort au début de l’action de l’adversaire, le remède quand la santé baisse, les épines quand un gros coup se charge, la fureur quand on mène, le ralliement quand deux compétences attendent, la rafale dans une faille, le sursaut quand tout va mal.`,
+      table: [['Compétence (anglais / français)', 'Famille', 'Rang', 'Rôle (nouveau)', 'Ce qu’elle fait'],
+        ['Blinding Powder / Poudre aveuglante', 'Soutien', 'Technique', 'aveugler', `Aveugle l’adversaire 12 s : 49 % de ses coups ratent`],
+        ['Hex / Maléfice', 'Soutien', 'Technique', 'maudire', `Son Attaque −37,5 % pendant 28 s`],
+        ['Numbing Touch / Toucher engourdissant', 'Soutien', 'Technique', 'paralyser', `45 % de ses actions se figent 1,5 s, pendant 17,6 s`],
+        ['Remedy / Remède', 'Soutien', 'Technique', 'soigner', `Rend 5 % de la santé et guérit tous ses états`],
+        ['Thorn Guard / Garde d’épines', 'Défense', 'Technique', 'épines', `5 s : coups à 60 %, et autant renvoyé à celui qui frappe`],
+        ['Reckless Fury / Fureur téméraire', 'Soutien', 'Technique', 'fureur', `15 s : ses coups ×1,75, ceux qu’il reçoit ×1,25`],
+        ['Rally / Ralliement', 'Soutien', 'Technique', 'rallier', `Remet à zéro les attentes des autres, et ses charges ×0,7 pendant 6 s`],
+        ['Flurry / Rafale', 'Soutien', 'Technique', 'rafale', `15 s : le coup simple part 3,3 fois plus vite`],
+        ['Last Stand / Dernier sursaut', 'Attaque', 'Ultime', 'sursaut', `×3 quand sa santé est sous 45 %, ×1 sinon`]],
+      rec: `Adopter le lot de neuf : chaque compétence ouvre un instant de décision que le catalogue n’offre pas, aucune ne domine, aucune n’est morte (voir chaque carte), et les sorts répondent à ta note de la carte GP-21 sur les états nuisibles « integre ainsi des competences ».`,
+      opts: ['Les neuf', 'Un noyau de six, sans les trois sorts', 'Cinq seulement (Remède, Garde d’épines, Fureur téméraire, Rafale, Dernier sursaut ; en note)', 'Aucune : garder le catalogue de 24'], recIdx: 0,
+      src: `JOURNAL.md, Passe SK5 ; src/combat/auto.ts (les rôles et AUTO_RULES) ; src/combat/autoData.ts (AUTO_ROLES, AUTO_SKILL_STATES) ; src/combat/skillbook.ts ; tools/auto-lab.mjs (kits --equal)` },
+  ]},
+  { id: 'sorts', title: 'Les trois sorts', sub: `Un sort ne frappe pas : il pose un état sur l’adversaire (un tirage à lui, que sa résistance peut refuser comme celle d’un coup). Mesure : le test « chaque adversaire a ses réponses, rien ne domine » (AC-12), chaque rival réglé pour que le kit de départ gagne 85 / 65 / 50 % contre lui (poule, tableau, finale), graines 1 à 60, le sort à la place de la Ferveur, au même niveau. Les nombres sont des % de combats gagnés.`, fam: 'var(--voile)', items: [
+    { id: 'NK-2', tag: 'Poudre aveuglante', title: `Aveugler : la moitié de ses coups ratent`,
+      ctx: `Rôle « aveugler ». Pose l’aveuglement 12 s (6 s la durée d’un coup qui aveugle, ×2) : 49 % des coups de l’adversaire ratent, au lieu de 35 %. Charge de 3,0 s au niveau 1 (celle de la Feinte), délai moyen (16 s). Les rivaux qui aveuglent y résistent : Tobin de moitié, Ilse tout à fait (3 % de victoires en finale contre elle). C’est une compétence de spécialiste : la meilleure réponse en finale contre Rhosk (90), Marek (83) et Orla (80). Réglage : à la durée d’un coup ×1,5, elle faisait 65 / 40 / 41 (trop faible) ; à ×2 et 1,4 fois la part de coups ratés, elle fait 79 / 61 / 60. À la main : le poser au moment où l’adversaire commence son enchaînement de coups.`,
+      table: kt('poudre', 'Poudre aveuglante à la place de la Ferveur'),
+      rec: `Ces nombres : 12 s, 49 % de coups ratés.`, opts: ADOPT, recIdx: 0, src: `src/combat/autoData.ts (AUTO_SKILL_STATES.q_dust) ; AUTO_RULES.states.blind ; tools/auto-lab.mjs kits --equal --set=SKST.q_dust.dur=…` },
+    { id: 'NK-3', tag: 'Maléfice', title: `Maudire : son Attaque tombe d’un tiers et demi`,
+      ctx: `Rôle « maudire ». Pose la malédiction 28 s (8 s la durée d’un coup qui maudit, ×3,5) : l’Attaque de l’adversaire −37,5 % au lieu de −25 %. Charge de 3,4 s, délai moyen (16 s). Aucun rival ne résiste à la malédiction (aucun n’en porte). La première mesure, à la durée d’un coup ×1,5 : 51 / 24 / 15 — une compétence morte ; à 28 s et 1,5 fois la part d’Attaque : 81 / 58 / 51. Fort contre Tobin (100 en poule, 80 au tableau), moyen ailleurs. À la main : le poser tôt, car il vaut sur toute la durée qui reste du duel.`,
+      table: kt('sort', 'Maléfice à la place de la Ferveur'),
+      rec: `Ces nombres : 28 s, −37,5 % d’Attaque.`, opts: ADOPT, recIdx: 0, src: `src/combat/autoData.ts (AUTO_SKILL_STATES.q_hex) ; AUTO_RULES.states.curse` },
+    { id: 'NK-4', tag: 'Toucher engourdissant', title: `Paralyser : près d’une action sur deux se fige`,
+      ctx: `Rôle « paralyser ». Pose la paralysie 17,6 s (8 s ×2,2) : 45 % des actions que l’adversaire commence se figent 1,5 s au lieu de partir, sans garde ni esquive pendant le gel (30 % pour un coup qui paralyse). Charge de 3,0 s, délai moyen (16 s). Aucun rival n’y résiste. Elle perd du terrain en poule (75) et en tableau (51) mais tient la finale (54), où elle est la meilleure réponse contre Marek (78). À la main : entre deux actions de l’adversaire, pour que la paralysie en frappe une.`,
+      table: kt('toucher', 'Toucher engourdissant à la place de la Ferveur'),
+      rec: `Ces nombres : 17,6 s, 45 % des actions.`, opts: ADOPT, recIdx: 0, src: `src/combat/autoData.ts (AUTO_SKILL_STATES.q_palsy) ; AUTO_RULES.states.paralysis` },
+  ]},
+  { id: 'six', title: 'Les six autres', sub: `Même mesure (AC-12). Remède, Fureur, Ralliement et Rafale sont mesurés à la place de la Ferveur, la Garde d’épines à celle du Rempart, le Dernier sursaut à celle de l’Estoc.`, fam: 'var(--ronce)', items: [
+    { id: 'NK-5', tag: 'Remède', title: `Se soigner et se purger`,
+      ctx: `Rôle « soigner ». Rend 5 % de la santé maximale de Ren et guérit tous les états qui pèsent sur lui (poison, brûlure, aveuglement, saignement, malédiction, paralysie). Charge de 4,25 s (celle de la Ferveur), délai long (28 s). Mon premier réglage, 12 % : 94 / 87 / 87, une compétence qui domine partout. À 5 % : 78 / 59 / 49. Spécialiste de Rhosk (97 en finale, 100 en poule) ; faible contre Cassius (28) et Ilse (25) en finale. À la main : quand la santé a baissé, ou pour retirer un état qu’un rival a posé (six rivaux sur sept en portent un, tous sauf Orla).`,
+      table: kt('remède', 'Remède (5 %) à la place de la Ferveur'),
+      rec: `Ces nombres : 5 % de la santé et la purge.`, opts: ['L’adopter à 5 %', 'À 6 ou 7 % (en note)', 'L’écarter'], recIdx: 0, src: `src/combat/auto.ts (AUTO_RULES.mend) ; tools/auto-lab.mjs kits --equal --set=RULES.mend.share=…` },
+    { id: 'NK-6', tag: 'Garde d’épines', title: `Renvoyer les coups reçus`,
+      ctx: `Rôle « épines » (une défense). Pendant 5 s : les coups ne prennent que 60 % de leur dégât et de leur jauge, et celui qui frappe reçoit en retour autant que ce qui a été pris. Un coup qui l’achève met l’adversaire K.O. Charge de 3,0 s, délai moyen (16 s). C’est la plus neutre du lot : 85 / 66 / 51, le kit de départ (avec le Rempart) faisant 86 / 66 / 50 ; elle ne dure que 5 s, rend les coups reçus, et se joue au bon moment. Meilleure réponse en finale contre Cassius (72). À la main : quand un gros coup commence à charger, comme le Rempart, mais pour frapper en retour.`,
+      table: kt('épines', 'Garde d’épines à la place du Rempart'),
+      rec: `Ces nombres : 5 s, 60 %, retour à 100 %.`, opts: ADOPT, recIdx: 0, src: `src/combat/auto.ts (AUTO_RULES.thorns, hitOnce) ; src/combat/autoData.ts (AUTO_SKILLS.q_thorns)` },
+    { id: 'NK-7', tag: 'Fureur téméraire', title: `Un pari : frapper plus fort, recevoir plus`,
+      ctx: `Rôle « fureur ». Pendant 15 s, tous les coups de Ren ×1,75 et tous ceux qu’il reçoit ×1,25. Charge de 4,25 s, délai long (28 s). Le seul soutien qui coûte quelque chose. 80 / 58 / 49 : neutre en moyenne, très inégale selon le rival (65 contre Cassius en finale, 27 contre Ilse). À la main : quand l’adversaire est entamé (le plan automatique la joue sous 70 % de sa santé et au-dessus de 40 % de la sienne) ; l’erreur est de la lancer en retard, quand elle ne sert plus.`,
+      table: kt('fureur', 'Fureur téméraire à la place de la Ferveur'),
+      rec: `Ces nombres : 15 s, ×1,75 donné, ×1,25 reçu.`, opts: ADOPT, recIdx: 0, src: `src/combat/auto.ts (AUTO_RULES.frenzy, hitOnce)` },
+    { id: 'NK-8', tag: 'Ralliement', title: `Remettre toutes ses attentes à zéro`,
+      ctx: `Rôle « rallier ». Remet à zéro l’attente de chacune des autres compétences et du coup puissant (le délai entre deux usages et le souffle de 30 s), leur rend les usages de la série en cours, et accélère les charges de Ren (×0,7) pendant 6 s. Charge de 4,25 s, délai long (28 s). Première version, sans l’accélération : 56 / 40 / 37, trop faible (les attentes à zéro ne suffisent pas) ; les usages rendus : 64 / 41 / 45 ; avec 6 s d’accélération : 81 / 57 / 53 ; avec 10 s, trop forte (85 / 65 / 62). Spécialiste de Rhosk (88 en finale). À la main : quand deux compétences attendent, pour rejouer tout d’un coup.`,
+      table: kt('ralliement', 'Ralliement à la place de la Ferveur'),
+      rec: `Ces nombres : les attentes à zéro, les usages rendus, 6 s d’accélération.`, opts: ADOPT, recIdx: 0, src: `src/combat/auto.ts (AUTO_RULES.rally, land)` },
+    { id: 'NK-9', tag: 'Rafale', title: `Accélérer seulement le coup simple`,
+      ctx: `Rôle « rafale ». Pendant 15 s, la charge du coup simple tombe à 30 % : il part 3,3 fois plus vite (chaque coup garde sa force). Charge de 3,0 s, délai moyen (16 s). Les nombres : 85 / 67 / 50, soit le kit de départ à un point près. Réglée en plusieurs fois : à 55 % et 12 s, 62 / 43 / 31 ; à 45 % et 15 s, 75 / 51 / 42 ; à 35 % et 15 s, 80 / 61 / 45. Elle est la meilleure réponse contre Marek (68) et Orla (65) en finale, mais très faible contre Vessa (20). À la main : dans une faille ou une rupture, où chaque coup compte ×1,25 ou ×1,4 : c’est le soutien de ceux qui jouent les ouvertures.`,
+      table: kt('rafale', 'Rafale (30 %, 15 s) à la place de la Ferveur'),
+      rec: `Ces nombres : 30 % de la charge, 15 s.`, opts: ADOPT, recIdx: 0, src: `src/combat/auto.ts (AUTO_RULES.flurry, chargeFor)` },
+    { id: 'NK-10', tag: 'Dernier sursaut', title: `Une ultime de retour : elle compte sur la santé perdue`,
+      ctx: `Rôle « sursaut », donc une ultime (le rang suit le rôle sans exception, SK-1). ×3 quand la santé de Ren est sous 45 %, ×1 sinon (une ultime frappe au moins à pleine force, SK-6). Charge de 7,65 s comme l’Estoc, délai long (28 s). Elle n’attend pas de faille, mais elle peut être gardée ou esquivée. 72 / 58 / 55, soit moins que l’Estoc en poule et un peu plus en finale, où les combats se retournent. Meilleure réponse en finale contre Orla (73). Premier réglage, ×2,5 sous 40 % : 63 / 48 / 44, trop faible. La cinématique de l’ultime se joue à chaque réussite. À la main : la tenir pour le moment où la santé passe sous 45 % ; le plan automatique la joue aussi quand l’adversaire est sous 25 %.`,
+      table: kt('sursaut', 'Dernier sursaut à la place de l’Estoc'),
+      rec: `Ces nombres : ×3 sous 45 % de santé, ×1 sinon.`, opts: ADOPT, recIdx: 0, src: `src/combat/auto.ts (AUTO_RULES.laststand, hitOnce) ; tools/auto-lab.mjs kits --equal` },
+  ]},
+  { id: 'autour', title: 'Autour des neuf', sub: `Ce qui les entoure : qui les enseigne, le rang du Dernier sursaut, les noms, la course, ce que joue le plan, la construction.`, fam: 'var(--cendre)', items: [
+    { id: 'NK-11', tag: 'qui enseigne', title: `Six à l’achat chez maître Corvin, deux à l’entraînement, une par un défi de Corra`,
+      ctx: `Aujourd’hui, maître Corvin vend trois compétences (35 à 45 pièces, aux lices, de jour, sans créneau), le sable d’entraînement en apprend deux (un créneau, aucune pièce), et quinze viennent de défis. Corra Dunmere, la gardienne de dettes du quai, n’enseigne rien depuis NC-2 (le Balayage écarté). Je propose : les trois sorts, le Remède, la Garde d’épines et le Ralliement à l’achat chez maître Corvin, entre 30 et 50 pièces (le prix suit la force : les sorts les moins chers, le Ralliement le plus cher) ; la Fureur téméraire et la Rafale à l’entraînement ; le Dernier sursaut enseigné par Corra, dans une phase où on la défie (une ultime ne s’achète pas, elle se gagne). Un joueur sans défi ne l’aura pas ; un joueur à court de pièces peut s’entraîner pour deux autres.`,
+      table: [['Compétence', 'Où', 'Prix ou voie'],
+        ['Poudre aveuglante', 'Maître Corvin (aux lices, de jour)', '30 pièces, sans créneau'], ['Maléfice', 'Maître Corvin', '35 pièces'], ['Toucher engourdissant', 'Maître Corvin', '35 pièces'],
+        ['Remède', 'Maître Corvin', '40 pièces'], ['Garde d’épines', 'Maître Corvin', '40 pièces'], ['Ralliement', 'Maître Corvin', '50 pièces'],
+        ['Fureur téméraire', 'Le sable d’entraînement (aux lices)', 'un créneau, aucune pièce'], ['Rafale', 'Le sable d’entraînement (aux lices)', 'un créneau, aucune pièce'],
+        ['Dernier sursaut', 'Corra Dunmere (quai, défi gagné)', 'une fois par phase, comme les autres combattants de la ville']],
+      rec: `Cette répartition : le marché de maître Corvin passe de 3 à 9 compétences, ce qui donne à la bourse (10 pièces le travail) un vrai usage ; Corra enseigne enfin quelque chose, et c’est une ultime de retour, qui lui va.`,
+      opts: ['Cette répartition', 'Les trois sorts chez l’étranger encapuchonné, la nuit (en note)', 'Tout à l’entraînement ou par défi, rien à l’achat (en note)'], recIdx: 0,
+      src: `src/combat/skillbook.ts (SKILL_BOOK : source, price, teacher) ; src/simulation/v2skills.ts (buySkill, drillSkill) ; AGENTS.md (NC-2, NC-8)` },
+    { id: 'NK-12', tag: 'le rang', title: `Le Dernier sursaut est une ultime : un seul par kit, sa cinématique à chaque réussite`,
+      ctx: `Le rang suit le rôle sans exception (SK-1). Un rôle « sursaut » donne donc une ultime : une seule dans les quatre places (SK-2), la cinématique à chaque fois qu’elle touche pleinement (SK-5), au moins à pleine force (SK-6). Elle remplace l’Estoc, le Coup de grâce ou une signature dans le kit. Le rang d’une technique la laisserait avec l’Estoc, ce qui doublerait les ultimes (deux ultimes faisaient gagner 73 % des finales au planificateur). La cinématique emprunte celle de l’Estoc (looksOf, comme les cinq compétences de la ville) : aucune image ni aucun son nouveau.`,
+      rec: `Une ultime, avec la cinématique de l’Estoc.`, opts: ['Une ultime, la cinématique de l’Estoc', 'Une technique, sans cinématique (en note)', 'Une ultime avec sa propre couleur de cinématique (en note)'], recIdx: 0,
+      src: `src/combat/autoData.ts (RANK_OF_ROLE, MAX_OF_RANK) ; src/combat/skillbook.ts (looksOf) ; src/arena/cineRule.ts` },
+    { id: 'NK-13', tag: 'les noms, ce qui se voit', title: `Les noms et ce qu’elles empruntent`,
+      ctx: `Les noms (anglais / français) sont au tableau de NK-1. Les images et les sons sont empruntés (looksOf, aucune image nouvelle, NC-10) : la Poudre aveuglante et le Toucher engourdissant la Feinte, le Maléfice la Concentration, le Remède, le Ralliement et la Rafale la Ferveur, la Garde d’épines la Peau de fer, la Fureur le Cri de guerre, le Dernier sursaut l’Estoc. Les mots d’état existent déjà (« Aveuglé », « Maudit », « Paralysé » ; « Blind », « Cursed », « Paralysed »). Deux mots nouveaux dans l’arène : le soin (un chiffre rendu, dit « Healed » / « Soigné ») et le coup renvoyé (« Reflected » / « Renvoyé »). Le carnet de maître Corvin et le repérage disent la compétence comme les autres rôles.`,
+      rec: `Ces noms, ces emprunts, ces deux mots.`, opts: ['Ces noms et ces emprunts', 'Changer des noms (en note)', 'Changer des emprunts (en note)'], recIdx: 0,
+      src: `src/narrative/text/en.ts, fr-texts.ts (à écrire) ; src/combat/skillbook.ts (looks)` },
+    { id: 'NK-14', tag: 'la course', title: `La course n’est pas recalée : personne ne porte ces neuf compétences`,
+      ctx: `Les rivaux n’en portent aucune (ce sont les compétences de Ren), et les trois joueurs du laboratoire ne les achètent ni ne les apprennent : leurs parties sont identiques avec et sans elles. Mesuré sur 200 parties tenues à part (graines 101 à 300) : le planificateur 21 % des titres, la référence 27 %, le curieux 47 % (le curieux, avec ou sans le Dernier sursaut de Corra : le même chiffre : il ne l’apprend jamais) ; les durées de la poule, du tableau et de la finale 102 / 158 / 237 s pour le planificateur. Aucun duel ne change tant qu’une compétence n’est pas portée : les tests d’identité du duel le prouvent. Seul un joueur qui les porte les rendrait utiles à la course.`,
+      rec: `Ne pas recaler la course (PB-3) ; la rouvrir si un joueur du laboratoire apprend ces compétences un jour.`, opts: ['Ne pas recaler', 'Faire porter une des neuf au planificateur et recaler (en note)'], recIdx: 0,
+      src: `tools/auto-lab.mjs games --policies=planner,reference,curious --seeds=101..300 (avec et sans --set=BOOK.q_last.source=none) ; src/combat/autoData.ts (AUTO_RACE)` },
+    { id: 'NK-15', tag: 'ce que joue le plan', title: `Une condition par rôle pour le plan automatique, la main pour le reste`,
+      ctx: `Le plan (une condition par compétence, une par rival) et l’automatique reconnaissent chaque nouveau rôle ; la main n’a pas de condition, elle appuie quand elle veut (les deux seuls modes). Ce que fait l’automatique, « auto » : le sort tant que l’état n’est pas déjà sur l’adversaire ; le remède quand la santé est sous 92,5 % ou qu’un état pèse ; les épines comme un rempart (un gros coup qui charge, ou la jauge aux deux tiers) ; la fureur quand l’adversaire est sous 70 % de sa santé et Ren au-dessus de 40 % ; le ralliement quand deux compétences ou le coup puissant attendent ; la rafale dès qu’elle est prête ; le sursaut quand la santé est sous 45 % (ou celle de l’adversaire sous 25 %). Le plan de la page en ajoute : « au début », « quand l’adversaire charge », « sur une faille », « sur une rupture », « blessé », « pour finir », « jamais ».`,
+      rec: `Ces conditions par rôle.`, opts: ['Ces conditions', 'Les changer (en note)'], recIdx: 0,
+      src: `src/combat/auto.ts (autoRole) ; src/combat/autoData.ts (AUTO_CONDS_BY_ROLE)` },
+    { id: 'NK-16', tag: 'la construction', title: `Construire dans le jeu par défaut, en anglais et en français, manette comprise`,
+      ctx: `Après ta réponse : les neuf (ou ce que tu retiens) dans le jeu par défaut, avec leurs noms, leurs textes d’aide et du repérage, la page des compétences et la fiche de match (rôles, usages, délais), la relecture de l’arène (le soin, le renvoi, le sort), le carnet de maître Corvin, le guide, la manette et le clavier, des tests et des preuves dans le navigateur, le journal et AGENTS.md, puis la fusion dans main. Les tests d’identité du duel prouvent qu’aucun duel existant ne change.`,
+      rec: `Construire maintenant ce que cette fiche retient.`, opts: ['Construire maintenant', 'Attendre mon essai de la fiche d’abord (en note)'], recIdx: 0,
+      src: `AGENTS.md (NC-1 à NC-12, SK-1 à SK-12) ; JOURNAL.md (Passe SK4)` },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  // un tableau de mesures : la première ligne en tête
+  if (it.table) {
+    const t = el('table', { class: 'tbl' }), [head, ...rows] = it.table;
+    t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { scope: 'col' }, h)))));
+    t.append(el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((v) => el('td', {}, v))))));
+    c.append(el('div', { class: 'tblwrap' }, t));
+  }
+  if (it.shots) {
+    const grid = el('div', { class: 'shots vids' + (it.one ? ' one' : '') });
+    for (const [src, cap] of it.shots) {
+      // un film : joué sur place, en boucle, sans son (les films de duel-clip n’en ont pas)
+      if (/.mp4$/.test(src)) { grid.append(el('figure', { class: 'shot' }, el('video', { src, controls: '', muted: '', loop: '', playsinline: '', preload: 'metadata', 'aria-label': cap }), el('figcaption', {}, cap))); continue; }
+      grid.append(el('figure', { class: 'shot' },
+        el('button', { type: 'button', 'aria-label': 'Agrandir : ' + cap, onclick: () => zoom(src, cap) }, el('img', { src, alt: cap, loading: 'lazy' })),
+        el('figcaption', {}, cap)));
+    }
+    c.append(grid);
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.tag });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+const dlg = document.getElementById('zoom');
+function zoom(src, cap) { document.getElementById('zoom-img').src = src; document.getElementById('zoom-img').alt = cap; document.getElementById('zoom-cap').textContent = cap; dlg.showModal(); }
+dlg.addEventListener('click', () => dlg.close());
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>
