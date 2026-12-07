@@ -469,11 +469,47 @@ Kit de départ : 86 / 65 / 51. La Détonation sans aucune source d'état : 71 / 
 
 **Pensée** : une condition n'est un choix de joueur que si elle se voit et se prépare ; l'écart entre « dans sa condition » et « à l'aveugle » le mesure.
 
+## Passe SC2 — Les compétences sous conditions : ses réponses, puis la construction (2026-12-07)
+
+**Son message** (mot pour mot) : « fiche presque remplie, il y a des notes a prendre en compte et cela peut donc nous permettre de peaufiner nos competences de manieres general en y integrand combinaison et synergie ».
+
+**Ses réponses** (fiche https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv, lue le 07/12, mot pour mot) :
+- CS-1 « Elles se lancent quand je veux, plus fortes dans la condition »
+- CS-2, CS-3, CS-4, CS-5, CS-7 « L’adopter avec ces nombres » ; CS-6 « L’adopter à ×6 »
+- CS-8 (Choc du rempart) : aucune case, la note « Cela peut etre une bonne combinaison de competences a avoir dans son set-up, c'est une direction qui peut etre tres interessante de maniere generale, on va s'y concentrer... »
+- CS-9 (Premier sang) : aucune case, la note « ca peut etre interessant car c'est une competences utile en debut de combat mais qui devient inutile en fin de combat donc cela peut etre un choix strategique »
+- CS-10 « Oui, pour toutes les compétences sous condition » ; CS-11 « Maître Corvin les vend, 30 à 50 pièces » ; CS-12 « Ces noms et ces emprunts »
+
+**Ma lecture, dite à lui** : les deux notes gardent le Choc du rempart et le Premier sang, construits avec les nombres de la fiche : huit compétences. Le Choc du rempart avait été jugé sur le seul instant du combat ; son intérêt est dans le choix du kit. La direction « combinaison et synergie » est un atelier à part, après la construction (fiche avant tout changement). Aucune décision A3.
+
+### Construit — [OK]
+- Huit compétences `c_*`, huit rôles : `AUTO_RULES.when` / `reprieve` / `lastResort` et `autoWhen` (`src/combat/auto.ts`), lus quand le coup arrive ; le duel garde la dernière défense réussie et la dernière compétence qui a touché. Mêmes nombres que la fiche, même règle d'usage que toutes (NK-20). L'automatique garde chacune pour son moment, ou la lance sous 30 % de sa santé.
+- Maître Corvin les vend, sans créneau : Contre-pied 40, Bascule 45, Tout pour le tout 45, Détonation 40, Dans la foulée 35, Sursis 40, Choc du rempart 35, Premier sang 30 pièces. Effets, sons et charges empruntés. Catalogue : 41 compétences et le coup puissant.
+- La marque (CS-10) : « ×n » sur le bouton d'une compétence qui peut partir et dont le moment serait là à l'arrivée (`momentOf`, `src/arena/autoView.ts`), aussi pour l'Estoc, la Taille éclair, le Coup de grâce et le Dernier sursaut. La Feinte et le Désarmement, sans multiplicateur, ne la portent pas.
+- La boutique de Corvin dit désormais ce que fait chaque compétence vendue (avant : la charge seule). Le guide en deux langues ; sa phrase « avant un souffle », oubliée par SK6, dit « en réserve ».
+
+### Preuves
+- Test AC-12 rejoué sur le jeu construit (graines 1 à 100) : 54 lignes × 7 rivaux, **0 écart** avec la fiche, en attendant le moment et à l'aveugle ; les dégâts dans / hors du moment sont ceux de SC1.
+- Course : `tournament-lab` graines 101 à 160, planner, reference et curious **identiques à `main`** (aucun joueur du laboratoire n'achète les huit).
+- `tests/new-skills-sc2.test.mjs` (14) ; quatre tests d'avant suivent le catalogue (comptes, prix, rôles).
+- Navigateur (français, 1280 × 720) : « ×6 » sur Premier sang, « ×4,5 » sur Détonation sous le poison ; les huit chez Corvin avec prix et condition ; aucune erreur de console.
+- Barre du duel (`tools/arena-bar-proof.mjs`) : avec le kit par défaut, onze tailles et deux langues passent ; avec les nouveaux noms les plus longs, dix passent.
+
+### [KO] relevé, antérieur, non corrigé
+La barre du duel coupe les noms longs sur petit écran avec des compétences **déjà dans `main`** : à 667 × 375 et 568 × 320, jusqu'à 54 px (« Toucher engourdissant »). Les nouveaux noms ne coupent qu'à 568 × 320, au plus 17 px.
+
+### [?] Non vérifié
+Aucune partie entière avec les huit ; le joueur à la main modélisé (`tools/auto-manual.mjs`) non mesuré avec elles ; pas d'essai à la manette ni de son propre ; son essai en jeu à venir.
+
+**Validation** : `npm run typecheck`, `npm test` (1009 / 1009), `npm run build`, `npm run art:validate` (0 erreur).
+
+**Pensée** : deux cartes sans case mais avec une note ne sont pas deux refus ; le dire à voix haute a laissé à l'opérateur le moyen de me corriger.
+
 ## À reprendre (par priorité)
 
 **00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé. La méthode de fabrication est écrite et éprouvée (Passe VX3 : `art-lab/vfx/README.md`, effet d'essai « Couperet d'ambre ») ; **à faire plus tard, à sa demande : en tirer un skill** ; son avis sur l'effet n'est pas encore donné.
 
-**00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) le lot de compétences conditionnelles (sa note sur NK-1) : atelier mesuré et fiche publiée (Passe SC1, https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv, CS-1 à CS-12), **attend ses réponses** avant toute construction ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
+**00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; **à faire : l'atelier « combinaisons et synergies »** (sa note sur CS-8), avec sa fiche avant tout changement ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
 **00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; reste, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne ; la barre d'un combat laissé à l'ordinateur ne coupe plus ses libellés (Passe DA3).
 

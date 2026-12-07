@@ -163,6 +163,8 @@ const SKILL_KEYS: Record<string, TextKey> = {
   n_grace: 'skill.n_grace', n_disarm: 'skill.n_disarm', n_sidestep: 'skill.n_sidestep', n_wind: 'skill.n_wind', n_wrist: 'skill.n_wrist',
   // the skills of journal Passe SK5
   q_dust: 'skill.q_dust', q_hex: 'skill.q_hex', q_palsy: 'skill.q_palsy', q_remedy: 'skill.q_remedy', q_thorns: 'skill.q_thorns', q_fury: 'skill.q_fury', q_rally: 'skill.q_rally', q_flurry: 'skill.q_flurry', q_last: 'skill.q_last',
+  // the conditional skills (journal Passe SC2)
+  c_counter: 'skill.c_counter', c_topple: 'skill.c_topple', c_allin: 'skill.c_allin', c_burst: 'skill.c_burst', c_chain: 'skill.c_chain', c_bash: 'skill.c_bash', c_first: 'skill.c_first', c_brink: 'skill.c_brink',
 };
 export function skillName(id: string): string { const k = SKILL_KEYS[id]; return k ? tx(k) : id; }
 

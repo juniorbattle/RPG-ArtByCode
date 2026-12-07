@@ -189,7 +189,7 @@ export function weaponSwap(R, weapon) {
   for (const key of ['hp', 'atk', 'def', 'end', 'viv']) out[key] = +(R[key] + k * ((b[key] ?? 0) - (a[key] ?? 0))).toFixed(2);
   return out;
 }
-export function duelsOf({ day = 4, loadout = ['t1', 't4', 'd1', 's1'], weapon, foes = RIVALS, seeds = range('1..60'), stage, round, levels, log = false }) {
+export function duelsOf({ day = 4, loadout = ['t1', 't4', 'd1', 's1'], weapon, tactic, foes = RIVALS, seeds = range('1..60'), stage, round, levels, log = false }) {
   const R = weaponSwap(REF[day], weapon), st = stage ?? (day >= 10 ? 2 : day >= 6 ? 1 : 0), rd = round ?? (st === 0 ? AD.autoRound(day) : 0);
   // a rival's signature (journal Passes SK1 / SK2) at the level of Ren's skill of its rank: an ultimate the Thrust's, a technique that strikes the Flash cut's (the reference drills those two)
   // a town fighter's skill likewise (journal Passe SK3): its ultimate the Thrust's level, a technique that strikes the Flash cut's
@@ -203,7 +203,7 @@ export function duelsOf({ day = 4, loadout = ['t1', 't4', 'd1', 's1'], weapon, f
     const o = { id, w: 0, n: 0, t: [], rh: [] };
     for (const s of seeds) {
       // the weapon worn: its effects (AUTO_GEAR_FX) and its Speed points counted at AUTO_PIECE_VIV, as a bout builds Ren (the model « La Brute », PB-1)
-      const A = AD.autoRen(R, { loadout, levels: lv }, { weapon: R.weapon, gear: [R.weapon], pieceViv: GE.GEAR[R.weapon]?.fx?.viv ?? 0 }), B = AD.autoFoe(id, AD.autoRaceSheet(id, st, rd, { preparation: R.prep }), { stage: st });
+      const A = AD.autoRen(R, { loadout, levels: lv, ...(tactic ? { tactic } : {}) }, { weapon: R.weapon, gear: [R.weapon], pieceViv: GE.GEAR[R.weapon]?.fx?.viv ?? 0 }), B = AD.autoFoe(id, AD.autoRaceSheet(id, st, rd, { preparation: R.prep }), { stage: st });
       const r = AU.autoDuel(A, B, 7000 + s * 131 + st * 7 + rd, { log });
       o.n++; if (AU.autoWinner(r) === 0) o.w++; o.t.push(r.t); if (log) o.rh.push(rhythmOf(r));
     }
@@ -293,7 +293,7 @@ export function kitsTableByRival(stage, seeds, names = Object.keys(KITS), levels
   const day = STAGE_DAY[stage], T = Object.fromEntries(names.map((k) => [k, {}])), R = AD.AUTO_RACE;
   for (const id of RIVALS) {
     const keep = R.norm[id]; R.norm[id] = keep * levels[id];
-    try { for (const k of names) { const K = KITS[k], r = duelsOf({ day, loadout: K.loadout, weapon: K.weapon, seeds, stage, foes: [id] })[0]; T[k][id] = r.w / r.n; } } finally { R.norm[id] = keep; }
+    try { for (const k of names) { const K = KITS[k], r = duelsOf({ day, loadout: K.loadout, weapon: K.weapon, tactic: K.tactic, seeds, stage, foes: [id] })[0]; T[k][id] = r.w / r.n; } } finally { R.norm[id] = keep; }
   }
   return T;
 }

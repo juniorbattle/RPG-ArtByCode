@@ -101,6 +101,10 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   q_dust: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_hex: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_palsy: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
   q_remedy: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_fury: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_rally: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
   q_flurry: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } }, q_thorns: { family: 'defensive', ward: { dur: 5, dmg: 0.6, gauge: 0.6 } }, q_last: { family: 'offensive', powerK: 0.8 },
+  // the conditional skills (journal Passes SC1 / SC2, the operator's sheet https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv): a light base power (×0.6) that their
+  // moment multiplies (AUTO_RULES.when: with a base of ×1.2, pressing blindly did as well as waiting); the reprieve a support whose effect is its role's
+  c_counter: { family: 'offensive', powerK: 0.6 }, c_topple: { family: 'offensive', powerK: 0.6 }, c_allin: { family: 'offensive', powerK: 0.6 }, c_burst: { family: 'offensive', powerK: 0.6 },
+  c_chain: { family: 'offensive', powerK: 0.6 }, c_bash: { family: 'offensive', powerK: 0.6 }, c_first: { family: 'offensive', powerK: 0.6 }, c_brink: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
 };
 /** DB5-3 « 5 × le temps de charge » (A3): the heavy blow comes back this many times its charge time at level 1 after its charge begins (SY-02); the skills since
  *  PB-1 their gap between two uses (AUTO_BRUTE.gap) */
@@ -158,6 +162,9 @@ export const AUTO_ROLES: Record<string, { role: AutoRole; gap: keyof typeof AUTO
   // the skills of journal Passe SK5 (NK-11 « Cette répartition »: who teaches each; NK-12 « Une ultime, la cinématique de l’Estoc »: the Last Stand's rank follows its role; NK-15 « Ces conditions »: one condition a role)
   q_dust: { role: 'hex', gap: 'M' }, q_hex: { role: 'hex', gap: 'M' }, q_palsy: { role: 'hex', gap: 'M' }, q_remedy: { role: 'mend', gap: 'L' }, q_thorns: { role: 'thorns', gap: 'M' },
   q_fury: { role: 'frenzy', gap: 'L' }, q_rally: { role: 'rally', gap: 'L' }, q_flurry: { role: 'flurry', gap: 'M' }, q_last: { role: 'laststand', gap: 'L' },
+  // the conditional skills (journal Passe SC2): a role each, every one a technique (SK-1)
+  c_counter: { role: 'counter', gap: 'R' }, c_topple: { role: 'topple', gap: 'M' }, c_allin: { role: 'allin', gap: 'M' }, c_burst: { role: 'burst', gap: 'R' },
+  c_chain: { role: 'chain', gap: 'R' }, c_bash: { role: 'bash', gap: 'M' }, c_first: { role: 'first', gap: 'M' }, c_brink: { role: 'reprieve', gap: 'L' },
 };
 /** a skill's rank (the operator's SK-1 « Adopter ces trois étiquettes », the sheet https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX, journal Passe SK2): its role decides it, without exception: an exploit an ultimate, a breaker a
  *  super, every other skill a technique (a ward and a support never strike: techniques). Its family (offensive, defensive, support) says what it does, its role when
@@ -364,7 +371,7 @@ export function autoBrute(a: AutoAction, level: number, o: { parry?: boolean } =
   else if (role === 'frenzy') b.boost = { dur: U.frenzy.dur, dmg: U.frenzy.dealt, gauge: 1 };
   else if (role === 'flurry') b.boost = { dur: U.flurry.dur, dmg: 1, gauge: 1 };
   else if (role === 'rally') b.boost = { dur: U.rally.haste, dmg: 1, gauge: 1 };
-  else if (role === 'hex' || role === 'mend') b.boost = { dur: 0, dmg: 1, gauge: 1 };
+  else if (role === 'hex' || role === 'mend' || role === 'reprieve') b.boost = { dur: 0, dmg: 1, gauge: 1 };
   // the rule of a series for an effect that lasts, and for an ultimate (neutral while the knobs are 0)
   // (`foeOnly`: only what holds the opponent down, a slow, a sap, a hex, and none of one's own protections and boosts)
   const L = B.lasting, d = (L.usesCap || L.gapK || L.breathK) && (!L.foeOnly || role === 'slow' || role === 'sap' || role === 'hex') ? autoEffectLen(b) : 0;
@@ -505,6 +512,9 @@ export const AUTO_CONDS_BY_ROLE: Record<AutoRole, readonly AutoCond[]> = {
   hex: ['auto', 'ready', 'start', 'incoming', 'never'], mend: ['auto', 'hurt', 'ready', 'never'], thorns: ['auto', 'incoming', 'gauge', 'ready', 'never'],
   frenzy: ['auto', 'start', 'finish', 'hurt', 'ready', 'never'], rally: ['auto', 'ready', 'broken', 'open', 'never'], flurry: ['auto', 'ready', 'start', 'broken', 'never'],
   laststand: ['auto', 'hurt', 'finish', 'open', 'broken', 'ready'],
+  // the conditional skills (journal Passe SC2): 'auto' waits for their moment; the others as any skill's
+  counter: ['auto', 'ready', 'finish', 'never'], topple: ['auto', 'ready', 'foeGauge', 'finish', 'never'], allin: ['auto', 'ready', 'finish', 'never'], burst: ['auto', 'ready', 'finish', 'never'],
+  chain: ['auto', 'ready', 'finish', 'never'], bash: ['auto', 'ready', 'finish', 'never'], first: ['auto', 'ready', 'start', 'never'], reprieve: ['auto', 'hurt', 'ready', 'never'],
 };
 /** the conditions the plan's page offers for a skill: its role's (a skill without one: its family's) */
 export function autoCondsFor(id: string): readonly AutoCond[] {

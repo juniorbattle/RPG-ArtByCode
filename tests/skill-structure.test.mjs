@@ -24,9 +24,9 @@ const refused = (st, a, re) => { const r = G.advance(st, a); assert.equal(r.ok, 
 const inFrench = (f) => { T.useLanguage('fr', FR); try { return f(); } finally { T.useLanguage('en'); } };
 const SHEET = 'https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX';
 
-test('SK-1 / SK-12: nineteen skills, twenty-four since the town fighters\' five (NC-1, journal Passe SK4), each its family, its rank by its role, its role; four ultimates and three supers, a defence and a support always a technique', () => {
+test('SK-1 / SK-12: nineteen skills, twenty-four since the town fighters\' five (NC-1, journal Passe SK4), each its family, its rank by its role, its role; forty-one since the eight conditional skills of journal Passe SC2, every one a technique; four ultimates and three supers, a defence and a support always a technique', () => {
   const ids = Object.keys(SB.SKILL_BOOK).filter((id) => id !== 'heavy');
-  assert.equal(ids.length, 33);
+  assert.equal(ids.length, 41);
   const by = (r) => ids.filter((id) => AD.skillRank(id) === r).sort();
   assert.deepEqual(by('ultimate'), ['m_ironfall', 'm_smite', 'n_grace', 'q_last', 't4']);
   assert.deepEqual(by('super'), ['m_cleave', 'm_wild', 't3']);

@@ -1,7 +1,8 @@
 import { actions, type Action, type ActionOption, type GameState } from '../simulation';
 import { offeredBy } from '../simulation/roles';
 import { GEAR, type GearSlot } from '../simulation/gear';
-import { duelStats, preview, STAT_IDS, type Preview, type StatId } from '../simulation/preview';
+import { duelStats, preview, skillFigures, STAT_IDS, type Preview, type StatId } from '../simulation/preview';
+import { doesWhat } from './skills';
 import { itemAbout, itemName, pieceFx, pieceWords, weaponTier, wornAt, type WornPlace } from '../simulation/v2gear';
 import { resaleOf } from '../simulation/v2work';
 import { ACTIONS } from '../simulation/actions';
@@ -94,7 +95,8 @@ export function goodsLine(s: GameState, o: ActionOption): Line {
   if (a.type === 'buySkill') {
     const k = SKILL_BOOK[a.skill], act = skillAction(a.skill);
     return { ...base, plain: true, name: skillName(a.skill), sub: bare(tx(k.family === 'offensive' ? 'v2.family.offensive' : k.family === 'defensive' ? 'v2.family.defensive' : 'v2.family.support')), verb: tx('ui.wares.learn', { n: o.coins ?? 0 }),
-      about: tx('ui.wares.skill', { charge: chargeTime(a.skill, 1) }) };
+      // what it does, as the skills page says it (a conditional skill's moment is what one buys: journal Passe SC2), then its charge
+      about: `${doesWhat(skillFigures(s, a.skill, 1))} ${tx('ui.wares.skill', { charge: chargeTime(a.skill, 1) }).replace(/^./, (c) => c.toUpperCase())}.` };
   }
   // a passer-by's piece (lot L2a): bought at their price
   if (a.type === 'barter' && !a.arg) {

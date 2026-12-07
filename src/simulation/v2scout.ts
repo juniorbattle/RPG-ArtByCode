@@ -69,6 +69,7 @@ export const ROLE_WORD: Record<AutoRole, TextKey> = {
   ward: 'ui.role.ward', parry: 'ui.role.parry', haste: 'ui.role.haste', slow: 'ui.role.slow', load: 'ui.role.load',
   finisher: 'ui.role.finisher', strip: 'ui.role.strip', evade: 'ui.role.evade', recover: 'ui.role.recover', sap: 'ui.role.sap',
   hex: 'ui.role.hex', mend: 'ui.role.mend', thorns: 'ui.role.thorns', frenzy: 'ui.role.frenzy', rally: 'ui.role.rally', flurry: 'ui.role.flurry', laststand: 'ui.role.laststand',
+  counter: 'ui.role.counter', topple: 'ui.role.topple', allin: 'ui.role.allin', burst: 'ui.role.burst', chain: 'ui.role.chain', bash: 'ui.role.bash', first: 'ui.role.first', reprieve: 'ui.role.reprieve',
 };
 /** a rival's condition in words, said of them (their plan, tier 2); 'auto' the rule of the skill's role (src/combat/auto.ts autoRole), said by ROLE_WHEN */
 const PLAN_WORD: Record<Exclude<AutoCond, 'auto'>, TextKey> = {
@@ -80,6 +81,7 @@ const ROLE_WHEN: Record<AutoRole, TextKey> = {
   ward: 'scout.role.ward', parry: 'scout.role.parry', haste: 'scout.role.haste', slow: 'scout.role.slow', load: 'scout.role.load',
   finisher: 'scout.role.finisher', strip: 'scout.role.strip', evade: 'scout.role.evade', recover: 'scout.role.recover', sap: 'scout.role.sap',
   hex: 'scout.role.hex', mend: 'scout.role.mend', thorns: 'scout.role.thorns', frenzy: 'scout.role.frenzy', rally: 'scout.role.rally', flurry: 'scout.role.flurry', laststand: 'scout.role.laststand',
+  counter: 'scout.role.counter', topple: 'scout.role.topple', allin: 'scout.role.allin', burst: 'scout.role.burst', chain: 'scout.role.chain', bash: 'scout.role.bash', first: 'scout.role.first', reprieve: 'scout.role.reprieve',
 };
 /** when a rival uses a skill, in words: its condition, or its role's rule */
 export function whenText(id: string, cond: AutoCond): string {

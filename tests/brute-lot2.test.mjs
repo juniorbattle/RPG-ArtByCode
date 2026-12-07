@@ -46,7 +46,9 @@ test('the plan\'s conditions: each role\'s, the laboratory\'s as its plans were 
   const lab = new Function(`return ${block}`)();
   // the roles of the new skills since journal Passe SK4 (NC-3 to NC-7), measured with their own conditions in journal Passe SK3 (tests/new-skills.test.mjs), and since journal Passe SK5
   // the seven of the skills of the sheet NK (tests/new-skills.test.mjs)
-  const NEW = ['finisher', 'strip', 'evade', 'recover', 'sap', 'hex', 'mend', 'thorns', 'frenzy', 'rally', 'flurry', 'laststand'];
+  const NEW = ['finisher', 'strip', 'evade', 'recover', 'sap', 'hex', 'mend', 'thorns', 'frenzy', 'rally', 'flurry', 'laststand',
+    // the eight conditional skills of journal Passe SC2 (tests/new-skills-sc2.test.mjs)
+    'counter', 'topple', 'allin', 'burst', 'chain', 'bash', 'first', 'reprieve'];
   assert.deepEqual(Object.fromEntries(Object.entries(AD.AUTO_CONDS_BY_ROLE).filter(([r]) => !NEW.includes(r))), lab, 'the page offers what the laboratory measured');
   for (const [id, x] of Object.entries(AD.AUTO_ROLES)) if (AD.AUTO_SKILLS[id] && !NEW.includes(x.role)) assert.deepEqual(AD.autoCondsFor(id), lab[x.role], id);
   let st = G.makeV2(G.namedState('day1-morning'));

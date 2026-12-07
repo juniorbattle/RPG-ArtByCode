@@ -2104,7 +2104,15 @@ Sa note sur NK-1, mot pour mot : « si tu en as d'autres en tete continue a prop
 
 Kit de départ : 86 / 65 / 51. La Détonation sans aucune source d'état : 71 / 34 / 13 ; avec la seule lame à poison : 83 / 58 / 50 ; la Poudre avec la Taille éclair : 77 / 53 / 57.
 
-La fiche : https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv (`briefs/fiche-competences-conditions.html`, CS-1 à CS-12), publiée en privé, **en attente de ses réponses**.
+La fiche : https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv (`briefs/fiche-competences-conditions.html`, CS-1 à CS-12), publiée en privé.
+
+### 50.1 Ses réponses et la construction (07/12/2026, journal Passe SC2)
+
+CS-1 « Elles se lancent quand je veux, plus fortes dans la condition » ; CS-2 à CS-5 et CS-7 « L’adopter avec ces nombres » ; CS-6 « L’adopter à ×6 » ; CS-8 et CS-9 sans case, mais une note chacune qui les garde (le Choc du rempart pour la combinaison dans un kit, le Premier sang comme choix de début de combat) ; CS-10 « Oui, pour toutes les compétences sous condition » ; CS-11 « Maître Corvin les vend, 30 à 50 pièces » ; CS-12 « Ces noms et ces emprunts ». Aucune décision A3.
+
+Les huit sont dans le jeu par défaut (`c_*`, `AUTO_RULES.when`, `AUTO_RULES.reprieve`, `autoWhen`), avec les nombres de la table ci-dessus (la rangée « avis » ne vaut plus pour le Choc et le Premier sang) ; Corvin les vend : Contre-pied 40, Bascule 45, Tout pour le tout 45, Détonation 40, Dans la foulée 35, Sursis 40, Choc du rempart 35, Premier sang 30 pièces. La marque « ×n » du bouton vaut aussi pour l'Estoc (×2), la Taille éclair (×1,7), le Coup de grâce (×2,5) et le Dernier sursaut (×3) ; la Feinte et le Désarmement, qui ont un effet sous condition mais aucun multiplicateur, ne la portent pas. Le test AC-12 rejoué sur le jeu construit redonne la table à l'identique (54 lignes, sept rivaux, dans leur condition et à l'aveugle).
+
+À venir, de sa note sur CS-8 : combinaisons et synergies sur tout le catalogue, un atelier et une fiche à part.
 
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 

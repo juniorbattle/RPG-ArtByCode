@@ -3,7 +3,7 @@ import { fontsReady, installDesign } from '../ui/design/system';
 import { CSS } from './ArenaHud';
 import { DYN_CSS, DYN_TEXTS_EN, DYN_TEXTS_FR_GAME, type DynTexts } from './DynamicHud';
 import type { AutoGauge, AutoHudModel, AutoReplay, ReplayEvent, Seat } from './autoView';
-import { skillName, tx, word, type TextKey } from '../narrative/text';
+import { num, skillName, tx, word, type TextKey } from '../narrative/text';
 import { FOE_SKILLS } from '../combat/v2duel';
 import { AUTO_RULES } from '../combat/auto';
 import { skillRank } from '../combat/autoData';
@@ -121,6 +121,9 @@ body.cdt-settings #ah-pause>div{visibility:hidden}
 .ah-b.slot.rk-ultimate.spent .rk,.ah-b.slot.rk-ultimate.cooling .rk,.ah-b.slot.rk-super.spent .rk,.ah-b.slot.rk-super.cooling .rk{color:var(--ds-muted)}
 .ah-b.slot.rk-ultimate.spent b::before,.ah-b.slot.rk-ultimate.cooling b::before{background:var(--ds-muted)}.ah-b.slot.rk-super.spent b::before,.ah-b.slot.rk-super.cooling b::before{border-color:var(--ds-muted)}
 @keyframes ahu{to{box-shadow:inset 0 0 0 2px var(--ds-accent),0 0 6px color-mix(in srgb,var(--ds-accent) 20%,transparent)}}
+/* a skill whose moment is there now (the operator's CS-10 « Oui, pour toutes les compétences sous condition », journal Passe SC2): what it counts more, on the tile's top edge, the rank's tab's other side; shown at every width */
+.ah-b.slot .mo{display:none;position:absolute;bottom:100%;right:6px;padding:1px 6px;font:700 var(--ds-fs-small)/1.15 var(--ds-text);font-variant-numeric:tabular-nums;text-decoration:none;background:var(--ds-accent);color:var(--ds-ink)}
+.ah-b.slot.met{overflow:visible}.ah-b.slot.met .mo{display:block}
 html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
 @media (max-width:1240px){.ah-b.slot .rk{display:none!important}}
 /* a laptop window (journal Passe DA3): the bar's single row no longer holds the controls' second lines beside the four skills' (« Comme l’automatique », « deux fois plus vite »: 7 labels cut at 1280 px wide in French); the controls keep their key and their name, the sentence is in the guide and the tutorial */
@@ -199,7 +202,7 @@ export class AutoHud {
     const cond = (i: number): string => tx(`auto.cond.${plan?.[i] ?? 'auto'}` as TextKey);
     // an ultimate and a super stand out on the bar (the operator's request of 2026-12-01, « la mise en avant de la competences ultime en combat ( via le HUD ) car elles semblent se confondre avec
     // les autres competences .... pareil pour la competences super », journal Passe SO2): the rank's tab over the tile, its diamond before the name, a ring in the accent for the ultimate and in ivory for the super
-    const slots = M.slots.map((s, i) => { const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}${hand ? '' : ` · ${cond(i)}`}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<span class="ord">${hand ? bindCap(`skill${i + 1}` as 'skill1') : i + 1}</span><b>${this.name(s.id)}</b><em><span class="pips" aria-hidden="true">${'<i></i>'.repeat(s.uses)}</span><span class="fam">${t.families[s.family] ?? ''}</span>${hand ? '' : `<span class="cond">${cond(i)}</span>`}<span class="cdn"></span></em><i class="pg"></i><i class="cdv"></i></button>`; }).join('');
+    const slots = M.slots.map((s, i) => { const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}${hand ? '' : ` · ${cond(i)}`}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand ? bindCap(`skill${i + 1}` as 'skill1') : i + 1}</span><b>${this.name(s.id)}</b><em><span class="pips" aria-hidden="true">${'<i></i>'.repeat(s.uses)}</span><span class="fam">${t.families[s.family] ?? ''}</span>${hand ? '' : `<span class="cond">${cond(i)}</span>`}<span class="cdn"></span></em><i class="pg"></i><i class="cdv"></i></button>`; }).join('');
     // « Skip » has no key of its own: it asks first, here and in the pause's menu (journal Passe MA1)
     const ctl = (id: 'speed' | 'skip' | 'pause', act: 'attack' | 'pause' | null, label: string, sub: string) => `<button class="ah-b ctl wide${act ? '' : ' nocap'}" type="button" data-act="${id}" aria-label="${label}${act ? ` (${actName(act)})` : ''}">${act ? bindCap(act) : ''}<b>${label}</b><em>${sub}</em></button>`;
     const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i></div></div><div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
@@ -365,7 +368,11 @@ export class AutoHud {
       this.cls(`k${s.id}`, b, 'cooling', s.cool > 0 && !s.charging);
       // its uses left as pips; spent once none is left: it rests, its seconds counting down, and its uses come back whole when its breath ends (SF-1)
       this.cls(`a${s.id}`, b, 'spent', s.left <= 0 && !s.charging);
-      this.set(`u${s.id}`, s.left, () => { b.querySelectorAll('.pips i').forEach((p, k) => p.classList.toggle('x', k >= s.left)); b.setAttribute('aria-label', `${b.dataset.label ?? ''} · ${t.uses(s.left, s.uses)}`); });
+      // its moment is there (a conditional skill that can leave now): the tab says what it counts more
+      const mo = s.met && !over ? `×${num(s.met)}` : '';
+      this.cls(`m${s.id}`, b, 'met', !!mo);
+      this.set(`mo${s.id}`, mo, () => { (b.querySelector('.mo') as HTMLElement).textContent = mo; });
+      this.set(`u${s.id}`, `${s.left}|${mo}`, () => { b.querySelectorAll('.pips i').forEach((p, k) => p.classList.toggle('x', k >= s.left)); b.setAttribute('aria-label', `${b.dataset.label ?? ''} · ${t.uses(s.left, s.uses)}${mo ? ` · ${mo}` : ''}`); });
       this.cls(`w${s.id}`, b, 'waiting', s.waiting);
       // manual: the skill that can leave now (a use left, its gap run out, not charging) is ringed
       this.cls(`r${s.id}`, b, 'ready', this.hand && s.left > 0 && s.cool <= 0 && !s.charging && !s.waiting && !over);

@@ -45,8 +45,8 @@ const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, uses: 1, b
 const blows = (r, who, act = 'light') => r.log.filter((e) => e.who === who && e.act === act && e.ev === 'hit');
 const within = (e, t0, len) => e.t > t0 + 1e-9 && e.t < t0 + len - 1e-9;
 
-test('NK-1 / NK-11 / NK-12: thirty-three skills and the heavy blow; the nine, each its family, its rank by its role (the Last Stand an ultimate), its role, who gives it, the effects it borrows', () => {
-  assert.equal(Object.keys(SB.SKILL_BOOK).length, 34, 'thirty-three skills and the heavy attack');
+test('NK-1 / NK-11 / NK-12: thirty-three skills and the heavy blow (forty-one since the eight of journal Passe SC2); the nine, each its family, its rank by its role (the Last Stand an ultimate), its role, who gives it, the effects it borrows', () => {
+  assert.equal(Object.keys(SB.SKILL_BOOK).filter((id) => !id.startsWith('c_')).length, 34, 'thirty-three skills and the heavy attack');
   for (const [id, [family, rank, role, how, looks]] of Object.entries(NINE)) {
     const info = SB.SKILL_BOOK[id];
     assert.deepEqual([info.family, AD.skillRank(id), AD.AUTO_ROLES[id].role, SB.looksOf(id)], [family, rank, role, looks], id);
@@ -327,7 +327,7 @@ test('NK-13: the words in English and in French (names, roles, descriptions buil
   assert.deepEqual([SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_remedy', family: 'support' }, 5)[0].id, SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_thorns', family: 'defensive' }, 5)[0].id], ['s1', 'k_iron']);
   // the guide says where they come from and what they do (the chapters' own sentences)
   const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6, lday: S.LESSON.day, pnext: S.lessonPrice(4), plast: S.lessonPrice(5) });
-  assert.match(g, /On the training ground Master Corvin sells six skills, spells and supports among them, two more are drilled on the practice sand, and Corra Dunmere, beaten in a challenge, teaches the Last Stand\./);
+  assert.match(g, /On the training ground Master Corvin sells fourteen skills, spells, supports and eight that count more in their moment, two more are drilled on the practice sand, and Corra Dunmere, beaten in a challenge, teaches the Last Stand\./);
   assert.match(EN['tut.ch.duel.body'], /A hex puts one on the opponent without a blow; a remedy cures yours\./);
   assert.match(FR['tut.ch.prepare.body'], /Corra Dunmere/); assert.match(FR['tut.ch.duel.body'], /sort|maléfice/i);
   // the scouting: a rival's role line, from the data

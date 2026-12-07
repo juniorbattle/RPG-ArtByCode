@@ -1,4 +1,4 @@
-import { AUTO_RULES, autoDuel, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoStateId } from '../combat/auto';
 import { autoFoe, autoRaceSheet, autoRen } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
@@ -69,6 +69,9 @@ interface State {
   hitSum: number;
   /** the harmful states on it (the operator's GE-8 « Ainsi », journal Passe GP4-2): until when, their doses */
   sts: Partial<Record<AutoStateId, { until: number; dose: number }>>;
+  /** what a conditional skill reads (journal Passe SC2, as the duel keeps it): when this fighter last dodged, guarded or parried, when one of its skills last struck and
+   *  which; and its charges' quickening and slowing (the mark reads the condition when the blow would arrive) */
+  defAt?: number; skillAt?: number; skillId?: string; hasteUntil: number; slowUntil: number;
 }
 
 /** the HUD's reading of one fighter */
@@ -88,8 +91,10 @@ export interface AutoGauge {
 export interface AutoHudModel {
   t: number; over: boolean; winner: Seat | null;
   ren: AutoGauge; marek: AutoGauge;
-  /** Ren's four skills in his order: its gap's seconds left, whether it is the one charging, its uses in the bout and those left (`usable`: one is) */
-  slots: Array<{ id: string; family: string; cool: number; coolPct: number; charging: boolean; usable: boolean; uses: number; left: number; waiting: boolean }>;
+  /** Ren's four skills in his order: its gap's seconds left, whether it is the one charging, its uses in the bout and those left (`usable`: one is); `met`: it can be
+   *  launched now and its moment would be there when it arrives, what it then counts more (×; 0 else): the button's mark (the operator's CS-10 « Oui, pour toutes les
+   *  compétences sous condition », journal Passe SC2) */
+  slots: Array<{ id: string; family: string; cool: number; coolPct: number; charging: boolean; usable: boolean; uses: number; left: number; waiting: boolean; met: number }>;
 }
 
 export class AutoReplay {
@@ -145,7 +150,7 @@ export class AutoReplay {
       void x;
       const side: AutoSide = { hp: maxHp, maxHp, ap: 0, state: 'idle', stateT: 0, guarding: false, anim: { name: 'ready', t: 0, dur: 1, loop: true }, act: null };
       this.f[seat] = side;
-      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, boost: null, cd: {}, used: {}, rest: {}, back: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {} };
+      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, boost: null, cd: {}, used: {}, rest: {}, back: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {}, hasteUntil: 0, slowUntil: 0 };
     });
     this.out.push({ type: 'reset' });
     this.refresh();
@@ -245,6 +250,10 @@ export class AutoReplay {
         if (e.ev === 'ward') s.ward = k; else s.boost = { ...k, ...(a.role === 'load' ? { load: true } : {}) };
         s.charge = null;
         this.release(seat, tell);
+        // the quickening and the slowing of the charges, as the duel sets them (src/combat/auto.ts land)
+        if (a.role === 'haste') s.hasteUntil = e.t + AUTO_RULES.haste.dur;
+        else if (a.role === 'slow') o.slowUntil = e.t + AUTO_RULES.slow.dur;
+        else if (a.role === 'rally') s.hasteUntil = Math.max(s.hasteUntil, e.t + AUTO_RULES.rally.haste);
         // a rally (Ralliement, journal Passe SK5): every other skill's wait (its gap, its breath) and the heavy blow's end, its uses given back, as the duel does it
         if (a.role === 'rally') for (const x of [...this.fighters[seat].skills, this.fighters[seat].heavy]) if (x.id !== a.id) { delete s.cd[x.id]; delete s.rest[x.id]; if (AUTO_RULES.rally.uses && x.kind === 'skill') { s.used[x.id] = 0; s.back[x.id] = []; } }
         if (tell) this.emit({ type: 'effect', who: seat, action: a.id, family: e.ev === 'ward' ? 'defensive' : 'support', dur: eff.dur });
@@ -253,7 +262,8 @@ export class AutoReplay {
       // a remedy (Remède, journal Passe SK5): health given back to its user and every state of theirs cured, told (the number, the states ended)
       case 'heal': {
         if (e.hp !== undefined) s.side.hp = e.hp;
-        for (const k of Object.keys(s.sts) as AutoStateId[]) { delete s.sts[k]; if (tell) this.emit({ type: 'stateEnd', who: seat, state: k }); }
+        // (a reprieve gives health back and cures nothing, journal Passe SC2)
+        if (a?.role !== 'reprieve') for (const k of Object.keys(s.sts) as AutoStateId[]) { delete s.sts[k]; if (tell) this.emit({ type: 'stateEnd', who: seat, state: k }); }
         if (tell) this.emit({ type: 'heal', who: seat, action: e.act, amount: e.dmg ?? 0, hp: s.side.hp });
         break;
       }
@@ -274,6 +284,9 @@ export class AutoReplay {
         // a load is spent by the first offensive action that leaves (the duel's rule): its card goes
         if (first && kind !== 'light' && s.boost?.load) { s.boost = null; if (tell) this.emit({ type: 'boostEnd', who: seat }); }
         if (e.hp !== undefined) o.side.hp = e.hp;
+        // what the conditional skills read (journal Passe SC2), as the duel keeps it: the target's defence, the striker's skill that struck
+        if (e.ev === 'guarded' || (e.ev === 'dodged' && !e.miss)) o.defAt = e.t;
+        if (a.kind === 'skill' && e.ev !== 'dodged') { s.skillAt = e.t; s.skillId = a.id; }
         // the gauge this blow fills: the duel writes it on the blow's line (`g`, traced), so the HUD shows it at the blow (journal Passe LC5's note; lot 4 computed
         // it here, the model's gear and loads now in it)
         if (e.g !== undefined && e.ev !== 'dodged' && !o.broken) { o.g = e.g; o.gT = e.t; }
@@ -302,6 +315,7 @@ export class AutoReplay {
       // striker open (no counter-blow: AC-07): its charge ends there, told (`interrupt`, `parry`: the arena draws the parry, the HUD says both)
       case 'interrupt': case 'parry': {
         const cut = e.act ? this.acts[other].get(e.act) : undefined;
+        if (e.ev === 'parry') s.defAt = e.t;
         if (o.charge) { o.charge = null; this.release(other, tell); }
         if (o.seq) { o.seq = false; if (tell) this.emit({ type: 'sequenceEnd', who: other }); }
         if (tell) this.emit(e.ev === 'interrupt' ? { type: 'interrupt', who: other, by: seat, action: e.act } : { type: 'parry', who: seat, to: other, action: e.act, kind: cut ? kindOf(cut) : 'skill' });
@@ -314,6 +328,7 @@ export class AutoReplay {
         if (o.ward) { o.ward = null; if (tell) this.emit({ type: 'wardEnd', who: other }); }
         const b = o.boost ? this.acts[other].get(o.boost.id ?? '')?.role : undefined;
         if (o.boost && (b === 'haste' || b === 'load')) { o.boost = null; if (tell) this.emit({ type: 'boostEnd', who: other }); }
+        o.hasteUntil = Math.min(o.hasteUntil, e.t);
         if (tell) this.emit({ type: 'strip', who: other, by: seat, action: e.act });
         break;
       }
@@ -482,9 +497,34 @@ export class AutoReplay {
         const uses = a.uses ?? 0, resting = (ren.rest[a.id] ?? 0) > this.t, left = resting ? 0 : this.usesLeft(ren, a, this.t);
         // a stock spent: the seconds until its next use comes back count down on it (NK-20), as a breath's did
         const nb = a.regen && left <= 0 ? (ren.back[a.id] ?? []).find((b) => b > this.t) : undefined, wait = nb !== undefined ? nb - this.t : 0, pace = a.regen ? a.regen * (this.fighters.ren.gfx?.cd ?? 1) : 0;
-        return { id: a.id, family: familyOf(a) ?? 'offensive', cool: Math.max(cool, wait), coolPct: wait > cool ? pct(wait, pace) : cd ? pct(cool, cd.dur) : 0, charging: ren.charge?.id === a.id, usable: left > 0, uses, left, waiting: this.pressed?.skill === a.id && !this.over };
+        const charging = ren.charge?.id === a.id;
+        const met = !this.over && !charging && left > 0 && cool <= 0 ? this.momentOf(a) : 0;
+        return { id: a.id, family: familyOf(a) ?? 'offensive', cool: Math.max(cool, wait), coolPct: wait > cool ? pct(wait, pace) : cd ? pct(cool, cd.dur) : 0, charging, usable: left > 0, uses, left, waiting: this.pressed?.skill === a.id && !this.over, met };
       }),
     };
+  }
+
+  /** what a skill of Ren's would count more if he launched it now (0: nothing): its moment read when it would arrive (its charge at his Speed, quickened or slowed), by
+   *  the duel's own rules (src/combat/auto.ts: autoWhen for the conditional skills; the exploit's, the punish's, the finisher's and the last stand's as hitOnce reads them) */
+  private momentOf(a: AutoAction): number {
+    const R = AUTO_RULES, s = this.s.ren, o = this.s.marek, x = this.fighters.ren, now = this.t;
+    const at = now + a.charge * (x.tempo / Math.max(1, x.viv)) * (s.hasteUntil > now ? R.haste.k : 1) * (s.slowUntil > now ? R.slow.k : 1);
+    const open = o.openUntil >= at, broken = o.broken && o.stunEnd >= at, c = o.charge, exposed = !!c && c.kind !== 'light' && c.leave >= at;
+    const foeHp = o.side.hp / o.side.maxHp, hp = s.side.hp / s.side.maxHp;
+    switch (a.role) {
+      case 'exploit': return open || broken || exposed ? R.exploit.hi / R.exploit.lo : 0;
+      case 'punish': return exposed ? R.punish : 0;
+      case 'finisher': return foeHp < R.finisher.below ? R.finisher.hi / R.finisher.lo : 0;
+      case 'laststand': return hp < R.laststand.below ? R.laststand.hi / R.laststand.lo : 0;
+      default: break;
+    }
+    const yes = autoWhen(a.role, {
+      at, id: a.id, defAt: s.defAt, skillAt: s.skillAt, skillId: s.skillId, wardUntil: s.ward?.until ?? 0, hp,
+      dry: x.skills.some((b) => b.id !== a.id && this.usesLeft(s, b, at) <= 0),
+      foe: { hp: foeHp, gauge: broken ? R.gauge.max : Math.max(0, o.g - R.gauge.decay * (now - o.gT)), broken, statesUntil: Math.max(0, ...Object.values(o.sts).map((v) => v?.until ?? 0)) },
+    });
+    if (!yes) return 0;
+    return a.role === 'reprieve' ? R.reprieve.hi / R.reprieve.lo : (R.when as Partial<Record<string, { mul: number }>>)[a.role ?? '']?.mul ?? 0;
   }
 
   /** the time of the last line of the script played */

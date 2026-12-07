@@ -34,6 +34,7 @@ const ROLE: Record<AutoRole, TextKey> = {
   ward: 'ui.role.ward', parry: 'ui.role.parry', haste: 'ui.role.haste', slow: 'ui.role.slow', load: 'ui.role.load',
   finisher: 'ui.role.finisher', strip: 'ui.role.strip', evade: 'ui.role.evade', recover: 'ui.role.recover', sap: 'ui.role.sap',
   hex: 'ui.role.hex', mend: 'ui.role.mend', thorns: 'ui.role.thorns', frenzy: 'ui.role.frenzy', rally: 'ui.role.rally', flurry: 'ui.role.flurry', laststand: 'ui.role.laststand',
+  counter: 'ui.role.counter', topple: 'ui.role.topple', allin: 'ui.role.allin', burst: 'ui.role.burst', chain: 'ui.role.chain', bash: 'ui.role.bash', first: 'ui.role.first', reprieve: 'ui.role.reprieve',
 };
 /** a skill's role in the duel, in words (PB-1: « un rôle par compétence ») */
 export const roleName = (id: string): string => { const r = AUTO_ROLES[id]?.role; return r ? tx(ROLE[r]) : ''; };
@@ -45,8 +46,8 @@ export const rankName = (id: string): string => tx(RANK[skillRank(id)]);
 const pct = (k: number): number => Math.round(Math.abs(k - 1) * 100);
 const cap = (t: string): string => t[0].toUpperCase() + t.slice(1);
 
-/** what the skill does, in a sentence made of its numbers */
-function doesWhat(f: SkillFigures): string {
+/** what the skill does, in a sentence made of its numbers (the skills page, and Master Corvin's goods since journal Passe SC2) */
+export function doesWhat(f: SkillFigures): string {
   const both = (a: string, b: string): string => (a && b ? tx('ui.skill.both', { a, b }) : a || b);
   // a support says its role's effect (PB-1: the haste and the slow on the charges, the load on the next offensive action), a parry its window
   if (f.role === 'haste') return tx('ui.skill.haste', { dur: f.dur, pct: pct(AUTO_RULES.haste.k) });
@@ -60,10 +61,25 @@ function doesWhat(f: SkillFigures): string {
   if (f.role === 'frenzy') return tx('ui.skill.frenzy', { dur: f.dur, dealt: pct(AUTO_RULES.frenzy.dealt), taken: pct(AUTO_RULES.frenzy.taken) });
   if (f.role === 'rally') return tx('ui.skill.rally', { dur: f.dur, pct: pct(AUTO_RULES.haste.k) });
   if (f.role === 'flurry') return tx('ui.skill.flurry', { dur: f.dur, pct: pct(AUTO_RULES.flurry.k) });
+  // the reprieve says its two shares (journal Passe SC2); a conditional blow says below, after its damage, when it counts more
+  if (f.role === 'reprieve') return tx('ui.skill.reprieve', { lo: Math.round(AUTO_RULES.reprieve.lo * 100), hi: Math.round(AUTO_RULES.reprieve.hi * 100), pct: Math.round(AUTO_RULES.reprieve.below * 100) });
   if (f.ward) return `${tx('ui.skill.ward', { dur: f.dur, what: both(f.ward.damage !== 1 ? tx('ui.skill.lessHit', { pct: pct(f.ward.damage) }) : '', f.ward.resist !== 1 ? tx('ui.skill.lessGauge', { pct: pct(f.ward.resist) }) : '') })}${f.role === 'thorns' ? ` ${tx('ui.skill.thornsBack', { pct: Math.round(AUTO_RULES.thorns.reflect * 100) })}` : ''}`;
   if (f.boost) return tx('ui.skill.boost', { dur: f.dur, what: both(f.boost.damage !== 1 ? tx('ui.skill.moreHit', { pct: pct(f.boost.damage) }) : '', f.boost.resist !== 1 ? tx('ui.skill.moreGauge', { pct: pct(f.boost.resist) }) : '') });
   // a skill that strikes several blows says so, their damage added up as the duel adds it (journal Passe CO2)
-  return `${f.hits > 1 ? tx('ui.skill.strikes', { n: f.hits, damage: f.damage, gauge: f.gauge }) : tx('ui.skill.strike', { damage: f.damage, gauge: f.gauge })}${f.pierce ? ` ${tx('ui.skill.pierce')}` : ''}${f.role === 'laststand' ? ` ${tx('ui.skill.lastStand', { k: num(AUTO_RULES.laststand.hi), pct: Math.round(AUTO_RULES.laststand.below * 100) })}` : ''}`;
+  return `${f.hits > 1 ? tx('ui.skill.strikes', { n: f.hits, damage: f.damage, gauge: f.gauge }) : tx('ui.skill.strike', { damage: f.damage, gauge: f.gauge })}${f.pierce ? ` ${tx('ui.skill.pierce')}` : ''}${f.role === 'laststand' ? ` ${tx('ui.skill.lastStand', { k: num(AUTO_RULES.laststand.hi), pct: Math.round(AUTO_RULES.laststand.below * 100) })}` : ''}${whenLine(f.role)}`;
+}
+
+/** when a conditional blow counts more, with the duel's numbers (CS-1 « Elles se lancent quand je veux, plus fortes dans la condition », journal Passe SC2) */
+function whenLine(role: AutoRole | undefined): string {
+  const w = AUTO_RULES.when;
+  const line = role === 'counter' ? tx('ui.skill.whenCounter', { k: num(w.counter.mul), win: w.counter.win })
+    : role === 'topple' ? tx('ui.skill.whenTopple', { k: num(w.topple.mul), g: num(w.topple.gauge), pct: Math.round(w.topple.above * 100) })
+    : role === 'allin' ? tx('ui.skill.whenAllin', { k: num(w.allin.mul) })
+    : role === 'burst' ? tx('ui.skill.whenBurst', { k: num(w.burst.mul) })
+    : role === 'chain' ? tx('ui.skill.whenChain', { k: num(w.chain.mul), win: w.chain.win })
+    : role === 'bash' ? tx('ui.skill.whenBash', { k: num(w.bash.mul), g: num(w.bash.gauge) })
+    : role === 'first' ? tx('ui.skill.whenFirst', { k: num(w.first.mul), pct: Math.round(w.first.above * 100) }) : '';
+  return line ? ` ${line}` : '';
 }
 
 /** the figures now and at the next level */
@@ -91,6 +107,7 @@ const AUTO_TEXT: Record<AutoRole, TextKey> = {
   ward: 'ui.skill.autoWard', parry: 'ui.skill.autoParry', haste: 'ui.skill.autoHaste', slow: 'ui.skill.autoSlow', load: 'ui.skill.autoLoad',
   finisher: 'ui.skill.autoFinisher', strip: 'ui.skill.autoStrip', evade: 'ui.skill.autoEvade', recover: 'ui.skill.autoRecover', sap: 'ui.skill.autoOff',
   hex: 'ui.skill.autoHex', mend: 'ui.skill.autoMend', thorns: 'ui.skill.autoThorns', frenzy: 'ui.skill.autoFrenzy', rally: 'ui.skill.autoRally', flurry: 'ui.skill.autoFlurry', laststand: 'ui.skill.autoLastStand',
+  counter: 'ui.skill.autoCounter', topple: 'ui.skill.autoTopple', allin: 'ui.skill.autoAllin', burst: 'ui.skill.autoBurst', chain: 'ui.skill.autoChain', bash: 'ui.skill.autoBash', first: 'ui.skill.autoFirst', reprieve: 'ui.skill.autoReprieve',
 };
 /** when a skill leaves, said in a sentence: its condition, the automatic's own rule spelt out for its role */
 function whenText(s: GameState, id: string, foe?: string): string {

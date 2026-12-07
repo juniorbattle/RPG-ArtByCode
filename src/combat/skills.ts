@@ -65,11 +65,18 @@ export const EXTRA_CHARGE: Record<string, Times> = {
   q_dust: [3.0, 2.8, 2.65, 2.45, 2.3], q_hex: [3.4, 3.2, 3.0, 2.75, 2.55], q_palsy: [3.0, 2.8, 2.65, 2.45, 2.3], q_remedy: [4.25, 4.0, 3.75, 3.5, 3.25],
   q_thorns: [3.0, 2.8, 2.65, 2.45, 2.3], q_fury: [4.25, 4.0, 3.75, 3.5, 3.25], q_rally: [4.25, 4.0, 3.75, 3.5, 3.25], q_flurry: [3.0, 2.8, 2.65, 2.45, 2.3], q_last: [7.65, 6.95, 6.3, 5.7, 5.1],
 };
+/** the conditional skills (journal Passe SC2): each the charge of the skill it was measured against, by level (the counter, the burst and the follow-through the Flash
+ *  cut's; the other blows the Lunge's; the reprieve the Remedy's) */
+export const WHEN_CHARGE: Record<string, Times> = {
+  c_counter: trimmed(BASE_CHARGE.t1), c_burst: trimmed(BASE_CHARGE.t1), c_chain: trimmed(BASE_CHARGE.t1),
+  c_topple: trimmed(BASE_CHARGE.t2), c_bash: trimmed(BASE_CHARGE.t2), c_first: trimmed(BASE_CHARGE.t2), c_allin: trimmed(BASE_CHARGE.t2), c_brink: EXTRA_CHARGE.q_remedy,
+};
 export const SKILLS: Record<string, SkillDef> = {
   ...Object.fromEntries(Object.entries(BASE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: trimmed(t), source: SOURCE[id] }])),
   ...Object.fromEntries(Object.entries(SIGNATURE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'challenge' as const }])),
   ...Object.fromEntries(Object.entries(TOWN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'challenge' as const }])),
   ...Object.fromEntries(Object.entries(EXTRA_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
+  ...Object.fromEntries(Object.entries(WHEN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
 };
 
 export const clampLevel = (n: number): number => Math.max(1, Math.min(MAX_LEVEL, Math.round(n)));

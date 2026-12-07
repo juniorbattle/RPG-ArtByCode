@@ -27,7 +27,9 @@ export type AutoFamily = 'offensive' | 'defensive' | 'support';
  *  cannot be parried), evade (a stance in which every blow that can be dodged is dodged), recover (one's own gauge emptied by a share), sap (the target's skills and
  *  heavy blow wait) */
 export type AutoRole = 'exploit' | 'punish' | 'pierce' | 'breaker' | 'opener' | 'interrupt' | 'ward' | 'parry' | 'haste' | 'slow' | 'load' | 'finisher' | 'strip' | 'evade' | 'recover' | 'sap'
-  | 'hex' | 'mend' | 'thorns' | 'frenzy' | 'rally' | 'flurry' | 'laststand';
+  | 'hex' | 'mend' | 'thorns' | 'frenzy' | 'rally' | 'flurry' | 'laststand'
+  /** the conditional skills (journal Passe SC2): seven blows that count more in their moment (AUTO_RULES.when), and a heal that gives more near the fall (reprieve) */
+  | 'counter' | 'topple' | 'allin' | 'burst' | 'chain' | 'bash' | 'first' | 'reprieve';
 /** a ward (on oneself: the damage and the gauge one takes ×) or a support's effect, for `dur` seconds */
 export interface AutoEffect { dur: number; dmg: number; gauge: number; reflect?: number }
 /** A harmful state (the operator's note on GP-21, word for word « prevoit aussi un chantier d'optimisation concernant les stats d'etat nefastes comme poison,
@@ -177,6 +179,16 @@ export const AUTO_RULES = {
    *  lets through sent back to its striker; a frenzy's length, its damage dealt × and taken × on both sides' blows; a flurry's length and its light attack's charge ×;
    *  a last stand × `hi` when one's own health is under `below` of its maximum, × `lo` else */
   mend: { share: 0.05 }, thorns: { reflect: 1 }, frenzy: { dur: 15, dealt: 1.75, taken: 1.25 }, flurry: { dur: 15, k: 0.3 }, rally: { uses: 1, haste: 6 }, laststand: { hi: 3, lo: 1, below: 0.45 },
+  /** the conditional skills (the operator's sheet https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv, journal Passes SC1 / SC2: CS-1 « Elles se lancent quand je veux, plus
+   *  fortes dans la condition », CS-2 to CS-5 and CS-7 « L’adopter avec ces nombres », CS-6 « L’adopter à ×6 », CS-8 and CS-9 kept by his notes), read when the blow
+   *  arrives (autoWhen): × `mul` on the damage and × `gauge` on the gauge when the condition is there. `win` the seconds a defence (counter) or another skill's blow
+   *  (chain) still counts; `above` the share of the opponent's gauge (topple) or health (first). The reprieve gives back `hi` of the maximum health under `below` of it,
+   *  `lo` else. `lastResort`: under this share of its own health the automatic launches a conditional blow outside its moment */
+  when: {
+    counter: { mul: 4, gauge: 1, win: 7 }, topple: { mul: 5, gauge: 5, above: 0.5 }, allin: { mul: 5.5, gauge: 1 }, burst: { mul: 4.5, gauge: 1 },
+    chain: { mul: 6, gauge: 1, win: 15 }, bash: { mul: 3.5, gauge: 1.5 }, first: { mul: 6, gauge: 1, above: 0.7 },
+  },
+  reprieve: { below: 0.35, hi: 0.06, lo: 0.02 }, lastResort: 0.3,
   /** the harmful states (the operator's sheet https://claude.ai/artifact/DqsBjqLm1UQG4ChPC2EeRW, thirteen of thirteen at the recommendation, journal Passe GP4-2; GE-1 « Ces quatre », GE-2 « Ces nombres », GE-3 « Un état n’achève pas »; briefs/combat-auto.md § 41): their length (s), their doses
    *  at most (a new one refreshes the length), the poison's and the burn's share of the target's maximum health each `tick` s by dose, the blindness's miss, the
    *  bleeding's share of the maximum health each action its fighter starts, by dose; `lethal` false: a state leaves its fighter at 1 health at least (a blow ends the
@@ -263,6 +275,8 @@ export interface AutoSide {
   gfx: AutoGearFx; next: Load | null; used: Record<string, number>; back?: Record<string, number[]>; openUntil: number; hasteUntil: number; slowUntil: number;
   /** frozen by a paralysis until (GC-3) */
   frozenUntil?: number;
+  /** when it last dodged, guarded or parried a blow; when one of its skills last struck, and which (the conditional skills read them: autoSight) */
+  defAt?: number; skillAt?: number; skillId?: string;
   /** the frenzy's and the flurry's ends (journal Passe SK5) */
   frenzyUntil?: number; flurryUntil?: number;
   /** the harmful states on it (GE-1) and its counts of them */
@@ -410,9 +424,14 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     }
     // the supports of journal Passe SK5: a hex puts its state on the opponent (a draw of its own, resisted as a blow's state is), a mend gives health back and cures one's states, a frenzy
     // and a flurry run for their length, a rally brings every other skill's wait (its gap, its breath) and the heavy blow's to an end
-    if (a.role === 'hex' || a.role === 'mend' || a.role === 'frenzy' || a.role === 'flurry' || a.role === 'rally') {
+    if (a.role === 'hex' || a.role === 'mend' || a.role === 'frenzy' || a.role === 'flurry' || a.role === 'rally' || a.role === 'reprieve') {
       const g = other(f);
-      if (a.role === 'frenzy') f.frenzyUntil = t + R.frenzy.dur;
+      // a reprieve (journal Passe SC2): more health given back the nearer the fall; it cures no state (that is the mend's)
+      if (a.role === 'reprieve') {
+        const heal = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * (f.hp / f.maxHp < R.reprieve.below ? R.reprieve.hi : R.reprieve.lo))); f.hp += heal;
+        log && put({ t: T(), who: f.x.id, ev: 'heal', act: a.id, dmg: heal, hp: f.hp });
+      }
+      else if (a.role === 'frenzy') f.frenzyUntil = t + R.frenzy.dur;
       else if (a.role === 'flurry') f.flurryUntil = t + R.flurry.dur;
       else if (a.role === 'rally') { for (const s of [...f.x.skills, f.x.heavy]) if (s.id !== a.id) { f.cd[s.id] = 0; if (R.rally.uses && s.kind === 'skill') { f.used[s.id] = 0; if (f.back) f.back[s.id] = []; } } if (R.rally.haste) f.hasteUntil = Math.max(f.hasteUntil, t + R.rally.haste); }
       else if (a.role === 'mend') {
@@ -451,6 +470,9 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   function hitOnce(f: AutoSide): void {
     const c = f.combo!, a = c.a, share = c.hits[c.i], g = other(f); c.i++;
     settle(g);
+    // a conditional skill (journal Passe SC2): whether its moment is there as the blow arrives, before its own effects
+    const W = a.role ? (R.when as Partial<Record<AutoRole, { mul: number; gauge: number }>>)[a.role] : undefined;
+    const wh = W && autoWhen(a.role, autoSight(f, g, a.id, t, gaugeNow(g)), R) ? W : null;
     // the blindness (GE-1): a blinded fighter's hit misses by its own keyed draw, told as dodged with `miss` (the arena says « Missed »); a big action missed opens its
     // striker as one dodged does; it is not a blow the opponent dodged (`wasted`, the notebook's word, does not count it)
     const bd = f.sts.blind;
@@ -470,7 +492,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       else if (!exposed && !a.pierce && !lastPierce && autoDraw(s0, f.i, c.k, c.i, DRAW.guard) < Math.min(R.react.cap, R.react.guard * ratio(g.x.def, atkOf(f)) * (a.kind === 'light' ? 1 : R.react.skillGuard) * (g.gfx.guardChance ?? 1) * (st?.guard ?? 1))) res = 'guarded';
     }
     if (res === 'dodged') {
-      g.n.dodged++; if (a.kind !== 'light') f.n.wasted++;
+      g.n.dodged++; g.defAt = t; if (a.kind !== 'light') f.n.wasted++;
       // a big action dodged leaves its striker open (the whiff)
       if (a.kind !== 'light' && c.i === 1 && R.whiff) { f.openUntil = Math.max(f.openUntil, t + R.whiff); g.n.opened++; }
       log && put({ t: T(), who: f.x.id, ev: 'dodged', act: a.id }); return;
@@ -478,7 +500,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     const wardOn = !!g.ward && g.ward.until > t;
     // a parry (a ward of the parry role) takes a big blow and leaves its striker open, the rest of its enchaînement lost (no counter-blow: AC-07)
     if (wardOn && g.ward!.parry && a.kind !== 'light' && c.i === 1 && !a.unparry) {
-      f.openUntil = Math.max(f.openUntil, t + R.parry.open); c.i = c.hits.length; g.n.parried++; g.n.opened++;
+      f.openUntil = Math.max(f.openUntil, t + R.parry.open); c.i = c.hits.length; g.n.parried++; g.n.opened++; g.defAt = t;
       log && put({ t: T(), who: g.x.id, ev: 'parry', act: a.id }); return;
     }
     const red = Math.min(R.guard.hi, Math.max(R.guard.lo, R.guard.base * ratio(g.x.def, atkOf(f))));
@@ -491,6 +513,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     if (a.role === 'punish' && exposed) k *= R.punish;
     if (a.role === 'finisher') k *= g.hp / g.maxHp < R.finisher.below ? R.finisher.hi : R.finisher.lo;
     if (a.role === 'laststand') k *= f.hp / f.maxHp < R.laststand.below ? R.laststand.hi : R.laststand.lo;
+    if (wh) k *= wh.mul;
     // a frenzy (journal Passe SK5): the blows of the fighter in it count more, the blows it takes too
     if ((f.frenzyUntil ?? 0) > t) k *= R.frenzy.dealt;
     if ((g.frenzyUntil ?? 0) > t) k *= R.frenzy.taken;
@@ -499,7 +522,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     if (a.kind === 'light' && g.gfx.lightTaken) k *= g.gfx.lightTaken;
     const dmg = Math.max(1, Math.round((a.power ?? 0) * share * k));
     g.hp = Math.max(0, g.hp - dmg); f.n.dmg += dmg; if (g.broken) f.n.dmgBroken += dmg; if (a.kind !== 'light') f.n.skillDmg += dmg;
-    if (res === 'guarded') g.n.guarded++; else g.n.hit++;
+    if (res === 'guarded') { g.n.guarded++; g.defAt = t; } else g.n.hit++;
+    if (a.kind === 'skill') { f.skillAt = t; f.skillId = a.id; }
     f.n.hits++;
     const line: AutoEvent | null = log ? { t: T(), who: f.x.id, ev: res, act: a.id, dmg, hp: g.hp, hit: c.i, ...(o.trace ? { fx: wardOn ? 1 : 0 } : {}) } : null;
     if (line) put(line);
@@ -519,7 +543,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     }
     if (!g.broken) {
       const gm = res === 'guarded' ? g.gfx.guardGauge ?? R.gauge.guardMul : 1;
-      addGauge(g, autoGaugeHit(a, share, g.x.end, R) * gm * (c.load ? c.load.gauge : 1) * (wardOn ? g.ward!.gauge : 1) * (f.gfx.gauge ?? 1));
+      addGauge(g, autoGaugeHit(a, share, g.x.end, R) * gm * (c.load ? c.load.gauge : 1) * (wardOn ? g.ward!.gauge : 1) * (f.gfx.gauge ?? 1) * (wh ? wh.gauge : 1));
     }
     // a strip (Disarm, NC-4) lifts the target's ward, haste and load; a sap that lands (Wrist Strike, NC-7) makes its skills and heavy blow wait
     if (c.i === 1 && a.role === 'strip' && (wardOn || g.hasteUntil > t || !!g.next)) { g.ward = null; g.hasteUntil = Math.min(g.hasteUntil, t); g.next = null; log && put({ t: T(), who: f.x.id, ev: 'strip', act: a.id }); }
@@ -592,6 +616,37 @@ export function autoFormsOf(seed: number, R: Pick<AutoRules, 'form'> = AUTO_RULE
 // --------------------------------------------------------------------------------------------------------------------------------- the plan and the automatic
 
 const active = (e: { until: number } | null, t: number): boolean => !!e && e.until > t;
+
+/** What a conditional skill reads of the duel (journal Passe SC2), as the duel knows it and as the arena sees it: the time its blow arrives (`at`), the skill asking (a
+ *  follow-through is not its own opener), when oneself last defended and which skill of one's last struck, whether another of one's skills has no use left, one's own
+ *  ward and health, the opponent's health (shares of the maximum), gauge, break and states */
+export interface AutoSight {
+  at: number; id: string;
+  defAt?: number; skillAt?: number; skillId?: string;
+  dry: boolean; wardUntil: number; hp: number;
+  foe: { hp: number; gauge: number; broken: boolean; statesUntil: number };
+}
+/** whether a conditional skill's moment is there (false for any other role): the one rule the duel, the automatic and the arena's mark read */
+export function autoWhen(role: AutoRole | undefined, x: AutoSight, R: Pick<AutoRules, 'when' | 'reprieve' | 'gauge'> = AUTO_RULES): boolean {
+  switch (role) {
+    case 'counter': return x.defAt !== undefined && x.defAt >= x.at - R.when.counter.win;
+    case 'topple': return !x.foe.broken && x.foe.gauge >= R.when.topple.above * R.gauge.max;
+    case 'allin': return x.dry;
+    case 'burst': return x.foe.statesUntil > x.at;
+    case 'chain': return x.skillAt !== undefined && x.skillAt >= x.at - R.when.chain.win && x.skillId !== x.id;
+    case 'bash': return x.wardUntil > x.at;
+    case 'first': return x.foe.hp > R.when.first.above;
+    case 'reprieve': return x.hp < R.reprieve.below;
+    default: return false;
+  }
+}
+/** the duel's own sight of a blow of `f` on `g` arriving at `at` (`gauge`: the opponent's gauge now) */
+export function autoSight(f: AutoSide, g: AutoSide, id: string, at: number, gauge: number): AutoSight {
+  const dry = f.x.skills.some((s) => s.id !== id && (f.used[s.id] ?? 0) - (f.back?.[s.id]?.filter((r) => r <= at).length ?? 0) >= (s.uses ?? Infinity));
+  let statesUntil = 0;
+  for (const k of AUTO_STATE_IDS) { const s = g.sts[k]; if (s && s.until > statesUntil) statesUntil = s.until; }
+  return { at, id, defAt: f.defAt, skillAt: f.skillAt, skillId: f.skillId, dry, wardUntil: f.ward?.until ?? 0, hp: f.hp / f.maxHp, foe: { hp: g.hp / g.maxHp, gauge, broken: g.broken, statesUntil } };
+}
 /** an offensive skill: neither a ward nor a support */
 export const offensive = (a: AutoAction): boolean => !a.ward && !a.boost && a.kind === 'skill';
 
@@ -655,6 +710,10 @@ export function autoRole(v: AutoView, x: AutoFighter, s: AutoAction): boolean {
   switch (s.role) {
     case 'exploit': return condHolds('open', v, x, s) || foe.hp / foe.maxHp < 0.25 || me.hp / me.maxHp < L * 0.6;
     case 'punish': return true;
+    // the conditional blows (journal Passe SC2): kept for their moment, or nearly down; the reprieve once low enough to give its most
+    case 'counter': case 'topple': case 'allin': case 'burst': case 'chain': case 'bash': case 'first':
+      return autoWhen(s.role, autoSight(me, foe, s.id, t + v.chargeOf(me, s), v.gauge(foe)), v.rules) || me.hp / me.maxHp < v.rules.lastResort;
+    case 'reprieve': return me.hp / me.maxHp < v.rules.reprieve.below;
     case 'haste': return me.hp / me.maxHp < 0.5;
     case 'slow': return condHolds('incoming', v, x, s) || late;
     case 'load': return condHolds('follow', v, x, s);

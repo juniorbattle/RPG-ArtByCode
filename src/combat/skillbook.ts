@@ -40,6 +40,11 @@ export const NEW_SKILLS: Record<string, DynActionDef> = {
   q_thorns: ren({ id: 'q_thorns', name: 'Thorn Guard', family: 'defensive', apCost: 2 }), q_fury: ren({ id: 'q_fury', name: 'Reckless Fury', family: 'support', apCost: 3 }),
   q_rally: ren({ id: 'q_rally', name: 'Rally', family: 'support', apCost: 3 }), q_flurry: ren({ id: 'q_flurry', name: 'Flurry', family: 'support', apCost: 2 }),
   q_last: ren({ id: 'q_last', name: 'Last Stand', family: 'offensive', apCost: 4 }),
+  // the conditional skills (journal Passe SC2; their numbers are the duel played by the computer's)
+  c_counter: ren({ id: 'c_counter', name: 'Counterstroke', family: 'offensive', apCost: 2 }), c_topple: ren({ id: 'c_topple', name: 'Tipping Point', family: 'offensive', apCost: 2 }),
+  c_allin: ren({ id: 'c_allin', name: 'All In', family: 'offensive', apCost: 2 }), c_burst: ren({ id: 'c_burst', name: 'Detonation', family: 'offensive', apCost: 2 }),
+  c_chain: ren({ id: 'c_chain', name: 'Follow-through', family: 'offensive', apCost: 2 }), c_bash: ren({ id: 'c_bash', name: 'Shield Bash', family: 'offensive', apCost: 2 }),
+  c_first: ren({ id: 'c_first', name: 'First Blood', family: 'offensive', apCost: 2 }), c_brink: ren({ id: 'c_brink', name: 'Reprieve', family: 'support', apCost: 3 }),
 };
 
 /** every skill of the catalogue: the heavy attack (journal Passe CH1), today's six and the six new ones (thirteen: the brief's « une douzaine au
@@ -84,6 +89,13 @@ export const SKILL_BOOK: Record<string, SkillInfo> = {
   q_thorns: { id: 'q_thorns', family: 'defensive', source: 'buy', price: 40, looks: 'k_iron' }, q_fury: { id: 'q_fury', family: 'support', source: 'train', looks: 'k_cry' },
   q_rally: { id: 'q_rally', family: 'support', source: 'buy', price: 50, looks: 's1' }, q_flurry: { id: 'q_flurry', family: 'support', source: 'train', looks: 's1' },
   q_last: { id: 'q_last', family: 'offensive', source: 'challenge', teacher: 'corra', looks: 't4' },
+  // the conditional skills (the operator's CS-11 « Maître Corvin les vend, 30 à 50 pièces » and CS-12 « Ces noms et ces emprunts », journal Passe SC2: the Golden Riposte's
+  // effects for the counterstroke, the Docks' shoulder for the tipping point, the Wild blow for All In, Breach for the detonation, the Flash cut for the follow-through, the
+  // Fervour for the reprieve, the Lunge's thrust for the shield bash and the first blood; each price « proposé » within his range)
+  c_counter: { id: 'c_counter', family: 'offensive', source: 'buy', price: 40, looks: 'm_riposte' }, c_topple: { id: 'c_topple', family: 'offensive', source: 'buy', price: 45, looks: 'm_shoulder' },
+  c_allin: { id: 'c_allin', family: 'offensive', source: 'buy', price: 45, looks: 'm_wild' }, c_burst: { id: 'c_burst', family: 'offensive', source: 'buy', price: 40, looks: 'k_sunder' },
+  c_chain: { id: 'c_chain', family: 'offensive', source: 'buy', price: 35, looks: 't1' }, c_brink: { id: 'c_brink', family: 'support', source: 'buy', price: 40, looks: 's1' },
+  c_bash: { id: 'c_bash', family: 'offensive', source: 'buy', price: 35, looks: 't2' }, c_first: { id: 'c_first', family: 'offensive', source: 'buy', price: 30, looks: 't2' },
 };
 /** the skill whose recipe and sound an action plays (its own, or the one it borrows: NC-10) */
 export const looksOf = (id: string): string => SKILL_BOOK[id]?.looks ?? id;
