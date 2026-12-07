@@ -17,6 +17,7 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `gabarit.mjs` | le point de départ à copier : un estoc volontairement simple, une couche après l'autre |
 | `couperet.mjs` | le premier essai, une entaille : un coup qui avance |
 | `rempart.mjs` | le second, une garde : une construction qui se dresse, encaisse et s'écroule (fait avec le seul skill) |
+| `coup-lourd.mjs` | le coup lourd en aplats avec trait d'encre (essai VX-3) : son shader est `src/lab/inkBlow.ts`, que le jeu joue en DEV avec `?fxtrial=encre` |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
