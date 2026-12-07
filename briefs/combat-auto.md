@@ -1957,6 +1957,75 @@ Statut : **construit** dans le jeu par défaut (anglais et français). Aucun con
 ### 47.4 Écarts consignés (non tranchés par un agent)
 - Le contrat projet § 6.1 dit « un nombre d'usages par combat selon leur niveau et un délai entre deux » et « selon le mode choisi par le joueur » : le jeu joue maintenant des usages par souffle et, pour les combats du tournoi, la main sans choix. **Amendé le 01/12/2026** : le texte du contrat a été proposé à l'opérateur, qui a répondu « Oui, l'amender » (décision A3, citée mot pour mot dans l'en-tête du contrat) ; l'en-tête porte l'amendement et le texte d'avant, le § 6.1 dit maintenant « un nombre d'usages de suite selon leur niveau et un délai entre deux, puis un souffle après le dernier usage qui les rend entières », les compétences lancées à la main, toujours dans les combats du tournoi et, hors tournoi, selon le mode choisi.
 
+## 48. D'autres compétences : neuf compétences sur sept leviers du duel, et la question du souffle (06-07/12/2026, journal Passe SK5)
+
+### 48.1 La demande de l'opérateur (06/12/2026, mot pour mot)
+
+> Je voudrais atteindre d'autres compétences afin d'avoir un large éventail et proposer une diversité dans le gameplay combat
+
+### 48.2 Les décisions de sa fiche (https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF, `briefs/fiche-competences-sk5.html`, NK-1 à NK-16, lues le 07/12/2026, seize sur seize à la recommandation), mot pour mot
+
+NK-1 « Les neuf » (sa note : « si tu en as d'autres en tete continue a proposer surtout les competences sous conditions ... », un lot de plus à instruire) ; NK-2, NK-3, NK-4, NK-6, NK-7, NK-8, NK-9 et NK-10 « L’adopter avec ces nombres » ; NK-5 « L’adopter à 5 % » ; NK-11 « Cette répartition » ; NK-12 « Une ultime, la cinématique de l’Estoc » ; NK-13 « Ces noms et ces emprunts » ; NK-14 « Ne pas recaler » ; NK-15 « Ces conditions » ; NK-16 « Construire maintenant ». Aucune décision A3.
+
+### 48.3 Ce qui est construit (jeu par défaut, anglais et français, clavier et manette)
+
+Sept leviers du duel qu'aucune compétence ne touchait, neuf compétences `q_*` et sept rôles de plus (`hex`, `mend`, `thorns`, `frenzy`, `rally`, `flurry`, `laststand`) :
+
+| Compétence | Rôle (famille, rang) | Ce qu'elle fait au niveau 1 | Charge de | Écart | Où |
+|---|---|---|---|---|---|
+| Poudre aveuglante | sort (soutien, technique) | 12 s, 49 % des coups de l'adversaire ratent (l'état « aveuglé » × 2 de durée, × 1,4 de force) | Pas de côté (3,0 s) | 16 s | maître Corvin, 30 pièces |
+| Maléfice | sort | 28 s, l'Attaque de l'adversaire −37,5 % (la malédiction × 3,5, × 1,5) | Coup au poignet (3,4 s) | 16 s | maître Corvin, 35 pièces |
+| Toucher engourdissant | sort | 17,6 s, 45 % des actions qu'il commence se figent 1,5 s (la paralysie × 2,2, × 1,5) | Pas de côté (3,0 s) | 16 s | maître Corvin, 35 pièces |
+| Remède | soigner (soutien, technique) | 5 % de la santé maximale rendus d'un coup, tous ses états guéris | Second souffle (4,25 s) | 28 s | maître Corvin, 40 pièces |
+| Garde d'épines | renvoyer (défense, technique) | une protection de 15 s (5 × le facteur de durée de la cadence, 3) : les coups ne prennent que 60 % de leur dégât et de leur jauge, celui qui frappe reçoit autant en retour | Pas de côté (3,0 s) | 16 s | maître Corvin, 40 pièces |
+| Fureur téméraire | se déchaîner (soutien, technique) | 15 s, ses coups × 1,75, les coups reçus × 1,25 | Second souffle (4,25 s) | 28 s | le sable d'entraînement |
+| Ralliement | rallier (soutien, technique) | met fin à l'attente de toutes ses autres compétences et de son coup puissant, rend leurs usages, ses charges 30 % plus courtes pendant 6 s | Second souffle (4,25 s) | 28 s | maître Corvin, 50 pièces |
+| Rafale | faire une rafale (soutien, technique) | 15 s, son coup simple se charge à 30 % de son temps | Pas de côté (3,0 s) | 16 s | le sable d'entraînement |
+| Dernier sursaut | dernier sursaut (attaque, **ultime**) | la charge et la puissance du Coup de grâce, × 3 quand sa santé est sous 45 %, × 1 sinon | Coup de grâce (7,65 s) | 28 s | Corra Dunmere (quai), un défi gagné |
+
+- Le moteur : `src/combat/auto.ts` (`land`, `hitOnce`, `chargeFor`, `autoRole`, `AUTO_RULES.mend / thorns / frenzy / flurry / rally / laststand`, les événements `heal` et `reflect`), `src/combat/autoData.ts` (`AUTO_SKILLS`, `AUTO_ROLES`, `AUTO_SKILL_STATES` avec le champ `mul`, `AUTO_CONDS_BY_ROLE`), `skillbook.ts` (qui donne quoi : six à l'achat chez maître Corvin, deux au sable, la dernière par Corra, le catalogue à trente-trois compétences et le coup puissant), `skills.ts` (les charges). Chaque compétence emprunte les effets et le son d'une autre (NK-13, `looksOf`) : aucune image nouvelle.
+- Le rang suit le rôle sans exception (`RANK_OF_ROLE`) : le Dernier sursaut est une ultime (une seule par kit, `kitRankFault`), sa cinématique se joue à chaque réussite, hors plafond, comme celle de l'Estoc (`CINE_RULE`), sa pastille de la barre est celle d'une ultime, le carnet de maître Corvin compte son échec.
+- Les conditions du plan par rôle (NK-15, `AUTO_CONDS_BY_ROLE`) : la règle de l'automatique pour un sort est « tant que son état n'est pas déjà sur l'adversaire », pour Remède « une fois blessé (au-delà de 7,5 % de la santé) ou quand un état pèse », pour la Garde d'épines celle d'une protection, pour la Fureur « l'adversaire est touché (sous 70 %) et le joueur au-dessus de 40 % », pour le Ralliement « deux de ses autres compétences attendent », pour la Rafale « dès qu'elle est prête », pour le Dernier sursaut « sa santé sous 45 % ou l'adversaire sous un quart ».
+- L'interface : les descriptions de la page des compétences viennent des chiffres du duel (`SkillFigures.hex` : l'état, sa durée, sa force), le chiffre « Épines » renvoyé et la santé rendue s'affichent au-dessus des combattants dans l'arène, les lignes du repérage (`scout.role.*`), le guide (deux phrases dans « Préparer un combat » et « Le duel »).
+- Mesure (AC-12 au niveau égal, trois étapes, `tools/auto-lab.mjs kits --equal`, graines 1 à 60 ; le kit de départ fait 86 / 66 / 50) : Poudre 79 / 61 / 60, Maléfice 81 / 58 / 51, Toucher 75 / 51 / 54, Remède 78 / 59 / 49, Garde d'épines 85 / 66 / 51, Fureur 80 / 58 / 49, Ralliement 81 / 57 / 53, Rafale 85 / 67 / 50, Dernier sursaut 72 / 58 / 55 : aucune ne domine, aucune n'est morte, chacune est la bonne réponse contre un rival au moins. 200 parties tenues à part (graines 101 à 300) : planificateur 21 % des titres, référence 27 %, curieux 47 %, avec ou sans le Dernier sursaut de Corra : la course (PB-3) n'est pas recalée (NK-14).
+- **Écart à signaler à l'opérateur (consigné, posé sur sa fiche en NK-22, non tranché)** : la carte NK-6 disait « 5 s » pour la Garde d'épines ; dans le duel elle dure **15 s**, `5 × 3` (le facteur de durée de la cadence, `AUTO_CADENCE.effect`, que toute protection porte : le Rempart 13,5 s, le Pas de côté 6 s). La mesure approuvée (85 / 66 / 51) a été prise à 15 s ; à 5 s réelles la compétence tombe à 58 / 32 / 13 (morte). Construite à 15 s ; si l'opérateur veut 5 s réelles, c'est une valeur à changer, avec ce que cela coûte.
+- Tests : `tests/new-skills-sk5.test.mjs` (le catalogue, les chiffres, chaque règle contre un oracle sur des combattants faits main, les achats et l'entraînement, la cinématique, les mots dans les deux langues, les interrupteurs du souffle neutres) ; les tests de catalogue épinglés ont été corrigés (`tests/new-skills.test.mjs`, `skill-structure`, `cinematics`, `harmful-states`, `brute-lot2`, `v2-skills`, `cost-tags`).
+
+### 48.4 Le souffle : la question de l'opérateur, ses réponses, et ce qui n'est pas construit
+
+Sa question (06/12/2026, mot pour mot, après la première fiche) : « C"est tres interessant, je veux par ailleurs determiner si on traite toujours l'usage des competences en combat par 2 pour tous avant un temps d'attente avant recharge a nouveau pour reutiliser ... ou on re-adapte car certains comme utilisable par 2 avant recharge peuvent aussi priver le rythme... il faut revoir cela ». Elle touche SF-1 à SF-3 (§ 47, décisions A3).
+
+Mesure (`tools/auto-breath.mjs`, Node seul ; interrupteurs neutres tant qu'ils valent 0 : `AUTO_BRUTE.lasting { usesCap, gapK, breathK, foeOnly }`, `ultUses`, `regen`, `autoEffectLen`) : sous la règle actuelle une main qui appuie dès qu'une compétence est prête garde un effet long presque en permanence (Maléfice 97-98 % du duel, Paralysie 75-83 %, Coup au poignet 64-69 %, Poudre 53-60 %, Cri de guerre 43-44 % ; Rempart 60-68 %, Peau de fer 73-81 %, Ralliement 23 %) et n'a rien à lancer 51 % du duel du jour 10 (creux de 17,8 s).
+
+Ses réponses sur la fiche (7/12/2026, mot pour mot) :
+- NK-17 « Adapter les effets qui retiennent l’adversaire (décision A3 : précise SF-1) », sa note « mais il est important d'avoir une coherence globale... pour nos competences » ;
+- NK-18 « Garder la série puis 30 s », sa note « mais l'option "Des charges qui reviennent une à une, ×1,3" peut etre choix judicieux surtout si nous voulons une coherence globale » ;
+- NK-19 « Ne rien changer ».
+
+Puis son message (même jour, mot pour mot) : « la fiche est remplie avec des notes... c'est interesant cmais comme repete je veux une coherence globale pour l'usage des competences ( qu'importe le type ) en combat . sinon on va s'y perdre ».
+
+**Rien du souffle n'était construit au moment de la fiche** : le choix NK-17 est une règle qui ne vaut que pour quelques compétences, ce que son message écarte ; ce désaccord entre deux de ses phrases n'est pas résolu par l'agent (contrat, décision C3) : il est posé sur la fiche. Le jeu garde SF-1 et SF-2 tels quels (`AUTO_BRUTE.lasting` à zéro, `ultUses` 0, `regen` 0, `breath` 30 ; le test `tests/new-skills-sk5.test.mjs` le tient).
+
+Règles globales mesurées (aucune exception par type, les rivaux soufflent comme Ren, SF-3 ; le kit de référence du jour 10, 280 duels, une main qui appuie dès que prêt ; 200 parties tenues à part, graines 101 à 300) :
+
+| Règle | Part du duel où un effet pèse | Main : rien à lancer / plus long creux | Ren gagne | Titres planificateur / référence / curieux | Durées poule / tableau / finale (planificateur) |
+|---|---|---|---|---|---|
+| Une série puis 30 s (SF-1, aujourd'hui) | 13 à 98 % | 51 % / 17,8 s | 85 % | 21 / 27 / 47 % | 102 / 158 / 237 s |
+| Autant de repos que d'action (écart et souffle ≥ 2 × la durée de l'effet, `gapK=2, breathK=2`) | 13 à 53 %, aucun au-delà | 52 % / 20,3 s | 68 % | 13 / 14 / 36 % | 102 / 153 / 230 s |
+| Idem à 1,5 × (`gapK=1.5, breathK=1.5`) | 13 à 69 % | 57 % / 13,2 s | 73 % | 17 / 17 / 41 % | 102 / 153 / 229 s |
+| Des charges qui reviennent une à une, ×1,3 (`regen=1.3`) | non bornée (Maléfice 95 %, Rempart 78 %) | 42 % / 9,5 s | 83 % | 27 / 30 / non mesuré | 101 / 156 / 235 s |
+
+Kits AC-12 en finale sous « autant de repos que d'action » : le Coup au poignet 72 → 42 (il était le meilleur kit de la finale), le Brèche 31 → 28, les casseurs 17 → 24 ; le kit de départ 51 (50) ; avec les charges : les casseurs 17 → 8, le Tourbillon 52 → 45, le Coup au poignet 72 → 79 (déjà noté à la Passe SK5). La course (PB-3) serait recalée dans les trois cas, les kits mesurés de nouveau.
+
+La fiche (NK-20 à NK-22, republiée le 07/12/2026, ses choix déjà donnés conservés) : NK-20 la règle commune (recommandée : les charges qui reviennent une à une, ×1,3, parce qu'elle seule desserre le rythme de la main et que c'est l'option qu'il a notée ; les effets trop longs se règlent par des nombres, non par une exception de règle ; toute règle autre que SF-1 est une décision A3), NK-21 les durées des trois sorts (Maléfice et Paralysie raccourcis pour qu'aucun sort ne couvre plus de 60 % du duel, valeur mesurée à la construction ; un changement des nombres de NK-2 et NK-3), NK-22 la Garde d'épines à 15 s ou à 5 s réelles.
+
+### 48.5 Sa réponse (07/12/2026, mot pour mot, aucune note) et ce qui reste
+
+- NK-20 « Des charges qui reviennent une à une, ×1,3, pour toutes (décision A3 : remplace SF-1 et SF-2, la course recalée) » : **décision A3**, elle remplace SF-1 et SF-2 (§ 47) ; SF-3 tient. NK-21 « Raccourcir les durées pour que rien ne couvre plus de 60 % du duel (valeurs mesurées à la construction) » (un changement des nombres de NK-2 et NK-3, la durée seule). NK-22 « Garder 15 s, comme mesuré ». Les trois à la recommandation. NK-17 (l'exception) et NK-18 (garder la série) sont dépassés ; NK-19 tient.
+- À construire (journal Passe SK6) : la réserve de charges qui reviennent une à une (`BRUTE.regen` du laboratoire, ×1,3 la cadence de la série), pour toutes les compétences de tous les combattants ; l'arène, la barre et les pages qui disent les usages et le souffle ; les durées des sorts de NK-21 ; la course recalée (PB-3) ; les kits remesurés ; les tests (`tests/new-skills-sk5.test.mjs`, `tests/souffle-main.test.mjs`) mis à jour.
+- Un lot de compétences conditionnelles (sa note sur NK-1) à instruire.
+- Son essai en jeu des neuf compétences.
+
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 
 Passe AU3, en réponse au chantier n° 1 de la Passe AU2 :
