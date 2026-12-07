@@ -408,9 +408,32 @@ Ses réponses sur la fiche republiée (07/12/2026, mot pour mot) : NK-17 « Adap
 
 **Validation** : 995 tests, `npm run typecheck`, `npm run build`, `npm run art:validate`. La description des deux sorts n'a pas été revue à l'écran : ses nombres viennent des données du duel (`skillFigures`, tenus par `tests/new-skills-sk5.test.mjs`).
 
+## Passe VX3 — Apprendre à fabriquer les effets : la méthode, et un effet à nous (2026-12-07)
+
+Sa demande, mot pour mot : « il ne suffit pas de recopier mais apprendre comment le repo fait pour creer ces vfx aussi detaillle afin de pouvoir recreer notre propre visuel via un skill plus tard ».
+
+### Fait — [OK]
+- Lus en entier ou par pans : leurs règles de fabrication, une rafale de taillades (sans marche de rayon), une entaille façon dessin animé, la coque du bouclier à hexagones, une boule de feu volumétrique.
+- La méthode écrite : `art-lab/vfx/README.md` (le temps, huit couches, la composition, les volumes, les contrôles, les défauts à rejeter, le passage au jeu, la marche à suivre). Elle est la base d'un skill **à créer plus tard** : le skill n'existe pas.
+- Éprouvée sur un effet écrit de zéro, « Couperet d'ambre » (`art-lab/vfx/couperet.mjs`), avec son banc (`art-lab/vfx/lab.html`) et son outil (`tools/vfx-lab.mjs`) : planche couche par couche, douze instants, gris et gros plan, puis posé dans l'arène du jeu de nuit et à midi **sans rien changer au jeu** (la page importe le module et ajoute son quad à la scène, avec `maskSafeBlending`), et un film.
+- Bornes sur 41 instants : noir pur 0,00 %, blanc au plus 2,1 %.
+- `src/` inchangé ; aucune compétence ne porte l'effet.
+
+### Ce que la fabrication a montré
+- Le premier rendu avait huit défauts, tous nommés et corrigés (tableau du § 7 de la méthode) : l'onde « élastique », les étincelles « allumettes », la fumée « cailloux empilés » (des positions au hasard : les grandes formes se posent à la main), les anneaux concentriques d'une lueur, la boule molle de la pointe, la lame de lumière en rayure, la fin délavée, la flaque en zigzag au sol.
+- L'ambre et l'ivoire traversent l'étalonnage de nuit sans perte visible.
+- L'avertissement de compilation `X3595` vu à l'ouverture de l'arène vient du démarrage du jeu, avant l'effet d'essai (sonde) ; non traité.
+
+### Pas fait — [?]
+- Le sol reste la couche la plus faible (la poussière se lit comme des gravats, les fissures comme une traînée orange).
+- Coût GPU non mesuré ; pas de lumière sur l'arène, pas de secousse, pas de son ; jugé sur un duel figé. Les volumes ne sont pas essayés.
+- Pas encore vu par le responsable.
+
+**Pensée** : le détail est une pile de couches simples jugées une à une, pas un shader plus long. La planche « couche par couche » est ce qui permet de le refaire.
+
 ## À reprendre (par priorité)
 
-**00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé.
+**00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé. La méthode de fabrication est écrite et éprouvée (Passe VX3 : `art-lab/vfx/README.md`, effet d'essai « Couperet d'ambre ») ; **à faire plus tard, à sa demande : en tirer un skill** ; son avis sur l'effet n'est pas encore donné.
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) un lot de compétences conditionnelles (sa note sur NK-1) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
@@ -746,6 +769,7 @@ l'alerte du nouveau duel chevauche ses cartes (plus hautes) sur les fenêtres ba
 - Un moteur qui crée ses matériaux à la volée paie sa compilation au premier effet (Passe FX3 : 70 à 150 ms en plein duel) : chaque matériau se dessine une fois sous l'écran de chargement et reste en vie, caché ; disposer le dernier matériau d'un programme le supprime.
 ### Visibilité, rendu, caméras
 - Une couleur d’effet se juge sur l’image finale, après l’étalonnage : la nuit, la discipline de palette efface une grande part des verts, des turquoises et des violets (Passe VX1).
+- Un effet se construit couche par couche (forme, bords, matière, déchirure, aplats, accents, débris, impact), chacune jugée seule ; les grandes formes se posent à la main, le hasard ne règle que le menu (Passe VX3, `art-lab/vfx/README.md`).
 - Toute coupe de géométrie se prouve par un diff d'images `static=1`, culling actif contre `vis=0`, avec `occ=0` : la phase du fondu de
   reveal entre deux régénérations fabrique de faux écarts (1 377 px sur B).
 - La rastérisation dépend de la position d'une tuile dans sa cible : les comptes bruts ne se comparent qu'à mise en page égale ; la

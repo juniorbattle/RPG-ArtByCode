@@ -367,6 +367,11 @@ recent passes, "À reprendre" and "Principes à garder"; older passes are archiv
 - `node tools/art-lab/build-character.mjs art-lab/characters/rigs/<id>.rig.mjs [--check]` — an animated baked character from its rig script
   (archived sheet -> reconstruction per facing, with the rig's optional `source.options` such as `bgThreshold` or `closingFrom` -> one palette (or the approved palette pinned by `palette.from`) -> rig frames (idle / walk / talk / hammer; facings down / up / side, plus the three-quarter downSide / upSide when the rig's source names them, journal Passe H8) -> Aseprite `.aseprite` + sheet PNG / JSON with tags
   `<anim>-<dir>`); `--check` rebuilds into a temp folder and compares with the committed views and exports (needs Chrome + Aseprite)
+- `node tools/vfx-lab.mjs <outDir> [bench|game|all|clip]` — the effects bench (journal Passe VX3; the method, the future skill's base:
+  `art-lab/vfx/README.md`; the study effect `art-lab/vfx/couperet.mjs`, loaded by no page of the game; its live bench `/art-lab/vfx/lab.html` on the dev
+  server): `bench` the build-up layer by layer, twelve moments, grayscale and close-up, the black and white bounds over 41 moments; `game` the effect
+  laid over the arena, night and midday, through the game's post-processing, without a change to the game; `clip` the same in motion (ffmpeg, FFMPEG or
+  the PATH) (DEV server; `BASE_URL`, `CHROME_PATH`; Chrome muted)
 - `npm run art:sheet -- <sheet.png> [meta.json] [--out f.png] [--scale 4]` — labelled nearest-neighbour review contact sheet
   (Windows PowerShell drops the first `--` of any `npm run x -- flags` and npm then eats the flags: write `npm run x '--' flags`
   or call `node tools/art-lab/<script>.mjs flags` directly)

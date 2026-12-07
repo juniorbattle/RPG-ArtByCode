@@ -1,0 +1,154 @@
+# Fabriquer un effet détaillé par le code
+
+La méthode apprise sur [glsl-studies](https://github.com/gokayfem/glsl-studies) (© 2026 Gökay Aydoğan, MIT), puis éprouvée ici sur un effet à
+nous, « Couperet d'ambre » (journal Passes VX1 à VX3). Rien n'en est copié : ce sont des façons de faire. **Ce document est la base d'un skill
+à créer plus tard** ; le skill n'existe pas encore.
+
+**Statut** : étude. Le jeu ne charge rien de ce dossier, aucune compétence ne porte le couperet.
+
+![Le même instant, couche par couche](img/couches.jpg)
+
+![L'effet posé dans l'arène du jeu, de nuit et à midi](img/arene.jpg)
+
+| Fichier | Rôle |
+|---|---|
+| `couperet.mjs` | l'effet d'essai : un quad et son shader, les huit couches activables une à une |
+| `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
+| `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
+
+```
+node tools/vfx-lab.mjs <dossier> [bench|game|all|clip]
+```
+
+## 1. Le principe
+
+Le détail ne vient pas d'une formule magique. Il vient d'un **empilement de couches simples**, chacune avec un rôle, son propre moment, et
+jugée seule. Une couche qui ne se voit pas sur la planche de construction est retirée.
+
+Chez glsl-studies : une image de référence d'abord, puis un shader autonome par effet (600 à 1 000 lignes, sans texture), avec quatre
+éclairages (dont un gris neutre) et un gros plan pour le contrôler.
+
+## 2. La commande, avant de coder
+
+Écrire en quelques lignes :
+- qui frappe qui, et d'où à où (le geste a un **sens** : il se lit sur une image fixe) ;
+- la durée et le moment de l'impact ;
+- l'image clé (une phrase, ou une image de référence : si elle est générée, seulement par `tools/art-lab/gen-image.mjs`, plafond 5 $ par
+  tâche, non canonique) ;
+- quatre à six couleurs : une presque blanche, deux vives, une profonde, une encre.
+
+## 3. Le temps
+
+Un effet raté l'est souvent par son rythme avant de l'être par sa forme.
+
+| Phase | Part (couperet, 0,9 s) | Règle |
+|---|---|---|
+| Anticipation | 0 à 70 ms | des traits qui se resserrent là où le geste va naître |
+| Frappe | 70 à 160 ms | départ explosif : `1 - (1 - x)^3` |
+| Impact | 160 à 270 ms | tout ce qui est le plus clair, et rien de plus long |
+| Retombée | 270 à 800 ms | la plus longue : la matière se déchire, les débris tombent |
+
+- La **longueur** d'une traînée naît courte, s'étire, puis se rétracte : jamais constante.
+- Chaque couche a sa propre horloge ; rien ne s'allume ni ne s'éteint ensemble.
+- La traînée **continue d'avancer** en se défaisant : une forme immobile qui pâlit a l'air collée à l'écran.
+- Chaque débris a sa durée, sa vitesse et sa chute.
+
+## 4. Les huit couches
+
+Les quatre premières se jugent **en blanc** : tant que la forme ne se lit pas, aucune couleur ne la sauvera.
+
+1. **La forme, posée à la main.** Une silhouette décidée, pas obtenue par hasard : un croissant tiré d'un arc dont le centre est décalé et
+   dont le rayon rentre vers la queue (`R - k·u^0,85` : jamais un cercle) ; une largeur pointe, ventre, queue (`u^0,36 · (1-u)^1,15`).
+2. **Les deux bords.** Un tranchant net au pixel d'un côté, un bord mou de l'autre. C'est cette dissymétrie qui fait « coup ».
+3. **La matière, dans le repère du geste.** Passer en coordonnées `u` (de la pointe à la queue) et `v` (du tranchant vers l'intérieur), puis
+   tirer le bruit **fin en travers et long en longueur**. Un bruit déplacé par un autre bruit (`fbm(p + 1,8·q)`) donne des volutes au lieu de
+   taches rondes. Il défile vers la queue.
+4. **La déchirure.** Un seuil sur ce même bruit, qui monte avec l'âge, avec la distance au tranchant et vers la queue. La matière **se troue** ;
+   elle ne devient pas transparente.
+5. **Les aplats et l'encre.** Trois ou quatre valeurs franches (blanc chaud, ambre, braise, encre), un trait d'encre qui détache le tranchant
+   du corps, un contour sombre hors du tranchant. C'est ce qui reste lisible en plein jour et près du pixel art.
+6. **Les accents.** Le fil du rasoir (`exp(-|distance|·150)`), une aura **serrée** (jamais un brouillard), un éclat net à la pointe.
+7. **Les éclats et les étincelles.** Des aiguilles pointues aux deux bouts, des losanges à deux faces cernés d'encre, des braises étirées le long
+   du geste. Irréguliers : des cases sautées, des angles inégaux, la plupart dans le sens du coup.
+8. **L'impact, le sol, la fumée.** Un point blanc, un bruit en rayons, trois lames de lumière aux angles **choisis**, une onde en arcs courts
+   (jamais un anneau fermé), des fissures sur un plan écrasé, une poussière en boules fondues avec un dessus éclairé.
+
+**Le hasard est pour le petit.** Les grandes formes (lames, fissures, boules de poussière, arcs) se placent à la main ; le hasard ne règle
+que ce qui est nombreux et menu.
+
+## 5. La composition
+
+Une seule passe, en couleur prémultipliée, avec deux gestes :
+- **peindre** (`col = c·a + col·(1-a)`) : la matière, l'encre, la fumée cachent ce qui est derrière ;
+- **éclairer** (`col += c·k`) : la lumière s'ajoute et ne cache rien.
+
+Au-dessus de 1 (HDR) seulement sur les parties fines : le fil, la pointe, le point d'impact, les étincelles. L'exposition du jeu ne s'applique
+qu'aux lumières, jamais à l'encre ni à la fumée.
+
+## 6. Les volumes (explosions, flammes, fumées épaisses)
+
+Vu dans la famille « réaliste » du dépôt, non essayé ici :
+1. une enveloppe faite de formes simples fondues entre elles, placées pour dessiner la silhouette voulue ;
+2. le détail **creusé dedans** par deux bruits : en bosses (`(1-|2n-1|)²`, le chou-fleur) et en crêtes (les filaments) ;
+3. un bord **court** entre le dedans et le dehors (un bord large fait une tache floue) ;
+4. la température à part de la densité : des foyers placés à la main, des poches de suie, une rampe du rouge sombre au blanc ;
+5. quelques prélèvements vers la lumière pour l'ombre propre ; la matière avance en déplaçant les coordonnées, pas la forme.
+
+Leur coût (une soixantaine de pas par pixel) les exclut d'un duel en direct chez nous. La voie à essayer serait de les **cuire en planches
+d'images au démarrage**, puis de jouer la planche : à décider, c'est un autre rendu que celui du moteur d'effets actuel.
+
+## 7. Les contrôles, avant de montrer
+
+1. **En gris, lumières baissées** : la forme et le sens se lisent encore.
+2. **Gros plan ×2,6** : du détail net, pas du flou.
+3. **Douze instants** : chaque phase se distingue ; la fin se défait au lieu de pâlir.
+4. **En chiffres**, à tous les instants : pas de noir pur (un NaN fait un trou noir), peu de blanc écrêté (l'outil refuse au-delà).
+5. **Dans l'arène, de nuit et à midi**, à travers l'étalonnage du jeu.
+6. **En mouvement**, à vitesse réelle puis au ralenti.
+
+### Ce qu'on rejette (tous rencontrés en fabriquant le couperet)
+
+| Défaut | Cause | Correction |
+|---|---|---|
+| « élastique » : un anneau ondulé | un bruit sur le rayon d'un anneau fermé | trois arcs courts, épais au milieu |
+| « allumettes » : étincelles à bouts ronds | un segment d'épaisseur égale | une aiguille pointue aux deux bouts |
+| « cailloux empilés » en guise de fumée | des positions au hasard | des boules posées à la main, fondues |
+| cercles concentriques dans une lueur | un bruit tourné avec le rayon | un bruit en rayons, sans couture |
+| boule molle à la pointe | une lueur gaussienne large | un éclat net en croix, très bref |
+| rayure : une lame de lumière trop longue et fine | longueur sans épaisseur | plus courte, plus large à la base |
+| forme délavée, grise, à la fin | un fondu en transparence | la déchirure fait disparaître |
+| « flaque » en zigzag au sol | un anneau écrasé | des fissures à angles vifs |
+
+## 8. Passer du banc au jeu
+
+Le banc sert à **inventer la forme**. Le jeu a ses règles :
+
+- **Couleurs la nuit** : l'étalonnage efface une grande part des verts, turquoises et violets (`briefs/etude-glsl-studies.md`, fiche VX-1 en
+  attente). L'ambre et l'ivoire passent.
+- **Heure du jour** : exposition des effets 0,5 la nuit et 0,72 de jour ; la poussière et la fumée prennent la couleur du sol à cette heure.
+- **Mélange** : `maskSafeBlending` (le masque de la profondeur de champ doit rester), `LAYER_NOREFLECT`, aucune lumière THREE (le `LightRig`).
+- **Gardes** : `atan(0, 0)` et `pow` d'un négatif donnent un NaN, et un seul pixel NaN noircit l'image à travers le bloom.
+- **Préchauffage** : chaque matériau est dessiné une fois sous l'écran de chargement, sinon le premier coup compile en plein duel.
+- **Mouvement réduit** (réglage du jeu) : moins de débris et moins de lumière.
+- **Son** : une recette, un son (`tests/audio-sfx.test.mjs`) ; il reste peu de place sous la limite du son.
+- **Coût** : « pas plus cher que la nuit B ». Un shader de banc qui boucle sur 26 étincelles **à chaque pixel** est fait pour l'essai. En jeu,
+  garder la forme (couches 1 à 6) dans son shader et passer les débris, étincelles et poussières aux primitives du moteur (particules,
+  instances). **Le coût du couperet n'a pas été mesuré.**
+
+## 9. La marche à suivre (le futur skill)
+
+1. Écrire la commande (§ 2).
+2. Dessiner la silhouette en blanc sur le banc ; la montrer en gris. Recommencer tant qu'elle ne se lit pas.
+3. Régler le temps (§ 3) avant le détail.
+4. Ajouter les couches une à une, la planche de construction à chaque fois.
+5. Passer les contrôles (§ 7), corriger ce qui tombe dans le tableau des rejets.
+6. Poser l'effet dans l'arène (`game`, `clip`) : aucun changement au jeu.
+7. **Le responsable juge en mouvement.** Rien n'entre dans le jeu avant son accord.
+8. L'intégration au moteur (§ 8) est une tâche à part, avec sa mesure de coût et son son.
+
+## 10. Ce que l'essai n'a pas réglé
+
+- Le sol est la couche la plus faible : la poussière se lit comme des gravats, les fissures comme une traînée orange.
+- L'effet n'éclaire pas l'arène, ne secoue pas la caméra, n'a pas de son, et n'est jugé que sur un duel figé.
+- Le grain des personnages (touche P du banc) est une piste, pas un choix : le moteur actuel dessine à pleine définition.
+- Un seul effet, d'une seule famille (une entaille). Les volumes (§ 6), les sceaux au sol et les boucliers restent à éprouver.
