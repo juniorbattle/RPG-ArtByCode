@@ -78,6 +78,8 @@ export interface AutoAction {
   /** the breath (SF-1 to SF-3, journal Passe SO2): after its last use of a series (`uses`) the skill's uses come back whole this many seconds later (× the gear's and the advice's delays),
    *  its gap between two uses of a series kept; absent = the uses are a cap per duel (PB-2) */
   breath?: number;
+  /** the laboratory's stock of uses (BRUTE.regen): each spent use comes back this many seconds later, one at a time; absent = the breath */
+  regen?: number;
   /** it cannot be dodged (Tourbillon, Rhosk's cleave); it goes through a ward too (the Thrust of Fente, Cassius's riposte) */
   undodge?: boolean;
   pierceWard?: boolean;
@@ -258,7 +260,7 @@ export interface AutoSide {
   ward: { until: number; dmg: number; gauge: number; parry: boolean; evade?: boolean; reflect?: number } | null;
   act: AutoAction | null; at: number; pending: boolean; combo: Combo | null; comboAt: number; form: number; n: AutoCount; dec: number;
   /** the gear's effects worn; a load waiting for the next offensive action; each skill's uses spent; the opening's end; the haste's and the slow's ends */
-  gfx: AutoGearFx; next: Load | null; used: Record<string, number>; openUntil: number; hasteUntil: number; slowUntil: number;
+  gfx: AutoGearFx; next: Load | null; used: Record<string, number>; back?: Record<string, number[]>; openUntil: number; hasteUntil: number; slowUntil: number;
   /** frozen by a paralysis until (GC-3) */
   frozenUntil?: number;
   /** the frenzy's and the flurry's ends (journal Passe SK5) */
@@ -308,7 +310,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     f.g = gaugeNow(f); f.gT = t;
   };
   // a skill with a use left and its gap run out; a base attack its cooldown run out
-  const usable = (f: AutoSide, a: AutoAction): boolean => (a.kind !== 'skill' || (f.used[a.id] ?? 0) < (a.uses ?? Infinity)) && (!a.cooldown || (f.cd[a.id] ?? 0) <= t + 1e-9);
+  const refill = (f: AutoSide, a: AutoAction): void => { const b = f.back?.[a.id]; if (b) while (b.length && b[0] <= t + 1e-9) { b.shift(); f.used[a.id]--; } };
+  const usable = (f: AutoSide, a: AutoAction): boolean => { if (a.regen) refill(f, a); return (a.kind !== 'skill' || (f.used[a.id] ?? 0) < (a.uses ?? Infinity)) && (!a.cooldown || (f.cd[a.id] ?? 0) <= t + 1e-9); };
   // an action's charge: its time at the fighter's Speed, the light attack's × (its gear's and the rules'), the haste and the slow on it (the laboratory's order)
   const chargeFor = (f: AutoSide, a: AutoAction): number => a.charge * speed(f) * (a.kind === 'light' ? (f.gfx.lightCharge ?? 1) * R.lightCharge : 1) * ((f.hasteUntil > t ? R.haste.k : 1) * (f.slowUntil > t ? R.slow.k : 1)) * (a.kind === 'light' && (f.flurryUntil ?? 0) > t ? R.flurry.k : 1);
   const view = (f: AutoSide): AutoView => { let c = 0; const d = f.dec; return { t, me: f, foe: other(f), rules: R, usable: (a) => usable(f, a), gauge: gaugeNow, chargeOf: chargeFor, rand: () => autoDraw(s0, f.i, d, c++, DRAW.decide) }; };
@@ -344,6 +347,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       log && put({ t: T(), who: f.x.id, ev: 'freeze', act: a.id, len: R.states.paralysis.freeze }); return;
     }
     if (a.kind === 'skill') f.used[a.id] = (f.used[a.id] ?? 0) + 1;
+    if (a.kind === 'skill' && a.regen) { const b = ((f.back ??= {})[a.id] ??= []); b.push(Math.max(t, b.length ? b[b.length - 1] : t) + a.regen * (f.gfx.cd ?? 1)); }
     if (a.cooldown) f.cd[a.id] = t + a.cooldown * (f.gfx.cd ?? 1);
     // the breath (SF-1 to SF-3): the last use of a series gives the uses back whole, after the breath's time in place of the gap
     if (a.kind === 'skill' && a.breath && a.uses && f.used[a.id] >= a.uses) { f.used[a.id] = 0; f.cd[a.id] = t + a.breath * (f.gfx.cd ?? 1); }
@@ -410,7 +414,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       const g = other(f);
       if (a.role === 'frenzy') f.frenzyUntil = t + R.frenzy.dur;
       else if (a.role === 'flurry') f.flurryUntil = t + R.flurry.dur;
-      else if (a.role === 'rally') { for (const s of [...f.x.skills, f.x.heavy]) if (s.id !== a.id) { f.cd[s.id] = 0; if (R.rally.uses && s.kind === 'skill') f.used[s.id] = 0; } if (R.rally.haste) f.hasteUntil = Math.max(f.hasteUntil, t + R.rally.haste); }
+      else if (a.role === 'rally') { for (const s of [...f.x.skills, f.x.heavy]) if (s.id !== a.id) { f.cd[s.id] = 0; if (R.rally.uses && s.kind === 'skill') { f.used[s.id] = 0; if (f.back) f.back[s.id] = []; } } if (R.rally.haste) f.hasteUntil = Math.max(f.hasteUntil, t + R.rally.haste); }
       else if (a.role === 'mend') {
         const heal = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * R.mend.share)); f.hp += heal;
         for (const k of Object.keys(f.sts) as AutoStateId[]) delete f.sts[k];

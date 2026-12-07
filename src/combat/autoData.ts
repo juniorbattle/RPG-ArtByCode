@@ -120,6 +120,15 @@ export const AUTO_BRUTE = {
   /** the breath (SF-2 « A · 30 secondes », SF-3 « A · Tous les combattants soufflent »): s after the last use of a series before the skill is whole again, in place of its gap
    *  (the gear's and the advice's delays scale it as they scale the gap); 0 = no breath, the cap per duel of PB-2 (the laboratory's `--set=BRUTE.breath=0`) */
   breath: 30,
+  /** a skill whose effect LASTS (a ward, a haste, a slow, a load, a hex, a frenzy, a flurry, the sap's wait) and the rule of its series (the workshop of journal Passe SK5, the
+   *  operator's question of 06/12/2026: « certains comme utilisable par 2 avant recharge peuvent aussi priver le rythme »; the laboratory's `--set=BRUTE.lasting.gapK=1`, none of
+   *  it in the game while 0): `usesCap` the most uses of a series (0 = by the level), `gapK` the gap between two uses at least this many times its effect's length (the second
+   *  use never refreshes the first), `breathK` the breath at least this many times its effect's length; `ultUses` the most uses of a series an ultimate takes (0 = by the level) */
+  lasting: { usesCap: 0, gapK: 0, breathK: 0, foeOnly: 0 },
+  ultUses: 0,
+  /** the laboratory's other shape of the breath (the workshop of journal Passe SK5): the uses of a series are a STOCK whose spent charges come back one at a time, `regen` s each
+   *  (× this factor, the series' own average pace: gap × (uses − 1) + breath over the uses), no breath after the last; 0 = the breath (SF-1) */
+  regen: 0,
   // the exploits ×0.36 since journal Passe BE1 (×0.4 in the model: with the opener's opening of 4 s, the Estoc still fits in it)
   // the finisher, an ultimate, charges as the exploits (NC-3: « la charge et le délai de l’Estoc »)
   charge: 0.6, roleCharge: { exploit: 0.6, finisher: 0.6 } as Partial<Record<AutoRole, number>>,
@@ -350,7 +359,33 @@ export function autoBrute(a: AutoAction, level: number, o: { parry?: boolean } =
   else if (role === 'flurry') b.boost = { dur: U.flurry.dur, dmg: 1, gauge: 1 };
   else if (role === 'rally') b.boost = { dur: U.rally.haste, dmg: 1, gauge: 1 };
   else if (role === 'hex' || role === 'mend') b.boost = { dur: 0, dmg: 1, gauge: 1 };
+  // the rule of a series for an effect that lasts, and for an ultimate (neutral while the knobs are 0)
+  // (`foeOnly`: only what holds the opponent down, a slow, a sap, a hex, and none of one's own protections and boosts)
+  const L = B.lasting, d = (L.usesCap || L.gapK || L.breathK) && (!L.foeOnly || role === 'slow' || role === 'sap' || role === 'hex') ? autoEffectLen(b) : 0;
+  if (d > 0) {
+    if (L.usesCap) b.uses = Math.min(b.uses ?? 99, L.usesCap);
+    if (L.gapK) b.cooldown = Math.max(b.cooldown ?? 0, L.gapK * d);
+    if (L.breathK && b.breath) b.breath = Math.max(b.breath, L.breathK * d);
+  }
+  if (B.ultUses && rankOfRole(role) === 'ultimate') b.uses = Math.min(b.uses ?? 99, B.ultUses);
+  if (B.regen && b.breath && b.uses) { b.regen = B.regen * ((b.cooldown ?? 0) * (b.uses - 1) + b.breath) / b.uses; delete b.breath; }
   return b;
+}
+/** how long a skill's effect lasts (s): its ward, its boost's length, the state a hex puts (the state's own length times the skill's), the sap's wait; 0 for a blow or an instant */
+export function autoEffectLen(a: AutoAction): number {
+  const U = AUTO_RULES;
+  if (a.ward) return a.ward.dur;
+  switch (a.role) {
+    case 'haste': return U.haste.dur;
+    case 'slow': return U.slow.dur;
+    case 'load': return U.load.dur;
+    case 'frenzy': return U.frenzy.dur;
+    case 'flurry': return U.flurry.dur;
+    case 'rally': return U.rally.haste;
+    case 'sap': return U.sap.delay;
+    case 'hex': return a.inflict ? U.states[a.inflict.state].dur * (a.inflict.dur ?? 1) : 0;
+    default: return 0;
+  }
 }
 
 /** a skill's charge time at a level, before the cadence (the catalogue's unless the duel gives its own) */
