@@ -431,11 +431,49 @@ Sa demande, mot pour mot : « il ne suffit pas de recopier mais apprendre commen
 
 **Pensée** : le détail est une pile de couches simples jugées une à une, pas un shader plus long. La planche « couche par couche » est ce qui permet de le refaire.
 
+## Passe SC1 — Des compétences sous conditions : l'atelier mesuré, la fiche publiée (2026-12-07)
+
+**Sa demande** (note sur NK-1 de la fiche des nouvelles compétences, mot pour mot) : « si tu en as d'autres en tete continue a proposer surtout les competences sous conditions ... ».
+
+### Fait — [OK]
+- Inventaire : le catalogue lit aujourd'hui la faille, la rupture ou l'adversaire à découvert (Estoc), la charge adverse (Taille éclair), la santé adverse sous 50 % (Coup de grâce), la sienne sous 45 % (Dernier sursaut). Aucune compétence ne lit : un état néfaste porté par l'adversaire, une défense réussie à l'instant, sa propre protection levée, la jauge adverse, une autre de ses compétences à sec ou venant de toucher.
+- Laboratoire `tools/auto-cond.mjs` : huit candidates, mises dans le duel par une transformation de `src/combat/auto.ts` au chargement (arrêt si une ligne n'est pas trouvée une fois) ; `tools/auto-lab.mjs` reçoit ces greffons (une ligne) ; `src/` inchangé.
+- Test AC-12 (chaque rival au niveau où le kit de départ gagne 86 / 65 / 51 %, graines 1 à 100 ; la candidate à la place de la compétence de sa famille). Aucune ne domine.
+
+| Candidate | Condition lue quand le coup arrive | Dégâts hors / dans (niveau 1) | Poule / tableau / finale, dans sa condition | à l'aveugle | Avis |
+|---|---|---|---|---|---|
+| Contre-pied | esquivé, gardé ou paré dans les 7 s | 68 / 270 | 90 / 63 / 55 | 72 / 43 / 32 | adopter |
+| Bascule | jauge de l'adversaire à moitié ou plus | 77 / 383 (jauge ×5) | 95 / 79 / 57 | 88 / 64 / 44 | adopter |
+| Tout pour le tout | une autre compétence à sec | 77 / 421 | 86 / 68 / 56 | 79 / 53 / 41 | adopter |
+| Détonation (avec la Poudre) | l'adversaire porte un état néfaste | 68 / 304 | 85 / 74 / 74 | 78 / 62 / 70 | adopter |
+| Dans la foulée | une autre compétence a touché dans les 15 s | 68 / 406 | 90 / 67 / 47 | 82 / 57 / 40 | adopter |
+| Sursis (soin) | sa santé sous 35 % | 2 % / 6 % de santé | 86 / 67 / 59 | 59 / 35 / 32 | adopter |
+| Choc du rempart | sa protection levée (≈ 9 lancers sur 10) | 77 / 268 | 87 / 68 / 54 | 83 / 57 / 48 | écarter |
+| Premier sang | adversaire au-dessus de 70 % | 77 / 459 | 92 / 67 / 54 | 89 / 66 / 50 | écarter |
+
+Kit de départ : 86 / 65 / 51. La Détonation sans aucune source d'état : 71 / 34 / 13 ; avec la seule lame à poison : 83 / 58 / 50 ; la Poudre avec la Taille éclair : 77 / 53 / 57.
+- Fiche privée : https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv (`briefs/fiche-competences-conditions.html`), CS-1 à CS-12 : la forme (lançables à tout moment, plus fortes dans la condition, sans seconde règle d'usage), les huit, une marque sur le bouton quand la condition est là, qui les enseigne, les noms et les effets empruntés. Aucune décision A3. Base `decisions` vide à la publication.
+
+### Ce qui n'a pas tenu avant les nombres retenus — [KO]
+- Avec une puissance de base ordinaire (k ≈ 1,2), lancer à l'aveugle valait autant ou mieux qu'attendre : la condition ne compte qu'avec une base faible (k 0,6) et un grand multiplicateur.
+- Sursis à 18 % de soin dominait (92 %) → 6 % / 2 %.
+- Tout pour le tout « un bonus par compétence vide » ou « deux vides » : instable ou morte → ×5,5 dès qu'une autre est à sec.
+- Contre-pied sur 8 s : dominant → 7 s, ×4.
+- La part des lancers où la condition est là, comptée tous kits mêlés, était fausse → un kit à la fois.
+
+**Validation** : 995 tests, `npm run typecheck`, `npm run build`, `npm run art:validate`. Les mesures relancées sur `main` du jour (`1a8e0ed`) redonnent les chiffres de la fiche ; la fiche relue à l’écran (12 cartes, aucune erreur de console).
+
+### Reste
+- Attendre que la fiche soit remplie, la relire (`decisions`), consigner mot pour mot, puis construire ce qu'elle retient et vérifier que la course PB-3 ne bouge pas.
+- [?] Aucune candidate n'existe dans le jeu (ni page, ni bouton, ni son) ; aucune partie entière jouée avec elles ; le joueur à la main modélisé (`tools/auto-manual.mjs`) non mesuré avec elles.
+
+**Pensée** : une condition n'est un choix de joueur que si elle se voit et se prépare ; l'écart entre « dans sa condition » et « à l'aveugle » le mesure.
+
 ## À reprendre (par priorité)
 
 **00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé. La méthode de fabrication est écrite et éprouvée (Passe VX3 : `art-lab/vfx/README.md`, effet d'essai « Couperet d'ambre ») ; **à faire plus tard, à sa demande : en tirer un skill** ; son avis sur l'effet n'est pas encore donné.
 
-**00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) un lot de compétences conditionnelles (sa note sur NK-1) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
+**00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) le lot de compétences conditionnelles (sa note sur NK-1) : atelier mesuré et fiche publiée (Passe SC1, https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv, CS-1 à CS-12), **attend ses réponses** avant toute construction ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
 **00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; reste, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne ; la barre d'un combat laissé à l'ordinateur ne coupe plus ses libellés (Passe DA3).
 

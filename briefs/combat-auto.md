@@ -2085,6 +2085,27 @@ Rythme (référence, 1 000 duels) : 39 coups par minute (RY-1).
 - NK-24 « Garder 1 min 21 » : la poule reste plus courte que « la poule environ 2min » (SL1-2) ; la carte nommait cette décision, l’écart est accepté par lui.
 - NK-25 « Les laisser, je juge à mon essai ».
 
+## 50. Des compétences sous conditions : l'atelier et la fiche (07/12/2026, journal Passe SC1)
+
+Sa note sur NK-1, mot pour mot : « si tu en as d'autres en tete continue a proposer surtout les competences sous conditions ... ».
+
+**Rien n'est construit** : les candidates n'existent que dans le laboratoire (`tools/auto-cond.mjs`, graines 1 à 100, test AC-12). La règle d'usage reste la même pour toutes (§ 49) : la condition change la force, elle ne ferme pas le bouton. La riposte automatique retirée par AC-07 ne revient pas (le Contre-pied est lancé par qui joue ou par le plan).
+
+| Candidate | Condition lue quand le coup arrive | Dégâts hors / dans (niveau 1) | Poule / tableau / finale, dans sa condition | à l'aveugle | Avis |
+|---|---|---|---|---|---|
+| Contre-pied | esquivé, gardé ou paré dans les 7 s | 68 / 270 | 90 / 63 / 55 | 72 / 43 / 32 | adopter |
+| Bascule | jauge de l'adversaire à moitié ou plus | 77 / 383 (jauge ×5) | 95 / 79 / 57 | 88 / 64 / 44 | adopter |
+| Tout pour le tout | une autre compétence à sec | 77 / 421 | 86 / 68 / 56 | 79 / 53 / 41 | adopter |
+| Détonation (avec la Poudre) | l'adversaire porte un état néfaste | 68 / 304 | 85 / 74 / 74 | 78 / 62 / 70 | adopter |
+| Dans la foulée | une autre compétence a touché dans les 15 s | 68 / 406 | 90 / 67 / 47 | 82 / 57 / 40 | adopter |
+| Sursis (soin) | sa santé sous 35 % | 2 % / 6 % de santé | 86 / 67 / 59 | 59 / 35 / 32 | adopter |
+| Choc du rempart | sa protection levée (≈ 9 lancers sur 10) | 77 / 268 | 87 / 68 / 54 | 83 / 57 / 48 | écarter |
+| Premier sang | adversaire au-dessus de 70 % | 77 / 459 | 92 / 67 / 54 | 89 / 66 / 50 | écarter |
+
+Kit de départ : 86 / 65 / 51. La Détonation sans aucune source d'état : 71 / 34 / 13 ; avec la seule lame à poison : 83 / 58 / 50 ; la Poudre avec la Taille éclair : 77 / 53 / 57.
+
+La fiche : https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv (`briefs/fiche-competences-conditions.html`, CS-1 à CS-12), publiée en privé, **en attente de ses réponses**.
+
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 
 Passe AU3, en réponse au chantier n° 1 de la Passe AU2 :
