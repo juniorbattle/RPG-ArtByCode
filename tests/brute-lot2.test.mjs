@@ -117,12 +117,19 @@ test('a blow in an opening is never guarded nor dodged; an enchaînement\'s tota
     // the running total: an action's first blow its own damage, each later one adds its own
     const sum = { ren: 0, marek: 0 };
     for (const e of imp) { sum[e.from] = e.follow ? sum[e.from] + e.damage : e.damage; assert.equal(e.total, sum[e.from], `${foe}: ${e.from}'s total`); }
-    // each skill's uses left, the breath's way (SF-1, journal Passe SO2): the uses of its series less the charges of that series; the last use of a series rests it (none left) until its breath
-    // ends, then the series is whole again
+    // each skill's uses left, the stock's way (NK-20, journal Passe SK6): its uses less the uses spent that have not come back, each coming back one pace after the one before it (or after its own
+    // charge when the stock was whole); the breath's way (SF-1, journal Passe SO2) when a skill carries a breath: the uses of its series less the charges of that series, the last use of a series
+    // resting it (none left) until its breath ends, then the series whole again
     const last = huds[huds.length - 1];
     for (const s of last.slots) {
       const ch = d.result.log.filter((e) => e.ev === 'charge' && e.who === d.ren.id && e.act === s.id), spent = ch.length, a = d.ren.skills.find((x) => x.id === s.id);
       assert.equal(s.uses, a.uses);
+      const pace = (a.regen ?? 0) * (d.ren.gfx?.cd ?? 1);
+      if (pace > 0) {
+        let prev = -Infinity; const backs = ch.map((c) => (prev = Math.max(c.t, prev) + pace));
+        assert.equal(s.left, Math.max(0, s.uses - (spent - backs.filter((x) => x <= last.t + 1e-9).length)), `${foe} ${s.id}: the stock`);
+        continue;
+      }
       const b = (a.breath ?? 0) * (d.ren.gfx?.cd ?? 1), rest = b > 0 && spent > 0 && spent % s.uses === 0 && ch[ch.length - 1].t + b > last.t;
       assert.equal(s.left, b > 0 ? (rest ? 0 : s.uses - (spent % s.uses)) : Math.max(0, s.uses - spent), `${foe} ${s.id}`);
     }

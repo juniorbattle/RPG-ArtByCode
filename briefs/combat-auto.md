@@ -2026,6 +2026,59 @@ La fiche (NK-20 à NK-22, republiée le 07/12/2026, ses choix déjà donnés con
 - Un lot de compétences conditionnelles (sa note sur NK-1) à instruire.
 - Son essai en jeu des neuf compétences.
 
+## 49. La règle du souffle : des charges qui reviennent une à une, pour toutes les compétences (07/12/2026, journal Passe SK6)
+
+### 49.1 Les décisions (mot pour mot, aucune note)
+
+- NK-20 « Des charges qui reviennent une à une, ×1,3, pour toutes (décision A3 : remplace SF-1 et SF-2, la course recalée) » (**A3**) ;
+- NK-21 « Raccourcir les durées pour que rien ne couvre plus de 60 % du duel (valeurs mesurées à la construction) » (la carte porte sur les trois sorts ; elle dit « la force reste celle que tu as adoptée ») ;
+- NK-22 « Garder 15 s, comme mesuré ».
+
+SF-3 (§ 47) tient : tous les combattants soufflent de la même façon.
+
+### 49.2 La règle construite (jeu par défaut, anglais et français)
+
+- Chaque compétence de chaque combattant a une réserve d'usages, ceux de PB-2 (2, 2, 3, 3, 4 selon son niveau). Un usage dépensé revient de lui-même : un pas après le retour précédent, ou après son propre lancement quand la réserve était pleine. L'écart entre deux usages reste. Plus de souffle après le dernier.
+- Le pas est la cadence moyenne de l'ancienne série, ×1,3 (`AUTO_BRUTE.regen`) : `(écart × (usages − 1) + 30 s) / usages × 1,3`, multiplié par les délais de l'équipement et des conseils. Une compétence moyenne (écart 16 s) : 29,9 s au niveau 1, 26,9 s au niveau 3 ; rapide (8 s) : 24,7 s au niveau 1 ; longue (28 s) : 37,7 s au niveau 1, 37,1 s au niveau 5.
+- Le Ralliement rend les usages et efface les retours en attente. Le coup puissant et l'attaque simple ne changent pas.
+- Moteur : `src/combat/auto.ts` (`back`), `autoData.ts` (`autoBrute`). L'ancienne règle reste l'interrupteur de laboratoire `regen = 0` (`tests/souffle-main.test.mjs`).
+- Ce qui se voit : les carrés d'une compétence sont ses usages en réserve ; vide, elle décompte les secondes jusqu'au prochain retour et refuse l'appui (`src/arena/autoView.ts`) ; la page des compétences et la fiche de match disent « Usages en réserve », « Un usage revient toutes les N s » ; le guide, la première leçon et l'entraînement sont réécrits.
+
+### 49.3 Les trois sorts (NK-21) et la Garde d'épines (NK-22)
+
+Le Maléfice passe de 28 à 12 s, le Toucher engourdissant de 17,6 à 12 s, la Poudre reste à 12 s. La force ne bouge pas (Maléfice −37,5 % d'Attaque, Toucher 45 % d'actions figées, Poudre 49 % de coups manqués). Mesure (`tools/auto-breath.mjs duels --kit=q_hex,q_palsy,q_dust,t4`, 280 duels du jour 10, main qui appuie dès que prêt) : 56 %, 55 % et 54 % du duel, sous les 60 % demandés. La Garde d'épines garde ses 15 s.
+
+Au test « chaque adversaire a ses réponses » (AC-12, chaque rival à son niveau, 60 graines ; poule / tableau / finale, le kit de départ à 86 / 66 / 50) :
+
+| À 12 s | Maléfice | Toucher engourdissant | Poudre |
+|---|---|---|---|
+| à la force adoptée (construit) | 53 / 32 / 23 | 68 / 46 / 33 | 75 / 58 / 56 |
+| force ×2 de plus sur le Maléfice, ×1,33 sur le Toucher (mesuré, non construit) | 78 / 60 / 54 | 76 / 56 / 49 | 75 / 58 / 56 |
+
+Le Maléfice raccourci ne répond plus bien à personne au tableau ni en finale : la question de sa force est posée à l’opérateur (NK-23), le jeu gardant sa force.
+
+### 49.4 La course recalée (PB-3)
+
+`tools/auto-lab.mjs fit` : les rivaux lancent leurs compétences aussi souvent que Ren, les facteurs de poule baissent (vessa 1,153 → 1,047, tobin 1,487 → 1,182, cassius 1,145 → 1,039, orla 0,953 → 0,824, ilse 0,886 → 0,808, marek 0,885 → 0,723, rhosk 1,493 → 1,112), le tableau passe de ×1,349 à ×1,623, la finale de ×1,672 à ×2,281. Les joueurs du laboratoire ne portent aucun des deux sorts raccourcis : leurs parties sont identiques à la force d'avant ou d'après (60 parties, mêmes empreintes).
+
+200 parties tenues à part (graines 101 à 300, `judge`) :
+
+| Joueur | Titres | Demi-finale / finale gagnées | Durées médianes poule / tableau / finale |
+|---|---|---|---|
+| planificateur (la cible, 50 / 50) | 25 % | 55 % / 45 % | 81 / 180 / 210 s |
+| référence | 21 % | 63 % / 33 % | 80 / 181 / 214 s |
+| curieux | 47 % | 78 % / 61 % | 73 / 130 / 149 s |
+| appliqué | 0 % | 5 % / 0 % | 95 / 171 / 147 s |
+| oisif | 0 % | 1 % / 0 % | 98 / 125 / 102 s |
+
+Rythme (référence, 1 000 duels) : 39 coups par minute (RY-1).
+
+### 49.5 Ce qui s'écarte, consigné sans le résoudre
+
+- **La poule dure 1 min 21** (médiane, planificateur ; 1 min 42 avant cette passe) contre « la poule environ 2min » de SL1-2 (A3) : l'écart consigné à la Passe SO2 s'agrandit. Tableau 3 min 00 et finale 3 min 30 restent dans les bornes.
+- **Les protections couvrent plus de 60 % du duel** quand la main les relance dès qu'elles sont prêtes (Rempart 77 %, Peau de fer 74 %). La carte NK-21 portait sur les trois sorts : elles ne sont pas touchées.
+- Le kit de référence n'a rien à lancer 44 % d'un duel du jour 10 (plus long creux moyen 10,6 s), contre 51 % et 17,8 s avec l'ancienne règle.
+
 ## Annexe A — Les mots de l'opérateur, mot pour mot (11/11/2026)
 
 Passe AU3, en réponse au chantier n° 1 de la Passe AU2 :

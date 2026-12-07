@@ -103,14 +103,16 @@ test('the arena’s own page: Ren’s Thrust in Marek’s break and outside an o
   // (the race fitted last with the gold and the gear of the operator's chantier 5, journal Passe GP5-3: the rivals of the pool stronger, the bracket's weaker; Marek 13 now shows his
   // own Iron Fall in a break between Ren's two Thrusts, 44.52 / 74.86 before; Ilse's duels end by her Smite on every seed of the first 40, the Thrust that ends a bout is read on Orla 12)
   // (the breath's scripts, journal Passe SO2: the skills come back, every duel changes; Marek 13 shows the Thrust in his break, his own Iron Fall outside one, Ren's Thrust again outside an opening)
-  assert.deepEqual(one('marek', 13), ['48.94 ultra ren t4×1 break', '75.78 ultra marek m_ironfall×1', '96.23 ultra ren t4×1']);
+  // (the stock of uses, journal Passe SK6: every duel changes again; Marek 13 shows the Thrust in his break then his own Iron Fall, Rhosk 1337 three Northern cleaves then the Thrust in his break, Orla 14 the
+  // Thrust that ends the bout (Orla 6 no longer ends on it))
+  assert.deepEqual(one('marek', 13), ['41.31 ultra ren t4×1 break', '51.73 ultra marek m_ironfall×1']);
   // (the race fitted once more on the quests, journal Passe GP4-2: Rhosk's duel back to two moments, 15.21 / 96.39 as before the states; 156.42 gone)
-  assert.deepEqual(one('rhosk', 1337).slice(0, 2), ['15.21 super marek m_cleave×1', '152.19 ultra ren t4×1 break']);
+  assert.deepEqual(one('rhosk', 1337), ['15.21 super marek m_cleave×1', '54.36 super marek m_cleave×1', '81.15 super marek m_cleave×1', '94.63 ultra ren t4×1 break']);
   // (the Thrust that ends the bout: Orla 6, 12 before the breath)
-  assert.deepEqual(one('orla', 6), ['55.27 ultra ren t4×1 break', '84.16 ultra ren t4×1 ko']);
+  assert.deepEqual(one('orla', 14), ['42.19 ultra ren t4×1 break', '71.54 ultra ren t4×1 ko']);
   assert.deepEqual(one('rhosk', 1337, ['t3', 't4', 'k_sunder', 's1']).slice(0, 2), ['6.07 super ren t3×3', '32.83 super marek m_cleave×1']);
   // a rival's signature in Ren's four (journal Passe SK2): Marek's Iron Fall in his break, Ren's ultimate
-  assert.deepEqual(one('marek', 1337, ['t1', 'm_ironfall', 'd1', 's1']).slice(0, 1), ['65.21 ultra ren m_ironfall×1 break']);
+  assert.deepEqual(one('marek', 1337, ['t1', 'm_ironfall', 'd1', 's1']).slice(0, 1), ['46.10 ultra ren m_ironfall×1 break']);
 });
 
 test('what a cinematic tells is the duel’s own: its blows, their damage and health against the replay’s impacts of that action, its total the arena’s number', () => {

@@ -52,7 +52,7 @@ test('NK-20: every skill of both fighters carries the stock — the pace is the 
   for (const foeId of ['marek', 'vessa', 'rhosk', 'ilse', 'tobin']) for (const stage of [0, 2]) { for (const a of renOf().skills) check(a, 'Ren'); for (const a of foeOf(foeId, stage).skills) check(a, foeId); }
   // three examples written out: a medium skill at level 1 (2 uses, a 16 s gap), at level 3 (3 uses), a long one at level 5 (4 uses, a 28 s gap)
   const lng = (lv) => AD.autoSkill('s1', lv);
-  assert.ok(Math.abs(AD.autoSkill('d1', 1).regen - 29.9) < 1e-9 && AD.autoSkill('d1', 3).uses === 3 && Math.abs(AD.autoSkill('d1', 3).regen - 26.9) < 1e-9, 'a medium skill: 29.9 s then 26.9 s');
+  assert.ok(Math.abs(AD.autoSkill('d1', 1).regen - 29.9) < 1e-9 && AD.autoSkill('d1', 3).uses === 3 && Math.abs(AD.autoSkill('d1', 3).regen - (16 * 2 + 30) / 3 * 1.3) < 1e-9, 'a medium skill: 29.9 s at level 1 (2 uses), 26.87 s at level 3 (3 uses)');
   assert.ok(lng(1).uses === 2 && lng(5).uses === 4 && Math.abs(lng(5).regen - 37.05) < 1e-9, 'a long one at level 5: 37.05 s');
 });
 
@@ -120,7 +120,7 @@ test('NK-21 and NK-22: the three spells last 12 s, the Hex ×3 and the Numbing T
   const len = (id) => AD.autoEffectLen(AD.autoSkill(id, 1));
   assert.deepEqual([len('q_dust'), len('q_hex'), len('q_palsy')], [12, 12, 12], 'NK-21: no spell over 12 s');
   const S = AD.AUTO_SKILL_STATES;
-  assert.deepEqual([S.q_hex.mul, S.q_palsy.mul, S.q_dust.mul], [3, 2, 1.4], 'the strengths that keep them alive on AC-12\'s test');
+  assert.deepEqual([S.q_hex.mul, S.q_palsy.mul, S.q_dust.mul], [1.5, 1.5, 1.4], 'the strengths he adopted do not move (the card of NK-21)');
   assert.equal(len('q_thorns'), 15, 'NK-22 « Garder 15 s, comme mesuré »');
 });
 

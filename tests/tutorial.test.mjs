@@ -309,7 +309,7 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   // the hand first, one sentence on the computer (the operator's AU-1, journal Passe RT2)
   assert.match(duel, /^You fight your bouts: you launch your skills/);
   assert.equal((duel.match(/computer/g) ?? []).length, 2, '« Skip » and the one sentence on a fight left to it');
-  assert.match(duel, new RegExp(`Each skill has a few uses in a row, more at a higher level, the squares under its name, and a gap between two; after the last it takes a breath, its seconds counting down on it, and comes back whole\. Your heavy blow comes back ${AD.AUTO_COOLDOWN} times its first-level charge after its charge begins`));
+  assert.match(duel, new RegExp(`Each skill has a stock of uses, bigger at a higher level, the squares under its name, and a gap between two; a spent use comes back by itself, one at a time, its seconds counting down on the skill\. Your heavy blow comes back ${AD.AUTO_COOLDOWN} times its first-level charge after its charge begins`));
   // the openings and the clash (lot 2 of « La Brute »), the duel's own numbers
   assert.match(duel, new RegExp(`neither guard nor dodge, and every blow ${Math.round((R.open.dmg - 1) * 100)} % harder\. Breach opens the opponent for ${R.opener} seconds; a Feint cuts a big blow being charged and opens its fighter for ${R.interrupt.open}; a parry takes a big blow and leaves its striker open for ${R.parry.open}; a big blow dodged leaves its striker open for ${R.whiff}\. Two blows that leave within ${R.clash.w} seconds clash`));
   assert.doesNotMatch(duel, /nothing cuts one/, 'a Feint cuts a big blow');

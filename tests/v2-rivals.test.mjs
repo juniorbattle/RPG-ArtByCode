@@ -332,7 +332,9 @@ test('the curious player tells Hale of Rhosk\'s plan before the sand day, and ta
   // the one who challenges, wins more bouts; 9, 29, 30, 35, 55, 58, 59 and 73 before)
   // (the sign on seeds 72 and 152 among the first 200 with the breath of the operator's SF-1 to SF-3, journal Passe SO2: Rhosk's pool factor 1.361 to 1.493, he reaches the Gate rarely;
   // 3, 9, 47, 58, 59, 74, 77, 83 and 86 among the first 90 before)
-  for (const seed of [72, 152]) {
+  // (the sign on seeds 2, 3, 4, 9, 10, 12, 23 and 26 among the first 30 with the stock of uses of the operator's NK-20 and the race fitted for it, journal Passe SK6: the lab's curious player, who
+  // wins more of its bouts, reaches the Gate often; 72 and 152 among the first 200 before)
+  for (const seed of [2, 3, 4, 9]) {
     const st = LAB.autoplay(seed, LAB.POLICIES.curious, 'Ren', 400, 'v2').state;
     const sign = st.log.find((e) => e.id === 'v2-rhosk-offer');
     if (!sign) continue;

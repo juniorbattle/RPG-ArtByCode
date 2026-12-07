@@ -644,11 +644,39 @@ Ses réponses sur la fiche republiée (07/12/2026, mot pour mot) : NK-17 « Adap
 ### Pensée
 - Une exception d'art décidée « on garde la couleur » se vérifie sur l'image finale, après l'étalonnage, pas sur la palette de la recette.
 
+## Passe SK6 — Le souffle : des charges qui reviennent une à une, pour toutes (2026-12-07)
+
+**Décisions** (la fiche SK5, mot pour mot, aucune note) : NK-20 « Des charges qui reviennent une à une, ×1,3, pour toutes (décision A3 : remplace SF-1 et SF-2, la course recalée) » (**A3**), NK-21 « Raccourcir les durées pour que rien ne couvre plus de 60 % du duel (valeurs mesurées à la construction) », NK-22 « Garder 15 s, comme mesuré ». Le détail et les tables : `briefs/combat-auto.md` § 49.
+
+**Construit** (jeu par défaut, anglais et français) :
+- [OK] La réserve d'usages qui reviennent un à un (`AUTO_BRUTE.regen = 1,3`) pour toutes les compétences de tous les combattants ; l'ancienne règle devient l'interrupteur de laboratoire `regen = 0`.
+- [OK] La rejouée de l'arène, la barre, les pages des compétences, le guide, la première leçon, l'entraînement et la table française.
+- [OK] Maléfice et Toucher engourdissant à 12 s, à la force adoptée ; Poudre inchangée ; Garde d'épines à 15 s.
+- [OK] La course recalée (PB-3) : tableau ×1,623, finale ×2,281, facteurs de poule vessa 1,047 / tobin 1,182 / cassius 1,039 / orla 0,824 / ilse 0,808 / marek 0,723 / rhosk 1,112.
+
+**Mesures** (200 parties tenues à part) : titres planificateur 25 %, référence 21 %, curieux 47 % ; durées du planificateur 81 / 180 / 210 s ; les trois sorts pèsent 56 / 55 / 54 % d'un duel du jour 10.
+
+**Tests** : 995 verts, `npm run typecheck`, `npm run build` et `npm run art:validate` sans erreur. Nouveau : `tests/souffle-stock.test.mjs`. Ce qui a changé de nombres : `new-skills-sk5`, `souffle-main` (l'ancienne règle sous l'interrupteur), `brute-lot2` (l'oracle des usages restants), `cinematics` (moments relus, Orla 14), `tutorial` (la phrase du guide), `v2-coherence` (graine 42 pour l'attaque contre l'équipement), `v2-injury` (blessures et victoires des joueurs du laboratoire), `v2-rivals` (graines du signe de Rhosk).
+
+**Preuves dans le navigateur** (serveur de développement, Chrome muet) : `auto-arena-proof`, `gauge-proof`, `tutorial-proof` (anglais ; français avec le mouvement réduit du jeu ; mouvement réduit du système), `prep-proof` (français), `challenge-flow challenge win`, `play-flow win 9`, `pad-proof`, `modes-proof` (anglais et français), `catalogue-sizes` (page des compétences et fiches, anglais et français) : tout passe, aucune erreur de page. Sur la page de l'arène, une compétence vide dit « 0 usage sur 2 » et décompte « 13 s ».
+
+**Écarts consignés, non résolus** :
+- La poule dure 1 min 21 contre « environ 2min » (SL1-2, A3) ; elle était à 1 min 42.
+- À 12 s et à force égale, le Maléfice et le Toucher engourdissant répondent peu au test « chaque adversaire a ses réponses » (§ 49.3).
+- Les protections (Rempart, Peau de fer) pèsent 74 à 77 % d'un duel quand on les relance dès qu'elles sont prêtes ; NK-21 portait sur les sorts.
+- Le joueur appliqué du laboratoire gagne 57 % de ses combats (34 % avant) et passe la poule 96 fois sur 100 (62 avant) : la course n'est calée que sur le planificateur.
+
+**Ce qui a échoué et pourquoi** :
+- [KO, corrigé avant fusion] J'avais monté la force du Maléfice (×3) et du Toucher (×2) pour qu'ils tiennent au test. La carte approuvée disait « la force reste celle que tu as adoptée » : c'était hors de l'accord. Revenu à la force adoptée ; la question de la force est à lui poser.
+- Les compétences fabriquées à la main des tests reprenaient `regen` de la compétence du catalogue : leurs effets revenaient en cours de test. `regen: 0` dans la fabrique.
+
+**Pensée** : le libellé d'une option ne suffit pas à dire ce qui est approuvé ; il faut relire la carte entière (son contexte et sa recommandation) avant de construire des nombres « mesurés à la construction ».
+
 ## À reprendre (par priorité)
 
 **00k. L'étude de glsl-studies (Passe VX1, 07/12)** : le rapport `briefs/etude-glsl-studies.md` attend ta relecture ; sa fiche de cinq cartes (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, une silhouette par compétence empruntée, l'onde de choc) n'est pas publiée. Rien de `src/` n'a changé.
 
-**00j. D'autres compétences (Passe SK5)** : neuf compétences construites et fusionnées (aucune décision A3). **Reste** : (1) la règle du souffle de NK-20 (les charges qui reviennent une à une, ×1,3, décision A3 du 07/12/2026) et les durées des trois sorts de NK-21 à construire (Passe SK6) ; NK-22 : la Garde d'épines reste à 15 s ; (2) un lot de compétences conditionnelles (sa note sur NK-1) ; (3) son essai en jeu ; (4) l'outil `tools/auto-lab.mjs price` périmé.
+**00j. D'autres compétences et le souffle (Passes SK5, SK6)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites et fusionnées. **Reste** : (1) trois questions à l'opérateur : la force du Maléfice et du Toucher engourdissant à 12 s, la poule à 1 min 21 contre « environ 2min » (SL1-2, A3), les protections qui pèsent plus de 60 % d'un duel ; (2) un lot de compétences conditionnelles (sa note sur NK-1) ; (3) son essai en jeu ; (4) l'outil `tools/auto-lab.mjs price` périmé.
 
 **00i. L'essai à la manette du 04/12 (Passe MA1)** : les deux bugs corrigés et fusionnés (tout ce qui coûte ou ne se défait pas demande ; la pause du duel porte « Passer » et « Abandonner », sur question ; aucun appui seul ne passe un combat ; A-19 clos). **Reste** : (1) l'essai de l'opérateur à la vraie manette (Options ouvre la pause, ✕ ne passe rien, aucun appui double) ; (2) « Passer » dans un combat du tournoi est gardé (Passe MA2, « Oui, garder ») ; le focus des questions est uniformisé en Passe DA2 (« « Non » partout ») ; (3) corrigés en Passe DA1 : la touche du journal au guide et le nom d'un champion au sable ; reste, d'avant : sous 1280 de large les plus longs noms passent encore à la ligne ; la barre d'un combat laissé à l'ordinateur ne coupe plus ses libellés (Passe DA3).
 
