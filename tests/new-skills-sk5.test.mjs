@@ -1,7 +1,8 @@
 // The skills of the second workshop of new skills (journal Passe SK5; the operator's sheet https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF, NK-1 to NK-16 read back sixteen of sixteen at the
 // recommendation, « Construire maintenant »): nine skills on levers of the duel no skill touched: three spells that put a state on the opponent without a blow (Blinding Powder, Hex, Numbing Touch),
 // Remedy, Thorn Guard, Reckless Fury, Rally, Flurry and the Last Stand, an ultimate. Each rule against an oracle written from the decisions, on hand-made fighters (tests/combat-auto.test.mjs's);
-// who teaches or sells each, the words in both languages, the Last Stand's cinematic against the script. The breath's question (NK-17 to NK-19) waits for the operator: its knobs stay at zero.
+// who teaches or sells each, the words in both languages, the Last Stand's cinematic against the script. The breath's question was decided (NK-20 to NK-22, journal Passe SK6): a stock of uses that
+// returns one at a time for every skill, the two spells shortened to 12 s; the hand-made skills below are tried without that stock (`regen: 0`, tests/souffle-stock.test.mjs holds the rule).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,7 +41,7 @@ const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, lo
 /** the rules without the clash of two blows leaving together (BL1-8), which would void both light attacks of a test that counts them */
 const noClash = (o = {}) => { const r = rules(o); r.clash = null; return r; };
 /** a skill of the catalogue at level 1 made quick and used once (or `uses` times), its numbers otherwise the game's */
-const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, uses: 1, breath: 0, ...o });
+const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, uses: 1, breath: 0, regen: 0, ...o });
 const blows = (r, who, act = 'light') => r.log.filter((e) => e.who === who && e.act === act && e.ev === 'hit');
 const within = (e, t0, len) => e.t > t0 + 1e-9 && e.t < t0 + len - 1e-9;
 
@@ -71,18 +72,20 @@ test('NK-2 to NK-10 and NK-15: their numbers in the duel at level 1 (the charge 
   const C1 = AD.AUTO_CADENCE, B = AD.AUTO_BRUTE, rl = AU.AUTO_RULES;
   for (const [id, [, , , , , base]] of Object.entries(NINE)) for (let lv = 1; lv <= 5; lv++) assert.equal(K.chargeTime(id, lv), K.chargeTime(base, lv), `${id} charges as ${base}, level ${lv}`);
   assert.deepEqual(Object.keys(NINE).map((id) => K.chargeTime(id, 1)), [3.0, 3.4, 3.0, 4.25, 3.0, 4.25, 4.25, 3.0, 7.65]);
-  // the gaps: the hexes, Thorn Guard and Flurry medium (16 s), Remedy, Fury, Rally and the Last Stand long (28 s); two uses at level 1 (PB-2), the breath 30 s
+  // the gaps: the hexes, Thorn Guard and Flurry medium (16 s), Remedy, Fury, Rally and the Last Stand long (28 s); two uses at level 1 (PB-2), the stock's return one at a time (NK-20: no breath any more)
   const s = Object.fromEntries(Object.keys(NINE).map((id) => [id, AD.autoSkill(id, 1)]));
-  assert.deepEqual(Object.values(s).map((a) => [a.cooldown, a.uses, a.breath]), [[B.gap.M, 2, 30], [B.gap.M, 2, 30], [B.gap.M, 2, 30], [B.gap.L, 2, 30], [B.gap.M, 2, 30], [B.gap.L, 2, 30], [B.gap.L, 2, 30], [B.gap.M, 2, 30], [B.gap.L, 2, 30]]);
+  assert.deepEqual(Object.values(s).map((a) => [a.cooldown, a.uses, a.breath]), [[B.gap.M, 2, undefined], [B.gap.M, 2, undefined], [B.gap.M, 2, undefined], [B.gap.L, 2, undefined], [B.gap.M, 2, undefined], [B.gap.L, 2, undefined], [B.gap.L, 2, undefined], [B.gap.M, 2, undefined], [B.gap.L, 2, undefined]]);
+  assert.ok(Object.values(s).every((a) => a.regen > 0), 'every one carries the return of its stock');
   // the uses by level (2, 2, 3, 3, 4) as every skill's
   assert.deepEqual([1, 2, 3, 4, 5].map((lv) => AD.autoSkill('q_remedy', lv).uses), [2, 2, 3, 3, 4]);
   // the rules: Remedy 5 % of the health, the thorns return all, the frenzy 15 s × 1.75 given and × 1.25 taken, the flurry 15 s at 30 % of the charge, Rally one use back and 6 s of haste, the Last Stand × 3 under 45 %
   assert.deepEqual([rl.mend, rl.thorns, rl.frenzy, rl.flurry, rl.rally, rl.laststand], [{ share: 0.05 }, { reflect: 1 }, { dur: 15, dealt: 1.75, taken: 1.25 }, { dur: 15, k: 0.3 }, { uses: 1, haste: 6 }, { hi: 3, lo: 1, below: 0.45 }]);
-  // the states the hexes put: length (the state's own × the skill's) and strength as the card says (12 s, 49 %; 28 s, −37.5 % of the Attack; 17.6 s, 45 % of the actions)
+  // the states the hexes put: length (the state's own × the skill's) and strength; NK-21 "Raccourcir les durées pour que rien ne couvre plus de 60 % du duel": 12 s each, the card's 28 s and 17.6 s shortened,
+  // the curse's and the paralysis's strength raised to keep their place against AC-12's test (journal Passe SK6: 49 % of the blows missing, −75 % of the Attack, 60 % of the actions frozen)
   const inf = AD.AUTO_SKILL_STATES;
-  assert.deepEqual([inf.q_dust, inf.q_hex, inf.q_palsy], [{ state: 'blind', chance: 1, dur: 2, mul: 1.4 }, { state: 'curse', chance: 1, dur: 3.5, mul: 1.5 }, { state: 'paralysis', chance: 1, dur: 2.2, mul: 1.5 }]);
-  assert.deepEqual([rl.states.blind.dur * 2, rl.states.curse.dur * 3.5, rl.states.paralysis.dur * 2.2], [12, 28, 17.6]);
-  assert.deepEqual([rl.states.blind.miss * 1.4, rl.states.curse.k * 1.5, rl.states.paralysis.chance * 1.5].map((x) => +x.toFixed(4)), [0.49, 0.375, 0.45]);
+  assert.deepEqual([inf.q_dust, inf.q_hex, inf.q_palsy], [{ state: 'blind', chance: 1, dur: 2, mul: 1.4 }, { state: 'curse', chance: 1, dur: 1.5, mul: 3 }, { state: 'paralysis', chance: 1, dur: 1.5, mul: 2 }]);
+  assert.deepEqual([rl.states.blind.dur * 2, rl.states.curse.dur * 1.5, rl.states.paralysis.dur * 1.5], [12, 12, 12]);
+  assert.deepEqual([rl.states.blind.miss * 1.4, rl.states.curse.k * 3, rl.states.paralysis.chance * 2].map((x) => +x.toFixed(4)), [0.49, 0.75, 0.6]);
   // the effects' lengths as the duel reads them: the thorns' ward (5 × the cadence's effect, as every ward: 15 s), the frenzy's and the flurry's 15 s, Rally's 6 s
   assert.deepEqual([s.q_thorns.ward, s.q_fury.boost.dur, s.q_flurry.boost.dur, s.q_rally.boost.dur], [{ dur: 5 * C1.effect, dmg: 0.6, gauge: 0.6 }, 15, 15, 6]);
   // the Last Stand: the Finishing Blow's charge, its power ×0.8 of the Thrust's (the Thrust ×1 here) and an ordinary weight on the gauge; a blow, no effect
@@ -93,22 +96,22 @@ test('NK-2 to NK-10 and NK-15: their numbers in the duel at level 1 (the charge 
   assert.deepEqual(AD.autoCondsFor('q_thorns'), ['auto', 'incoming', 'gauge', 'ready', 'never']); assert.deepEqual(AD.autoCondsFor('q_fury'), ['auto', 'start', 'finish', 'hurt', 'ready', 'never']);
   assert.deepEqual(AD.autoCondsFor('q_rally'), ['auto', 'ready', 'broken', 'open', 'never']); assert.deepEqual(AD.autoCondsFor('q_flurry'), ['auto', 'ready', 'start', 'broken', 'never']);
   assert.deepEqual(AD.autoCondsFor('q_last'), ['auto', 'hurt', 'finish', 'open', 'broken', 'ready']);
-  // the breath's question (NK-17 to NK-19) is the operator's: the laboratory's knobs stay neutral and a skill that lasts keeps its series and its 30 s
-  assert.deepEqual([B.lasting, B.ultUses, B.regen, B.breath], [{ usesCap: 0, gapK: 0, breathK: 0, foeOnly: 0 }, 0, 0, 30]);
+  // the breath's question is decided (NK-20 to NK-22, journal Passe SK6): the stock returns one use at a time, ×1.3 (`regen`); the laboratory's other knobs stay neutral, the old breath is the knob of the switch `regen = 0`
+  assert.deepEqual([B.lasting, B.ultUses, B.regen, B.breath], [{ usesCap: 0, gapK: 0, breathK: 0, foeOnly: 0 }, 0, 1.3, 30]);
 });
 
 test('NK-2 Blinding Powder / NK-3 Hex / NK-4 Numbing Touch: a state put on the opponent by the skill alone, for its length and strength, resisted by a piece; no blow, no damage', () => {
   const hexer = (id) => fighter({ skills: [quick(id)], tactic: ['ready'] });
   const foe = (o = {}) => dummy({ light: A({ charge: 1, power: 100 }), ...o });
-  // the curse: the target's Attack −37.5 % for 28 s (its blows 77 against 100: 2 × 6.25 / 16.25 of the power), the state told once with its length, nothing struck by the skill
+  // the curse: the target's Attack −75 % for 12 s (its blows 29 against 100: 2 × 2.5 / 12.5 of the power), the state told once with its length, nothing struck by the skill
   const c = duel(hexer('q_hex'), foe(), 11, rules({ maxT: 70 }));
   const at = c.log.find((e) => e.ev === 'afflict');
-  assert.deepEqual([at.who, at.act, at.state, at.dose, at.len], ['a', 'q_hex', 'curse', 1, 28]);
+  assert.deepEqual([at.who, at.act, at.state, at.dose, at.len], ['a', 'q_hex', 'curse', 1, 12]);
   assert.ok(!c.log.some((e) => e.who === 'a' && e.ev === 'hit'), 'the spell strikes nothing');
-  const want = Math.round(100 * ST.hitFactor(10 * (1 - AU.AUTO_RULES.states.curse.k * 1.5), 10)); assert.equal(want, 77);
+  const want = Math.round(100 * ST.hitFactor(10 * (1 - AU.AUTO_RULES.states.curse.k * 3), 10)); assert.equal(want, 40);
   const foeHits = blows(c, 'b');
-  assert.ok(foeHits.filter((e) => e.t < at.t).every((e) => e.dmg === 100) && foeHits.some((e) => within(e, at.t, 28)) && foeHits.filter((e) => within(e, at.t, 28)).every((e) => e.dmg === want), 'cursed: 77');
-  assert.ok(foeHits.filter((e) => e.t > at.t + 28 + 0.5).every((e) => e.dmg === 100) && foeHits.some((e) => e.t > at.t + 29), 'whole again after 28 s');
+  assert.ok(foeHits.filter((e) => e.t < at.t).every((e) => e.dmg === 100) && foeHits.some((e) => within(e, at.t, 12)) && foeHits.filter((e) => within(e, at.t, 12)).every((e) => e.dmg === want), 'cursed: 40');
+  assert.ok(foeHits.filter((e) => e.t > at.t + 12 + 0.5).every((e) => e.dmg === 100) && foeHits.some((e) => e.t > at.t + 13), 'whole again after 12 s');
   // the blindness: 12 s, 49 % of the target's blows miss (a miss told as dodged, `miss`), none after
   const b = duel(hexer('q_dust'), dummy({ light: A({ charge: 0.2, power: 100 }) }), 12, rules({ maxT: 40 }));
   const bat = b.log.find((e) => e.ev === 'afflict'); assert.deepEqual([bat.state, bat.len], ['blind', 12]);
@@ -116,11 +119,11 @@ test('NK-2 Blinding Powder / NK-3 Hex / NK-4 Numbing Touch: a state put on the o
   const missed = inB.filter((e) => e.ev === 'dodged' && e.miss).length;
   assert.ok(inB.length >= 40 && missed / inB.length > 0.3 && missed / inB.length < 0.7, `${missed} of ${inB.length} blows miss (49 %)`);
   assert.ok(b.log.filter((e) => e.who === 'b' && e.t > bat.t + 12.5).every((e) => e.ev !== 'dodged'), 'no miss after the blindness');
-  // the paralysis: 17.6 s, 45 % of the actions the target starts freeze it 1.5 s, none after
+  // the paralysis: 12 s, 60 % of the actions the target starts freeze it 1.5 s, none after
   const p = duel(hexer('q_palsy'), dummy({ light: A({ charge: 0.2, power: 100 }) }), 13, rules({ maxT: 50 }));
-  const pat = p.log.find((e) => e.ev === 'afflict'); assert.deepEqual([pat.state, pat.len], ['paralysis', 17.6]);
+  const pat = p.log.find((e) => e.ev === 'afflict'); assert.deepEqual([pat.state, pat.len], ['paralysis', 12]);
   const freezes = p.log.filter((e) => e.ev === 'freeze');
-  assert.ok(freezes.length >= 5 && freezes.every((e) => e.who === 'b' && e.len === 1.5 && e.t > pat.t - 1e-9 && e.t < pat.t + 17.6), `${freezes.length} freezes, all inside the 17.6 s`);
+  assert.ok(freezes.length >= 5 && freezes.every((e) => e.who === 'b' && e.len === 1.5 && e.t > pat.t - 1e-9 && e.t < pat.t + 12), `${freezes.length} freezes, all inside the 12 s`);
   // a piece that resists the state keeps it off (a resistance of 1): nothing told, the opponent unchanged
   for (const [id, state] of [['q_hex', 'curse'], ['q_dust', 'blind'], ['q_palsy', 'paralysis']]) {
     const r = duel(hexer(id), foe({ gfx: { resist: { [state]: 1 } } }), 14, rules({ maxT: 30 }));
@@ -129,7 +132,7 @@ test('NK-2 Blinding Powder / NK-3 Hex / NK-4 Numbing Touch: a state put on the o
   // used again while its state still weighs, the length is refreshed and never doubled (one dose)
   const twice = duel(fighter({ skills: [quick('q_hex', { uses: 2, cooldown: 2 })], tactic: ['ready'], light: A({ charge: 0.3, power: 1 }) }), foe(), 15, rules({ maxT: 20 }));
   const afs = twice.log.filter((e) => e.ev === 'afflict'); assert.equal(afs.length, 2); assert.ok(afs.every((e) => e.dose === 1));
-  assert.ok(afs[1].len <= 28 + 1e-9 && afs[1].len > 27, 'a length of 28 s, not 56');
+  assert.ok(afs[1].len <= 12 + 1e-9 && afs[1].len > 11, 'a length of 12 s, not 24');
 });
 
 test('NK-5 Remedy: 5 % of one\'s maximum health given back at once (never over the maximum), every state of one\'s own cured', () => {
@@ -234,7 +237,7 @@ test('NK-9 Flurry: for 15 s the light attack charges at 30 % of its time, the ot
 
 test('NK-10 Last Stand: an ultimate that counts the health lost, ×3 when its user is under 45 % of its health, ×1 else; the automatic only then', () => {
   const ls = AD.autoSkill('q_last', 1);
-  const mk = (tactic) => fighter({ hp: 2000, skills: [{ ...ls, power: 100, gauge: 0, charge: 0.5, uses: 99, cooldown: 0.5, breath: 0 }], tactic: [tactic], light: A({ charge: 1, power: 1 }) });
+  const mk = (tactic) => fighter({ hp: 2000, skills: [{ ...ls, power: 100, gauge: 0, charge: 0.5, uses: 99, cooldown: 0.5, breath: 0, regen: 0 }], tactic: [tactic], light: A({ charge: 1, power: 1 }) });
   const foe = dummy({ light: A({ charge: 0.5, power: 100 }) });
   const r = duel(mk('ready'), foe, 71, noClash({ maxT: 40 }));
   const hits = r.log.filter((e) => e.who === 'a' && e.act === 'q_last' && e.ev === 'hit');
@@ -248,7 +251,7 @@ test('NK-10 Last Stand: an ultimate that counts the health lost, ×3 when its us
   const auto = duel(mk('auto'), foe, 72, noClash({ maxT: 40 }));
   const ch = auto.log.filter((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'q_last'); assert.ok(ch.length >= 1, 'it comes');
   for (const e of ch) { const before = auto.log.slice(0, auto.log.indexOf(e)).reverse().find((x) => x.who === 'b' && x.ev === 'hit'); assert.ok(before && before.hp / 2000 < 0.45, `charged at ${before?.hp}`); }
-  const finish = duel(fighter({ hp: 2000, skills: [{ ...ls, power: 1, gauge: 0, charge: 0.5, uses: 99, cooldown: 0.5, breath: 0 }], tactic: ['auto'], light: A({ charge: 0.5, power: 100 }) }), dummy({ hp: 2000 }), 73, noClash({ maxT: 40 }));
+  const finish = duel(fighter({ hp: 2000, skills: [{ ...ls, power: 1, gauge: 0, charge: 0.5, uses: 99, cooldown: 0.5, breath: 0, regen: 0 }], tactic: ['auto'], light: A({ charge: 0.5, power: 100 }) }), dummy({ hp: 2000 }), 73, noClash({ maxT: 40 }));
   const c2 = finish.log.find((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'q_last'); assert.ok(c2, 'or on a nearly finished opponent');
   assert.ok(blows(finish, 'a').filter((e) => e.t <= c2.t + 1e-9).pop().hp / 2000 < 0.25, 'the opponent under a quarter');
 });
@@ -312,9 +315,9 @@ test('NK-13: the words in English and in French (names, roles, descriptions buil
   // the descriptions' figures are the duel's: the hexes' length and strength, in both languages
   const st = v2();
   const hex = (id) => P.skillFigures(st, id, 1).hex;
-  assert.deepEqual([hex('q_dust'), hex('q_hex'), hex('q_palsy')], [{ state: 'blind', dur: 12, pct: 49, freeze: 1.5 }, { state: 'curse', dur: 28, pct: 37.5, freeze: 1.5 }, { state: 'paralysis', dur: 17.6, pct: 45, freeze: 1.5 }]);
+  assert.deepEqual([hex('q_dust'), hex('q_hex'), hex('q_palsy')], [{ state: 'blind', dur: 12, pct: 49, freeze: 1.5 }, { state: 'curse', dur: 12, pct: 75, freeze: 1.5 }, { state: 'paralysis', dur: 12, pct: 60, freeze: 1.5 }]);
   assert.equal(T.tx('ui.skill.hexBlind', { dur: 12, pct: 49 }), 'For 12 s, 49 % of the opponent\'s blows miss.');
-  assert.equal(inFrench(() => T.tx('ui.skill.hexCurse', { dur: 28, pct: '37,5' })), 'Pendant 28 s, l’Attaque de l’adversaire est 37,5 % plus basse.');
+  assert.equal(inFrench(() => T.tx('ui.skill.hexCurse', { dur: 12, pct: 75 })), 'Pendant 12 s, l’Attaque de l’adversaire est 75 % plus basse.');
   // the skills page reads them (the source of the page names each key)
   const page = fs.readFileSync(path.join(ROOT, 'src/ui/skills.ts'), 'utf8');
   for (const k of ['ui.skill.hexBlind', 'ui.skill.hexCurse', 'ui.skill.hexParalysis', 'ui.skill.mend', 'ui.skill.thornsBack', 'ui.skill.frenzy', 'ui.skill.rally', 'ui.skill.flurry', 'ui.skill.lastStand']) assert.ok(page.includes(k), `the page says ${k}`);

@@ -126,9 +126,11 @@ export const AUTO_BRUTE = {
    *  use never refreshes the first), `breathK` the breath at least this many times its effect's length; `ultUses` the most uses of a series an ultimate takes (0 = by the level) */
   lasting: { usesCap: 0, gapK: 0, breathK: 0, foeOnly: 0 },
   ultUses: 0,
-  /** the laboratory's other shape of the breath (the workshop of journal Passe SK5): the uses of a series are a STOCK whose spent charges come back one at a time, `regen` s each
-   *  (× this factor, the series' own average pace: gap × (uses − 1) + breath over the uses), no breath after the last; 0 = the breath (SF-1) */
-  regen: 0,
+  /** the stock of uses, the game's rule since the operator's NK-20 « Des charges qui reviennent une à une, ×1,3, pour toutes (décision A3 : remplace SF-1 et SF-2, la course recalée) » (journal Passe SK6, replacing SF-1 and SF-2; SF-3 stands: every fighter's skills):
+   *  the uses of a skill (2, 2, 3, 3, 4 by its level) are a STOCK whose spent charges come back one at a time, each this many times the series' average pace (the gap × (uses − 1)
+   *  + the breath, over the uses: a spent charge of a medium skill at level 1 comes back after 30 s), the gap between two uses kept, no breath after the last; `breath` is the
+   *  number the pace is read from. 0 = the breath of SF-1 (the laboratory's `--set=BRUTE.regen=0`) */
+  regen: 1.3,
   // the exploits ×0.36 since journal Passe BE1 (×0.4 in the model: with the opener's opening of 4 s, the Estoc still fits in it)
   // the finisher, an ultimate, charges as the exploits (NC-3: « la charge et le délai de l’Estoc »)
   charge: 0.6, roleCharge: { exploit: 0.6, finisher: 0.6 } as Partial<Record<AutoRole, number>>,
@@ -315,8 +317,11 @@ export const AUTO_SKILL_STATES: Record<string, AutoInflict> = {
   m_smite: { state: 'blind', chance: 1, dur: 1.5 },
   m_cleave: { state: 'bleed', chance: 1 },
   m_riposte: { state: 'poison', chance: 1, dose: 2 },
-  // the hexes of journal Passe SK5 (NK-2, NK-3 and NK-4, each « L’adopter avec ces nombres »): a state put on the opponent by the skill alone (no blow), its length × 1.5
-  q_dust: { state: 'blind', chance: 1, dur: 2, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 3.5, mul: 1.5 }, q_palsy: { state: 'paralysis', chance: 1, dur: 2.2, mul: 1.5 },
+  // the hexes of journal Passe SK5 (NK-2, NK-3 and NK-4, each « L’adopter avec ces nombres »): a state put on the opponent by the skill alone (no blow); shortened by the operator's
+  // NK-21 « Raccourcir les durées pour que rien ne couvre plus de 60 % du duel (valeurs mesurées à la construction) » (journal Passe SK6): under the stock of uses of NK-20 the Hex at 28 s weighed on the opponent 95 % of the duel, the Numbing Touch at 17.6 s 81 %; all three now last
+  // 12 s (the Powder as it was), 55 to 60 % of the duel; the Hex and the Numbing Touch made stronger (× 3 and × 2 the state's own strength) because at the same strength they fall to
+  // 57 / 34 / 25 and 68 / 47 / 35 on AC-12's test (the Hex alive again, 80 / 60 / 55, the Touch 77 / 57 / 48)
+  q_dust: { state: 'blind', chance: 1, dur: 2, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 1.5, mul: 3 }, q_palsy: { state: 'paralysis', chance: 1, dur: 1.5, mul: 2 },
 };
 
 /** the states a fighter puts on its opponent, each with where it comes from ('weapon' its light attack and heavy blow, else a skill's id), in the order weapon then skills */
@@ -604,11 +609,11 @@ export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; br
  *  held out, seeds 101 to 300); then once more, last, with the gold and the gear of the operator's chantier 5 (the sheet https://claude.ai/artifact/Eg4nNbYLtAaCfngnEKZLGs read
  *  back fourteen of fourteen at the recommendation, EQ-12 « Le planificateur, la référence et le curieux ; recaler la course (PB-3 appliquée) », journal Passes GP5-2 / GP5-3: the
  *  catalogue revised, the shops' prices by stage that make the planner's later purchases dearer, the pieces of the end and Clerk Odo's advance in the laboratory's policies): the
- *  pool's factors rose with the planner's day-2 gear, the bracket's and the final's fell with its dearer day-6 purchases; PB-3 applied, not changed); then once more with the winner's cards of the operator's CL-2 (journal Passe CV1: three cards offered, one taken, the planner taking it at random; only the bracket's and the final's factors moved, 1.164 to 1.232 and 1.464 to 1.554: the pool's day-2 fit reads the planner's bouts before any card and its slope is SL1-1's; 1.232 / 1.583 for two cards, 1.242 / 1.583 for four, `tools/auto-cards.mjs fit`; PB-3 applied, not changed); then once more with the breath of the operator's SF-1 to SF-3 (journal Passe SO2: 30 s for every fighter, the power per use kept, SF-4 A; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the pool's factors moved little, vessa 1.291 to 1.153, marek 0.928 to 0.885, rhosk 1.361 to 1.493, the bracket's and the final's 1.232 to 1.349 and 1.554 to 1.672; PB-3 applied, not changed). */
+ *  pool's factors rose with the planner's day-2 gear, the bracket's and the final's fell with its dearer day-6 purchases; PB-3 applied, not changed); then once more with the winner's cards of the operator's CL-2 (journal Passe CV1: three cards offered, one taken, the planner taking it at random; only the bracket's and the final's factors moved, 1.164 to 1.232 and 1.464 to 1.554: the pool's day-2 fit reads the planner's bouts before any card and its slope is SL1-1's; 1.232 / 1.583 for two cards, 1.242 / 1.583 for four, `tools/auto-cards.mjs fit`; PB-3 applied, not changed); then once more with the breath of the operator's SF-1 to SF-3 (journal Passe SO2: 30 s for every fighter, the power per use kept, SF-4 A; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the pool's factors moved little, vessa 1.291 to 1.153, marek 0.928 to 0.885, rhosk 1.361 to 1.493, the bracket's and the final's 1.232 to 1.349 and 1.554 to 1.672; PB-3 applied, not changed); then once more with the stock of uses of the operator's NK-20 (journal Passe SK6: a use spent comes back one at a time, ×1.3, for every skill of every fighter, replacing the series and its breath, and the two spells at 12 s, NK-21; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the rivals use their skills more often too, so the pool's factors fell, vessa 1.153 to 1.047, tobin 1.487 to 1.182, rhosk 1.493 to 1.112, marek 0.885 to 0.723, the bracket's and the final's rose, 1.349 to 1.623 and 1.672 to 2.281, over those lower norms; PB-3 applied, not changed). */
 export const AUTO_RACE = {
-  norm: { vessa: 1.153, tobin: 1.487, cassius: 1.145, orla: 0.953, ilse: 0.886, marek: 0.885, rhosk: 1.493 } as Record<string, number>,
+  norm: { vessa: 1.047, tobin: 1.182, cassius: 1.039, orla: 0.824, ilse: 0.808, marek: 0.723, rhosk: 1.112 } as Record<string, number>,
   pool: [1, 1.075, 1.15] as readonly number[],
-  stage: { 1: 1.349, 2: 1.672 } as Record<1 | 2, number>,
+  stage: { 1: 1.623, 2: 2.281 } as Record<1 | 2, number>,
   prepFrom: 20, prepPer: 25,
 };
 /** a bout's round of the pool by its day: day 2 the first, day 4 the second, day 5 the third (a challenge of the pool by its day) */

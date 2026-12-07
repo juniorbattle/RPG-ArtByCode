@@ -78,7 +78,7 @@ export interface AutoAction {
   /** the breath (SF-1 to SF-3, journal Passe SO2): after its last use of a series (`uses`) the skill's uses come back whole this many seconds later (× the gear's and the advice's delays),
    *  its gap between two uses of a series kept; absent = the uses are a cap per duel (PB-2) */
   breath?: number;
-  /** the laboratory's stock of uses (BRUTE.regen): each spent use comes back this many seconds later, one at a time; absent = the breath */
+  /** the stock of uses (BRUTE.regen, the game's rule since NK-20, journal Passe SK6): each spent use comes back this many seconds later, one at a time; absent = the breath */
   regen?: number;
   /** it cannot be dodged (Tourbillon, Rhosk's cleave); it goes through a ward too (the Thrust of Fente, Cassius's riposte) */
   undodge?: boolean;

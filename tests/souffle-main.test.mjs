@@ -6,6 +6,8 @@
 // - the arena's replay tells it: a resting skill has none left and counts its seconds down, whole again when the breath ends, a press on it refused;
 // - SF-4 A: the power per use kept; the race fitted again (the bracket's and the final's factors);
 // - Master Corvin's notes no longer count a total of uses to stay under (a skill that never left in a bout of 45 s or more is the advice);
+// NOTE (journal Passe SK6): the operator's NK-20 « Des charges qui reviennent une à une, ×1,3, pour toutes (décision A3 : remplace SF-1 et SF-2, la course recalée) » made the stock of uses, returning one at
+//   a time, the game's rule (`AUTO_BRUTE.regen`, tests/souffle-stock.test.mjs); the series-then-breath rule below is the laboratory's switch `regen = 0`, kept and proved here as the control of the race's fits;
 // - the words, in both languages, with the same slots, no « a use spent never comes back »; the ultimate and the super stand out on the HUD's bar (the operator's request of 01/12/2026);
 // - MS-2: the match sheet of a bout of the tournament has no mode to choose, the skills page's switch is off there, the training's copy opens in auto.
 import { test } from 'node:test';
@@ -30,6 +32,9 @@ const foeOf = (id, stage = 0) => AD.autoFoe(id, AD.autoRaceSheet(id, stage, 1), 
 /** a fighter's charges of each skill, by time, from the script alone */
 const chargesOf = (log, who, id) => log.filter((e) => e.ev === 'charge' && e.who === who && e.act === id).map((e) => e.t);
 
+/** the laboratory's switch `regen = 0`: the series and the breath of SF-1 to SF-3 as before NK-20 (journal Passe SK6); the fighters made inside it carry the breath */
+function underBreath(f) { const keep = AD.AUTO_BRUTE.regen; AD.AUTO_BRUTE.regen = 0; try { return f(); } finally { AD.AUTO_BRUTE.regen = keep; } }
+
 /** the oracle: a fighter's skill's charge times against its series and its waits: after a charge that is not the last of a series the gap, after the last the breath (both × the delays) */
 function waitsOk(times, a, cd = 1) {
   const bad = [];
@@ -41,7 +46,7 @@ function waitsOk(times, a, cd = 1) {
   return bad;
 }
 
-test('SF-1 to SF-3: a series of uses, then the breath in place of the gap; every skill of both fighters, against an oracle written from the script', () => {
+test('SF-1 to SF-3 under the switch `regen = 0`: a series of uses, then the breath in place of the gap; every skill of both fighters, against an oracle written from the script', () => underBreath(() => {
   assert.equal(AD.AUTO_BRUTE.breath, 30, 'SF-2 « A · 30 secondes »');
   assert.deepEqual([...AD.AUTO_BRUTE.uses], [2, 2, 3, 3, 4], 'SF-1 « Par souffle : 2, 2, 3, 3, 4 selon le niveau »');
   let beyond = 0, series = 0, rivalBeyond = 0;
@@ -60,9 +65,9 @@ test('SF-1 to SF-3: a series of uses, then the breath in place of the gap; every
   }
   assert.ok(beyond >= 10 && series >= 10, `no cap per duel any more: ${beyond} skills of Ren used beyond their uses`);
   assert.ok(rivalBeyond >= 3, `and the rivals': ${rivalBeyond}`);
-});
+}));
 
-test('the laboratory\'s switch: breath 0 is the cap per duel of PB-2 again; a delay of the gear or of the advice scales the breath as it scales the gap', () => {
+test('the laboratory\'s switch: breath 0 is the cap per duel of PB-2 again; a delay of the gear or of the advice scales the breath as it scales the gap', () => underBreath(() => {
   const keep = AD.AUTO_BRUTE.breath;
   try {
     AD.AUTO_BRUTE.breath = 0;
@@ -79,9 +84,9 @@ test('the laboratory\'s switch: breath 0 is the cap per duel of PB-2 again; a de
     }
   }
   assert.ok(seen >= 3, `a breath shorter than 30 s is reached: ${seen}`);
-});
+}));
 
-test('the replay tells the breath: a resting skill has no use left and counts its seconds down, whole when it ends; a press on it is refused; the squares of a series', () => {
+test('the replay tells the breath (switch `regen = 0`): a resting skill has no use left and counts its seconds down, whole when it ends; a press on it is refused; the squares of a series', () => underBreath(() => {
   let rests = 0, whole = 0;
   for (const seed of [3, 11]) {
     const ren = renOf(), foe = foeOf('marek', 2), r = AU.autoDuel(ren, foe, seed, { log: true, trace: true }), rp = new AV.AutoReplay(r, { ren, marek: foe });
@@ -101,12 +106,13 @@ test('the replay tells the breath: a resting skill has no use left and counts it
   }
   assert.ok(rests > 100 && whole > 100, `both states reached: ${rests} resting frames, ${whole} whole again`);
   assert.match(src('src/arena/ArenaApp.ts'), /if \(!sk \|\| a\.onBreath\(sk\.id\)\) return false;/, 'a press on a resting skill is refused');
-});
+}));
 
-test('SF-4 A: the power per use kept; the race fitted again with the breath', () => {
+test('SF-4 A: the power per use kept; the race fitted again (since NK-20 for the stock of uses)', () => {
   assert.equal(AD.AUTO_BRUTE.usePower, 0.66);
-  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.349, 2: 1.672 });
-  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 1.153, tobin: 1.487, cassius: 1.145, orla: 0.953, ilse: 0.886, marek: 0.885, rhosk: 1.493 });
+  // the race of SF-4 A (fitted with the breath: the bracket ×1.349, the final ×1.672) was refitted for the stock of uses of NK-20 (journal Passe SK6, tests/souffle-stock.test.mjs holds its values)
+  assert.deepEqual(Object.keys(AD.AUTO_RACE.stage), ['1', '2']);
+  assert.deepEqual(Object.keys(AD.AUTO_RACE.norm), ['vessa', 'tobin', 'cassius', 'orla', 'ilse', 'marek', 'rhosk']);
   assert.deepEqual([...AD.AUTO_RACE.pool], [1, 1.075, 1.15], 'the pool\'s slope is SL1-1\'s');
 });
 
@@ -125,14 +131,14 @@ test('Master Corvin\'s notes: no total of uses; the advice is a blow skill that 
 
 test('the words, in both languages with the same slots: the breath said, no use that never comes back, the mode\'s lines', () => {
   const slots = (s) => (s.match(/\{[a-z]+\}/g) ?? []).sort().join();
-  for (const key of ['ui.sk.modeAuto', 'ui.sk.modeManual', 'ui.sk.modeTournament', 'ui.order.uses', 'ui.skill.uses', 'ui.skill.breath', 'note.uses', 'note.usesVoid', 'advice.unspent', 'tut.duel.start.body', 'tut.duel.start.handBody', 'tut.duel.hand.body', 'train.s2.body', 'tut.ch.duel.body']) {
+  for (const key of ['ui.sk.modeAuto', 'ui.sk.modeManual', 'ui.sk.modeTournament', 'ui.order.uses', 'ui.skill.uses', 'ui.skill.regen', 'note.uses', 'note.usesVoid', 'advice.unspent', 'tut.duel.start.body', 'tut.duel.start.handBody', 'tut.duel.hand.body', 'train.s2.body', 'tut.ch.duel.body']) {
     assert.ok(EN[key] && FRT[key], `${key} in both tables`); assert.equal(slots(EN[key]), slots(FRT[key]), `${key}: the same slots`);
   }
   for (const key of ['tut.duel.start.body', 'tut.duel.start.handBody', 'train.s2.body', 'tut.ch.duel.body']) {
-    assert.ok(!/never comes back/.test(EN[key]) && /breath/.test(EN[key]), `${key}: no use that never comes back, the breath said`);
-    assert.ok(!/ne revient pas/.test(FRT[key]) && /souffle/.test(FRT[key]), `${key} (fr)`);
+    assert.ok(!/never comes back/.test(EN[key]) && /one at a time/.test(EN[key]), `${key}: no use that never comes back, the return one at a time said (NK-20)`);
+    assert.ok(!/ne revient pas/.test(FRT[key]) && /un à un/.test(FRT[key]), `${key} (fr)`);
   }
-  assert.match(EN['ui.order.uses'], /\{breath\}/); assert.ok(!/\{max\}/.test(EN['note.uses'] + EN['note.usesVoid'] + FRT['note.uses'] + FRT['note.usesVoid']));
+  assert.match(EN['ui.order.uses'], /\{regen\}/); assert.ok(!/\{max\}/.test(EN['note.uses'] + EN['note.usesVoid'] + FRT['note.uses'] + FRT['note.usesVoid']));
   assert.match(EN['ui.sk.modeTournament'], /always fought by hand/); assert.match(FRT['ui.sk.modeTournament'], /toujours à la main/);
   assert.match(EN['ui.sk.modeAuto'], /outside the tournament/); assert.match(FRT['ui.sk.modeAuto'], /hors tournoi/);
   assert.ok(FR, 'the French module loads');

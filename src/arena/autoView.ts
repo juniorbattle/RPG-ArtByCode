@@ -57,6 +57,8 @@ interface State {
   cd: Record<string, { until: number; dur: number }>;
   /** each skill's uses spent in its series (its charges), against its uses per series (the breath gives them back, SF-1); `rest`: the time its breath ends, while it rests */
   used: Record<string, number>; rest: Record<string, number>;
+  /** the stock of uses (NK-20): the times at which each spent use of a skill comes back, one at a time, in the order they were spent */
+  back: Record<string, number[]>;
   /** the opponent's sequence (a big action charged) told to the sound's layers (sequenceStart / sequenceEnd) */
   seq: boolean;
   /** Ren charging a skill: its tier on the ladder of his four (`AutoReplay.tierOf`, 0 none), told as the charge's tier (lot 4, journal Passe LC6) */
@@ -143,7 +145,7 @@ export class AutoReplay {
       void x;
       const side: AutoSide = { hp: maxHp, maxHp, ap: 0, state: 'idle', stateT: 0, guarding: false, anim: { name: 'ready', t: 0, dur: 1, loop: true }, act: null };
       this.f[seat] = side;
-      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, boost: null, cd: {}, used: {}, rest: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {} };
+      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, boost: null, cd: {}, used: {}, rest: {}, back: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {} };
     });
     this.out.push({ type: 'reset' });
     this.refresh();
@@ -224,7 +226,9 @@ export class AutoReplay {
         if (a.kind === 'skill') {
           s.used[a.id] = (s.used[a.id] ?? 0) + 1;
           // the breath (SF-1 to SF-3): the last use of a series rests it, its uses back whole when the breath ends, as the duel does it
-          if (a.breath && a.uses && s.used[a.id] >= a.uses) { const d = a.breath * (this.fighters[seat].gfx?.cd ?? 1); s.used[a.id] = 0; s.cd[a.id] = { until: e.t + d, dur: d }; s.rest[a.id] = e.t + d; }
+          // the stock of uses (NK-20): the spent use comes back one pace after the one before, as the duel does it
+          if (a.regen) { const b = (s.back[a.id] ??= []); b.push(Math.max(e.t, b.length ? b[b.length - 1] : e.t) + a.regen * (this.fighters[seat].gfx?.cd ?? 1)); }
+          else if (a.breath && a.uses && s.used[a.id] >= a.uses) { const d = a.breath * (this.fighters[seat].gfx?.cd ?? 1); s.used[a.id] = 0; s.cd[a.id] = { until: e.t + d, dur: d }; s.rest[a.id] = e.t + d; }
         }
         // the opponent charging a big action: its sequence, for the music's layers (the lead steps aside, the tension rises: rule F)
         if (seat === 'marek' && kindOf(a) !== 'light' && !a.ward && !a.boost) { s.seq = true; if (tell) this.emit({ type: 'sequenceStart', who: seat, len: 1 }); }
@@ -242,7 +246,7 @@ export class AutoReplay {
         s.charge = null;
         this.release(seat, tell);
         // a rally (Ralliement, journal Passe SK5): every other skill's wait (its gap, its breath) and the heavy blow's end, its uses given back, as the duel does it
-        if (a.role === 'rally') for (const x of [...this.fighters[seat].skills, this.fighters[seat].heavy]) if (x.id !== a.id) { delete s.cd[x.id]; delete s.rest[x.id]; if (AUTO_RULES.rally.uses && x.kind === 'skill') s.used[x.id] = 0; }
+        if (a.role === 'rally') for (const x of [...this.fighters[seat].skills, this.fighters[seat].heavy]) if (x.id !== a.id) { delete s.cd[x.id]; delete s.rest[x.id]; if (AUTO_RULES.rally.uses && x.kind === 'skill') { s.used[x.id] = 0; s.back[x.id] = []; } }
         if (tell) this.emit({ type: 'effect', who: seat, action: a.id, family: e.ev === 'ward' ? 'defensive' : 'support', dur: eff.dur });
         break;
       }
@@ -414,7 +418,14 @@ export class AutoReplay {
   /** one of Ren's skills can leave now: a use left, its gap run out */
   private skillReady(t: number): boolean {
     const s = this.s.ren;
-    return this.fighters.ren.skills.some((a) => (s.used[a.id] ?? 0) < (a.uses ?? Infinity) && !(s.cd[a.id] && s.cd[a.id].until > t));
+    return this.fighters.ren.skills.some((a) => this.usesLeft(s, a, t) > 0 && !(s.cd[a.id] && s.cd[a.id].until > t));
+  }
+
+  /** a skill's uses left at `t`: its uses minus those spent that have not come back (the stock of NK-20: each comes back at its time; the breath's series: none until it ends) */
+  private usesLeft(s: State, a: AutoAction, t: number): number {
+    if (a.uses === undefined) return Infinity;
+    const back = s.back[a.id], returned = back ? back.filter((b) => b <= t + 1e-9).length : 0;
+    return Math.max(0, a.uses - ((s.used[a.id] ?? 0) - returned));
   }
 
   /** the latest window begun by `t`, while it lasts */
@@ -468,15 +479,17 @@ export class AutoReplay {
       t: this.t, over: this.over, winner: this.over ? this.winner : null, ren: g('ren'), marek: g('marek'),
       slots: this.fighters.ren.skills.map((a) => {
         const cd = ren.cd[a.id], cool = cd ? Math.max(0, cd.until - this.t) : 0;
-        const uses = a.uses ?? 0, resting = (ren.rest[a.id] ?? 0) > this.t, left = resting ? 0 : Math.max(0, uses - (ren.used[a.id] ?? 0));
-        return { id: a.id, family: familyOf(a) ?? 'offensive', cool, coolPct: cd ? pct(cool, cd.dur) : 0, charging: ren.charge?.id === a.id, usable: !resting && (ren.used[a.id] ?? 0) < (a.uses ?? Infinity), uses, left, waiting: this.pressed?.skill === a.id && !this.over };
+        const uses = a.uses ?? 0, resting = (ren.rest[a.id] ?? 0) > this.t, left = resting ? 0 : this.usesLeft(ren, a, this.t);
+        // a stock spent: the seconds until its next use comes back count down on it (NK-20), as a breath's did
+        const nb = a.regen && left <= 0 ? (ren.back[a.id] ?? []).find((b) => b > this.t) : undefined, wait = nb !== undefined ? nb - this.t : 0, pace = a.regen ? a.regen * (this.fighters.ren.gfx?.cd ?? 1) : 0;
+        return { id: a.id, family: familyOf(a) ?? 'offensive', cool: Math.max(cool, wait), coolPct: wait > cool ? pct(wait, pace) : cd ? pct(cool, cd.dur) : 0, charging: ren.charge?.id === a.id, usable: left > 0, uses, left, waiting: this.pressed?.skill === a.id && !this.over };
       }),
     };
   }
 
   /** the time of the last line of the script played */
-  /** a skill of Ren's is resting its breath now (SF-1): a press on it is refused, none waits for a breath */
-  onBreath(id: string): boolean { return (this.s.ren.rest[id] ?? 0) > this.t; }
+  /** a skill of Ren's has no use left now (the stock of NK-20; the breath of SF-1): a press on it is refused, none waits for a use to come back */
+  onBreath(id: string): boolean { const s = this.s.ren, a = this.acts.ren.get(id); return (s.rest[id] ?? 0) > this.t || (!!a?.regen && this.usesLeft(s, a, this.t) <= 0); }
   lastLineT(): number { return this.i > 0 ? this.result.log![this.i - 1].t : 0; }
   /** the hand (the operator's SY-09 « Au prochain choix de Ren, une compétence en attente », journal Passe SY2): the duel replayed from a press with the presses so far
    *  (src/combat/auto.ts `o.commands`). One draw per blow keeps every line already played (checked here): the script from now on is the new one, its end, its winner
