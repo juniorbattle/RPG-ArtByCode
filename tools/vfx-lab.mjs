@@ -1,6 +1,6 @@
 // The effects bench (art-lab/vfx/README.md): review sheets of a study effect, then the same effect laid over the game's arena without any
 // change to the game (the page imports the module and adds its quad to the scene). Needs a running dev server.
-//   node tools/vfx-lab.mjs <outDir> [bench|game|all|clip]
+//   node tools/vfx-lab.mjs <outDir> [bench|game|all|clip] [--fx=<name>]   (art-lab/vfx/<name>.mjs, default couperet; see lib.mjs)
 //   bench: couches.png (the build-up, layer by layer), temps.png (twelve moments), controle.png (hero, grayscale, close-up, characters' grain)
 //   game:  jeu-nuit.png, jeu-jour.png (three moments in the arena, through the game's own post-processing)
 //   clip:  effet.mp4, the effect in motion in the arena, night then day, each at full speed three times then four times slower (the duel
@@ -13,8 +13,10 @@ import { execFileSync } from 'node:child_process';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
-const [outDir, what = 'all'] = process.argv.slice(2);
-if (!outDir) throw new Error('usage: node tools/vfx-lab.mjs <outDir> [bench|game|all|clip]');
+const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
+const [outDir, what = 'all'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const name = flags.find((a) => a.startsWith('--fx='))?.slice(5) ?? 'couperet';
+if (!outDir || !['bench', 'game', 'all', 'clip'].includes(what) || !/^[a-z0-9-]+$/.test(name)) throw new Error('usage: node tools/vfx-lab.mjs <outDir> [bench|game|all|clip] [--fx=<name>]');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/';
 fs.mkdirSync(outDir, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--hide-scrollbars'], defaultViewport: { width: 1280, height: 720, deviceScaleFactor: 1 } });
@@ -41,10 +43,12 @@ async function sheet(file, title, cells, columns, width) {
 async function bench() {
   const page = await browser.newPage();
   watch(page);
-  await page.goto(`${BASE}art-lab/vfx/lab.html?size=720`, { waitUntil: 'load' });
+  await page.goto(`${BASE}art-lab/vfx/lab.html?size=720&fx=${name}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__vfx', { timeout: 60000 });
-  const draw = (patch) => page.evaluate((p) => window.__vfx.draw({ time: 0.27, layer: 8, gray: false, zoom: 1, focus: [0, 0], grain: 0, ...p }), patch);
+  const key = await page.evaluate(() => window.__vfx.key);
+  const draw = (patch) => page.evaluate((p) => window.__vfx.draw({ layer: 8, gray: false, zoom: 1, focus: [0, 0], grain: 0, ...p }), { time: key, ...patch });
   const names = await page.evaluate(() => window.__vfx.layers);
+  const focus = await page.evaluate(() => window.__vfx.focus);
   const seconds = await page.evaluate(() => window.__vfx.duration);
   const layers = [];
   for (let i = 1; i <= names.length; i++) layers.push([await draw({ layer: i }), `${i}. ${names[i - 1]}`]);
@@ -54,7 +58,7 @@ async function bench() {
   await sheet('temps.png', 'Douze instants (un départ brusque, une longue retombée)', frames, 4, 360);
   await sheet('controle.png', 'Les quatre contrôles', [
     [await draw({}), 'Vue de référence'], [await draw({ gray: true }), 'En gris, lumières baissées : la forme se lit-elle ?'],
-    [await draw({ zoom: 2.6, focus: [0.04, 0.16] }), 'Gros plan ×2,6 : du détail, ou du flou ?'], [await draw({ grain: 1 / 96 }), 'Au grain des personnages (essai)'],
+    [await draw({ zoom: 2.6, focus }), 'Gros plan ×2,6 : du détail, ou du flou ?'], [await draw({ grain: 1 / 96 }), 'Au grain des personnages (essai)'],
   ], 2, 640);
   // every moment, every pixel: no NaN would show as pure black holes, nothing may be clipped to white over large areas
   const stats = await page.evaluate(async () => {
@@ -85,33 +89,37 @@ async function arena(time) {
     Object.defineProperty(window, '__arena', { configurable: true, get() { return undefined; }, set(v) { v.start = () => {}; Object.defineProperty(window, '__arena', { value: v, writable: true, configurable: true }); } });`);
   await page.goto(`${BASE}?scene=arena&freeze=7.3&hud=0&fps=off${time ? `&time=${time}` : ''}`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__ready === true || window.__error', { timeout: 300000 });
-  await page.evaluate(() => { window.__arena.jump('strike'); window.__arena.renderOnce(); }); // the first frame settles the effects the engine had warmed
+  await page.evaluate(() => window.__arena.renderOnce()); // the first frame settles the effects the engine had warmed
   await new Promise((r) => setTimeout(r, 2500)); // the loading screen's fade, over
   booted = true;
-  const where = await page.evaluate(async (day) => {
-    const [THREE, { createCouperet }, { maskSafeBlending }] = await Promise.all([import('/node_modules/.vite/deps/three.js'), import('/art-lab/vfx/couperet.mjs'), import('/src/atmosphere/SceneUniforms.ts')]);
+  const where = await page.evaluate(async ({ day, name }) => {
+    const [THREE, { create }, mod, { maskSafeBlending }] = await Promise.all([import('/node_modules/.vite/deps/three.js'), import('/art-lab/vfx/lib.mjs'), import(`/art-lab/vfx/${name}.mjs`), import('/src/atmosphere/SceneUniforms.ts')]);
     const A = window.__arena;
-    const fx = createCouperet(THREE, { size: 4.8, lab: false, blending: maskSafeBlending('normal', true) });
-    const target = A.fighters.marek.pos, source = A.fighters.ren.pos;
-    fx.mesh.position.set(target.x, target.y + 1.5, target.z + 0.4);
+    // the duel held at the module's own moment (before placing: the fighters move), refused aloud when the duel does not know it
+    if (mod.STAGE.pose && !A.jump(mod.STAGE.pose)) throw new Error(`STAGE.pose '${mod.STAGE.pose}': not a moment of this duel (${A.presetNames().join(', ')})`);
+    const fx = create(THREE, mod, { lab: false, blending: maskSafeBlending('normal', true) });
+    // 'foe': laid on the one Ren strikes; 'ren': carried by Ren, the blow coming from the opponent
+    const ren = A.fighters.ren.pos, foe = A.fighters.marek.pos;
+    const [at, striker] = mod.STAGE.on === 'ren' ? [ren, foe] : [foe, ren];
+    fx.mesh.position.set(at.x + Math.sign(striker.x - at.x) * (mod.STAGE.x ?? 0), at.y + mod.STAGE.y, at.z + mod.STAGE.z);
     fx.mesh.quaternion.copy(A.camera.quaternion);
     if (A.camera.layers.isEnabled(2)) fx.mesh.layers.set(2);
     A.scene.add(fx.mesh);
     // the dust takes the ground's colour at that hour; the exposure is the game's own for its effects
-    fx.set({ flip: source.x < target.x ? 1 : -1, exposure: day ? 0.72 : 0.5, dust: day ? [0x5f5448, 0x9d8f7a] : [0x211f2c, 0x46424f] });
+    fx.set({ flip: striker.x < at.x ? 1 : -1, exposure: day ? 0.72 : 0.5, dust: day ? [0x5f5448, 0x9d8f7a] : [0x211f2c, 0x46424f] });
     window.__study = fx;
-    return { ren: source.x.toFixed(2), marek: target.x.toFixed(2) };
-  }, !!time);
-  console.log(`arena ${time || 'night'}: ren x ${where.ren}, opponent x ${where.marek}`);
-  return page;
+    return { ren: ren.x.toFixed(2), foe: foe.x.toFixed(2), duration: mod.DURATION, moments: mod.STAGE.moments ?? [0.2, 0.35, 0.6] };
+  }, { day: !!time, name });
+  console.log(`arena ${time || 'night'}: ren x ${where.ren}, opponent x ${where.foe}`);
+  return { page, ...where };
 }
 
 async function game(time, file, title) {
-  const page = await arena(time);
+  const { page, duration, moments } = await arena(time);
   const cells = [];
-  for (const t of [0.16, 0.24, 0.40]) {
+  for (const t of moments) {
     await page.evaluate((v) => { window.__study.set({ time: v }); window.__arena.renderOnce(); }, t);
-    cells.push([`data:image/png;base64,${await page.screenshot({ encoding: 'base64' })}`, `${Math.round(t * 900)} ms`]);
+    cells.push([`data:image/png;base64,${await page.screenshot({ encoding: 'base64' })}`, `${Math.round(t * duration * 1000)} ms`]);
   }
   await page.close();
   await sheet(file, title, cells, 1, 1280);
@@ -124,10 +132,10 @@ async function clip() {
   let n = 0;
   const put = (buffer, times = 1) => { for (let i = 0; i < times; i++) fs.writeFileSync(path.join(frames, `f${String(n++).padStart(5, '0')}.jpg`), buffer); };
   for (const time of ['', 'midday']) {
-    const page = await arena(time);
-    const shots = [];
-    for (let i = 0; i <= 54; i++) { // 0.9 s at 60 images a second
-      await page.evaluate((v) => { window.__study.set({ time: v }); window.__arena.renderOnce(); }, i / 54);
+    const { page, duration } = await arena(time);
+    const shots = [], last = Math.round(duration * 60); // 60 images a second
+    for (let i = 0; i <= last; i++) {
+      await page.evaluate((v) => { window.__study.set({ time: v }); window.__arena.renderOnce(); }, i / last);
       shots.push(await page.screenshot({ type: 'jpeg', quality: 92 }));
     }
     await page.close();

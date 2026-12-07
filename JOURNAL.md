@@ -537,9 +537,30 @@ Attendre ses réponses, les consigner mot pour mot, construire. [?] Aucune parti
 
 **Pensée** : j'ai déclaré « aucune ne domine » sur une seule place du kit. Une compétence se juge à chaque place où le joueur peut la mettre, avec le kit qui nourrit le mieux sa condition.
 
+## Passe VX4 — Le skill « effet-vfx » (2026-12-07)
+
+Sa demande : à la question « Je transforme maintenant la méthode en skill ? », « Oui, créer le skill ».
+
+### Fait — [OK]
+- Le skill `effet-vfx` : son texte `art-lab/vfx/SKILL.md` (versionné), installé en copie dans `.claude/skills/effet-vfx/` du dossier principal, hors du dépôt (rien de `.claude/` n'est committé ; `.claude/skills/` ajouté à `.git/info/exclude`). Une séance ouverte dans une copie de travail le voit : vérifié avec `claude -p` (2.1.301). La marche à suivre est au § 9 de la méthode ; le skill n'en est que la porte d'entrée.
+- Le banc devient réutilisable : `lib.mjs` (le socle), `gabarit.mjs` (le point de départ), un effet = un module ; `lab.html?fx=`, `tools/vfx-lab.mjs --fx=`. Le couperet découpé reste identique au pixel (0 px sur les cinq planches).
+- Essai par un agent neuf, avec le seul skill, sur un autre genre d'effet (une garde) : « Rempart d'ivoire » (`art-lab/vfx/rempart.mjs`), cinq tours de planches.
+- Ses manques corrigés : le placement (`STAGE.x`, `pose`, `key`), les cotes de l'arène et le sol (`uGround`), le retournement au banc (F), la consigne du serveur, le sens des couches quand l'effet n'est pas un coup, trois défauts de plus au tableau des rejets.
+
+### Trouvé en chemin — [KO, corrigé]
+- L'outil de la Passe VX3 demandait à l'arène la pose `strike`, qui n'existe pas dans le duel joué par l'ordinateur : l'appel rendait `false` sans un mot et les images montraient la garde d'ouverture. Une pose inconnue est maintenant refusée à voix haute.
+- L'application a arrêté le serveur de développement pendant l'essai de l'agent ; relancé.
+
+### Pas fait — [?]
+- Rempart : la lame adverse se lit comme un croissant détaché, le flash cache les fissures, la poussière fait des grumeaux ; le mur recouvre une partie des combattants (le banc dessine par-dessus tout).
+- Un seul essai, sans comparaison avec un agent privé du skill. Rien dans le jeu, coût non mesuré, pas de son. Le jugement de l'opérateur sur les deux effets n'est pas donné.
+- La branche `competences-conditions-jeu` d'une autre séance était ouverte au début de cette passe et a été fusionnée avant elle : celle-ci s'est rebasée sur ce `main` et a été revalidée.
+
+**Pensée** : un skill se juge à ce qu'un agent qui ne sait rien en tire. Les manques trouvés sont ceux que l'auteur ne voyait plus : une cote non dite, un instant figé non dit, un appel qui échoue en silence.
+
 ## À reprendre (par priorité)
 
-**00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé. La méthode de fabrication est écrite et éprouvée (Passe VX3 : `art-lab/vfx/README.md`, effet d'essai « Couperet d'ambre ») ; **à faire plus tard, à sa demande : en tirer un skill** ; son avis sur l'effet n'est pas encore donné.
+**00k. L'étude de glsl-studies (Passes VX1, VX2, 07/12)** : le rapport `briefs/etude-glsl-studies.md` ; sa fiche de cinq cartes est publiée (https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX) et **attend les réponses** (les couleurs froides des effets la nuit, le bouclier à hexagones, les coups en aplats, un effet propre aux 14 compétences qui en empruntent un, l'onde de choc). Rien de `src/` n'a changé. La méthode de fabrication est écrite et le skill `effet-vfx` la fait suivre (Passes VX3, VX4 : `art-lab/vfx/README.md`, les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire ») ; son avis sur ces effets n'est pas encore donné.
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; l'atelier « combinaisons et synergies » (sa note sur CS-8) est mesuré et sa fiche publiée (Passe SC3, https://claude.ai/artifact/E4YhcruVLTTe2XrgLbiD53, CO-1 à CO-5), **attend ses réponses** — dont **Dans la foulée et Tout pour le tout, trop fortes dans un kit de trois attaques, déjà en jeu** ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
@@ -875,7 +896,7 @@ l'alerte du nouveau duel chevauche ses cartes (plus hautes) sur les fenêtres ba
 - Un moteur qui crée ses matériaux à la volée paie sa compilation au premier effet (Passe FX3 : 70 à 150 ms en plein duel) : chaque matériau se dessine une fois sous l'écran de chargement et reste en vie, caché ; disposer le dernier matériau d'un programme le supprime.
 ### Visibilité, rendu, caméras
 - Une couleur d’effet se juge sur l’image finale, après l’étalonnage : la nuit, la discipline de palette efface une grande part des verts, des turquoises et des violets (Passe VX1).
-- Un effet se construit couche par couche (forme, bords, matière, déchirure, aplats, accents, débris, impact), chacune jugée seule ; les grandes formes se posent à la main, le hasard ne règle que le menu (Passe VX3, `art-lab/vfx/README.md`).
+- Un effet se construit couche par couche (forme, bords, matière, déchirure, aplats, accents, débris, impact), chacune jugée seule ; les grandes formes se posent à la main, le hasard ne règle que le menu (Passes VX3, VX4, `art-lab/vfx/README.md`, skill `effet-vfx`).
 - Toute coupe de géométrie se prouve par un diff d'images `static=1`, culling actif contre `vis=0`, avec `occ=0` : la phase du fondu de
   reveal entre deux régénérations fabrique de faux écarts (1 377 px sur B).
 - La rastérisation dépend de la position d'une tuile dans sa cible : les comptes bruts ne se comparent qu'à mise en page égale ; la

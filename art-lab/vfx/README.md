@@ -1,8 +1,9 @@
 # Fabriquer un effet détaillé par le code
 
 La méthode apprise sur [glsl-studies](https://github.com/gokayfem/glsl-studies) (© 2026 Gökay Aydoğan, MIT), puis éprouvée ici sur un effet à
-nous, « Couperet d'ambre » (journal Passes VX1 à VX3). Rien n'en est copié : ce sont des façons de faire. **Ce document est la base d'un skill
-à créer plus tard** ; le skill n'existe pas encore.
+nous, « Couperet d'ambre » (journal Passes VX1 à VX4). Rien n'en est copié : ce sont des façons de faire. **Le skill `effet-vfx` fait suivre
+ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce dossier ; pour que les séances le trouvent, il est copié dans
+`.claude/skills/effet-vfx/` du dossier principal du projet, hors du dépôt.
 
 **Statut** : étude. Le jeu ne charge rien de ce dossier, aucune compétence ne porte le couperet.
 
@@ -12,12 +13,16 @@ nous, « Couperet d'ambre » (journal Passes VX1 à VX3). Rien n'en est copié :
 
 | Fichier | Rôle |
 |---|---|
-| `couperet.mjs` | l'effet d'essai : un quad et son shader, les huit couches activables une à une |
-| `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
+| `lib.mjs` | le socle : le repère, les outils de dessin, la composition ; son en-tête dit ce qu'un effet exporte |
+| `gabarit.mjs` | le point de départ à copier : un estoc volontairement simple, une couche après l'autre |
+| `couperet.mjs` | le premier essai, une entaille : un coup qui avance |
+| `rempart.mjs` | le second, une garde : une construction qui se dresse, encaisse et s'écroule (fait avec le seul skill) |
+| `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
+| `SKILL.md` | le texte du skill `effet-vfx` |
 
 ```
-node tools/vfx-lab.mjs <dossier> [bench|game|all|clip]
+node tools/vfx-lab.mjs <dossier> [bench|game|all|clip] [--fx=<nom>]
 ```
 
 ## 1. Le principe
@@ -76,6 +81,19 @@ Les quatre premières se jugent **en blanc** : tant que la forme ne se lit pas, 
 **Le hasard est pour le petit.** Les grandes formes (lames, fissures, boules de poussière, arcs) se placent à la main ; le hasard ne règle
 que ce qui est nombreux et menu.
 
+### Quand l'effet n'est pas un coup
+
+Les couches restent, leur sens se transpose. Ce que le rempart en a fait, en face du couperet :
+
+| Couche | Un coup (couperet) | Une construction (rempart) |
+|---|---|---|
+| les deux bords | tranchant net, intérieur mou | face qui reçoit vive et éclairée, face abritée qui s'éteint |
+| la matière | un bruit étiré dans le geste | des assises, des joints, des veines |
+| la déchirure | des trous qui s'ouvrent | des pierres qui tombent une à une (un solide troué par le bruit a l'air mangé aux mites) |
+| l'impact | éclats et onde | le choc encaissé qui court dans les joints |
+
+Pour qu'on lise le sens d'une défense, dessiner aussi ce qui l'attaque.
+
 ## 5. La composition
 
 Une seule passe, en couleur prémultipliée, avec deux gestes :
@@ -118,6 +136,9 @@ d'images au démarrage**, puis de jouer la planche : à décider, c'est un autre
 | rayure : une lame de lumière trop longue et fine | longueur sans épaisseur | plus courte, plus large à la base |
 | forme délavée, grise, à la fin | un fondu en transparence | la déchirure fait disparaître |
 | « flaque » en zigzag au sol | un anneau écrasé | des fissures à angles vifs |
+| un mur lu comme une pièce d'échecs, une tombe | une silhouette sans le détail qui la nomme | le détail qui ne trompe pas (créneaux, meurtrière à sa place), jugé en gris |
+| un solide « mangé aux mites » | la déchirure au bruit sur de la pierre | l'écroulement bloc par bloc |
+| « grains de riz » en guise de traits de lumière | des traits courts à bouts ronds | des aiguilles, plus longues et moins nombreuses |
 
 ## 8. Passer du banc au jeu
 
@@ -127,6 +148,7 @@ Le banc sert à **inventer la forme**. Le jeu a ses règles :
   attente). L'ambre et l'ivoire passent.
 - **Heure du jour** : exposition des effets 0,5 la nuit et 0,72 de jour ; la poussière et la fumée prennent la couleur du sol à cette heure.
 - **Mélange** : `maskSafeBlending` (le masque de la profondeur de champ doit rester), `LAYER_NOREFLECT`, aucune lumière THREE (le `LightRig`).
+- **Profondeur** : le banc dessine l'effet par-dessus les combattants. Ce qui doit passer derrière l'un d'eux se règle à l'intégration.
 - **Gardes** : `atan(0, 0)` et `pow` d'un négatif donnent un NaN, et un seul pixel NaN noircit l'image à travers le bloom.
 - **Préchauffage** : chaque matériau est dessiné une fois sous l'écran de chargement, sinon le premier coup compile en plein duel.
 - **Mouvement réduit** (réglage du jeu) : moins de débris et moins de lumière.
@@ -135,20 +157,29 @@ Le banc sert à **inventer la forme**. Le jeu a ses règles :
   garder la forme (couches 1 à 6) dans son shader et passer les débris, étincelles et poussières aux primitives du moteur (particules,
   instances). **Le coût du couperet n'a pas été mesuré.**
 
-## 9. La marche à suivre (le futur skill)
+## 9. La marche à suivre
 
-1. Écrire la commande (§ 2).
-2. Dessiner la silhouette en blanc sur le banc ; la montrer en gris. Recommencer tant qu'elle ne se lit pas.
-3. Régler le temps (§ 3) avant le détail.
-4. Ajouter les couches une à une, la planche de construction à chaque fois.
-5. Passer les contrôles (§ 7), corriger ce qui tombe dans le tableau des rejets.
-6. Poser l'effet dans l'arène (`game`, `clip`) : aucun changement au jeu.
-7. **Le responsable juge en mouvement.** Rien n'entre dans le jeu avant son accord.
-8. L'intégration au moteur (§ 8) est une tâche à part, avec sa mesure de coût et son son.
+Un effet est un module `art-lab/vfx/<nom>.mjs` (ce qu'il exporte et son repère : l'en-tête de `lib.mjs`). Un effet de plus ne demande de
+toucher ni au socle, ni à l'outil, ni à rien dans `src/`.
 
-## 10. Ce que l'essai n'a pas réglé
+1. **La commande** (§ 2), écrite en tête du module.
+2. **Copier `gabarit.mjs`** sous le nom de l'effet et ouvrir le banc (`?fx=<nom>`). Le gabarit montre où se place chaque couche ; sa forme
+   est à jeter.
+3. **La forme en blanc** (couches 1 et 2), regardée en gris. Recommencer tant qu'on ne peut pas dire ce que c'est et dans quel sens ça va.
+4. **Le temps** (§ 3), avant tout détail.
+5. **Les couches 3 à 8**, une à une.
+6. **Les planches**, à chaque tour : `node tools/vfx-lab.mjs <dossier> all --fx=<nom>` (`BASE_URL` = le serveur). Ouvrir chaque image :
+   `couches.png` (chaque couche apporte-t-elle quelque chose ?), `temps.png` (les phases se distinguent-elles ?), `controle.png` (gris, gros
+   plan), `jeu-nuit.png` et `jeu-jour.png` (dans l'arène). Corriger ce qui tombe dans le tableau des rejets (§ 7).
+7. **Le film** : `node tools/vfx-lab.mjs <dossier> clip --fx=<nom>` (ffmpeg dans le PATH, ou `FFMPEG=<chemin>`). L'envoyer avec les planches
+   et dire ce qui reste faible.
+8. **Le responsable juge en mouvement.** Rien n'entre dans le jeu avant son accord.
+9. L'intégration au moteur (§ 8) est une tâche à part, avec sa mesure de coût et son son.
 
-- Le sol est la couche la plus faible : la poussière se lit comme des gravats, les fissures comme une traînée orange.
-- L'effet n'éclaire pas l'arène, ne secoue pas la caméra, n'a pas de son, et n'est jugé que sur un duel figé.
+## 10. Ce que les essais n'ont pas réglé
+
+- Le sol et la poussière restent faibles dans les deux : des gravats, des grumeaux.
+- Rempart : la lame adverse se lit comme un croissant détaché ; le flash cache les fissures au contact.
+- Aucun des deux n'éclaire l'arène, ne secoue la caméra ni n'a de son ; jugés sur un duel figé, coût non mesuré.
 - Le grain des personnages (touche P du banc) est une piste, pas un choix : le moteur actuel dessine à pleine définition.
-- Un seul effet, d'une seule famille (une entaille). Les volumes (§ 6), les sceaux au sol et les boucliers restent à éprouver.
+- Deux familles éprouvées (un coup, une construction). Les volumes (§ 6) et les sceaux au sol restent à essayer.

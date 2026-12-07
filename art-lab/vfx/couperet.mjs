@@ -1,32 +1,13 @@
 // « Couperet d'ambre » : un effet d'étude, écrit ici de zéro avec la méthode de art-lab/vfx/README.md. Aucune page du jeu ne le charge et
 // aucune compétence ne le porte. Une entaille descendante : l'attaquant à gauche, la cible au centre.
-// Repère de l'effet : p dans [-1, 1]², y vers le haut, le point d'impact en (0, 0), le sol en y = GROUND ; t de 0 à 1 (DURATION secondes).
+// Le repère et ce qu'un effet exporte : voir lib.mjs. Une entaille descendante : l'attaquant à gauche, la cible au centre.
+export const NAME = 'Couperet d’ambre';
 export const DURATION = 0.9;
 export const LAYERS = ['La forme', 'Les deux bords', 'La matière, étirée dans le geste', 'La déchirure', 'Les aplats et l’encre', 'Les accents', 'Les éclats et les étincelles', 'L’impact, le sol et la fumée'];
+export const PALETTE = { hot: 0xfff0cf, vif: 0xffa92b, vif2: 0xffa92b, deep: 0xb8461a, ink: 0x120f2c, smoke: 0x25223f, smokeLit: 0x514b72, bg: 0x14132b };
+export const STAGE = { on: 'foe', y: 1.5, z: 0.4, size: 4.8, focus: [0.04, 0.16], moments: [0.16, 0.24, 0.40] };
 
-const VERT = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-
-const FRAG = /* glsl */ `
-precision highp float;
-varying vec2 vUv;
-uniform float uTime;       // 0..1 sur la durée de l'effet
-uniform float uLayer;      // 1..8 : les couches montrées (la planche de construction)
-uniform float uGray;       // 1 : niveaux de gris, les lumières baissées (la forme doit se lire seule)
-uniform float uZoom;       // > 1 : gros plan autour de uFocus
-uniform vec2 uFocus;
-uniform float uGrain;      // 0 : pleine définition ; sinon la taille d'un « pixel » de l'effet
-uniform float uFlip;       // 1 : l'attaquant à gauche ; -1 : à droite
-uniform float uExposure;   // sur les lumières seulement, jamais sur l'encre ni la fumée
-uniform float uLab;        // 1 : fond peint et sortie sRGB (le banc) ; 0 : prémultiplié linéaire (la scène du jeu)
-uniform vec3 uBg;
-uniform vec3 uHot, uAmber, uEmber, uInk, uSmoke, uSmokeLit;
-
-#define TAU 6.28318530718
+export const GLSL = /* glsl */ `
 const vec2 CENTER = vec2(-0.58, -0.04);   // le centre de l'arc, derrière la cible
 const float RADIUS = 0.60;
 const float TH0 = 2.05;                   // départ du geste, haut et en arrière
@@ -34,43 +15,6 @@ const float SPAN = 2.95;                  // longueur du geste (radians)
 const float WIDTH = 0.30;                 // ventre du croissant
 const float GROUND = -0.64;
 const float T_SWING = 0.08, T_SETTLE = 0.42, T_HIT = 0.18;
-
-float hash11(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
-float hash21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 s = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash21(i), hash21(i + vec2(1, 0)), s.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), s.x), s.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  mat2 R = mat2(0.8, 0.6, -0.6, 0.8);
-  for (int i = 0; i < 3; i++) { v += a * vnoise(p); p = R * p * 2.07 + vec2(7.3, 2.9); a *= 0.5; }
-  return v / 0.875;
-}
-// un bruit déplacé par un autre bruit : les volutes au lieu des taches rondes
-float warped(vec2 p, float drift) {
-  vec2 q = vec2(fbm(p + vec2(drift * 0.7, 1.4)), fbm(p + vec2(5.2, drift * 0.5 + 8.3)));
-  return fbm(p + 1.8 * q);
-}
-float sat(float x) { return clamp(x, 0.0, 1.0); }
-float easeOut(float x, float k) { return 1.0 - pow(1.0 - sat(x), k); }
-float angleOf(vec2 d) { return dot(d, d) < 1e-10 ? 0.0 : atan(d.y, d.x); }
-vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
-// distance à un trait dont la largeur varie de wa à wb : négative dedans
-float taper(vec2 p, vec2 a, vec2 b, float wa, float wb) {
-  vec2 pa = p - a, ba = b - a;
-  float h = sat(dot(pa, ba) / max(dot(ba, ba), 1e-6));
-  return length(pa - ba * h) - mix(wa, wb, h);
-}
-
-// une aiguille : queue fine, ventre près de la tête, pointue aux deux bouts (des bouts ronds font « allumettes »)
-float needle(vec2 p, vec2 a, vec2 b, float w) {
-  vec2 pa = p - a, ba = b - a;
-  float h = sat(dot(pa, ba) / max(dot(ba, ba), 1e-6));
-  return length(pa - ba * h) - w * 1.8 * pow(max(h, 1e-4), 0.8) * pow(max(1.0 - h, 0.0), 0.35);
-}
-float smin(float a, float b, float k) { float h = sat(0.5 + 0.5 * (b - a) / k); return mix(b, a, h) - k * h * (1.0 - h); }
 
 // la poussière au pied du coup : des boules POSÉES À LA MAIN (le hasard les empilait), fondues entre elles
 float dust(vec2 p, float t) {
@@ -86,21 +30,7 @@ float dust(vec2 p, float t) {
   return field + (vnoise(p * 19.0 + vec2(0.0, -t * 3.0)) - 0.5) * 0.045;
 }
 
-// composition prémultipliée : « over » pour la matière (elle cache), l'addition pour la lumière (elle ne cache rien)
-vec3 gCol = vec3(0.0);
-float gA = 0.0;
-void paint(vec3 c, float a) { a = sat(a); gCol = c * a + gCol * (1.0 - a); gA = a + gA * (1.0 - a); }
-void light(vec3 c, float k) { gCol += c * max(k, 0.0) * uExposure * (uGray > 0.5 ? 0.35 : 1.0); }
-
-void main() {
-  vec2 p = vUv * 2.0 - 1.0;
-  p = p / max(uZoom, 1.0) + uFocus;
-  if (uGrain > 0.0) p = (floor(p / uGrain) + 0.5) * uGrain;
-  p.x *= uFlip;
-  float px = max(fwidth(vUv.x) * 2.0 / max(uZoom, 1.0), uGrain);   // la taille d'un pixel dans le repère
-  float t = uTime;
-  int L = int(uLayer + 0.5);
-
+void drawFx(vec2 p, float t, int L, float px) {
   // 1. LE TEMPS : un départ explosif puis un long tassement ; la longueur naît courte, s'étire, se rétracte
   float x = sat((t - T_SWING) / (T_SETTLE - T_SWING));
   float head = SPAN * easeOut(x, 3.0) + max(t - T_SWING, 0.0) * 0.30;
@@ -156,9 +86,9 @@ void main() {
       float wd = 0.095 * (1.0 - q.x / max(ll, 1e-3));
       float off = abs(q.y - jag);
       paint(uInk, (1.0 - smoothstep(wd, wd + px * 4.0, off)) * stay);
-      light(uAmber, exp(-off * 48.0) * (1.0 - q.x / max(ll, 1e-3)) * (1.0 - smoothstep(0.22, 0.50, t)) * 0.8);
+      light(uVif, exp(-off * 48.0) * (1.0 - q.x / max(ll, 1e-3)) * (1.0 - smoothstep(0.22, 0.50, t)) * 0.8);
     }
-    light(uAmber, exp(-length(g) * 4.2) * (1.0 - k) * (1.0 - k) * 0.5);
+    light(uVif, exp(-length(g) * 4.2) * (1.0 - k) * (1.0 - k) * 0.5);
 
     // la poussière en aplats : un dessus éclairé (là où le champ, un peu plus haut, est déjà dehors), déchirée à la fin
     float field = dust(p, t);
@@ -176,7 +106,7 @@ void main() {
   } else {
     // 6. LES APLATS : quatre valeurs franches, et un trait d'encre qui sépare le tranchant du corps
     float val = 1.12 - v * 1.05 - uc * 0.50 + (fibre - 0.5) * 0.95;
-    vec3 c = val > 0.88 ? uHot * 1.9 * uExposure : val > 0.55 ? uAmber * 1.5 * uExposure : val > 0.20 ? uEmber * 1.2 * uExposure : uInk;
+    vec3 c = val > 0.88 ? uHot * 1.9 * uExposure : val > 0.55 ? uVif * 1.5 * uExposure : val > 0.20 ? uDeep * 1.2 * uExposure : uInk;
     if (v > 0.13 && v < 0.19 && uc < 0.66) c = uInk;
     paint(c, body);
     // le contour d'encre hors du tranchant : ce qui détache la lame d'un fond clair comme d'un fond sombre
@@ -194,15 +124,15 @@ void main() {
       float dist = mix(0.34, 0.02, c * c) * mix(0.7, 1.2, hash11(float(i) + 91.0));
       vec2 dir = vec2(cos(a), sin(a));
       float sd = needle(p, from + dir * (dist + 0.11 * (1.0 - c * 0.6)), from + dir * dist, 0.0055);
-      light(mix(uAmber, uHot, c), (1.0 - smoothstep(-px * 0.5, px, sd)) * 2.2 * smoothstep(0.0, 0.35, c));
+      light(mix(uVif, uHot, c), (1.0 - smoothstep(-px * 0.5, px, sd)) * 2.2 * smoothstep(0.0, 0.35, c));
     }
     light(uHot, exp(-length(p - from) * 55.0) * c * c * 3.0);
   }
   if (L >= 6) {
     float cut = inArc * env * smoothstep(0.0, 0.02, u) * (1.0 - smoothstep(0.30, 0.85, u));
     light(uHot, exp(-abs(r - (rOut - 0.006)) * 150.0) * cut * 2.0 * (1.0 - age * 0.7));          // le fil du rasoir
-    light(uAmber, exp(-abs(r - (rOut - 0.05)) * 70.0) * cut * 0.55 * smoothstep(0.55, 0.75, streak));
-    light(uAmber, exp(-max(r - rOut, 0.0) * 34.0) * step(rOut, r) * cut * 0.35);                  // une aura serrée, pas de brouillard
+    light(uVif, exp(-abs(r - (rOut - 0.05)) * 70.0) * cut * 0.55 * smoothstep(0.55, 0.75, streak));
+    light(uVif, exp(-max(r - rOut, 0.0) * 34.0) * step(rOut, r) * cut * 0.35);                  // une aura serrée, pas de brouillard
     float tip = env * (1.0 - smoothstep(0.17, 0.25, t));                                            // la pointe : un éclat net
     vec2 tdir = vec2(sin(TH0 - head), -cos(TH0 - head));
     float glint = min(needle(p, headPos - tdir * 0.07, headPos + tdir * 0.09, 0.011), needle(p, headPos - vec2(-tdir.y, tdir.x) * 0.06, headPos + vec2(-tdir.y, tdir.x) * 0.06, 0.007));
@@ -218,7 +148,7 @@ void main() {
       vec2 off = (vec2(hash21(id + 5.0), hash21(id + 9.0)) - 0.5) * 0.5;
       float e = length((f - off) * vec2(0.55, 1.9));
       float near = (1.0 - smoothstep(0.02, 0.17, r - rOut)) * step(-0.12, r - rOut);
-      light(mix(uAmber, uHot, step(0.92, h)), (1.0 - smoothstep(0.10, 0.20, e)) * near * env * (1.0 - uc) * 2.4);
+      light(mix(uVif, uHot, step(0.92, h)), (1.0 - smoothstep(0.10, 0.20, e)) * near * env * (1.0 - uc) * 2.4);
     }
     // les étincelles de l'impact : chacune sa direction, sa vitesse, sa durée ; un trait qui raccourcit et tombe
     if (t > T_HIT) {
@@ -233,7 +163,7 @@ void main() {
         vec2 vel = normalize(dir * reach * (1.0 - life) * 1.8 + vec2(0.0, -0.68 * life) + 1e-5);
         float sl = 0.015 + 0.15 * (1.0 - life) * (1.0 - life);
         float sd = needle(p, q - vel * sl, q, 0.0085 * (1.0 - life * 0.6));
-        light(mix(uHot, uAmber, sat(life * 1.6)), (1.0 - smoothstep(-px * 0.5, px, sd)) * 2.6 * (1.0 - life * life));
+        light(mix(uHot, uVif, sat(life * 1.6)), (1.0 - smoothstep(-px * 0.5, px, sd)) * 2.6 * (1.0 - life * life));
       }
       // les éclats : des losanges à deux faces cernés d'encre, tailles et rotations inégales
       for (int i = 0; i < 7; i++) {
@@ -246,7 +176,7 @@ void main() {
         vec2 size = vec2(0.045, 0.017) * mix(0.55, 1.25, hash11(fi + 65.0)) * (1.0 - life * life * 0.8);
         float dm = abs(q.x) / size.x + abs(q.y) / size.y - 1.0;
         float inside = 1.0 - smoothstep(0.0, px / max(size.y, 1e-3), dm);
-        paint(dm > -0.30 ? uInk : (q.y > 0.0 ? uHot * 1.5 : uEmber * 1.4) * uExposure, inside);
+        paint(dm > -0.30 ? uInk : (q.y > 0.0 ? uHot * 1.5 : uDeep * 1.4) * uExposure, inside);
       }
     }
   }
@@ -255,7 +185,7 @@ void main() {
     float ri = length(p), ai = angleOf(p), fade = (1.0 - k) * (1.0 - k);
     light(uHot, exp(-ri * 26.0) * fade * 5.0);                                                   // le point blanc
     vec2 radial = p / max(ri, 1e-3);                                                               // un bruit en rayons, sans couture ni anneaux
-    light(uAmber, exp(-ri * 11.0) * fade * 1.6 * (0.35 + 1.2 * vnoise(radial * 3.4 + vec2(ri * 5.0 - t * 8.0))));
+    light(uVif, exp(-ri * 11.0) * fade * 1.6 * (0.35 + 1.2 * vnoise(radial * 3.4 + vec2(ri * 5.0 - t * 8.0))));
     // trois lames de lumière aux angles choisis à la main (pas une étoile régulière)
     float reach = easeOut((t - T_HIT) / 0.10, 3.0), thin = fade * (1.0 - 0.4 * k);
     for (int i = 0; i < 3; i++) {
@@ -274,48 +204,8 @@ void main() {
       float radius = (0.09 + 0.42 * easeOut(k, 2.2)) * arc.z;
       float thick = 0.030 * max(1.0 - k * 1.6, 0.0) * pow(win, 0.8);
       if (thick <= 0.0) continue;
-      light(mix(uAmber, uHot, 0.45), (1.0 - smoothstep(thick, thick + px, abs(ri - radius))) * fade * 2.4);
+      light(mix(uVif, uHot, 0.45), (1.0 - smoothstep(thick, thick + px, abs(ri - radius))) * fade * 2.4);
     }
   }
-
-  vec3 col = gCol;
-  float a = gA;
-  if (uLab > 0.5) {
-    col += uBg * (1.0 - a);
-    col = col / (1.0 + max(col - 0.8, 0.0) * 0.55);
-    if (uGray > 0.5) col = vec3(dot(col, vec3(0.2126, 0.7152, 0.0722)));
-    gl_FragColor = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
-  } else {
-    gl_FragColor = vec4(col, a);
-  }
-}`;
-
-/** Le matériau et son quad. `blending` : ce que le jeu impose à ses effets (maskSafeBlending), ou rien sur le banc. */
-export function createCouperet(THREE, { size = 4.6, lab = true, blending = {} } = {}) {
-  const colour = (hex) => ({ value: new THREE.Color(hex) });
-  const material = new THREE.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: FRAG, transparent: !lab, depthWrite: false, depthTest: false, ...blending,
-    uniforms: {
-      uTime: { value: 0.3 }, uLayer: { value: LAYERS.length }, uGray: { value: 0 }, uZoom: { value: 1 }, uFocus: { value: new THREE.Vector2() },
-      uGrain: { value: 0 }, uFlip: { value: 1 }, uExposure: { value: 1 }, uLab: { value: lab ? 1 : 0 }, uBg: colour(0x14132b),
-      uHot: colour(0xfff0cf), uAmber: colour(0xffa92b), uEmber: colour(0xb8461a), uInk: colour(0x120f2c), uSmoke: colour(0x25223f), uSmokeLit: colour(0x514b72),
-    },
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), material);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 30;
-  const set = ({ time, layer, gray, zoom, focus, grain, flip, exposure, bg, dust } = {}) => {
-    const U = material.uniforms;
-    if (time !== undefined) U.uTime.value = time;
-    if (layer !== undefined) U.uLayer.value = layer;
-    if (gray !== undefined) U.uGray.value = gray ? 1 : 0;
-    if (zoom !== undefined) U.uZoom.value = zoom;
-    if (focus !== undefined) U.uFocus.value.set(focus[0], focus[1]);
-    if (grain !== undefined) U.uGrain.value = grain;
-    if (flip !== undefined) U.uFlip.value = flip;
-    if (exposure !== undefined) U.uExposure.value = exposure;
-    if (bg !== undefined) U.uBg.value.set(bg);
-    if (dust !== undefined) { U.uSmoke.value.set(dust[0]); U.uSmokeLit.value.set(dust[1]); }   // la poussière prend la couleur du sol et de l'heure
-  };
-  return { mesh, material, set };
 }
+`;
