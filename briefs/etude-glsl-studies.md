@@ -162,9 +162,9 @@ piste passe par un essai que tu juges en mouvement.
 | Matériaux | usure, enduits, terre cuite | idées en réserve (5.2) |
 | Transitions d'écran | **aucune étude** | notre règle reste le fondu au noir |
 
-## 7. La fiche que je te propose (non publiée)
+## 7. La fiche (publiée, en privé)
 
-À publier seulement quand tu auras relu ce rapport. Cinq cartes :
+Publiée à ta demande : https://claude.ai/artifact/K5vCE9hjWDMQpGkJcjD6gX (source `briefs/fiche-etude-glsl.html`). Elle attend tes réponses. Cinq cartes, VX-1 à VX-5 :
 
 | Carte | Question | Recommandation | Autres choix |
 |---|---|---|---|
