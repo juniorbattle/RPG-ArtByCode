@@ -107,8 +107,11 @@ test('« L\'éclat »: each shape its own gesture, all under a second, drawn in 
     assert.ok(d.light.at < d.duration && P.FX_PALETTES[d.light.element], id);
     for (const colours of [d.colours, d.foe ?? d.colours]) assert.ok(Object.values(colours).every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffff), id);
   }
-  // what goes round the body has a second square behind it
-  assert.deepEqual(defs.filter(([, d]) => d.depth).map(([id]) => id), ['tourbillon', 'estoc']);
+  // one square, over whoever stands there: nothing of an attack goes behind a body (journal Passe VX15)
+  for (const [id, d] of defs) {
+    const m = T.eclatMaterial(id, 'steel', false, { value: 1 }, false);
+    assert.ok(!('depth' in d) && m.depthTest === false && m.uniforms.uPass.value === 0, id);
+  }
   // Ren's plain blows in the amber, a rival's in the forge red
   for (const id of ['simple', 'lourd']) {
     assert.equal(T.eclatColours(id, 'steel'), E.ECLAT_SHAPES[id].colours);
@@ -121,7 +124,7 @@ test('« L\'éclat »: each shape its own gesture, all under a second, drawn in 
   for (const gone of ['src/arena/fx/inkBlow.ts', 'src/arena/fx/inkCut.ts']) assert.ok(!fs.existsSync(path.join(ROOT, gone)), `${gone} left the game`);
   assert.ok(!/fxtrial|createInkCuts/.test(fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8')), 'the trial of the ink crescents is gone');
   // the strands' noise is read from an image built by code, one for every program (computed in each stroke it doubled the compile time)
-  const [a, b] = ['simple', 'estoc'].map((id) => T.eclatMaterial(id, 'steel', false, 0, { value: 1 }, false).uniforms.uNoise.value);
+  const [a, b] = ['simple', 'estoc'].map((id) => T.eclatMaterial(id, 'steel', false, { value: 1 }, false).uniforms.uNoise.value);
   assert.ok(a === b && a.image.width === 256 && a.image.height === 256 && a.image.data.length === 65536);
   assert.ok(new Set(a.image.data).size > 200, 'a noise, not a flat');
 });
@@ -174,6 +177,33 @@ test('the director places a recipe on the fighters: the chest of the target, a c
   assert.ok(play('guard', -2, 2, 1).find((c) => c[0] === 'burst')[3].direction.x < 0);
   // the light takes the palette's colour
   assert.equal(play('light', -2, 2).find((c) => c[0] === 'light')[2], P.FX_PALETTES.steel.light);
+});
+
+// the operator's « les vfx […] devraient rester au premier plan sur les vfx offensifs » (journal Passe VX15)
+test('what strikes is drawn over the fighters, what a fighter lays on itself goes round its body', () => {
+  const DRAWS = (s) => !['shake', 'flash', 'slowmo', 'speedLines', 'punch', 'light'].includes(s.kind);
+  const blows = ['light', 'heavy', 'm_slash', 'm_heavy', 't1', 't2', 't3', 't4', 'k_sunder', 'k_feint', 'm_ironfall', 'm_lunge', 'm_shoulder', 'm_riposte', 'm_smite', 'm_wild', 'm_cleave', 'guard', 'guardHeavy', 'break', 'ko'];
+  const own = ['charge1', 'charge2', 'charge3', 'hold1', 'hold2', 'hold3', 'release', 'd1', 'k_iron', 'k_parry', 'm_brace', 'm_aegis', 'm_bulwark', 'm_hide', 's1', 'k_cry', 'k_focus', 'm_resolve', 'm_tempo', 'm_gild', 'm_prayer', 'm_grit', 'm_roar'];
+  assert.deepEqual([...blows, ...own].sort(), Object.keys(R.RECIPES).sort(), 'every recipe is on one side');
+  for (const id of blows) for (const s of R.RECIPES[id].steps.filter(DRAWS)) assert.equal(R.strikes(s), true, `${id}: ${s.kind}`);
+  for (const r of [...own.map((id) => R.RECIPES[id]), ...Object.values(R.FORM_RECIPES)]) for (const s of r.steps.filter(DRAWS)) assert.equal(R.strikes(s), false, `${r.id}: ${s.kind}`);
+  // the director says it to the engine before each drawing, and takes it back
+  const said = [];
+  const engine = new Proxy({ hooks: {}, palette: (e) => P.FX_PALETTES[e], after: (_t, fn) => fn(), over: false }, {
+    get: (t, k) => (k in t ? t[k] : () => said.push([k, t.over])),
+  });
+  const director = new D.FxDirector(engine), ctx = { source: unit(-2), target: unit(2) };
+  director.play({ id: 'x', element: 'gold', duration: 1, steps: [{ at: 0, kind: 'star', anchor: 'targetChest' }, { at: 0, kind: 'dome', anchor: 'sourceGround' }] }, ctx);
+  assert.deepEqual(said, [['impactStar', true], ['dome', false]]);
+  assert.equal(engine.over, false);
+  // in the engine, what stands is lifted and the floor and the dust keep their depth
+  const src = fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8');
+  const body = (name) => src.slice(src.search(new RegExp(`^  (private )?${name}\\(`, 'm'))).split(/\r?\n {2}\}\r?\n/)[0];
+  for (const name of ['burst', 'rampBillboard', 'slash', 'ring', 'pillar', 'streak', 'bolt', 'shards']) assert.match(body(name), /this\.lift\(/, name);
+  for (const name of ['circle', 'fissure', 'decal', 'cellFlash', 'dome']) assert.doesNotMatch(body(name), /this\.lift\(/, name);
+  assert.match(body('burst'), /if \(points\.renderOrder !== FX_LAYER\.smoke\) this\.lift\(material\)/);
+  assert.match(body('ring'), /if \(options\.ground === false\) this\.lift\(material\)/);
+  assert.match(body('after'), /const over = this\.over/, 'what comes later keeps its place');
 });
 
 test('the engine keeps the scene\'s mask and the mirror pass: no raw blending, no THREE light, no flames nor sheets', () => {

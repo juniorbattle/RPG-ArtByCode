@@ -1,7 +1,7 @@
 /** The harmful spells and the states' marks as the duel draws them (journal Passe VX13): the drawings of spellShapes.ts through small squares round what moves,
  *  facing the camera, each frame from the duel's own clock. Nothing is fired and forgotten: what shows is read from the duel's state at its time, so ×2, the pause,
  *  « Skip » and a moment sought all show what the duel is. Two lights of the arena's own rig, the fighters' tint, no THREE light, no sheet. Light and matter over
- *  the scene without touching its mask; what passes behind a fighter on a second square that its body hides. */
+ *  the scene without touching its mask; only what lies on the floor has a second square behind the fighters (the Hex's seal): the rest of a spell is drawn over them (journal Passe VX15). */
 import * as THREE from 'three';
 import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
 import { LAYER_NOREFLECT } from '../../atmosphere/ShadowAndReflection';
@@ -100,11 +100,11 @@ void main() {
 
 const PLANE = new THREE.PlaneGeometry(1, 1);
 
-function material(fragment: string, back: boolean, exposure: { value: number }, defines: Record<string, number>, extra: Record<string, THREE.IUniform>): THREE.ShaderMaterial {
+function material(fragment: string, back: boolean, pass: -1 | 0 | 1, exposure: { value: number }, defines: Record<string, number>, extra: Record<string, THREE.IUniform>): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: fragment, defines,
     uniforms: {
-      uTime: { value: 0 }, uTo: { value: 8 }, uPass: { value: back ? -1 : 1 }, uShift: { value: 0 }, uFew: { value: 0 }, uExposure: exposure,
+      uTime: { value: 0 }, uTo: { value: 8 }, uPass: { value: pass }, uShift: { value: 0 }, uFew: { value: 0 }, uExposure: exposure,
       uGround: { value: FRAME.ground }, uMin: { value: new THREE.Vector2(-1, -1) }, uMax: { value: new THREE.Vector2(1, 1) }, uNoise: { value: strandNoise() }, ...extra,
     },
     transparent: true, depthWrite: false, depthTest: back, side: THREE.DoubleSide, toneMapped: false, fog: false, ...maskSafeBlending('normal', true),
@@ -134,7 +134,7 @@ export function createSpells(scene: THREE.Scene, lights: LightRig, exposure: { v
     let list = spellSquares.get(key);
     if (!list) {
       const def = SPELLS[spell], fragment = HEAD + SPELL_BASE + def.glsl + SPELL_MAIN;
-      list = def.windows.flatMap((win) => (win.back ? [false, true] : [false]).map((back) => ({ ...square(material(fragment, back, exposure, { WIN_FROM: win.from, WIN_TO: win.to }, {}), back ? 75 : 79), win })));
+      list = def.windows.flatMap((win) => (win.back ? [false, true] : [false]).map((back) => ({ ...square(material(fragment, back, back ? -1 : win.back ? 1 : 0, exposure, { WIN_FROM: win.from, WIN_TO: win.to }, {}), back ? 75 : 79), win })));
       spellSquares.set(key, list);
     }
     return list;
@@ -142,7 +142,7 @@ export function createSpells(scene: THREE.Scene, lights: LightRig, exposure: { v
   const markOf = (id: AutoStateId, who: FighterId): Square => {
     const key = `${id}:${who}`;
     let m = markSquares.get(key);
-    if (!m) { m = square(material(HEAD + SPELL_BASE + MARKS_GLSL + MARK_MAIN, false, exposure, { MARK: MARK_IDS.indexOf(id) }, { uAge: { value: 0 }, uK: { value: 0 } }), 78); markSquares.set(key, m); }
+    if (!m) { m = square(material(HEAD + SPELL_BASE + MARKS_GLSL + MARK_MAIN, false, 1, exposure, { MARK: MARK_IDS.indexOf(id) }, { uAge: { value: 0 }, uK: { value: 0 } }), 78); markSquares.set(key, m); }
     return m;
   };
   const lamps = [0, 1].map(() => {

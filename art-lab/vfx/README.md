@@ -23,6 +23,7 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `eclat.mjs` et `eclat-<attaque>.mjs` | « L’éclat », **dans le jeu** (Passe VX11) : UN rendu de lumière commun et une structure par attaque (`simple`, `lourd`, `taille`, `fente`, `tourbillon`, `estoc`) ; le dessin et les nombres sont dans `src/arena/fx/eclatShapes.ts`, que le banc lit |
 | `magie.mjs` et `sort-poudre.mjs`, `sort-malefice.mjs`, `sort-toucher.mjs`, `marques.mjs` | les trois **sorts néfastes** et les marques des six états, **dans le jeu** (Passe VX13) : les dessins et les nombres sont dans `src/arena/fx/spellShapes.ts`, que le banc lit |
 | `sort-feu.mjs`, `sort-givre.mjs` | deux sorts d’étude (Passe VX12, rien dans le jeu) sur le même socle : une boule de braise qui traverse l’air et laisse la cible brûler, une gerbe de givre qui court au sol puis dresse ses cristaux |
+| `gardes.mjs` et `garde-<nom>.mjs` | les **sept protections**, une structure chacune (études, Passe VX14, rien dans le jeu) : `rempart` (un bouclier à hexagones), `fer` (le corps vire à l’acier), `riposte`, `appui`, `egide`, `porte`, `ours` ; `gardes.mjs` porte la scène, la durée et le fondu communs |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
@@ -181,7 +182,9 @@ Le banc sert à **inventer la forme**. Le jeu a ses règles :
   attente). L'ambre et l'ivoire passent.
 - **Heure du jour** : exposition des effets 0,5 la nuit et 0,72 de jour ; la poussière et la fumée prennent la couleur du sol à cette heure.
 - **Mélange** : `maskSafeBlending` (le masque de la profondeur de champ doit rester), `LAYER_NOREFLECT`, aucune lumière THREE (le `LightRig`).
-- **Profondeur** : le banc dessine l'effet par-dessus les combattants. Ce qui doit passer derrière l'un d'eux se règle à l'intégration.
+- **Profondeur** : **un effet offensif reste devant les combattants** (sa demande, Passe VX15) : un coup, un sort, une rupture ne se cachent jamais derrière
+  un corps ; seul ce qui est couché au sol (fissures, ondes, le sceau du Maléfice) et la poussière gardent leur profondeur. Ce qu'un combattant pose sur
+  lui-même (garde, soutien, charge) peut tourner autour de lui. Devant la cible, un effet doit la laisser lisible (l'Estoc : dents affinées).
 - **Gardes** : `atan(0, 0)` et `pow` d'un négatif donnent un NaN, et un seul pixel NaN noircit l'image à travers le bloom.
 - **Préchauffage** : chaque matériau est dessiné une fois sous l'écran de chargement, sinon le premier coup compile en plein duel.
 - **Mouvement réduit** (réglage du jeu) : moins de débris et moins de lumière.

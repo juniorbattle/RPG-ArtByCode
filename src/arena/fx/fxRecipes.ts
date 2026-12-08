@@ -36,6 +36,11 @@ export interface FxRecipe {
   steps: FxStep[];
 }
 
+/** a step that strikes: laid on the one who is hit or where the blades meet, or running to them. It is drawn over the fighters, never behind a body (the
+ *  operator's « ils devraient rester au premier plan sur les vfx offensifs », journal Passe VX15); what a fighter lays on itself (a ward, a boost, a
+ *  charge) goes round its body */
+export const strikes = (step: FxStep): boolean => [step.anchor ?? 'targetChest', step.to].some((a) => a !== undefined && !a.startsWith('source'));
+
 const s = (at: number, kind: FxStepKind, anchor?: FxAnchor, p?: FxStep['p'], element?: FxElement): FxStep => ({ at, kind, anchor, p, element });
 const recipe = (id: string, element: FxElement, duration: number, steps: FxStep[]): FxRecipe => ({ id, element, duration, steps });
 

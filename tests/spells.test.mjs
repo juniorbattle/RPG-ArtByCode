@@ -141,6 +141,13 @@ test('the drawings keep the scene\'s mask, are not in the water\'s mirror, draw 
   for (const [f, id] of [['sort-poudre', 'dust'], ['sort-malefice', 'hex'], ['sort-toucher', 'palsy']]) assert.match(read(`art-lab/vfx/${f}.mjs`), new RegExp(`duJeu\\('${id}'\\)`), f);
 });
 
+test('a spell is drawn over the fighters; only what lies on the floor passes behind them (the Hex\'s seal)', () => {
+  const behind = Object.entries(S.SPELLS).flatMap(([id, d]) => d.windows.filter((w) => w.back).map((w) => [id, w.from, w.to]));
+  assert.deepEqual(behind, [['hex', 3, 3]]);
+  // a window without a plane behind draws both sides in its one square (uPass 0)
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/spells.ts'), 'utf8'), /back \? -1 : win\.back \? 1 : 0/);
+});
+
 test('a load costs only what the duel can show: a program per window and per state, and only the spells the fighters bring are made ready', () => {
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const game = read('src/arena/fx/spells.ts'), shapes = read('src/arena/fx/spellShapes.ts');

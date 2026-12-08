@@ -107,8 +107,6 @@ export interface EclatDef {
   size: number;
   /** the square's centre above the target's feet (m) */
   y: number;
-  /** a second square behind the target for what goes round it */
-  depth: boolean;
   /** when the target lights up in the effect's colour (s from the blow) */
   flash: ReadonlyArray<readonly [number, number]>;
   /** the light it casts on the arena */
@@ -300,7 +298,7 @@ void drawFx(vec2 p, float t, int L, float px) {
 }
 `;
 
-/** the Whirlwind: three blades going round the body, the far side on a second square behind it */
+/** the Whirlwind: three blades going round the body, the far side dimmer */
 const TOURBILLON = /* glsl */ `
 void drawFx(vec2 p, float t, int L, float px) {
   begin(t, p, px);
@@ -320,8 +318,8 @@ void drawFx(vec2 p, float t, int L, float px) {
     float tail = start + dir * 6.0 * pow(sat((s - 0.06) / 0.28), 1.1);
     float w = 0.082 * (1.0 - 0.5 * sat((s - 0.16) / 0.18));
     float back = smoothstep(-0.03, 0.12, q.y - c.y);             // derrière le corps
-    // derrière le corps : sur le plan de derrière, que la cible cache pour de vrai
-    float side = uPass > 0.5 ? 1.0 - back : uPass < -0.5 ? back * 0.9 : 1.0 - 0.5 * back;
+    // le côté lointain reste devant le corps, atténué : un coup ne se cache jamais derrière celui qu'il frappe
+    float side = 1.0 - 0.45 * back;
     if (abs(head - tail) > 0.06 && s < 0.34) shine(arcBlade(q, c, r, tail, head, w), w, side);
   }
   // les morceaux lâchés : de petits arcs qui s'éloignent
@@ -382,7 +380,7 @@ void drawFx(vec2 p, float t, int L, float px) {
   float s = L >= 2 ? sec - 0.23 : 0.06;
   if (s > 0.0) {
     float grow = easeOut(s / 0.05, 2.6), fade = 1.0 - sat((s - 0.09) / 0.30);
-    // la couronne de dents, inégales, la plus haute juste derrière la cible
+    // la couronne de dents, inégales, la plus haute au milieu. Elle passe devant la cible : affinée et moins forte pour qu'on voie encore qui reçoit
     if (L >= 4 && behind()) {
       for (int i = 0; i < 7; i++) {
         float fi = float(i) - 3.0;
@@ -392,8 +390,8 @@ void drawFx(vec2 p, float t, int L, float px) {
         // toutes partent presque du même pied et s'écartent : un éclatement, pas une palissade
         float tall = i == 0 ? 0.58 : i == 1 ? 1.10 : i == 2 ? 0.84 : i == 3 ? 1.40 : i == 4 ? 0.96 : i == 5 ? 1.22 : 0.52;
         vec2 base = vec2(fi * 0.055 + 0.02 * hash11(fi + 12.0), floorY);
-        float w = 0.092 * (1.0 - life) * (0.5 + 0.4 * tall);
-        shine(blade(p, base + vec2(fi * 0.215 * up, tall * up), base, w), w, 1.0 - life * life * life);
+        float w = 0.060 * (1.0 - life) * (0.5 + 0.4 * tall);
+        shine(blade(p, base + vec2(fi * 0.215 * up, tall * up), base, w), w, 0.68 * (1.0 - life * life * life));
       }
     }
     // la grande lance, seule : à travers le point
@@ -419,37 +417,37 @@ void drawFx(vec2 p, float t, int L, float px) {
 
 export const ECLAT_SHAPES: Readonly<Record<EclatShape, EclatDef>> = {
   simple: {
-    duration: 0.3, size: 3.6, y: 1.35, depth: false, flash: [[0.02, 0.1]],
+    duration: 0.3, size: 3.6, y: 1.35, flash: [[0.02, 0.1]],
     light: { element: 'steel', at: 0.02, intensity: 11, duration: 0.26 },
     colours: { hot: 0xfff6e4, vif: 0xffa93a, vif2: 0xf0b868, deep: 0x7a2c0c }, foe: { hot: 0xfff0d8, vif: 0xff5a24, vif2: 0xff7a34, deep: 0x7a0e08 },
     glsl: SIMPLE,
   },
   lourd: {
-    duration: 0.52, size: 5, y: 1.55, depth: false, flash: [[0.04, 0.13]],
+    duration: 0.52, size: 5, y: 1.55, flash: [[0.04, 0.13]],
     light: { element: 'fire', at: 0.05, intensity: 22, duration: 0.45 },
     colours: { hot: 0xfff0cc, vif: 0xff8a1c, vif2: 0xffa62e, deep: 0x8a1c06 }, foe: { hot: 0xffe8c0, vif: 0xff4a12, vif2: 0xff6a1c, deep: 0x7a0a04 },
     glsl: LOURD,
   },
   taille: {
-    duration: 0.34, size: 4.2, y: 1.35, depth: false, flash: [[0.01, 0.09]],
+    duration: 0.34, size: 4.2, y: 1.35, flash: [[0.01, 0.09]],
     light: { element: 'lightning', at: 0.01, intensity: 15, duration: 0.3 },
     colours: { hot: 0xf4fbff, vif: 0x48a8ff, vif2: 0x9c8cff, deep: 0x2420b8 },
     glsl: TAILLE,
   },
   fente: {
-    duration: 0.36, size: 5, y: 1.4, depth: false, flash: [[0.03, 0.11]],
+    duration: 0.36, size: 5, y: 1.4, flash: [[0.03, 0.11]],
     light: { element: 'sky', at: 0.03, intensity: 15, duration: 0.3 },
     colours: { hot: 0xeaf8ff, vif: 0x2e84ff, vif2: 0x28aee0, deep: 0x101e8c },
     glsl: FENTE,
   },
   tourbillon: {
-    duration: 0.62, size: 4.8, y: 1.25, depth: true, flash: [[0.04, 0.1], [0.14, 0.2], [0.24, 0.32]],
+    duration: 0.62, size: 4.8, y: 1.25, flash: [[0.04, 0.1], [0.14, 0.2], [0.24, 0.32]],
     light: { element: 'wind', at: 0.05, intensity: 14, duration: 0.55 },
     colours: { hot: 0xeafff4, vif: 0x1fd08c, vif2: 0x2cb4e6, deep: 0x064e48 },
     glsl: TOURBILLON,
   },
   estoc: {
-    duration: 0.82, size: 5.6, y: 1.45, depth: true, flash: [[0.23, 0.38]],
+    duration: 0.82, size: 5.6, y: 1.45, flash: [[0.23, 0.38]],
     light: { element: 'gold', at: 0.23, intensity: 28, duration: 0.55 },
     colours: { hot: 0xfff6d4, vif: 0xffa014, vif2: 0xff7a2a, deep: 0x861c04 },
     glsl: ESTOC,

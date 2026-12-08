@@ -83,19 +83,19 @@ export function eclatColours(shape: EclatShape, element: string): EclatColours {
   return element === 'fire' && S.foe ? S.foe : S.colours;
 }
 
-/** one square's material. `pass`: 0 the whole effect, 1 what stands before the target, -1 what stands behind it (hidden by its body: the depth test) */
-export function eclatMaterial(shape: EclatShape, element: string, mirror: boolean, pass: number, exposure: { value: number }, few: boolean): THREE.ShaderMaterial {
+/** a square's material: the whole effect, over whatever stands there (no depth test; `uPass` 0, the two planes of the shapes drawn as one) */
+export function eclatMaterial(shape: EclatShape, element: string, mirror: boolean, exposure: { value: number }, few: boolean): THREE.ShaderMaterial {
   const S = ECLAT_SHAPES[shape], P = eclatColours(shape, element);
   const colour = (hex: number) => ({ value: new THREE.Color(hex) });
   return new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: HEAD + ECLAT_STYLE + S.glsl + MAIN,
     uniforms: {
-      uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure, uFew: { value: few ? 1 : 0 }, uPass: { value: pass },
+      uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure, uFew: { value: few ? 1 : 0 }, uPass: { value: 0 },
       uGround: { value: (-2 * S.y) / S.size },
       uHot: colour(P.hot), uVif: colour(P.vif), uVif2: colour(P.vif2), uDeep: colour(P.deep),
       uNoise: { value: strandNoise() },
     },
-    transparent: true, depthWrite: false, depthTest: pass < 0, side: THREE.DoubleSide, toneMapped: false, fog: false, ...maskSafeBlending('normal', true),
+    transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false, fog: false, ...maskSafeBlending('normal', true),
   });
 }
 

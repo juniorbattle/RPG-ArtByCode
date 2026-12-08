@@ -362,7 +362,7 @@ export interface SpellWindow {
   y: readonly [number, number];
   /** when it shows (the effect's seconds) */
   s: readonly [number, number];
-  /** a second square behind the fighters, that their bodies hide */
+  /** a second square behind the fighters, that their bodies hide: only for what lies on the floor; without it the one square draws both sides over them */
   back?: boolean;
 }
 export interface SpellDef {
@@ -912,7 +912,7 @@ export const SPELLS: Readonly<Record<SpellId, SpellDef>> = {
     windows: [
       { from: 1, to: 1, at: 'caster', x: [-0.06, 0.26], y: [0.14, 0.44], s: [0, 0.46] },
       { from: 2, to: 2, at: 'span', x: [0.02, 0.12], y: [0.14, 0.62], s: [0.28, 0.95] },
-      { from: 3, to: 6, at: 'target', x: [-0.34, 0.30], y: [0.12, 0.76], s: [0.79, 1.7], back: true },
+      { from: 3, to: 6, at: 'target', x: [-0.34, 0.30], y: [0.12, 0.76], s: [0.79, 1.7] },
       { from: 7, to: 7, at: 'target', x: [-0.24, 0.24], y: [-0.06, 0.13], s: [0.96, 1.7] },
     ],
     react(s, few) {
@@ -933,7 +933,7 @@ export const SPELLS: Readonly<Record<SpellId, SpellDef>> = {
       { from: 1, to: 1, at: 'caster', x: [-0.12, 0.31], y: [0.08, 0.50], s: [0, 0.58] },
       { from: 2, to: 2, at: 'span', x: [-0.02, 0.07], y: [-0.08, 0.11], s: [0.22, 0.95] },
       { from: 3, to: 3, at: 'target', x: [-0.38, 0.38], y: [-0.14, 0.14], s: [0.54, 1.9], back: true },
-      { from: 4, to: 6, at: 'target', x: [-0.26, 0.26], y: [-0.05, 0.82], s: [0.70, 1.72], back: true },
+      { from: 4, to: 6, at: 'target', x: [-0.26, 0.26], y: [-0.05, 0.82], s: [0.70, 1.72] },
       { from: 7, to: 7, at: 'target', x: [-0.52, 0.52], y: [-0.20, 0.80], s: [1.28, 1.68] },
     ],
     react(s, few) {

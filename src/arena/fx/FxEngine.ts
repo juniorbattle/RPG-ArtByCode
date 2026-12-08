@@ -280,6 +280,8 @@ export class FxEngine {
   private readonly textures = makeTextures();
   private clock = 0;
   reduced = false;
+  /** what is being laid strikes someone (the director says it, `strikes`): it is drawn over the fighters. What lies on the floor and the dust keep their depth */
+  over = false;
   /** the boot's effects, hidden and kept: they hold the programs (see warm) */
   private held: LiveEffect[] = [];
   /** the particles' size on screen: pixels per world unit at one unit from the camera (the render height's share) */
@@ -307,10 +309,15 @@ export class FxEngine {
     return FX_PALETTES[element];
   }
 
-  /** Runs `fn` after `delay` FX seconds. */
+  private lift(...materials: THREE.Material[]): void {
+    if (this.over) for (const m of materials) m.depthTest = false;
+  }
+
+  /** Runs `fn` after `delay` FX seconds; what it lays keeps the place (over the fighters or not) it was asked from. */
   after(delay: number, fn: () => void): void {
     if (delay <= 0) { fn(); return; }
-    this.scheduled.push({ at: this.clock + delay, fn });
+    const over = this.over;
+    this.scheduled.push({ at: this.clock + delay, fn: () => { this.over = over; fn(); this.over = false; } });
   }
 
   wait(delay: number): Promise<void> {
@@ -435,6 +442,7 @@ export class FxEngine {
     const points = new THREE.Points(geometry, material);
     points.frustumCulled = false;
     points.renderOrder = options.order ?? FX_LAYER.sparks;
+    if (points.renderOrder !== FX_LAYER.smoke) this.lift(material);
     this.put(points);
     const gravity = options.gravity ?? 4, drag = options.drag ?? 1.6;
     let t = 0;
@@ -493,6 +501,7 @@ export class FxEngine {
     mesh.position.copy(options.follow ? position : this.nudge(position));
     mesh.renderOrder = FX_LAYER.billboard;
     mesh.frustumCulled = false;
+    this.lift(material);
     this.put(mesh);
     let t = 0;
     const [g0, g1] = options.grow ?? [1, 1];
@@ -553,6 +562,7 @@ export class FxEngine {
     mesh.renderOrder = dark ? FX_LAYER.billboard : FX_LAYER.slash;
     mesh.frustumCulled = false;
     if (options.flip) mesh.scale.x = -1;
+    this.lift(material);
     this.put(mesh);
     const roll = options.angle ?? (hash(this.clock * 3) - 0.5) * 1.2;
     let t = 0;
@@ -572,29 +582,27 @@ export class FxEngine {
     });
   }
 
-  /** « L'éclat » (eclat.ts): a square of light on the one it lands on, from its feet, mirrored with the blow; what goes round the body on a second square behind
-   *  it, that the body hides. Light over everything else, so that the ground never cuts it. */
+  /** « L'éclat » (eclat.ts): a square of light on the one it lands on, from its feet, mirrored with the blow. Light over everything else, so that neither a
+   *  body nor the ground ever cuts it. */
   eclat(feet: Vec, shape: EclatShape, element: FxElement, options: { flip?: boolean } = {}): void {
     const S = ECLAT_SHAPES[shape], middle = feet.clone().setY(feet.y + S.y);
-    for (const pass of S.depth ? [1, -1] : [0]) {
-      const geometry = new THREE.PlaneGeometry(S.size, S.size);
-      const material = eclatMaterial(shape, element, options.flip === true, pass, FX_EXPOSURE, this.reduced);
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.copy(this.nudge(middle, pass < 0 ? -0.35 : 0.4));
-      mesh.renderOrder = pass < 0 ? FX_LAYER.volume : FX_LAYER.slash;
-      mesh.frustumCulled = false;
-      this.put(mesh);
-      let t = 0;
-      this.add({
-        update: (dt, camera) => {
-          t += dt;
-          this.billboard(mesh, camera);
-          material.uniforms.uTime!.value = Math.min(1, t / S.duration);
-          return t < S.duration;
-        },
-        dispose: () => { this.root.remove(mesh); geometry.dispose(); material.dispose(); },
-      });
-    }
+    const geometry = new THREE.PlaneGeometry(S.size, S.size);
+    const material = eclatMaterial(shape, element, options.flip === true, FX_EXPOSURE, this.reduced);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.copy(this.nudge(middle, 0.4));
+    mesh.renderOrder = FX_LAYER.slash;
+    mesh.frustumCulled = false;
+    this.put(mesh);
+    let t = 0;
+    this.add({
+      update: (dt, camera) => {
+        t += dt;
+        this.billboard(mesh, camera);
+        material.uniforms.uTime!.value = Math.min(1, t / S.duration);
+        return t < S.duration;
+      },
+      dispose: () => { this.root.remove(mesh); geometry.dispose(); material.dispose(); },
+    });
   }
 
   // ------------------------------------------------------------ ground & volumes
@@ -608,6 +616,7 @@ export class FxEngine {
     if (options.ground !== false) { mesh.rotation.x = -Math.PI / 2; mesh.position.y = Math.max(position.y, 0.06); }
     mesh.renderOrder = FX_LAYER.groundRing;
     mesh.frustumCulled = false;
+    if (options.ground === false) this.lift(material);
     this.put(mesh);
     let t = 0;
     const from = options.from ?? 0.15;
@@ -698,6 +707,7 @@ export class FxEngine {
     mesh.position.copy(this.nudge(position, 0.25)).setY(Math.max(0, position.y - 0.05));
     mesh.renderOrder = FX_LAYER.beam;
     mesh.frustumCulled = false;
+    this.lift(material);
     this.put(mesh);
     let t = 0;
     this.add({
@@ -727,6 +737,7 @@ export class FxEngine {
     mesh.position.copy(mid);
     mesh.renderOrder = FX_LAYER.slash;
     mesh.frustumCulled = false;
+    this.lift(material);
     this.put(mesh);
     const axis = to.clone().sub(from).normalize();
     let t = 0;
@@ -761,6 +772,7 @@ export class FxEngine {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, options.streak ? size * 0.32 : size), material);
       mesh.renderOrder = FX_LAYER.projectile;
       mesh.frustumCulled = false;
+      this.lift(material);
       this.put(mesh);
       const dir = to.clone().sub(from);
       let t = 0, trailClock = 0, done = false;
@@ -807,6 +819,7 @@ export class FxEngine {
     this.put(group);
     const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(FX_PALETTES[element].core).multiplyScalar(2), transparent: true, ...maskSafeBlending('additive'), depthWrite: false, toneMapped: false, fog: false });
     const glowMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(FX_PALETTES[element].edge).multiplyScalar(1.4), transparent: true, opacity: 0.35, ...maskSafeBlending('additive'), depthWrite: false, toneMapped: false, fog: false });
+    this.lift(material, glowMaterial);
     const build = () => {
       for (const child of [...group.children]) { group.remove(child); (child as THREE.Mesh).geometry.dispose(); }
       const pts = make();
@@ -849,6 +862,7 @@ export class FxEngine {
     group.position.y = 0;
     this.put(group);
     const solid = new THREE.MeshBasicMaterial({ color: new THREE.Color(pal.body).multiplyScalar(1.3), transparent: true, opacity: 0.92, depthWrite: false, toneMapped: false, fog: false, ...maskSafeBlending('normal') });
+    this.lift(solid);
     const meshes: Array<{ mesh: THREE.Mesh; h: number }> = [];
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + hash(i + this.clock) * 0.6;

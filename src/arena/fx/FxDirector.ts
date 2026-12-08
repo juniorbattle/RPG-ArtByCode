@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { FxEngine } from './FxEngine';
 import type { EclatShape } from './eclatShapes';
 import type { FxElement } from './fxPalettes';
-import type { FxAnchor, FxRecipe, FxStep } from './fxRecipes';
+import { strikes, type FxAnchor, type FxRecipe, type FxStep } from './fxRecipes';
 
 /** Plays a duel's recipes on the FX engine, resolving anchors per step. Ported from RPGThreeJS (dev@5cc6119e, src/combat/fx/FxDirector.ts, journal
  *  Passe FX2): a duel has no grid, no area and no field finale, so what is left is the timeline and the anchors, with one anchor of its own, the
@@ -63,6 +63,7 @@ export class FxDirector {
     }
     const at = this.anchor(step.anchor, ctx);
     const to = () => this.anchor(step.to, ctx);
+    engine.over = strikes(step);
     switch (step.kind) {
       case 'slash': engine.slash(at, element, { size: num('size', 3.5), angle: mirror ? -num('angle', 0) : num('angle', 0), duration: num('duration', 0.3), flip: (p.flip === true) !== mirror, thickness: num('thickness', 0.8) }); break;
       case 'eclat': engine.eclat(at, p.shape as EclatShape, element, { flip: mirror }); break;
@@ -90,5 +91,6 @@ export class FxDirector {
       case 'light': engine.light(at.y < 0.4 ? at.clone().setY(1.4) : at, engine.palette(element).light, num('intensity', 14), num('duration', 0.5), num('distance', 9)); break;
       default: break;
     }
+    engine.over = false;
   }
 }
