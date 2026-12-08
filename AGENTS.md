@@ -370,12 +370,12 @@ recent passes, "À reprendre" and "Principes à garder"; older passes are archiv
 - `node tools/art-lab/build-character.mjs art-lab/characters/rigs/<id>.rig.mjs [--check]` — an animated baked character from its rig script
   (archived sheet -> reconstruction per facing, with the rig's optional `source.options` such as `bgThreshold` or `closingFrom` -> one palette (or the approved palette pinned by `palette.from`) -> rig frames (idle / walk / talk / hammer; facings down / up / side, plus the three-quarter downSide / upSide when the rig's source names them, journal Passe H8) -> Aseprite `.aseprite` + sheet PNG / JSON with tags
   `<anim>-<dir>`); `--check` rebuilds into a temp folder and compares with the committed views and exports (needs Chrome + Aseprite)
-- `node tools/vfx-lab.mjs <outDir> [bench|game|all|clip] [--fx=<name>]` — the effects bench (journal Passes VX3 / VX4; the method and the procedure:
+- `node tools/vfx-lab.mjs <outDir> [bench|game|all|clip] [--fx=<name>] [--q=<query>]` — the effects bench (journal Passes VX3 / VX4; the method and the procedure:
   `art-lab/vfx/README.md`, followed by the skill `effet-vfx`, its text `art-lab/vfx/SKILL.md`, installed outside the repository in the main
   checkout's `.claude/skills/effet-vfx/`; an effect is a module `art-lab/vfx/<name>.mjs` on `lib.mjs`, started from `gabarit.mjs`; the study effect
   `couperet.mjs`, the default; no page of the game loads any of them; the live bench `/art-lab/vfx/lab.html?fx=<name>` on the dev
   server): `bench` the build-up layer by layer, twelve moments, grayscale and close-up, the black and white bounds over 41 moments; `game` the effect
-  laid over the arena, night and midday, through the game's post-processing, without a change to the game; `clip` the same in motion (ffmpeg, FFMPEG or
+  laid over the arena, night and midday, through the game's post-processing, without a change to the game; `--q` added to the arena's address (`--q=foe=ilse`, the effect tried against that rival: journal Pass VX19, the trial of the rivals' own attacks, `art-lab/vfx/rivaux.mjs`); `clip` the same in motion (ffmpeg, FFMPEG or
   the PATH) (DEV server; `BASE_URL`, `CHROME_PATH`; Chrome muted)
 - `npm run art:sheet -- <sheet.png> [meta.json] [--out f.png] [--scale 4]` — labelled nearest-neighbour review contact sheet
   (Windows PowerShell drops the first `--` of any `npm run x -- flags` and npm then eats the flags: write `npm run x '--' flags`

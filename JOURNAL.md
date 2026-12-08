@@ -477,9 +477,46 @@ Sa réponse à « A, au sol et sur le corps, ou B, au sol seul ? », mot pour mo
 
 **Pensée** : lire ce qui dure dans l'état du duel, plutôt que le lancer sur un événement, le rend juste à ×2, à la pause et après « Passer » sans rien ajouter.
 
+## Passe VX19 — Les sept attaques propres des rivaux à l'essai (étude, rien dans le jeu) (2026-12-08)
+
+Sa réponse à « Je prépare un essai pour les attaques des rivaux ? », mot pour mot : « Oui, un essai ».
+
+### L'essai — [OK], à juger par lui
+- `art-lab/vfx/rivaux.mjs` (une table, un module `rival-<nom>.mjs` par attaque), dans « L'éclat » (le même rendu, lu dans `src/arena/fx/eclatShapes.ts`), une structure par attaque :
+  - `chute` (Marek, Chute de Fer) : une lueur haute, une masse qui tombe, deux anneaux au sol, une balafre rouge qui refroidit, des gouttes en paraboles ;
+  - `temple` (Ilse, Frappe du Temple) : un halo ouvert, une lance verticale, la traverse qui fait une croix, des rayons au sol ;
+  - `sauvage` (Tobin, Coup sauvage) : quatre moulinets de côtés opposés avec leur arc de griffe, des éclats en trois salves inégales ;
+  - `nord` (Rhosk, Taille du Nord) : un grand balayage à plat, puis deux massifs de glace qui jaillissent ;
+  - `riposte` (Cassius, Riposte dorée) : la parade en X, la boucle, l'estocade montante, des gouttes de poison à contretemps ;
+  - `epaule` (Orla, Coup d'épaule des docks) : des lignes d'élan, un front épais qui pousse, s'écrase et se fend, des planches qui volent ;
+  - `lame` (Vessa, Fente de la Lame-Vive) : trois piqûres de trois hauteurs, un croissant fin du poignet.
+- `tools/vfx-lab.mjs` prend `--q=<requête>` : l'effet essayé face à son rival.
+
+### Au banc et dans l'arène — [OK]
+- Les sept au banc : noir pur 0 %, blanc au plus 2,65 % (bornes 0,5 % et 3 %).
+- Dans l'arène, de nuit et à midi, face à leur rival (Marek avec `duelseed=2` : au tirage ordinaire son duel n'a pas de Chute de Fer).
+- Deux films « aujourd'hui / essai » côte à côte sur la même image tenue.
+- typecheck, 1050 / 1050 tests, build, art:validate ; rien dans `src/`.
+
+### Défauts trouvés et corrigés
+- [KO puis OK] Une ligne horizontale dure sous la masse : le trait du style se resserre brusquement à sa tête, un trait très large y finit en droite → une distance en goutte à part.
+- [KO puis OK] Le temple dépassait le blanc permis (3,56 %) → traits plus fins.
+- [KO puis OK] Coup sauvage : des traits ondulés comme des nouilles et des éclats en cercle → sans ondulation, des arcs de griffe, des salves inégales.
+- [KO puis OK] Taille du Nord : une clôture, puis des touffes d'herbe → des prismes à deux faces, qui se lisent comme de la glace.
+- `STAGE.pose` d'un effet d'essai échoue si le duel de ce tirage n'a pas ce moment : donner le tirage dans `--q`.
+
+### Pas fait ou faible — [?]
+- Sans son ni secousse de caméra, posé sur une image tenue (pas un duel qui bouge), coût non mesuré : tout cela vient à l'entrée dans le jeu.
+- La glace couvre le bas des jambes de la cible.
+- `chute`, `temple` et `riposte` annoncent le coup avant l'impact (environ 150, 115 et 110 ms) : à l'entrée dans le jeu, cette annonce devra partir à la fin de la charge (la relecture lit déjà les coups à l'avance), sinon l'impact tombera après le coup du duel.
+- Un reste du même bord dur sur le grand moulinet de Coup sauvage, visible en gros plan seulement ; les traits les plus larges de « L'éclat » dans le jeu pourraient l'avoir aussi : pas vérifié.
+- Une fois dans le jeu, les compétences qui empruntent ces effets (riposte, épaule, sauvage) et Ren quand il a appris une signature les porteraient aussi.
+
+**Pensée** : une forme se juge en silhouette avant sa lumière ; les deux essais ratés de la glace avaient la bonne lumière et la mauvaise silhouette.
+
 ## À reprendre (par priorité)
 
-**00k. Les effets de combat (Passes VX1 à VX18, 07 et 08/12)** : **les effets offensifs sont au premier plan** (sa demande, Passe VX15) : toute nouvelle attaque ou tout nouveau sort suit cette règle. **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux et les 9 soutiens (**les 7 protections sont dans le jeu**, « Oui, mets-les », Passe VX16, **et ce qui se voit pendant qu'elles tiennent aussi**, « Mets A », Passe VX18 : à juger en jeu ; sans son, et un Désarmement sans dessin à part), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **Les sorts (Passes VX12, VX13, 08/12)** : **les trois néfastes sont dans le jeu** (« Oui, les néfastes »), avec une marque par état ; à juger en jeu, et leur son à décider (ils gardent les sons empruntés, au contact). La boule de feu et la gerbe de givre restent des études : une boule de feu serait une compétence nouvelle.
+**00k. Les effets de combat (Passes VX1 à VX19, 07 et 08/12)** : **les sept attaques des rivaux sont à l'essai, rien dans le jeu** (« Oui, un essai », Passe VX19, `art-lab/vfx/rivaux.mjs`) : son choix attendu, les faire entrer dans le jeu est une tâche à part ; **les effets offensifs sont au premier plan** (sa demande, Passe VX15) : toute nouvelle attaque ou tout nouveau sort suit cette règle. **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux (essai VX19) et les 9 soutiens (**les 7 protections sont dans le jeu**, « Oui, mets-les », Passe VX16, **et ce qui se voit pendant qu'elles tiennent aussi**, « Mets A », Passe VX18 : à juger en jeu ; sans son, et un Désarmement sans dessin à part), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **Les sorts (Passes VX12, VX13, 08/12)** : **les trois néfastes sont dans le jeu** (« Oui, les néfastes »), avec une marque par état ; à juger en jeu, et leur son à décider (ils gardent les sons empruntés, au contact). La boule de feu et la gerbe de givre restent des études : une boule de feu serait une compétence nouvelle.
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; les combinaisons (sa note sur CS-8) sont mesurées, tranchées et construites (Passes SC3, SC4 : la Foulée après une ultime ou une super, Tout pour le tout ×4, la Détonation aussi sur un ralenti ou un désarmé, une action au plus 40 % de la vie) ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 

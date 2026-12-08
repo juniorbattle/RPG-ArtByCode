@@ -5,6 +5,7 @@
 //   game:  jeu-nuit.png, jeu-jour.png (three moments in the arena, through the game's own post-processing)
 //   clip:  effet.mp4, the effect in motion in the arena, night then day, each at full speed three times then four times slower (the duel
 //          held still, only the study effect moves); needs ffmpeg (FFMPEG or the PATH)
+//   --q=<query> adds to the arena's address (`--q=foe=ilse`: the effect tried against that rival).
 //   BASE_URL (default http://127.0.0.1:5173/), CHROME_PATH. Chrome is muted.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -16,6 +17,7 @@ const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Applicatio
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
 const [outDir, what = 'all'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const name = flags.find((a) => a.startsWith('--fx='))?.slice(5) ?? 'couperet';
+const extra = flags.find((a) => a.startsWith('--q='))?.slice(4) ?? '';
 if (!outDir || !['bench', 'game', 'all', 'clip'].includes(what) || !/^[a-z0-9-]+$/.test(name)) throw new Error('usage: node tools/vfx-lab.mjs <outDir> [bench|game|all|clip] [--fx=<name>]');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/';
 fs.mkdirSync(outDir, { recursive: true });
@@ -87,7 +89,7 @@ async function arena(time) {
   await page.evaluateOnNewDocument(`(() => { let s = 1842; Math.random = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
     Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => [] });
     Object.defineProperty(window, '__arena', { configurable: true, get() { return undefined; }, set(v) { v.start = () => {}; Object.defineProperty(window, '__arena', { value: v, writable: true, configurable: true }); } });`);
-  await page.goto(`${BASE}?scene=arena&freeze=7.3&hud=0&fps=off${time ? `&time=${time}` : ''}`, { waitUntil: 'load', timeout: 120000 });
+  await page.goto(`${BASE}?scene=arena&freeze=7.3&hud=0&fps=off${time ? `&time=${time}` : ''}${extra ? `&${extra}` : ''}`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__ready === true || window.__error', { timeout: 300000 });
   await page.evaluate(() => window.__arena.renderOnce()); // the first frame settles the effects the engine had warmed
   await new Promise((r) => setTimeout(r, 2500)); // the loading screen's fade, over
