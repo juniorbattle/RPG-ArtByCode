@@ -219,7 +219,8 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
     },
     lead: (id) => RECIPES[looksOf(id)]?.lead ?? 0,
     play(id, on, from, F) {
-      const r = RECIPES[id]; if (!r) return;
+      // a cinematic names its skill, and a borrowed one has no recipe of its own (looksOf): without it the Finishing Blow and the Last Stand drew nothing
+      const r = RECIPES[looksOf(id)]; if (!r) return;
       if (/^(charge|hold|release)/.test(id)) director.play(r, { source: unit(F[on]), target: unit(F[on === 'ren' ? 'marek' : 'ren']) });
       else if (on !== from) blow(r, F, on);
       else self(r, F, on);

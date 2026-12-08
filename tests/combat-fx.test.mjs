@@ -251,6 +251,39 @@ test('the arena leaves a cinematic its blow and announces nothing while one runs
   assert.match(cine, /if \(i > 0 \|\| !lead\) host\.play\(/);
 });
 
+/** the effects as the arena installs them, on a page that only pretends: what they put in the scene is read there */
+function installed(skills) {
+  const had = { window: globalThis.window, document: globalThis.document };
+  const any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : any), apply: () => any, set: () => true });
+  globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
+  globalThis.document = { createElement: () => ({ style: {}, getContext: () => any }), body: { append() {} } };
+  const scene = new THREE.Scene();
+  const lamp = () => ({ pos: new THREE.Vector3(), color: new THREE.Color(), intensity: 0, radius: 0, scale: 0, targetScale: 0 });
+  const fx = C.installCombatFx(scene, new THREE.PerspectiveCamera(), new URLSearchParams(), { foe: 'marek', skills, guardReach: () => null, bodyBehind: () => 0, lights: { add: lamp }, shake() {}, timeScale() {}, renderHeight: () => 720 });
+  const drawings = () => { const out = []; scene.traverse((o) => { const u = o.material?.uniforms; if (u?.uNoise && u.uVif && u.uPass) out.push(o); }); return out; };
+  const done = () => { for (const [k, v] of Object.entries(had)) if (v === undefined) delete globalThis[k]; else globalThis[k] = v; };
+  return { fx, drawings, done };
+}
+
+// a cinematic plays its skill by name (src/arena/cineDirector.ts): the Finishing Blow and the Last Stand, which borrow the Estoc's drawing, drew nothing on
+// their blow until journal Passe VX21
+test('a cinematic\'s blow draws its skill, borrowed or not: every ultimate and every super', () => {
+  const CINE = ['t3', 't4', 'm_ironfall', 'm_smite', 'm_wild', 'm_cleave', 'n_grace', 'q_last'];
+  assert.deepEqual([...new Set([...Object.keys(K.SKILL_BOOK), 't1', 't2', 't3', 't4'])].filter((id) => ['ultimate', 'super'].includes(AD.skillRank(id))).sort(), [...CINE].sort(), 'those that can play one');
+  const { fx, drawings, done } = installed(CINE);
+  try {
+    const F = { ren: { pos: new THREE.Vector3(-2.15, 0, 0) }, marek: { pos: new THREE.Vector3(2.15, 0, 0) } };
+    for (const id of CINE) {
+      const before = new Set(drawings());
+      fx.play(id, 'marek', 'ren', F);
+      const drawn = drawings().filter((o) => !before.has(o));
+      assert.equal(drawn.length, 1, `${id}: its drawing`);
+      const shape = R.RECIPES[K.looksOf(id)].steps.find((x) => x.kind === 'eclat').p.shape;
+      assert.equal(drawn[0].material.uniforms.uVif.value.getHex(), E.ECLAT_SHAPES[shape].colours.vif, `${id}: the ${shape}'s`);
+    }
+  } finally { done(); }
+});
+
 test('the night\'s accent: Ren\'s blows and the opponent\'s stay in the amber, a guard stays cold', () => {
   assert.equal(R.RECIPES.light.element, 'steel'); assert.equal(R.RECIPES.heavy.element, 'steel');
   assert.equal(R.RECIPES.m_slash.element, 'fire'); assert.equal(R.RECIPES.m_heavy.element, 'fire');
