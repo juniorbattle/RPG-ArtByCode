@@ -1,5 +1,6 @@
 import type { FxElement } from './fxPalettes';
 import { ECLAT_SHAPES, type EclatShape } from './eclatShapes';
+import { GUARD_SECONDS, type GuardShape } from './guardShapes';
 import { looksOf } from '../../combat/skillbook';
 
 /**
@@ -16,7 +17,7 @@ import { looksOf } from '../../combat/skillbook';
 
 export type FxAnchor = 'source' | 'sourceChest' | 'sourceGround' | 'target' | 'targetChest' | 'targetGround' | 'contact' | 'contactGround' | 'sky';
 
-export type FxStepKind = 'slash' | 'eclat' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
+export type FxStepKind = 'slash' | 'eclat' | 'guard' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
   | 'converge' | 'orbit' | 'fissure' | 'shake' | 'flash' | 'slowmo' | 'speedLines' | 'punch';
 
 export interface FxStep {
@@ -92,12 +93,9 @@ const chargeHold = (level: 1 | 2 | 3): FxRecipe => {
   return recipe(`hold${level}`, element, 0.7, [s(0, 'orbit', 'sourceGround', { count: [8, 12, 16][level - 1], radius: 1.5, duration: 0.7, rise: 2.8, spin: 3.4, size: 0.11 })]);
 };
 
-const WARD = (id: string, element: FxElement): FxRecipe => recipe(id, element, 1, [
-  s(0, 'dome', 'sourceGround', { radius: 3, duration: 0.95 }),
-  s(0, 'ring', 'sourceGround', { radius: 1.7, duration: 0.42 }),
-  s(0.06, 'motes', 'sourceGround', { count: 20, radius: 1.3, rise: 2.8 }),
-  lit(0, 8, 0.6, 'sourceChest'),
-]);
+/** a protection raised: its own drawing round the one who raises it, with its light and its tint (guardShapes.ts, drawn by guards.ts; « Oui, mets-les », journal
+ *  Passe VX16: before it, one dome for all seven, its colour alone changing) */
+const GUARD = (id: string, element: FxElement, shape: GuardShape): FxRecipe => recipe(id, element, GUARD_SECONDS, [s(0, 'guard', 'source', { shape })]);
 
 const BOOST = (id: string, element: FxElement): FxRecipe => recipe(id, element, 1, [
   s(0, 'orbit', 'sourceGround', { count: 18, radius: 1.5, duration: 0.95, rise: 3, spin: 4.6, size: 0.12 }),
@@ -229,8 +227,9 @@ export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
     lit(0, 10, 0.24, 'sourceChest'),
   ]),
   chargeTier(1), chargeTier(2), chargeTier(3), chargeHold(1), chargeHold(2), chargeHold(3),
-  // ---- wards and boosts: the shared shapes, each caster's colour
-  WARD('d1', 'holy'), WARD('m_bulwark', 'fire'), WARD('m_brace', 'blunt'), WARD('m_aegis', 'holy'), WARD('m_hide', 'earth'), WARD('k_iron', 'sky'), WARD('k_parry', 'steel'),
+  // ---- the protections, a drawing each; the boosts, one shared shape in each caster's colour
+  GUARD('d1', 'holy', 'rempart'), GUARD('m_bulwark', 'fire', 'porte'), GUARD('m_brace', 'blunt', 'appui'), GUARD('m_aegis', 'holy', 'egide'), GUARD('m_hide', 'earth', 'ours'),
+  GUARD('k_iron', 'sky', 'fer'), GUARD('k_parry', 'steel', 'riposte'),
   BOOST('s1', 'gold'), BOOST('k_cry', 'steel'), BOOST('k_focus', 'sky'), BOOST('m_resolve', 'fire'), BOOST('m_tempo', 'ice'), BOOST('m_gild', 'gold'), BOOST('m_prayer', 'holy'), BOOST('m_grit', 'earth'), BOOST('m_roar', 'blood'),
 ].map((r) => [r.id, r]));
 
@@ -256,7 +255,7 @@ export function blowRecipe(action: string, kind: string, from: string): FxRecipe
   return RECIPES[looksOf(action)] ?? RECIPES[from === 'ren' ? (kind === 'heavy' ? 'heavy' : 'light') : kind === 'heavy' ? 'm_heavy' : 'm_slash'];
 }
 
-/** a ward's or a boost's recipe: its own (or the one it borrows), else the shared shape */
+/** a ward's or a boost's recipe: its own (or the one it borrows), else Rempart's or the Fervour's */
 export function effectRecipe(action: string, family: string): FxRecipe {
   return RECIPES[looksOf(action)] ?? RECIPES[family === 'defensive' ? 'd1' : 's1'];
 }

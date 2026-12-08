@@ -125,6 +125,20 @@ async function cellsOf(s: SheetSource, rim: boolean): Promise<{ cells: Cell[]; k
 /** the frame a clip the sheet does not hold falls back on (§ 14: `block`, `dodge` and the families only when the rival has them): never a generated frame beside the sheet's */
 const FALLBACK = (clip: string): string => (clip === 'dodge' ? 'hit' : 'ready');
 
+/** how far behind its cell's axis a frame's body stands (columns, positive away from the opponent; the sheets face left): the median column of the opaque texels
+ *  in the middle of the figure's height, where the weapon weighs little against the body */
+export function bodyColumn(rgba: Uint8Array, cw: number, ch: number): number {
+  let top = ch, bottom = -1;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (rgba[(y * cw + x) * 4 + 3] > 0) { if (y < top) top = y; bottom = y; }
+  if (bottom < 0) return 0;
+  const columns = new Array<number>(cw).fill(0);
+  let all = 0;
+  for (let y = Math.round(top + (bottom - top) * 0.3); y <= top + (bottom - top) * 0.7; y++) for (let x = 0; x < cw; x++) if (rgba[(y * cw + x) * 4 + 3] > 0) { columns[x]++; all++; }
+  let x = 0;
+  for (let seen = 0; x < cw - 1 && (seen += columns[x]) * 2 < all; x++);
+  return x + 0.5 - cw / 2;
+}
+
 export interface InstalledSheets {
   /** the sprites' frame of this page */
   frame: { w: number; h: number; foot: number };
@@ -135,6 +149,9 @@ export interface InstalledSheets {
   /** a frame of a fighter's own sheet shown as the duel shows it (its scale, its shade, its body kept on its axis), a clip it does not hold falling back on its
    *  stance: a cinematic stages the fighters themselves (src/arena/cineDirector.ts, journal Passe CI1) */
   show(a: Actor, seat: Seat, frame: string): void;
+  /** how far behind the actor's place the body of a seat's frame stands, in town pixels at the presentation's scale (positive away from the opponent): what is laid
+   *  round a body follows it (the protections, src/arena/fx/guards.ts) */
+  behind(seat: Seat, frame: string): number;
   info: { sheets: Array<{ seat: Seat; id: string; frames: number; runtimeUse: string }>; counts: Record<Seat, Record<string, number>>; texture: [number, number]; cells: number; cellsPerPage: number; bytes: number; edge: string; rimTexels: number };
 }
 
@@ -147,7 +164,7 @@ export async function installSheets(set: ArenaSpriteSet, sheets: SheetSource[], 
   const cw = CELL_W * k, ch = CELL_H * k, cut = TRIM * k, sh = ch - cut, cols = Math.floor(MAX / cw), rowsMax = Math.floor(MAX / sh), rows = Math.ceil(cells.length / cols);
   if (rows > rowsMax) throw new Error(`${cells.length} cells of ${cw} x ${sh} are more than a page of ${MAX} holds (${cols * rowsMax})`);
   const W = Math.min(cells.length, cols) * cw, H = rows * sh, data = new Uint8ClampedArray(W * H * 4), atlas = set.atlas;
-  const counts: Record<Seat, Record<string, number>> = { ren: {}, marek: {} }, pushes: Record<string, number> = {};
+  const counts: Record<Seat, Record<string, number>> = { ren: {}, marek: {} }, pushes: Record<string, number> = {}, bodies: Record<string, number> = {};
   // the generated frames that stay are drawn on the shorter quad: their cells lose the same share at the top (several keys can share one rectangle)
   const seen = new Set<object>();
   for (const f of atlas.frames.values()) { if (seen.has(f)) continue; seen.add(f); f.v1 -= (f.v1 - f.v0) * (TRIM / CELL_H); }
@@ -162,6 +179,7 @@ export async function installSheets(set: ArenaSpriteSet, sheets: SheetSource[], 
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (c.rgba[(y * cw + x) * 4 + 3] > 0) r = Math.max(r, (cw / 2 - x) / k);
     set.reach[`${c.seat}/${c.clip}.${c.i}`] = (r + c.push / k) * SCALE;
     pushes[`${c.seat}/${c.clip}.${c.i}`] = c.push / k;
+    bodies[`${c.seat}/${c.clip}.${c.i}`] = (bodyColumn(c.rgba, cw, ch) / k) * SCALE;
   });
   for (const s of sheets) {
     const need: Record<string, number> = { idle: 2, ready: 2, strike: 3, heavy: 4, hit: 2, recover: 2, ko: 3, victory: 2 };
@@ -183,6 +201,7 @@ export async function installSheets(set: ArenaSpriteSet, sheets: SheetSource[], 
   return {
     frame: SHEET_FRAME,
     attach(s) { s.setEdgeMode(edge === 'dark' ? 'dark' : null); charScale = s.charScale; },
+    behind: (seat, fr) => bodies[`${seat}/${fr}`] ?? 0,
     show(a, seat, fr) { const clip = fr.slice(0, fr.indexOf('.')); a.scale = SCALE; show(a, seat, counts[seat][clip] ? fr : `${FALLBACK(clip)}.${Math.min(Number(fr.slice(fr.indexOf('.') + 1)), 1)}`); },
     present(fighters, time, sim, charge) {
       for (const seat of seats) {

@@ -347,7 +347,6 @@ export class FxEngine {
     this.pillar(at, 'steel');
     this.streak(at, to, 'steel');
     this.bolt(at, 'steel', { from: to });
-    this.dome(at, 'steel');
     this.fissure(at, 'steel');
     this.decal(at, 'steel');
     this.burst(at, 'steel', { count: 2 });

@@ -13,13 +13,15 @@ import type { Actor } from '../../characters/SpriteRenderer';
 import type { ChargeView } from '../../combat/charge';
 import type { FighterId } from '../CombatSim';
 import { FX_EXPOSURE, FxEngine, type FxHooks } from './FxEngine';
-import { FxDirector, type FxPlayContext, type FxUnitRef } from './FxDirector';
+import { FxDirector, type FxUnitRef } from './FxDirector';
 import { onSettings, reducedMotion } from '../../settings/settings';
 import { FX_PALETTES } from './fxPalettes';
 import { eclatTint } from './eclat';
 import type { EclatShape } from './eclatShapes';
 import { SPELL_OF } from './spellShapes';
 import { createSpells, type SpellView } from './spells';
+import { createGuards } from './guards';
+import { GUARD_OF, type GuardShape } from './guardShapes';
 import { FORM_RECIPES, RECIPES, blowRecipe, chargeLevel, effectRecipe, formRecipe, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
  *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood */
@@ -38,14 +40,19 @@ const EXPOSURE = { night: 0.5, day: 0.72 };
 const HOLD_BREATH = 0.6;
 const STRESS = ['heavy', 'm_ironfall', 't4', 'break', 'guardHeavy', 'charge3', 'ko'];
 
+/** a recipe without its halos: the charge or the release of a skill must not wash out a protection being drawn (journal Passe VX16) */
+export const haloless = (r: FxRecipe): FxRecipe => ({ ...r, steps: r.steps.filter((s) => s.kind !== 'star' && s.kind !== 'glow' && s.kind !== 'pillar') });
+
 /** what the effects reach of the arena */
 export interface FxArena {
   /** who sits in the opponent's seat */
   foe: string;
-  /** the skills both fighters bring: a spell among them is ready before the duel */
+  /** the skills both fighters bring: a spell or a protection among them is ready before the duel */
   skills: readonly string[];
   /** how far a fighter's guard reaches on its baked sheet (m), null on generated art */
   guardReach(who: FighterId): number | null;
+  /** how far behind its place the body of the frame a fighter shows stands (m, positive away from the opponent) */
+  bodyBehind(who: FighterId): number;
   lights: LightRig;
   shake(amount: number): void;
   /** the simulation's speed (the K.O.'s slow motion: the duel is over) */
@@ -58,7 +65,7 @@ export interface CombatFx {
   onEvents(evs: ReadonlyArray<{ type: string } & Record<string, any>>, fighters: Record<FighterId, Actor>, tiers: number): void;
   /** every presentation step; `spells`: the harmful spells and marks the duel shows now (spells.ts, drawn on the duel's own clock) */
   present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null, spells?: SpellView | null): void;
-  /** what a fighter's tint is multiplied by while a blow of « L'éclat », a spell or a mark colours it (null: nothing) */
+  /** what a fighter's tint is multiplied by while a blow of « L'éclat », a spell, a mark or Iron Skin colours it (null: nothing) */
   tint(who: FighterId): [number, number, number] | null;
   /** the framing's push onto a blow */
   pose(p: { dist: number; tx: number; ty: number }): void;
@@ -105,6 +112,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   };
   const engine = new FxEngine(scene, camera, hooks), director = new FxDirector(engine);
   const spells = createSpells(scene, arena.lights, FX_EXPOSURE, arena.skills);
+  const guards = createGuards(scene, arena.lights, FX_EXPOSURE, arena.skills, arena.bodyBehind);
   // fewer particles and less light under the reduced motion, the game's own setting, never the system's (the operator's rule of 2026-11-03; RG-5,
   // journal Passe RG2: the operator's Windows, animations off, played every duel reduced until then)
   engine.reduced = reducedMotion();
@@ -113,24 +121,34 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   let warm = true;
   engine.warm(new THREE.Vector3(0, -3, 0));
   const unit = (a: Actor): FxUnitRef => ({ position: a.pos, height: FIGURE_H });
+  const other = (who: FighterId): FighterId => (who === 'ren' ? 'marek' : 'ren');
+  // a recipe from one fighter toward another: the engine's steps through the director, a protection's to guards.ts, on the one who raises it
+  const run = (r: FxRecipe, F: Record<FighterId, Actor>, source: FighterId, target: FighterId, reach?: number) => {
+    for (const step of r.steps) if (step.kind === 'guard') guards.cast(step.p!.shape as GuardShape, source);
+    director.play(r, { source: unit(F[source]), target: unit(F[target]), contact: reach });
+  };
   // the one a blow of « L'éclat » lands on lights up in its colour (eclat.ts): the last blow on each fighter, on the effects' clock
   const lit: Partial<Record<FighterId, { shape: EclatShape; element: string; t: number }>> = {};
   const blow = (r: FxRecipe, F: Record<FighterId, Actor>, to: FighterId) => {
-    const from = F[to === 'ren' ? 'marek' : 'ren'], mark = r.steps.find((s) => s.kind === 'eclat');
+    const mark = r.steps.find((s) => s.kind === 'eclat');
     if (mark) lit[to] = { shape: mark.p!.shape as EclatShape, element: r.element, t: 0 };
-    director.play(r, { source: unit(from), target: unit(F[to]), contact: contact[to] });
+    run(r, F, other(to), to, contact[to]);
   };
-  const self = (r: FxRecipe, a: Actor) => { const c: FxPlayContext = { source: unit(a), target: unit(a) }; director.play(r, c); };
+  /** what a fighter does on itself (a ward, a boost, a sign): every step of such a recipe is laid on the source */
+  const self = (r: FxRecipe, F: Record<FighterId, Actor>, who: FighterId) => run(r, F, who, who);
   let fighters: Record<FighterId, Actor> | null = null;
+  // nothing of the guards shows in a cinematic's void nor once the duel is over
+  let veiled = false;
 
   const advance = (dt: number, charge: ChargeView | null, F: Record<FighterId, Actor>) => {
     if (slowLeft > 0) { slowLeft -= dt; if (slowLeft <= 0) { fxScale = 1; arena.timeScale(1); } }
     engine.pointScale = arena.renderHeight() * 0.83;
     engine.update(dt * fxScale);
+    guards.update(dt * fxScale, F, camera, engine.reduced, veiled);
     for (const l of Object.values(lit)) l.t += dt * fxScale;
     // the charge held breathes, at the level of the tier a release launches (or of the one that waits, V2-2)
     const idx = charge ? (charge.held ? charge.launch : charge.waiting) : -1, level = charge ? chargeLevel(idx, charge.tiers.length) : 0;
-    if (level > 0) { holdIn -= dt; if (holdIn <= 0) { holdIn = HOLD_BREATH; self(RECIPES[`hold${level}`], F.ren); } } else holdIn = 0;
+    if (level > 0) { holdIn -= dt; if (holdIn <= 0) { holdIn = HOLD_BREATH; self(RECIPES[`hold${level}`], F, 'ren'); } } else holdIn = 0;
     for (const s of slots) {
       if (s.dur <= 0) continue;
       s.t += dt * fxScale;
@@ -145,6 +163,8 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
 
   const fx: CombatFx = {
     onEvents(evs, F, tiers) {
+      // a protection Ren raises on this step: the release that casts it and the charge that starts with it are told without their halos
+      const warding = evs.some((e) => e.type === 'effect' && e.who === 'ren' && !!GUARD_OF[looksOf(e.action as string)]);
       for (const e of evs) {
         if (e.type === 'impact') {
           const to = e.to as FighterId, heavy = e.kind === 'heavy' || e.damage >= 20;
@@ -160,19 +180,20 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
         else if (e.type === 'ko') blow(RECIPES.ko, F, e.who);
         // a harmful spell has gone from its caster to its target while the charge ended (spells.ts, on the duel's clock): where it takes hold, the arena shakes a little
         else if (e.type === 'effect' && SPELL_OF[e.action as string]) arena.shake(0.35);
-        else if (e.type === 'effect') self(effectRecipe(e.action, e.family), F[e.who as FighterId]);
+        else if (e.type === 'effect') self(effectRecipe(e.action, e.family), F, e.who as FighterId);
         // the form of the day's sign at the start of the bout (LC6-7 « Les deux signes », journal Passe LC7)
-        else if (e.type === 'formSign') self(formRecipe(e.sign, e.who), F[e.who as FighterId]);
+        else if (e.type === 'formSign') self(formRecipe(e.sign, e.who), F, e.who as FighterId);
         // a harmful state taking hold (GE-9): an approved recipe borrowed on the fighter it takes hold of; a spell's state is its own drawing's (spells.ts)
-        else if (e.type === 'state') { const r = SPELL_OF[e.action as string] ? undefined : STATE_LOOKS[e.state as string]; if (r) self(r, F[e.who as FighterId]); }
-        else if (e.type === 'chargeTier') { const level = chargeLevel(e.idx, tiers); if (e.open && level > 0) director.play(RECIPES[`charge${level}`], { source: unit(F.ren), target: unit(F.marek) }); }
-        else if (e.type === 'chargeRelease') { if (e.ok && e.idx >= 1 && !(e as { spell?: boolean }).spell) self(RECIPES.release, F.ren); }
-        else if (e.type === 'reset') { engine.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
+        else if (e.type === 'state') { const r = SPELL_OF[e.action as string] ? undefined : STATE_LOOKS[e.state as string]; if (r) self(r, F, e.who as FighterId); }
+        else if (e.type === 'chargeTier') { const level = chargeLevel(e.idx, tiers); if (e.open && level > 0) { const r = RECIPES[`charge${level}`]; director.play(warding || guards.rising('ren') ? haloless(r) : r, { source: unit(F.ren), target: unit(F.marek) }); } }
+        else if (e.type === 'chargeRelease') { if (e.ok && e.idx >= 1 && !(e as { spell?: boolean }).spell) self(warding ? haloless(RECIPES.release) : RECIPES.release, F, 'ren'); }
+        else if (e.type === 'reset') { engine.clear(); guards.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
       }
     },
     present(dt, F, charge, view = null) {
       fighters = F;
       spells.update(view, F, camera, engine.reduced);
+      veiled = !!view?.off;
       if (warm) { warm = false; engine.settle(); }
       if (import.meta.env.DEV && stress >= 0) {
         dt = 1 / 60; stressIn -= dt;
@@ -184,12 +205,14 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
       const r = RECIPES[id]; if (!r) return;
       if (/^(charge|hold|release)/.test(id)) director.play(r, { source: unit(F[on]), target: unit(F[on === 'ren' ? 'marek' : 'ren']) });
       else if (on !== from) blow(r, F, on);
-      else self(r, F[on]);
+      else self(r, F, on);
     },
     palette(action, who) { const P = FX_PALETTES[RECIPES[looksOf(action)]?.element ?? (who === 'ren' ? 'gold' : 'fire')]; return { edge: P.edge, light: P.light }; },
     tint(who) {
-      const l = lit[who], a = l ? eclatTint(l.shape, l.element, l.t, engine.reduced) : null, b = spells.tint(who);
-      return a && b ? [a[0] * b[0], a[1] * b[1], a[2] * b[2]] : a ?? b;
+      const l = lit[who];
+      let out = l ? eclatTint(l.shape, l.element, l.t, engine.reduced) : null;
+      for (const c of [spells.tint(who), guards.tint(who)]) if (c) out = out ? [out[0] * c[0], out[1] * c[1], out[2] * c[2]] : c;
+      return out;
     },
     pose(p) {
       if (punch.dur <= 0) return;
@@ -200,14 +223,14 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   if (import.meta.env.DEV) Object.assign(window, { __fx: {
     recipes: Object.keys(RECIPES),
     /** a recipe by hand, on the fighter it lands on (the charge's and a fighter's own on that fighter) */
-    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (/^(charge|hold|d1|s1|k_iron|k_parry|k_cry|k_focus|release)/.test(id)) self(r, fighters[who]); else blow(r, fighters, who); } },
+    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (r.steps.some((step) => step.kind === 'guard') || /^(charge|hold|s1|k_cry|k_focus|release)/.test(id)) self(r, fighters, who); else blow(r, fighters, who); } },
     /** fixed steps, for captures */
     step: (seconds: number) => { if (!fighters) return; for (let t = 0; t < seconds - 1e-6; t += 1 / 120) advance(1 / 120, null, fighters); },
-    clear: () => { engine.clear(); delete lit.ren; delete lit.marek; stress = -1; },
+    clear: () => { engine.clear(); guards.clear(); delete lit.ren; delete lit.marek; stress = -1; },
     stress: () => { stress = 0; },
     active: () => engine.activeCount,
     /** the form of the day's sign on a fighter (journal Passe LC7), for captures */
-    form: (sign: 'up' | 'down', who: FighterId = 'ren') => { if (fighters) self(formRecipe(sign, who), fighters[who]); },
+    form: (sign: 'up' | 'down', who: FighterId = 'ren') => { if (fighters) self(formRecipe(sign, who), fighters, who); },
   } });
   return fx;
 }

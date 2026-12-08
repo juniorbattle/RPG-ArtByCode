@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
 import { ECLAT_SHAPES, ECLAT_STYLE, type EclatColours, type EclatShape } from './eclatShapes';
 
-const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+export const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 /** the side of the noise's lattice: past it the noise repeats, far beyond what one square shows */
 const LATTICE = 256;
@@ -31,7 +31,8 @@ let NOISE: THREE.DataTexture | null = null;
 /** the one noise image, for the spells too (spells.ts) */
 export const strandNoise = (): THREE.DataTexture => (NOISE ??= noiseTexture());
 
-const HEAD = /* glsl */ `
+/** the base of a square that draws « L'éclat's » style: the attacks here, the protections in guards.ts */
+export const HEAD = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 uniform float uTime, uFlip, uExposure, uGround;
@@ -68,7 +69,7 @@ vec3 gCol = vec3(0.0);
 float gA = 0.0;
 `;
 
-const MAIN = /* glsl */ `
+export const MAIN = /* glsl */ `
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   p.x *= uFlip;

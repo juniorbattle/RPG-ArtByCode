@@ -23,7 +23,7 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `eclat.mjs` et `eclat-<attaque>.mjs` | « L’éclat », **dans le jeu** (Passe VX11) : UN rendu de lumière commun et une structure par attaque (`simple`, `lourd`, `taille`, `fente`, `tourbillon`, `estoc`) ; le dessin et les nombres sont dans `src/arena/fx/eclatShapes.ts`, que le banc lit |
 | `magie.mjs` et `sort-poudre.mjs`, `sort-malefice.mjs`, `sort-toucher.mjs`, `marques.mjs` | les trois **sorts néfastes** et les marques des six états, **dans le jeu** (Passe VX13) : les dessins et les nombres sont dans `src/arena/fx/spellShapes.ts`, que le banc lit |
 | `sort-feu.mjs`, `sort-givre.mjs` | deux sorts d’étude (Passe VX12, rien dans le jeu) sur le même socle : une boule de braise qui traverse l’air et laisse la cible brûler, une gerbe de givre qui court au sol puis dresse ses cristaux |
-| `gardes.mjs` et `garde-<nom>.mjs` | les **sept protections**, une structure chacune (études, Passe VX14, rien dans le jeu) : `rempart` (un bouclier à hexagones), `fer` (le corps vire à l’acier), `riposte`, `appui`, `egide`, `porte`, `ours` ; `gardes.mjs` porte la scène, la durée et le fondu communs |
+| `gardes.mjs` et `garde-<nom>.mjs` | les **sept protections**, une structure chacune (essais VX14, **dans le jeu** depuis VX16 : `src/arena/fx/guardShapes.ts`, que ces modules lisent) : `rempart` (un bouclier à hexagones), `fer` (le corps vire à l’acier), `riposte`, `appui`, `egide`, `porte`, `ours` ; `gardes.mjs` porte la scène, la durée et le fondu communs |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
@@ -194,8 +194,13 @@ Le banc sert à **inventer la forme**. Le jeu a ses règles :
   instances). **Le coût du couperet n'a pas été mesuré.**
 - **Temps de compilation** : mesurer aussi le chargement, pas seulement le coût par image. Une fonction appelée par chaque trait est recopiée
   dans le programme à chaque appel : le bruit calculé là doublait la compilation de « L'éclat », qui le lit dans une petite image fabriquée par
-  le code (`src/arena/fx/eclat.ts`, Passe VX11).
-- **Une seule source** : une fois l'effet dans le jeu, ses formes vivent dans `src/` et le banc les lit (`eclatShapes.ts`, `spellShapes.ts`), jamais une copie.
+  le code (`src/arena/fx/eclat.ts`, Passe VX11). Un trait répété s'écrit une seule fois, dans une boucle dont la borne est un uniforme (`uZero`) :
+  les protections sont passées de 0,5-1,35 s à 0,3-0,64 s de compilation (Passe VX16). **Ne pas** noter les traits dans un tableau pour les tracer
+  ensuite : l'écrire à chaque pixel a coûté 6,5 ms par image.
+- **Un corps n'est pas au milieu de sa case** : ce qui se pose sur un combattant suit son corps (`bodyBehind` de l'arène), s'essaie sur celui qui le
+  portera (la Peau d'ours, essayée sur Marek, disparaissait derrière Rhosk), et se regarde avec les effets du même instant (le halo du « lâcher » et
+  de la charge suivante le délavait).
+- **Une seule source** : une fois l'effet dans le jeu, ses formes vivent dans `src/` et le banc les lit (`eclatShapes.ts`, `spellShapes.ts`, `guardShapes.ts`), jamais une copie.
 - **Un sort qui part pendant la charge** (`src/arena/fx/spells.ts`, Passe VX13) : la relecture lit à l'avance, dans le script du duel, quand chaque sort
   prend ; l'effet est dessiné à chaque image **d'après l'heure du duel** (rien n'est « tiré » puis oublié : ×2, la pause et « Passer » restent justes), dans
   de petits carrés par phase. Retirer alors tout ce que le jeu jouait sur le lanceur à l'instant du contact (la recette empruntée, l'éclat du « lâcher » de la

@@ -18,7 +18,7 @@ const E = await load('/src/arena/fx/eclatShapes.ts');
 const T = await load('/src/arena/fx/eclat.ts');
 const THREE = await load('three');
 
-const STEP_KINDS = new Set(['slash', 'eclat', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch']);
+const STEP_KINDS = new Set(['slash', 'eclat', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch', 'guard']);
 const recipes = Object.values(R.RECIPES);
 
 /** an engine that records what the director asks of it, run at once */

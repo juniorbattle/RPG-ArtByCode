@@ -548,9 +548,39 @@ Sa remarque pendant VX14, mot pour mot : « cela semble bien mais je remarque qu
 - Le coût graphique n'est pas remesuré (moins de carrés pour deux sorts, le Tourbillon et l'Estoc ; les étincelles levées peuvent ombrer quelques pixels de plus).
 - Les charges d'attaque tournent encore autour de leur lanceur (à moitié derrière) : à sa demande, elles passeraient devant aussi.
 
+## Passe VX16 — Les sept protections dans le jeu (2026-12-08)
+
+Sa demande, mot pour mot : « Oui, mets-les » (les sept essais de la Passe VX14).
+
+### Fait, dans le jeu — [OK]
+- Chaque protection a son dessin : Rempart (bouclier à hexagones, et le Pas de côté qui l'emprunte), Peau de fer (le corps vire à l'acier sous des lames ; et la Garde d'épines), Garde de riposte, Arc-boutement, Égide, Porte de Fer, Peau d'ours. Les formes dans `src/arena/fx/guardShapes.ts` (le banc les lit), la mise en jeu dans `guards.ts` : deux carrés (devant le corps, et derrière lui qui le cache), une lumière de l'arène par combattant, la teinte de la Peau de fer ; rien dans une cinématique ni après le K.O. ; plus doux en mouvement réduit.
+- **La garde suit le corps, pas la place de l'acteur** : une image peut tenir le corps jusqu'à 0,7 m derrière elle (la hache de Rhosk tenue devant). `CombatSheets.behind` (la colonne médiane entre genoux et épaules), `bodyBehind` dans l'arène.
+- **Les halos qui la délavaient attendent** : à l'instant d'une garde, l'éclat du « lâcher » et l'étoile / la lueur / la colonne de la charge suivante ne sont pas joués (`haloless`, environ 1 s). C'est un changement de la charge, à lui dire.
+- **La Peau d'ours agrandie** : essayée sur Marek en VX14, elle disparaissait derrière Rhosk, le seul qui la porte.
+
+### Ce qui n'a pas tenu — [KO]
+- Telles quelles, les sept programmes allongeaient le chargement : +0,6 s sur un duel ordinaire (3,3 → 3,9 s), +1,6 s avec trois protections chez Ren (3,2 → 4,9 s). La compilation de chacun : 0,5 à 1,35 s.
+- Premier remède, noter les traits dans un tableau et les tracer en une boucle : compilation 0,27 à 0,67 s, chargement rendu, mais **6,5 ms de plus par image** avec deux gardes à l'écran (9,0 → 15,5 ms). Abandonné.
+- Remède gardé : chaque trait répété écrit une seule fois, dans une boucle à borne uniforme, sans tableau écrit. Compilation 0,3 à 0,64 s ; aux mêmes instants, les images sont les mêmes (les mèches de la Peau d'ours, tirées au hasard à l'image et non plus à la compilation, changent de longueur).
+
+### Mesures et preuves
+- Coût, 1920 × 1080, Radeon 780M, 3 tours sans concurrence, deux gardes à l'écran en continu : 9,04 ms contre 8,94 sur la copie figée de `dac22dd`. Sous la nuit B.
+- Chargement (navigateur neuf à chaque fois, 5 tours) : 3,62 s contre 3,27 en duel ordinaire, 3,54 contre 3,19 au pire : **+0,35 s**.
+- Cinq duels joués jusqu'au bout (deux en mouvement réduit, un à midi, les deux emprunteuses) : aucune erreur de page, aucun programme compilé en cours de duel.
+- Les sept lues en duel réel, de nuit et à midi ; film avant / après. `tests/guards.test.mjs` (10), la suite entière (1041 sur 1041), typecheck, build, `art:validate`.
+
+### Reste — [?]
+- Son jugement en jeu.
+- **Rien ne montre qu'une protection tient** (13 à 20 s) : le dessin dit sa pose (1,4 s). Un essai à lui montrer.
+- La Peau de fer reste la plus faible à midi (la teinte se voit peu, les bandes font des cerceaux).
+- Les coups et les marques d'état restent centrés sur la place de l'acteur, pas sur le corps.
+- Les protections gardent les sons qu'elles empruntaient.
+
+**Pensée** : une compilation et une image se paient séparément, et le remède de l'une peut ruiner l'autre : mesurer les deux après chaque retouche d'un shader. Un effet posé sur un corps se juge sur le corps qui le portera.
+
 ## À reprendre (par priorité)
 
-**00k. Les effets de combat (Passes VX1 à VX15, 07 et 08/12)** : **les effets offensifs sont au premier plan** (sa demande, Passe VX15) : toute nouvelle attaque ou tout nouveau sort suit cette règle. **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux, les 7 protections (**essais faits et montrés, Passe VX14 : son avis est attendu** avant de les mettre dans le jeu) et les 9 soutiens, la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **Les sorts (Passes VX12, VX13, 08/12)** : **les trois néfastes sont dans le jeu** (« Oui, les néfastes »), avec une marque par état ; à juger en jeu, et leur son à décider (ils gardent les sons empruntés, au contact). La boule de feu et la gerbe de givre restent des études : une boule de feu serait une compétence nouvelle.
+**00k. Les effets de combat (Passes VX1 à VX16, 07 et 08/12)** : **les effets offensifs sont au premier plan** (sa demande, Passe VX15) : toute nouvelle attaque ou tout nouveau sort suit cette règle. **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux et les 9 soutiens (**les 7 protections sont dans le jeu**, « Oui, mets-les », Passe VX16 : à juger en jeu ; un essai reste à montrer de ce qui se voit **pendant** qu'une protection tient), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **Les sorts (Passes VX12, VX13, 08/12)** : **les trois néfastes sont dans le jeu** (« Oui, les néfastes »), avec une marque par état ; à juger en jeu, et leur son à décider (ils gardent les sons empruntés, au contact). La boule de feu et la gerbe de givre restent des études : une boule de feu serait une compétence nouvelle.
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; les combinaisons (sa note sur CS-8) sont mesurées, tranchées et construites (Passes SC3, SC4 : la Foulée après une ultime ou une super, Tout pour le tout ×4, la Détonation aussi sur un ralenti ou un désarmé, une action au plus 40 % de la vie) ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
@@ -1307,3 +1337,4 @@ l'alerte du nouveau duel chevauche ses cartes (plus hautes) sur les fenêtres ba
 - Une compétence se juge à chaque place du kit où le joueur peut la mettre, à niveau égal et avec ce qui nourrit le mieux sa condition : « aucune ne domine » à une seule place laissait passer deux compétences à 82 et 86 % (Passe SC3).
 - Un effet qui part avant l'instant des règles (un sort pendant la charge) se dessine d'après l'heure du duel, et tout ce que le jeu jouait à cet instant sur le lanceur se retire ; cela se voit dans le vrai duel, jamais au banc (Passe VX13).
 - Un effet se mesure aussi à la compilation, sous l'écran de chargement : un gros shader (ANGLE / Direct3D) coûte des secondes. Un programme par morceau dessiné, seuls ceux que le duel peut montrer, et les images comparées au pixel après la découpe (Passe VX13).
+- Compilation et coût par image se paient séparément : écrire une fois un trait répété (boucle à borne uniforme) allège la première sans toucher la seconde ; différer les traits dans un tableau écrit par pixel a coûté 6,5 ms. Mesurer les deux après chaque retouche (Passe VX16).

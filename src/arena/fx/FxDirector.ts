@@ -59,6 +59,8 @@ export class FxDirector {
       case 'slowmo': hooks.slowmo(num('scale', 0.35), num('duration', 0.3)); return;
       case 'speedLines': hooks.speedLines(num('duration', 0.8), engine.palette(element).body); return;
       case 'punch': hooks.punch?.(this.anchor(step.anchor, ctx), num('duration', 0.45), num('amount', 1) > 0.95); return;
+      // a protection is not the engine's: it follows its fighter, with its own light (guards.ts)
+      case 'guard': return;
       default: break;
     }
     const at = this.anchor(step.anchor, ctx);

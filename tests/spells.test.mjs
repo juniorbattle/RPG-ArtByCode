@@ -187,6 +187,6 @@ test('nothing bursts on the caster when a spell takes hold: its events say it is
   }
   assert.ok(spells > 5 && others > 5, `${spells} spells, ${others} others`);
   const fx = fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8');
-  assert.match(fx, /chargeRelease'\) \{ if \(e\.ok && e\.idx >= 1 && !\(e as \{ spell\?: boolean \}\)\.spell\) self\(RECIPES\.release/);
+  assert.match(fx, /chargeRelease'\) \{ if \(e\.ok && e\.idx >= 1 && !\(e as \{ spell\?: boolean \}\)\.spell\) self\(warding \? haloless\(RECIPES\.release\) : RECIPES\.release/);
   assert.match(fx, /e\.type === 'effect' && SPELL_OF\[e\.action as string\]\) arena\.shake/);
 });
