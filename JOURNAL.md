@@ -502,9 +502,27 @@ La suite de sa demande « avec cette nouvelle methode on peut optimiser nos vfx 
 
 **Pensée** : à la taille du jeu, une petite masse ne se lit pas comme une matière ; l'aplat cerné d'encre gagne sur ce qui a une silhouette de plusieurs dizaines de pixels.
 
+## Passe VX7 — Le coup lourd à l'encre dans le jeu (2026-12-07)
+
+Sa réponse, mot pour mot, à « Le coup lourd en aplats avec trait d'encre te convient-il en mouvement ? » : « Oui, adopte-le ».
+
+### Fait — [OK]
+- Le coup lourd des deux camps (`heavy`, `m_heavy`, et toute action lourde sans recette à elle) est dessiné en aplats avec trait d'encre dans le jeu par défaut. Le shader est `src/arena/fx/inkBlow.ts`, joué par `FxEngine.ink` (étape de recette `ink`) à la place du croissant, de l'étoile et des étincelles ; l'anneau, la lumière, l'éclair, l'avancée de caméra, la secousse, la marque au sol et la fumée ne changent pas. Sous le mouvement réduit du jeu, 2 losanges au lieu de 5 et 3 aiguilles au lieu de 6. L'essai `?fxtrial=encre` et `src/lab/inkBlow.ts` sont retirés ; le banc dessine le même shader.
+- En duel (`foe=tobin&duelseed=4`), le jeu par défaut est identique au pixel (écart 0) aux images du film qu'il a vu : Ren et Tobin de nuit, Ren à midi, six instants chacun (18 images). Aucun programme compilé au premier coup (36 avant, 36 après les deux coups). Banc : 41 moments, noir pur 0,00 %, blanc 1,87 % au plus. Mouvement réduit capturé. Typecheck, build, `art:validate` verts ; tests 1018 sur 1018 (avec la copie temporaire de `three` pour `arena-day`, retirée).
+- Coût (780M, 1920 × 1080, 3 tours sans contention, un coup lourd toutes les 480 ms sans arrêt) : arène seule 8,79 ms, avec les coups 8,98 ms, nuit B 8,81 ms. Ce pire cas dépasse la nuit B de ce tour de 0,17 ms ; un duel n'envoie un coup lourd que toutes les quelques secondes. À la Passe VX6, dans un même tour, le même cas coûtait moins que le coup d'avant (8,93 contre 9,00).
+
+### Ce qui avait trompé — [KO]
+- Correction de la Passe VX6 : les trois planches fixes envoyées avec le film dataient d'avant la dernière retouche du shader (7 losanges et 8 aiguilles au lieu de 5 et 6, étoile d'impact 40 ms plus longue, arc 10 % de la demi-largeur plus en arrière, 0,72 s au lieu de 0,48). Le film, lui, montrait la version enregistrée. Vu en comparant le jeu à ces planches (0,5 à 2 % des pixels différents) ; une planche juste lui a été envoyée.
+
+### Reste — [?]
+- Son avis sur l'extension aux autres coups (la carte VX-3 la recommandait) : posée, non faite.
+- Non vérifié : un vrai écran et une vraie partie, la résolution 1440p.
+
+**Pensée** : après une dernière retouche, refaire TOUTES les images à envoyer ; la référence d'une adoption est ce que l'opérateur a vu.
+
 ## À reprendre (par priorité)
 
-**00k. Les effets de combat (Passes VX1 à VX5, 07/12)** : sa fiche est relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), un essai montré avant d'entrer dans le jeu : le coup lourd en aplats d'abord (VX-3), le bouclier à hexagones avant / après (VX-2), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **VX-3** : l'essai du coup lourd est fabriqué et montré (Passe VX6, DEV `?scene=arena&foe=tobin&duelseed=4&fxtrial=encre`), son avis est attendu avant toute entrée dans le jeu.
+**00k. Les effets de combat (Passes VX1 à VX5, 07/12)** : sa fiche est relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), un essai montré avant d'entrer dans le jeu : le coup lourd en aplats d'abord (VX-3), le bouclier à hexagones avant / après (VX-2), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **VX-3** : le coup lourd à l'encre est dans le jeu (« Oui, adopte-le », Passe VX7) ; à lui demander : l'étendre aux autres coups ? Essai suivant : le bouclier à hexagones (VX-2).
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; les combinaisons (sa note sur CS-8) sont mesurées, tranchées et construites (Passes SC3, SC4 : la Foulée après une ultime ou une super, Tout pour le tout ×4, la Détonation aussi sur un ralenti ou un désarmé, une action au plus 40 % de la vie) ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
