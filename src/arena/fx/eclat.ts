@@ -28,6 +28,8 @@ function noiseTexture(): THREE.DataTexture {
   return texture;
 }
 let NOISE: THREE.DataTexture | null = null;
+/** the one noise image, for the spells too (spells.ts) */
+export const strandNoise = (): THREE.DataTexture => (NOISE ??= noiseTexture());
 
 const HEAD = /* glsl */ `
 precision highp float;
@@ -91,7 +93,7 @@ export function eclatMaterial(shape: EclatShape, element: string, mirror: boolea
       uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure, uFew: { value: few ? 1 : 0 }, uPass: { value: pass },
       uGround: { value: (-2 * S.y) / S.size },
       uHot: colour(P.hot), uVif: colour(P.vif), uVif2: colour(P.vif2), uDeep: colour(P.deep),
-      uNoise: { value: (NOISE ??= noiseTexture()) },
+      uNoise: { value: strandNoise() },
     },
     transparent: true, depthWrite: false, depthTest: pass < 0, side: THREE.DoubleSide, toneMapped: false, fog: false, ...maskSafeBlending('normal', true),
   });

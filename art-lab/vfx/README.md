@@ -21,7 +21,8 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `taillade.mjs` | les autres coups tranchants en aplats avec trait d’encre (essai non retenu, Passe VX8) : son shader, `ink/inkCut.ts`, ne sert plus qu’au banc |
 | `impact-choc.mjs`, `impact-perce.mjs`, `impact-dessine.mjs`, `impact-pixel.mjs` | quatre styles d’impact différents par la silhouette, le sens, le rythme et la matière (études, Passe VX9, rien dans le jeu) : l’écrasement, la pointe, la planche de manga, les gros pixels |
 | `eclat.mjs` et `eclat-<attaque>.mjs` | « L’éclat », **dans le jeu** (Passe VX11) : UN rendu de lumière commun et une structure par attaque (`simple`, `lourd`, `taille`, `fente`, `tourbillon`, `estoc`) ; le dessin et les nombres sont dans `src/arena/fx/eclatShapes.ts`, que le banc lit |
-| `magie.mjs` et `sort-feu.mjs`, `sort-malefice.mjs`, `sort-givre.mjs` | trois **sorts** d’étude (Passe VX12, rien dans le jeu) sur un socle commun (feu, rayon, étincelle, sceau au sol, plans devant et derrière) : une boule de braise qui traverse l’air et laisse la cible brûler, un maléfice qui monte du sol et se ferme au-dessus d’elle, une gerbe de givre qui court au sol puis dresse ses cristaux |
+| `magie.mjs` et `sort-poudre.mjs`, `sort-malefice.mjs`, `sort-toucher.mjs`, `marques.mjs` | les trois **sorts néfastes** et les marques des six états, **dans le jeu** (Passe VX13) : les dessins et les nombres sont dans `src/arena/fx/spellShapes.ts`, que le banc lit |
+| `sort-feu.mjs`, `sort-givre.mjs` | deux sorts d’étude (Passe VX12, rien dans le jeu) sur le même socle : une boule de braise qui traverse l’air et laisse la cible brûler, une gerbe de givre qui court au sol puis dresse ses cristaux |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
@@ -168,6 +169,9 @@ d'images au démarrage**, puis de jouer la planche : à décider, c'est un autre
 | « grains de riz » en guise de traits de lumière | des traits courts à bouts ronds | des aiguilles, plus longues et moins nombreuses |
 | « baguettes » : des rayons tous pareils | même longueur, même instant, halo d'égale largeur | un croc large à la base qui se perd (`fang`), des longueurs, des écarts et des départs inégaux |
 | des coins sombres dans le halo d'un anneau | une brèche à un seul bord net coupe aussi le halo | la brèche fondue des deux côtés (`breach`), le halo à peine baissé |
+| des grains en rangées | une trame à cases droites | la trame tournée et tordue par un bruit, des tailles très inégales |
+| un nuage de poudre en « pop-corn » | des boules fondues entre elles | une enveloppe portée plus loin dans certaines directions, creusée par deux bruits, une nappe derrière et des lambeaux devant |
+| une forme au trait qui fait « icône » (la main spectrale) | un contour d'égale lumière | le trait qui va et vient le long du bord, une extrémité qui se perd dans la traîne |
 
 ## 8. Passer du banc au jeu
 
@@ -188,7 +192,12 @@ Le banc sert à **inventer la forme**. Le jeu a ses règles :
 - **Temps de compilation** : mesurer aussi le chargement, pas seulement le coût par image. Une fonction appelée par chaque trait est recopiée
   dans le programme à chaque appel : le bruit calculé là doublait la compilation de « L'éclat », qui le lit dans une petite image fabriquée par
   le code (`src/arena/fx/eclat.ts`, Passe VX11).
-- **Une seule source** : une fois l'effet dans le jeu, ses formes vivent dans `src/` et le banc les lit (`eclatShapes.ts`), jamais une copie.
+- **Une seule source** : une fois l'effet dans le jeu, ses formes vivent dans `src/` et le banc les lit (`eclatShapes.ts`, `spellShapes.ts`), jamais une copie.
+- **Un sort qui part pendant la charge** (`src/arena/fx/spells.ts`, Passe VX13) : la relecture lit à l'avance, dans le script du duel, quand chaque sort
+  prend ; l'effet est dessiné à chaque image **d'après l'heure du duel** (rien n'est « tiré » puis oublié : ×2, la pause et « Passer » restent justes), dans
+  de petits carrés par phase. Retirer alors tout ce que le jeu jouait sur le lanceur à l'instant du contact (la recette empruntée, l'éclat du « lâcher » de la
+  charge, l'éclair sur son corps) : on le voit dans le duel, jamais au banc.
+- **Une marque d'état** reste des secondes sous les yeux : peu de matière, mais un fond sombre sous la lumière, sinon elle disparaît à midi.
 
 ## 9. La marche à suivre
 
@@ -218,6 +227,5 @@ toucher ni au socle, ni à l'outil, ni à rien dans `src/`.
 - Le grain des personnages (touche P du banc) est une piste, pas un choix : le moteur actuel dessine à pleine définition.
 - Trois familles éprouvées (un coup, une construction, un sort avec son sceau au sol). Les volumes (§ 6) restent à essayer : les flammes et
   l'explosion des sorts sont des formes à plat creusées par un bruit.
-- Les sorts : un carré de 9 unités qui boucle à chaque pixel ne passera pas tel quel en jeu (carrés plus petits, particules du moteur ou
-  planches cuites), leur coût n'est pas mesuré, et le moteur d'aujourd'hui ne lance un effet qu'à l'instant du contact : ni projectile
-  pendant la charge, ni rien qui dure sur un combattant.
+- Les sorts néfastes sont dans le jeu (Passe VX13) ; la boule de braise et la gerbe de givre n'ont pas de compétence qui les appelle. Les trois sorts
+  n'ont pas de son à eux : ils gardent ceux qu'ils empruntaient, joués à l'instant du contact.

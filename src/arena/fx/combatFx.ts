@@ -18,6 +18,8 @@ import { onSettings, reducedMotion } from '../../settings/settings';
 import { FX_PALETTES } from './fxPalettes';
 import { eclatTint } from './eclat';
 import type { EclatShape } from './eclatShapes';
+import { SPELL_OF } from './spellShapes';
+import { createSpells, type SpellView } from './spells';
 import { FORM_RECIPES, RECIPES, blowRecipe, chargeLevel, effectRecipe, formRecipe, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
  *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood */
@@ -40,6 +42,8 @@ const STRESS = ['heavy', 'm_ironfall', 't4', 'break', 'guardHeavy', 'charge3', '
 export interface FxArena {
   /** who sits in the opponent's seat */
   foe: string;
+  /** the skills both fighters bring: a spell among them is ready before the duel */
+  skills: readonly string[];
   /** how far a fighter's guard reaches on its baked sheet (m), null on generated art */
   guardReach(who: FighterId): number | null;
   lights: LightRig;
@@ -52,9 +56,9 @@ export interface FxArena {
 export interface CombatFx {
   /** the duel's events: what plays */
   onEvents(evs: ReadonlyArray<{ type: string } & Record<string, any>>, fighters: Record<FighterId, Actor>, tiers: number): void;
-  /** every presentation step */
-  present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null): void;
-  /** what a fighter's tint is multiplied by while a blow of « L'éclat » lights it (null: nothing) */
+  /** every presentation step; `spells`: the harmful spells and marks the duel shows now (spells.ts, drawn on the duel's own clock) */
+  present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null, spells?: SpellView | null): void;
+  /** what a fighter's tint is multiplied by while a blow of « L'éclat », a spell or a mark colours it (null: nothing) */
   tint(who: FighterId): [number, number, number] | null;
   /** the framing's push onto a blow */
   pose(p: { dist: number; tx: number; ty: number }): void;
@@ -100,6 +104,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
     punch: (point, duration, hold) => { punch = { t: 0, dur: duration, x: point.x, amount: hold ? 1.5 : 1 }; },
   };
   const engine = new FxEngine(scene, camera, hooks), director = new FxDirector(engine);
+  const spells = createSpells(scene, arena.lights, FX_EXPOSURE, arena.skills);
   // fewer particles and less light under the reduced motion, the game's own setting, never the system's (the operator's rule of 2026-11-03; RG-5,
   // journal Passe RG2: the operator's Windows, animations off, played every duel reduced until then)
   engine.reduced = reducedMotion();
@@ -153,18 +158,21 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
         else if (e.type === 'parry') blow(RECIPES.guardHeavy, F, e.who as FighterId);
         else if (e.type === 'break') blow(RECIPES.break, F, e.who);
         else if (e.type === 'ko') blow(RECIPES.ko, F, e.who);
+        // a harmful spell has gone from its caster to its target while the charge ended (spells.ts, on the duel's clock): where it takes hold, the arena shakes a little
+        else if (e.type === 'effect' && SPELL_OF[e.action as string]) arena.shake(0.35);
         else if (e.type === 'effect') self(effectRecipe(e.action, e.family), F[e.who as FighterId]);
         // the form of the day's sign at the start of the bout (LC6-7 « Les deux signes », journal Passe LC7)
         else if (e.type === 'formSign') self(formRecipe(e.sign, e.who), F[e.who as FighterId]);
-        // a harmful state taking hold (GE-9): an approved recipe borrowed on the fighter it takes hold of
-        else if (e.type === 'state') { const r = STATE_LOOKS[e.state as string]; if (r) self(r, F[e.who as FighterId]); }
+        // a harmful state taking hold (GE-9): an approved recipe borrowed on the fighter it takes hold of; a spell's state is its own drawing's (spells.ts)
+        else if (e.type === 'state') { const r = SPELL_OF[e.action as string] ? undefined : STATE_LOOKS[e.state as string]; if (r) self(r, F[e.who as FighterId]); }
         else if (e.type === 'chargeTier') { const level = chargeLevel(e.idx, tiers); if (e.open && level > 0) director.play(RECIPES[`charge${level}`], { source: unit(F.ren), target: unit(F.marek) }); }
-        else if (e.type === 'chargeRelease') { if (e.ok && e.idx >= 1) self(RECIPES.release, F.ren); }
+        else if (e.type === 'chargeRelease') { if (e.ok && e.idx >= 1 && !(e as { spell?: boolean }).spell) self(RECIPES.release, F.ren); }
         else if (e.type === 'reset') { engine.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
       }
     },
-    present(dt, F, charge) {
+    present(dt, F, charge, view = null) {
       fighters = F;
+      spells.update(view, F, camera, engine.reduced);
       if (warm) { warm = false; engine.settle(); }
       if (import.meta.env.DEV && stress >= 0) {
         dt = 1 / 60; stressIn -= dt;
@@ -179,7 +187,10 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
       else self(r, F[on]);
     },
     palette(action, who) { const P = FX_PALETTES[RECIPES[looksOf(action)]?.element ?? (who === 'ren' ? 'gold' : 'fire')]; return { edge: P.edge, light: P.light }; },
-    tint(who) { const l = lit[who]; return l ? eclatTint(l.shape, l.element, l.t, engine.reduced) : null; },
+    tint(who) {
+      const l = lit[who], a = l ? eclatTint(l.shape, l.element, l.t, engine.reduced) : null, b = spells.tint(who);
+      return a && b ? [a[0] * b[0], a[1] * b[1], a[2] * b[2]] : a ?? b;
+    },
     pose(p) {
       if (punch.dur <= 0) return;
       const k = punch.t / punch.dur, e = (k < 0.14 ? k / 0.14 : 1 - (k - 0.14) / 0.86) * punch.amount;

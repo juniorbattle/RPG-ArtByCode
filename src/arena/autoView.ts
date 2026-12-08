@@ -49,6 +49,12 @@ const animOf = (a: AutoAction): string => (a.ward ? 'skillDef' : a.boost ? 'skil
  *  starts, its impact in it, its length; `follow`: an enchaînement's next blow (its run-up within the gap since the one before) */
 export interface AutoWindow { name: string; t0: number; impactAt: number; dur: number; follow?: boolean; id: string; kind: 'light' | 'heavy' | 'skill'; family: string }
 
+/** a harmful spell on its way (journal Passe VX13): who casts it, which, from when it may be drawn (its charge begun, any stun of its caster over), when it takes
+ *  hold; read from the whole script before the duel plays, so that it leaves its caster before it lands and a charge that is cut casts nothing */
+export interface AutoCast { who: Seat; action: string; from: number; land: number }
+/** how long after it takes hold a cast is still given out (past any spell's end) */
+const CAST_TAIL = 2;
+
 interface State {
   side: AutoSide; charge: AutoCharge | null;
   g: number; gT: number; broken: boolean; stunEnd: number; stunDur: number;
@@ -68,7 +74,7 @@ interface State {
   /** the damage of the action striking now, its blows added up (an enchaînement's total: the arena shows one number, § 35.6) */
   hitSum: number;
   /** the harmful states on it (the operator's GE-8 « Ainsi », journal Passe GP4-2): until when, their doses */
-  sts: Partial<Record<AutoStateId, { until: number; dose: number }>>;
+  sts: Partial<Record<AutoStateId, { until: number; dose: number; since: number }>>;
   /** what a conditional skill reads (journal Passe SC2, as the duel keeps it): when this fighter last dodged, guarded or parried, when one of its skills last struck and
    *  which; and its charges' quickening and slowing (the mark reads the condition when the blow would arrive) */
   defAt?: number; skillAt?: number; skillRole?: AutoRole; disarmedUntil?: number; hasteUntil: number; slowUntil: number;
@@ -120,6 +126,8 @@ export class AutoReplay {
   /** each fighter's blows and effects, and its reactions to the other's, in the order they start (`windowsOf`) */
   wins: Record<Seat, AutoWindow[]>;
   reacts: Record<Seat, AutoWindow[]>;
+  /** the harmful spells of the script, in the order they take hold */
+  spellCasts: AutoCast[] = [];
   /** the charge's ladder as the duel of before built it (src/combat/charge.ts): the light attack at 0, then Ren's four skills by their charge time, the shortest
    *  first; `tiers` its length. Ren charging a skill tells its tier (`chargeTier`), so that the charge's sounds and effects of lot S3 and FX play at the level
    *  they played when that skill was released (src/audio/sfx.ts, src/arena/fx/fxRecipes.ts: `chargeLevel`), and the music's rule F hears « la charge » */
@@ -136,7 +144,7 @@ export class AutoReplay {
     const w = result.winner ?? (result.hp[0] / result.maxHp[0] >= result.hp[1] / result.maxHp[1] ? 0 : 1);
     this.winner = w === 0 ? 'ren' : 'marek';
     this.end = result.t;
-    ({ wins: this.wins, reacts: this.reacts } = windowsOf(result.log, this.ids, this.acts));
+    ({ wins: this.wins, reacts: this.reacts, casts: this.spellCasts } = windowsOf(result.log, this.ids, this.acts));
     this.f = { ren: null!, marek: null! };
     this.s = { ren: null!, marek: null! };
     this.reset();
@@ -249,14 +257,14 @@ export class AutoReplay {
         const eff = a.ward ?? a.boost!, k = { until: e.t + eff.dur, dur: eff.dur, gauge: eff.gauge, id: a.id };
         if (e.ev === 'ward') s.ward = k; else s.boost = { ...k, ...(a.role === 'load' ? { load: true } : {}) };
         s.charge = null;
-        this.release(seat, tell);
+        this.release(seat, tell, a.role === 'hex');
         // the quickening and the slowing of the charges, as the duel sets them (src/combat/auto.ts land)
         if (a.role === 'haste') s.hasteUntil = e.t + AUTO_RULES.haste.dur;
         else if (a.role === 'slow') o.slowUntil = e.t + AUTO_RULES.slow.dur;
         else if (a.role === 'rally') s.hasteUntil = Math.max(s.hasteUntil, e.t + AUTO_RULES.rally.haste);
         // a rally (Ralliement, journal Passe SK5): every other skill's wait (its gap, its breath) and the heavy blow's end, its uses given back, as the duel does it
         if (a.role === 'rally') for (const x of [...this.fighters[seat].skills, this.fighters[seat].heavy]) if (x.id !== a.id) { delete s.cd[x.id]; delete s.rest[x.id]; if (AUTO_RULES.rally.uses && x.kind === 'skill') { s.used[x.id] = 0; s.back[x.id] = []; } }
-        if (tell) this.emit({ type: 'effect', who: seat, action: a.id, family: e.ev === 'ward' ? 'defensive' : 'support', dur: eff.dur });
+        if (tell) this.emit({ type: 'effect', who: seat, action: a.id, family: e.ev === 'ward' ? 'defensive' : 'support', dur: eff.dur, ...(a.role === 'hex' ? { spell: true } : {}) });
         break;
       }
       // a remedy (Remède, journal Passe SK5): health given back to its user and every state of theirs cured, told (the number, the states ended)
@@ -343,7 +351,8 @@ export class AutoReplay {
       // poison's, a burn's or a bleeding's damage (`tick`: `who` the one it hurts), told as a number
       case 'afflict': {
         if (!e.state) break;
-        o.sts[e.state] = { until: e.t + (e.len ?? 0), dose: e.dose ?? 1 };
+        // (a state renewed keeps the time it first took hold: its mark does not come again)
+        o.sts[e.state] = { until: e.t + (e.len ?? 0), dose: e.dose ?? 1, since: o.sts[e.state]?.since ?? e.t };
         if (tell) this.emit({ type: 'state', who: other, by: seat, state: e.state, dose: e.dose ?? 1, dur: e.len ?? 0, action: e.act });
         break;
       }
@@ -373,11 +382,12 @@ export class AutoReplay {
    *  premier palier (au lot 2) », journal Passe SL2: heard coming as a skill is) */
   tierOf(id: string): number { return id === this.fighters.ren.heavy.id ? 1 : this.ladder.get(id) ?? 0; }
 
-  /** the action charged leaves: Ren's skill tells its release (the charge's whip and its light, lot S3 and FX) */
-  private release(seat: Seat, tell: boolean): void {
+  /** the action charged leaves: Ren's skill tells its release (the charge's whip and its light, lot S3 and FX); `spell`: a harmful spell, already gone toward its
+   *  target (its drawing is its own, journal Passe VX13: the whip is heard, no light bursts on Ren) */
+  private release(seat: Seat, tell: boolean, spell = false): void {
     const s = this.s[seat], idx = s.tier;
     s.tier = 0;
-    if (tell && idx) this.emit({ type: 'chargeRelease', who: seat, idx, ok: true });
+    if (tell && idx) this.emit({ type: 'chargeRelease', who: seat, idx, ok: true, ...(spell ? { spell: true } : {}) });
   }
 
   /** a fighter left open until `until` (the duel keeps the later end of two), told when it opens: who, why, for how long */
@@ -474,6 +484,14 @@ export class AutoReplay {
   react(): boolean { return false; }
   setGuard(): void { /* the duel is the computer's */ }
 
+  /** the harmful spells on their way or just landed now (src/arena/fx/spells.ts draws them on the duel's clock) */
+  casts(): AutoCast[] { return this.spellCasts.filter((c) => this.t >= c.from - 1e-9 && this.t <= c.land + CAST_TAIL); }
+  /** the harmful states on each fighter now: since when, until when (their marks) */
+  marks(): Record<Seat, Array<{ id: AutoStateId; since: number; until: number }>> {
+    const of = (seat: Seat) => (Object.entries(this.s[seat].sts) as Array<[AutoStateId, { until: number; since: number }]>).filter(([, v]) => v.until > this.t).map(([id, v]) => ({ id, since: v.since, until: v.until }));
+    return { ren: of('ren'), marek: of('marek') };
+  }
+
   /** the HUD's reading now */
   hud(): AutoHudModel {
     const g = (seat: Seat): AutoGauge => {
@@ -543,7 +561,7 @@ export class AutoReplay {
     this.result = r; this.end = r.t;
     const w = r.winner ?? (r.hp[0] / r.maxHp[0] >= r.hp[1] / r.maxHp[1] ? 0 : 1);
     this.winner = w === 0 ? 'ren' : 'marek';
-    ({ wins: this.wins, reacts: this.reacts } = windowsOf(r.log ?? undefined, this.ids, this.acts));
+    ({ wins: this.wins, reacts: this.reacts, casts: this.spellCasts } = windowsOf(r.log ?? undefined, this.ids, this.acts));
     if (!same) this.seek(this.t);
     this.pressed = pressed;
     return same;
@@ -572,8 +590,9 @@ const pct = (a: number, b: number): number => (b > 0 ? Math.max(0, Math.min(100,
 /** every blow, effect and reaction of the script, before the duel plays: a blow's run-up starts before it lands (the replay never draws a lunge from its
  *  impact on), an action's first blow winds up over at most 60 % of its charge, an enchaînement's next blow over at most 80 % of the gap since the one
  *  before (its lunge kept), never before the end of the striker's own stun; a dodge starts 0.1 s before the blow it avoids */
-export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat>, acts: Record<Seat, Map<string, AutoAction>>): { wins: Record<Seat, AutoWindow[]>; reacts: Record<Seat, AutoWindow[]> } {
+export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat>, acts: Record<Seat, Map<string, AutoAction>>): { wins: Record<Seat, AutoWindow[]>; reacts: Record<Seat, AutoWindow[]>; casts: AutoCast[] } {
   const wins: Record<Seat, AutoWindow[]> = { ren: [], marek: [] }, reacts: Record<Seat, AutoWindow[]> = { ren: [], marek: [] };
+  const casts: AutoCast[] = [];
   const charge: Record<Seat, { start: number; leave: number } | null> = { ren: null, marek: null };
   const prevHit: Record<Seat, number> = { ren: -1e9, marek: -1e9 }, stunEnd: Record<Seat, number> = { ren: -1e9, marek: -1e9 };
   for (const e of log ?? []) {
@@ -608,6 +627,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
     const cap = (w: number): number => (free > 0 ? Math.min(Math.max(0.04, w), free) : Math.max(0.04, w));
     const kind = kindOf(a), id = a.id;
     if (e.ev === 'ward' || e.ev === 'boost') {
+      if (a.role === 'hex') casts.push({ who: seat, action: a.id, from: Math.max(c ? c.start : e.t, stunEnd[seat]), land: e.t });
       const lead = cap(Math.min(WIND.effect, 0.6 * len));
       wins[seat].push({ name: animOf(a), t0: e.t - lead, impactAt: lead, dur: lead + 0.35, id, kind, family: e.ev === 'ward' ? 'defensive' : 'support' });
       charge[seat] = null; continue;
@@ -623,7 +643,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
     else reacts[other].push({ name: 'hit', t0: e.t, impactAt: 0, dur: WIND.flinch, id: 'hit', kind: 'light', family: 'defensive' });
   }
   for (const seat of SEATS) { wins[seat].sort((x, y) => x.t0 - y.t0); reacts[seat].sort((x, y) => x.t0 - y.t0); }
-  return { wins, reacts };
+  return { wins, reacts, casts };
 }
 
 function actionsOf(x: AutoFighter): Map<string, AutoAction> {

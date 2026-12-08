@@ -378,7 +378,7 @@ export class ArenaApp {
     if (this.look) this.sprites.setEdgeGain(lum(NIGHT_MOON) / lum(this.look.sunCol));
     this.scene.add(this.sprites.group);
     this.scene.add(this.floor.mesh);
-    if (fxOn(this.rules, this.opts.params)) this.combatFx = (await import('./fx/combatFx')).installCombatFx(this.scene, this.camera, this.opts.params, { foe: this.foe, guardReach: (who) => { const r = ((import.meta.env.DEV && this.densityTrial) || this.sheets) && this.set.reach[`${who}/block.0`]; return r ? r * PIXEL_WORLD * CHAR_SCALE : null; }, lights: this.lights, shake: (k) => { this.shake = Math.max(this.shake, k); }, timeScale: (k) => { this.timeScale = k; }, renderHeight: () => this.post.height });
+    if (fxOn(this.rules, this.opts.params)) this.combatFx = (await import('./fx/combatFx')).installCombatFx(this.scene, this.camera, this.opts.params, { foe: this.foe, skills: this.auto ? Object.values(this.auto.fighters).flatMap((f) => f.skills.map((a) => a.id)) : [], guardReach: (who) => { const r = ((import.meta.env.DEV && this.densityTrial) || this.sheets) && this.set.reach[`${who}/block.0`]; return r ? r * PIXEL_WORLD * CHAR_SCALE : null; }, lights: this.lights, shake: (k) => { this.shake = Math.max(this.shake, k); }, timeScale: (k) => { this.timeScale = k; }, renderHeight: () => this.post.height });
     // the cinematics of the skills that land in full (journal Passes CI1 / CI2): every duel played by the computer on its sheets and effects (CI-9), the operator's rule
     // (src/arena/cine.ts CINE_RULE); DEV `cine=off` none, `cine=calm` the reduced motion's (captures)
     const cq = import.meta.env.DEV ? this.opts.params.get('cine') : null;
@@ -754,7 +754,8 @@ export class ArenaApp {
       } else if (e.type === 'pushed') { this.pres[e.who].knock = -0.35; this.shake = Math.max(this.shake, 0.3); }
       // the version 2: each tier the charge reaches lights the player a moment
       else if ((e as { type: string }).type === 'chargeTier') this.pres.ren.flash = Math.max(this.pres.ren.flash, 0.45);
-      else if (e.type === 'effect') { this.pres[e.who].flash = 0.6; this.spawnFx(e.family === 'defensive' ? 'guard' : 'spark', this.fighters[e.who], e.who === 'ren' ? 'marek' : 'ren'); }
+      // (a harmful spell takes hold of the other, not of its caster: spells.ts lights who it reaches)
+      else if (e.type === 'effect' && !(e as { spell?: boolean }).spell) { this.pres[e.who].flash = 0.6; this.spawnFx(e.family === 'defensive' ? 'guard' : 'spark', this.fighters[e.who], e.who === 'ren' ? 'marek' : 'ren'); }
       else if (e.type === 'reset') {
         this.koT = -1; this.shake = 0; this.push = 0; this.endSkip();
         this.cineRun?.dispose(); this.cineRun = null; this.cineQuiet = null; this.cineNext = 0;
@@ -857,7 +858,9 @@ export class ArenaApp {
       f.act.anim = `${f.kind}.${i}` as Anim;
     }
     this.fx = this.fx.filter((f) => !f.act.hidden);
-    this.combatFx?.present(dt, this.fighters, (this.cineRun?.stages() ? null : this.charge?.view() ?? this.auto?.chargeFx() ?? null) as ReturnType<ChargedDuel['view']> | null);
+    // the harmful spells and the states' marks, read from the duel's own time (journal Passe VX13); none in a cinematic's void nor once the duel is over
+    const spells = this.auto ? { t: this.auto.t, casts: this.auto.casts(), marks: this.auto.marks(), off: !!this.cineRun?.stages() || this.auto.over } : null;
+    this.combatFx?.present(dt, this.fighters, (this.cineRun?.stages() ? null : this.charge?.view() ?? this.auto?.chargeFx() ?? null) as ReturnType<ChargedDuel['view']> | null, spells);
   }
 
   /** the contextual camera: the base framing; a push-in toward Marek while he charges a heavy (scaled by the assistance), held through the
