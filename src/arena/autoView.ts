@@ -55,11 +55,19 @@ export interface AutoCast { who: Seat; action: string; from: number; land: numbe
 /** how long after it takes hold a cast is still given out (past any spell's end) */
 const CAST_TAIL = 2;
 
+/** a protection as the arena draws it while it holds (journal Passe VX18, src/arena/fx/guards.ts): the skill, since when, until when its time runs, when it last
+ *  took a blow, when it ended (its time run out, or lifted by a strip; null while it holds) */
+export interface AutoWard { id: string; since: number; until: number; hit: number; end: number | null }
+/** how long after its end it is still given out (past its fall) */
+const WARD_TAIL = 0.5;
+
 interface State {
   side: AutoSide; charge: AutoCharge | null;
   g: number; gT: number; broken: boolean; stunEnd: number; stunDur: number;
   /** a ward or a boost under way: until when, its length, what it does to the gauge (the ward on the gauge one takes, the boost on the gauge one gives) */
   ward: { until: number; dur: number; gauge: number; id?: string } | null; boost: { until: number; dur: number; gauge: number; load?: boolean; id?: string } | null;
+  /** the last protection raised, for its drawing: it outlives the ward by its fall */
+  hold: AutoWard | null;
   cd: Record<string, { until: number; dur: number }>;
   /** each skill's uses spent in its series (its charges), against its uses per series (the breath gives them back, SF-1); `rest`: the time its breath ends, while it rests */
   used: Record<string, number>; rest: Record<string, number>;
@@ -158,7 +166,7 @@ export class AutoReplay {
       void x;
       const side: AutoSide = { hp: maxHp, maxHp, ap: 0, state: 'idle', stateT: 0, guarding: false, anim: { name: 'ready', t: 0, dur: 1, loop: true }, act: null };
       this.f[seat] = side;
-      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, boost: null, cd: {}, used: {}, rest: {}, back: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {}, hasteUntil: 0, slowUntil: 0 };
+      this.s[seat] = { side, charge: null, g: 0, gT: 0, broken: false, stunEnd: 0, stunDur: AUTO_RULES.brk.stun, ward: null, hold: null, boost: null, cd: {}, used: {}, rest: {}, back: {}, seq: false, tier: 0, openUntil: 0, hitSum: 0, sts: {}, hasteUntil: 0, slowUntil: 0 };
     });
     this.out.push({ type: 'reset' });
     this.refresh();
@@ -218,7 +226,7 @@ export class AutoReplay {
         // Ren's charge, paused by the stun (the duel's rule), goes on: its breath again, without its tier's note (lot 4)
         if (tell && s.tier && s.charge) this.emit({ type: 'chargeHold', who: seat, idx: s.tier });
       }
-      if (s.ward && t >= s.ward.until) { s.ward = null; if (tell) this.emit({ type: 'wardEnd', who: seat }); }
+      if (s.ward && t >= s.ward.until) { if (s.hold) s.hold.end = s.ward.until; s.ward = null; if (tell) this.emit({ type: 'wardEnd', who: seat }); }
       if (s.boost && t >= s.boost.until) { s.boost = null; if (tell) this.emit({ type: 'boostEnd', who: seat }); }
       for (const [k, v] of Object.entries(s.sts)) if (v && t >= v.until - 1e-9) { delete s.sts[k as AutoStateId]; if (tell) this.emit({ type: 'stateEnd', who: seat, state: k }); }
     }
@@ -255,7 +263,8 @@ export class AutoReplay {
       case 'ward': case 'boost': {
         if (!a) break;
         const eff = a.ward ?? a.boost!, k = { until: e.t + eff.dur, dur: eff.dur, gauge: eff.gauge, id: a.id };
-        if (e.ev === 'ward') s.ward = k; else s.boost = { ...k, ...(a.role === 'load' ? { load: true } : {}) };
+        if (e.ev === 'ward') { s.ward = k; s.hold = { id: a.id, since: e.t, until: k.until, hit: -1e9, end: null }; }
+        else s.boost = { ...k, ...(a.role === 'load' ? { load: true } : {}) };
         s.charge = null;
         this.release(seat, tell, a.role === 'hex');
         // the quickening and the slowing of the charges, as the duel sets them (src/combat/auto.ts land)
@@ -292,6 +301,8 @@ export class AutoReplay {
         // a load is spent by the first offensive action that leaves (the duel's rule): its card goes
         if (first && kind !== 'light' && s.boost?.load) { s.boost = null; if (tell) this.emit({ type: 'boostEnd', who: seat }); }
         if (e.hp !== undefined) o.side.hp = e.hp;
+        // a blow the target's ward weighed on (the duel traces it, `fx`), or one an evade stance let by: its drawing lights again
+        if (o.hold && o.hold.end === null && (e.fx === 1 || (e.ev === 'dodged' && !e.miss && this.acts[other].get(o.hold.id)?.role === 'evade'))) o.hold.hit = e.t;
         // what the conditional skills read (journal Passe SC2), as the duel keeps it: the target's defence, the striker's skill that struck
         if (e.ev === 'guarded' || (e.ev === 'dodged' && !e.miss)) o.defAt = e.t;
         if (a.kind === 'skill' && e.ev !== 'dodged') { s.skillAt = e.t; s.skillRole = a.role; }
@@ -323,7 +334,7 @@ export class AutoReplay {
       // striker open (no counter-blow: AC-07): its charge ends there, told (`interrupt`, `parry`: the arena draws the parry, the HUD says both)
       case 'interrupt': case 'parry': {
         const cut = e.act ? this.acts[other].get(e.act) : undefined;
-        if (e.ev === 'parry') s.defAt = e.t;
+        if (e.ev === 'parry') { s.defAt = e.t; if (s.hold && s.hold.end === null) s.hold.hit = e.t; }
         if (o.charge) { o.charge = null; this.release(other, tell); }
         if (o.seq) { o.seq = false; if (tell) this.emit({ type: 'sequenceEnd', who: other }); }
         if (tell) this.emit(e.ev === 'interrupt' ? { type: 'interrupt', who: other, by: seat, action: e.act } : { type: 'parry', who: seat, to: other, action: e.act, kind: cut ? kindOf(cut) : 'skill' });
@@ -333,7 +344,7 @@ export class AutoReplay {
       // a strip (Disarm, the operator's NC-4, journal Passe SK4): the target's protection, quickening and load lifted, their cards gone, told (« Disarmed »); a
       // sap (Wrist Strike, NC-7): the target's skills and heavy blow wait, told (« Sapped »)
       case 'strip': {
-        if (o.ward) { o.ward = null; if (tell) this.emit({ type: 'wardEnd', who: other }); }
+        if (o.ward) { if (o.hold) o.hold.end = e.t; o.ward = null; if (tell) this.emit({ type: 'wardEnd', who: other }); }
         const b = o.boost ? this.acts[other].get(o.boost.id ?? '')?.role : undefined;
         if (o.boost && (b === 'haste' || b === 'load')) { o.boost = null; if (tell) this.emit({ type: 'boostEnd', who: other }); }
         o.hasteUntil = Math.min(o.hasteUntil, e.t);
@@ -489,6 +500,12 @@ export class AutoReplay {
   /** the harmful states on each fighter now: since when, until when (their marks) */
   marks(): Record<Seat, Array<{ id: AutoStateId; since: number; until: number }>> {
     const of = (seat: Seat) => (Object.entries(this.s[seat].sts) as Array<[AutoStateId, { until: number; since: number }]>).filter(([, v]) => v.until > this.t).map(([id, v]) => ({ id, since: v.since, until: v.until }));
+    return { ren: of('ren'), marek: of('marek') };
+  }
+
+  /** the protection each fighter holds now, or has just lost */
+  wards(): Record<Seat, AutoWard | null> {
+    const of = (seat: Seat): AutoWard | null => { const h = this.s[seat].hold; return h && (h.end === null || this.t - h.end < WARD_TAIL) ? { ...h } : null; };
     return { ren: of('ren'), marek: of('marek') };
   }
 

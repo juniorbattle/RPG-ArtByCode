@@ -858,8 +858,9 @@ export class ArenaApp {
       f.act.anim = `${f.kind}.${i}` as Anim;
     }
     this.fx = this.fx.filter((f) => !f.act.hidden);
-    // the harmful spells and the states' marks, read from the duel's own time (journal Passe VX13); none in a cinematic's void nor once the duel is over
-    const spells = this.auto ? { t: this.auto.t, casts: this.auto.casts(), marks: this.auto.marks(), off: !!this.cineRun?.stages() || this.auto.over } : null;
+    // the harmful spells, the states' marks and the protections held, read from the duel's own time (journal Passes VX13, VX18); none in a cinematic's void nor
+    // once the duel is over
+    const spells = this.auto ? { t: this.auto.t, casts: this.auto.casts(), marks: this.auto.marks(), wards: this.auto.wards(), off: !!this.cineRun?.stages() || this.auto.over } : null;
     this.combatFx?.present(dt, this.fighters, (this.cineRun?.stages() ? null : this.charge?.view() ?? this.auto?.chargeFx() ?? null) as ReturnType<ChargedDuel['view']> | null, spells);
   }
 

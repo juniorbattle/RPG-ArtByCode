@@ -20,7 +20,7 @@ import { eclatTint } from './eclat';
 import type { EclatShape } from './eclatShapes';
 import { SPELL_OF } from './spellShapes';
 import { createSpells, type SpellView } from './spells';
-import { createGuards } from './guards';
+import { createGuards, type WardView } from './guards';
 import { GUARD_OF, type GuardShape } from './guardShapes';
 import { FORM_RECIPES, RECIPES, blowRecipe, chargeLevel, effectRecipe, formRecipe, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
@@ -63,9 +63,9 @@ export interface FxArena {
 export interface CombatFx {
   /** the duel's events: what plays */
   onEvents(evs: ReadonlyArray<{ type: string } & Record<string, any>>, fighters: Record<FighterId, Actor>, tiers: number): void;
-  /** every presentation step; `spells`: the harmful spells and marks the duel shows now (spells.ts, drawn on the duel's own clock) */
-  present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null, spells?: SpellView | null): void;
-  /** what a fighter's tint is multiplied by while a blow of « L'éclat », a spell, a mark or Iron Skin colours it (null: nothing) */
+  /** every presentation step; `duel`: the harmful spells and marks the duel shows now (spells.ts) and the protections held (guards.ts), drawn on its own clock */
+  present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null, duel?: (SpellView & WardView) | null): void;
+  /** what a fighter's tint is multiplied by while a blow of « L'éclat », a spell, a mark or Iron Skin (raised or held) colours it (null: nothing) */
   tint(who: FighterId): [number, number, number] | null;
   /** the framing's push onto a blow */
   pose(p: { dist: number; tx: number; ty: number }): void;
@@ -137,14 +137,14 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   /** what a fighter does on itself (a ward, a boost, a sign): every step of such a recipe is laid on the source */
   const self = (r: FxRecipe, F: Record<FighterId, Actor>, who: FighterId) => run(r, F, who, who);
   let fighters: Record<FighterId, Actor> | null = null;
-  // nothing of the guards shows in a cinematic's void nor once the duel is over
-  let veiled = false;
+  // nothing of the guards shows in a cinematic's void nor once the duel is over; what each fighter holds
+  let veiled = false, holding: WardView | null = null;
 
   const advance = (dt: number, charge: ChargeView | null, F: Record<FighterId, Actor>) => {
     if (slowLeft > 0) { slowLeft -= dt; if (slowLeft <= 0) { fxScale = 1; arena.timeScale(1); } }
     engine.pointScale = arena.renderHeight() * 0.83;
     engine.update(dt * fxScale);
-    guards.update(dt * fxScale, F, camera, engine.reduced, veiled);
+    guards.update(dt * fxScale, F, camera, engine.reduced, veiled, holding);
     for (const l of Object.values(lit)) l.t += dt * fxScale;
     // the charge held breathes, at the level of the tier a release launches (or of the one that waits, V2-2)
     const idx = charge ? (charge.held ? charge.launch : charge.waiting) : -1, level = charge ? chargeLevel(idx, charge.tiers.length) : 0;
@@ -194,6 +194,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
       fighters = F;
       spells.update(view, F, camera, engine.reduced);
       veiled = !!view?.off;
+      holding = view;
       if (warm) { warm = false; engine.settle(); }
       if (import.meta.env.DEV && stress >= 0) {
         dt = 1 / 60; stressIn -= dt;

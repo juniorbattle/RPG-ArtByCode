@@ -1,6 +1,8 @@
 // The protections as the duel draws them (journal Passe VX16): the operator's « Oui, mets-les » on the seven studies of Passe VX14. Each ward its own
 // drawing, on two squares round the one who raises it (what a fighter lays on itself goes round it, Passe VX15), following its body, made ready under
 // the loading screen. Oracles are written here from the decisions, not read from the code.
+// Then what stays while a ward holds (journal Passe VX18): the operator's « Mets A » on the trial of Passe VX17, on the floor and on the body; a blow taken
+// lights its structure again, it blinks before its end, it falls. Read from the duel's state at its time, checked against its script alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,6 +17,9 @@ const K = await load('/src/combat/skillbook.ts');
 const A = await load('/src/combat/autoData.ts');
 const SH = await load('/src/arena/CombatSheets.ts');
 const THREE = await load('three');
+const H = await load('/src/arena/fx/holdShapes.ts');
+const AV = await load('/src/arena/autoView.ts');
+const ST = await load('/src/combat/stats.ts');
 
 /** the seven studies of the trial, by the skill that wears each */
 const OF = { d1: 'rempart', k_iron: 'fer', k_parry: 'riposte', m_brace: 'appui', m_aegis: 'egide', m_bulwark: 'porte', m_hide: 'ours' };
@@ -62,7 +67,8 @@ function stage(brought, behind = () => 0) {
   const F = { ren: { pos: new THREE.Vector3(-2, 0, 0.5) }, marek: { pos: new THREE.Vector3(2, 0, 0.5) } };
   const camera = new THREE.PerspectiveCamera();
   const shown = () => root.children.filter((m) => m.visible);
-  return { guards, root, F, camera, lamps, shown, step: (dt, few = false, veiled = false) => guards.update(dt, F, camera, few, veiled) };
+  const holds = scene.getObjectByName('Holds'), holding = () => holds.children.filter((m) => m.visible);
+  return { guards, root, F, camera, lamps, shown, holds, holding, step: (dt, few = false, veiled = false, duel = null) => guards.update(dt, F, camera, few, veiled, duel) };
 }
 
 test('only the wards the fighters bring are made ready under the loading screen', () => {
@@ -144,5 +150,175 @@ test('where a frame holds the body: the middle of what stands between its knees 
 test('the bench reads the game\'s drawings, nothing in them draws by chance', () => {
   assert.match(read('art-lab/vfx/gardes.mjs'), /from '\.\.\/\.\.\/src\/arena\/fx\/guardShapes\.ts'/);
   for (const name of Object.values(OF)) assert.match(read(`art-lab/vfx/garde-${name}.mjs`), new RegExp(`duJeu\\('${name}'\\)`), name);
-  for (const f of ['src/arena/fx/guards.ts', 'src/arena/fx/guardShapes.ts']) assert.doesNotMatch(read(f), /Math\.random/, f);
+  for (const f of ['src/arena/fx/guards.ts', 'src/arena/fx/guardShapes.ts', 'src/arena/fx/holdShapes.ts']) assert.doesNotMatch(read(f), /Math\.random/, f);
+  assert.match(read('art-lab/vfx/tenue.mjs'), /from '\.\.\/\.\.\/src\/arena\/fx\/holdShapes\.ts'/);
+  for (const name of Object.values(OF)) assert.match(read(`art-lab/vfx/tenue-${name}.mjs`), new RegExp(`enBanc\\('${name}'\\)`), name);
+});
+
+// ------------------------------------------------------------------------------------------------ what stays while a ward holds (journal Passe VX18)
+
+/** the wards whose hold passes behind the body: the three floor rings that go round it, the Bear Skin's tufts on its back */
+const BEHIND = ['egide', 'fer', 'ours', 'rempart'];
+/** a duel at `t` in which Ren (or the one named) holds one ward */
+const holdsAt = (t, ward, who = 'ren') => ({ t, wards: { ren: null, marek: null, [who]: { since: 10, until: 28, hit: -1e9, end: null, ...ward } } });
+
+test('what stays while a ward holds: a drawing of its own for each of the seven, on its rectangle of the guard\'s square, behind the body only where it passes there', () => {
+  assert.deepEqual(Object.keys(H.HOLDS).sort(), Object.values(OF).sort());
+  assert.equal(new Set(Object.values(H.HOLDS).map((d) => d.glsl)).size, 7);
+  assert.deepEqual(Object.keys(H.HOLDS).filter((k) => H.HOLDS[k].back).sort(), BEHIND);
+  for (const [name, { box: [l, r, b, t], glsl }] of Object.entries(H.HOLDS)) {
+    assert.ok(l >= -1 && l < r && r <= 1 && b >= -1 && b < t && t <= 1, name);
+    // a power of a base that can be negative is undefined, and one such pixel blacks the frame through the bloom
+    for (const m of (H.HOLD_BASE + glsl).matchAll(/pow\(/g)) assert.ok((H.HOLD_BASE + glsl).slice(m.index + 4).startsWith('max('), `${name}: pow`);
+  }
+});
+
+test('a hold\'s squares: the front one over the body, the back one hidden by it, both under the pose\'s, the scene\'s mask kept, one program', () => {
+  const exposure = { value: 1 };
+  for (const shape of Object.values(OF)) {
+    const front = G.holdMaterial(shape, false, exposure), back = G.holdMaterial(shape, true, exposure);
+    assert.deepEqual([front.depthTest, back.depthTest, front.depthWrite, back.depthWrite], [false, true, false, false], shape);
+    for (const m of [front, back]) assert.deepEqual([m.blending, m.blendSrcAlpha, m.blendDstAlpha], [THREE.CustomBlending, THREE.ZeroFactor, THREE.OneFactor], shape);
+    assert.equal(front.fragmentShader, back.fragmentShader, shape);
+  }
+  const t = stage(['d1']);
+  assert.deepEqual(t.holds.children.map((m) => m.renderOrder), [76, 74]);
+  assert.deepEqual(t.root.children.map((m) => m.renderOrder), [77, 75]);
+});
+
+test('only the holds of the wards the fighters bring are made ready under the loading screen', () => {
+  assert.equal(stage(['t1', 't4', 's1']).holds.children.length, 0);
+  assert.equal(stage(['d1', 't1', 'm_hide']).holds.children.length, 4);
+  assert.equal(stage(['k_parry', 'm_brace', 'm_bulwark']).holds.children.length, 3);
+  assert.equal(stage(['n_sidestep']).holds.children.length, 2);
+});
+
+test('the hold takes over as the pose leaves, on the pose\'s own clock when the duel runs twice as fast; a moment sought shows it at once', () => {
+  const t = stage(['d1']);
+  t.guards.cast('rempart', 'ren');
+  t.step(0.5, false, false, holdsAt(10.5, { id: 'd1' }));
+  assert.deepEqual([t.shown().length, t.holding().length], [2, 0]);
+  t.step(0.6, false, false, holdsAt(11.1, { id: 'd1' }));
+  const come = t.holding()[0].material.uniforms.uCome.value;
+  assert.deepEqual([t.shown().length, t.holding().length], [2, 2]);
+  assert.ok(come > 0 && come < 1, `come ${come}`);
+  // ×2: the duel is 1.4 s past the cast, the pose 0.7 s into its drawing: not yet
+  const fast = stage(['d1']);
+  fast.guards.cast('rempart', 'ren');
+  fast.step(0.7, false, false, holdsAt(11.4, { id: 'd1' }));
+  assert.equal(fast.holding().length, 0);
+  fast.step(0.8, false, false, holdsAt(13, { id: 'd1' }));
+  assert.deepEqual([fast.shown().length, fast.holding().length, fast.holding()[0].material.uniforms.uCome.value], [0, 2, 1]);
+  // no pose was cast (« Skip » to a moment, a replay sought): the duel says it holds
+  const sought = stage(['d1']);
+  sought.step(0.01, false, false, holdsAt(14, { id: 'd1' }));
+  assert.deepEqual([sought.shown().length, sought.holding().length], [0, 2]);
+});
+
+test('the clocks a hold is drawn by are the duel\'s: its age, what is left, the blow taken, the end; a short ward blinks for less', () => {
+  const t = stage(['k_parry', 'd1']);
+  const u = () => t.holding()[0].material.uniforms;
+  t.step(0.01, false, false, holdsAt(11.8, { id: 'k_parry', until: 13, hit: 11.7 }));
+  assert.deepEqual([u().uAge.value, u().uLeft.value, u().uHit.value, u().uEnd.value, u().uWarn.value].map((v) => +v.toFixed(3)), [1.8, 1.2, 0.1, -1, 0.9]);
+  t.step(0.01, false, false, holdsAt(12.1, { id: 'd1', end: 12 }));
+  assert.deepEqual([u().uEnd.value, u().uWarn.value].map((v) => +v.toFixed(3)), [0.1, 2]);
+  // a blow long past reads as none
+  t.step(0.01, false, false, holdsAt(15, { id: 'd1' }));
+  assert.equal(u().uHit.value, 9);
+});
+
+test('nothing of a hold shows in a cinematic or once the duel is over; a reset gives it back at the next step from the duel\'s state', () => {
+  const t = stage(['k_iron']), duel = holdsAt(14, { id: 'k_iron' });
+  t.step(0.01, false, false, duel);
+  assert.equal(t.holding().length, 2);
+  assert.ok(t.guards.tint('ren'));
+  t.step(0.01, false, true, duel);
+  assert.deepEqual([t.holding().length, t.guards.tint('ren')], [0, null]);
+  t.guards.clear();
+  assert.equal(t.holding().length, 0);
+  t.step(0.01, false, false, duel);
+  assert.equal(t.holding().length, 2);
+  t.step(0.01);
+  assert.deepEqual([t.holding().length, t.guards.tint('ren')], [0, null]);
+  assert.ok(t.lamps.every((l) => l.scale === 0));
+});
+
+test('a hold lies in the guard\'s square where it is drawn, mirrored with the fighter that faces right, behind its place by as much as its body', () => {
+  const t = stage(['m_aegis'], () => 0.5), [l, r, b, top] = H.HOLDS.egide.box, half = S.GUARD_FRAME.size / 2;
+  for (const [who, flip, x] of [['ren', -1, -2], ['marek', 1, 2]]) {
+    t.guards.clear();
+    t.step(0.01, false, false, holdsAt(14, { id: 'm_aegis' }, who));
+    const front = t.holding().find((m) => !m.material.depthTest), U = front.material.uniforms;
+    assert.ok(Math.abs(front.position.x - (x + flip * 0.5 + flip * ((l + r) / 2) * half)) < 1e-9, who);
+    assert.ok(Math.abs(front.position.y - (S.GUARD_FRAME.y + ((b + top) / 2) * half)) < 1e-9, who);
+    assert.deepEqual([front.scale.x, front.scale.y], [(r - l) * half, (top - b) * half], who);
+    assert.deepEqual([U.uMin.value.x, U.uMax.value.x], flip > 0 ? [l, r] : [r, l], who);
+  }
+});
+
+test('a faint glow while a ward holds, a flash when it takes a blow (milder under the reduced motion); Iron Skin keeps a milder steel than its pose', () => {
+  const lamp = (hit, few) => {
+    const t = stage(['d1']);
+    t.step(0.01, few, false, holdsAt(14, { id: 'd1', hit }));
+    return Math.max(...t.lamps.filter((l) => l.scale === 1).map((l) => l.intensity));
+  };
+  assert.ok(Math.abs(lamp(-1e9, false) - 0.7) < 1e-9);
+  assert.ok(lamp(13.98, false) > 4);
+  assert.ok(lamp(13.98, true) < lamp(13.98, false) && lamp(13.98, true) > 0.7);
+  const held = H.holdTint('fer', 1, 0), pose = S.GUARDS.fer.react(0.4, false).tint;
+  assert.ok(held[0] > pose[0] && held[1] > pose[1] && held[0] < 1 && held[1] < 1);
+  assert.ok(H.holdTint('fer', 1, 1)[0] > held[0], 'a blow flashes on the steel');
+  for (const shape of Object.values(OF).filter((x) => x !== 'fer')) assert.equal(H.holdTint(shape, 1, 1), null, shape);
+});
+
+/** what the script says each fighter holds at `T`, read line by line from the decisions: a ward from its line until its time runs out or a strip lifts it; lit
+ *  by a blow it weighed on (the duel's `fx`), by its parry, or, for an evade stance, by a blow it let by */
+function heldBy(log, fighters, ids, T) {
+  const held = { ren: null, marek: null };
+  const action = (seat, id) => fighters[seat].skills.find((a) => a.id === id);
+  const lapse = (t) => { for (const w of Object.values(held)) if (w && w.end === null && t >= w.until) w.end = w.until; };
+  for (const e of log) {
+    if (e.t > T + 1e-9) break;
+    lapse(e.t);
+    const by = ids[e.who], on = by === 'ren' ? 'marek' : 'ren';
+    const lit = (seat) => { const w = held[seat]; if (w && w.end === null) w.hit = e.t; };
+    if (e.ev === 'ward') held[by] = { id: e.act, since: e.t, until: e.t + action(by, e.act).ward.dur, hit: -1e9, end: null };
+    else if (e.ev === 'strip') { if (held[on] && held[on].end === null) held[on].end = e.t; }
+    else if (e.ev === 'parry') lit(by);
+    else if ((e.ev === 'hit' || e.ev === 'guarded') && e.fx === 1) lit(on);
+    else if (e.ev === 'dodged' && !e.miss && held[on] && action(on, held[on].id).role === 'evade') lit(on);
+  }
+  lapse(T);
+  for (const seat of ['ren', 'marek']) if (held[seat] && held[seat].end !== null && T - held[seat].end >= 0.5) held[seat] = null;
+  return held;
+}
+
+test('what the arena is told each fighter holds is what the duel\'s script says, step by step, against every rival', () => {
+  const seen = { held: 0, lit: 0, torn: 0, lapsed: 0, evaded: 0, parried: 0 };
+  for (const foe of Object.keys(ST.RIVAL_SHEETS)) for (const [seed, loadout] of [[1337, ['d1', 'k_iron', 'k_parry', 't1']], [7, ['n_sidestep', 'n_disarm', 'q_thorns', 't1']]]) {
+    const { result, ren, foe: other } = AV.sceneAutoDuel(foe, seed, { loadout });
+    const fighters = { ren, marek: other }, ids = { [ren.id]: 'ren', [other.id]: 'marek' }, replay = new AV.AutoReplay(result, fighters);
+    const before = { ren: null, marek: null };
+    while (!replay.over) {
+      replay.step(0.05);
+      if (replay.over) break;
+      const got = replay.wards(), want = heldBy(result.log, fighters, ids, replay.t);
+      assert.deepEqual(got, want, `${foe} ${seed} at ${replay.t.toFixed(2)}`);
+      for (const seat of ['ren', 'marek']) {
+        const w = got[seat], was = before[seat];
+        if (w) {
+          if (!was || was.since !== w.since) seen.held++;
+          if (w.hit > 0 && (!was || was.hit !== w.hit)) { seen.lit++; if (w.id === 'n_sidestep') seen.evaded++; if (w.id === 'k_parry') seen.parried++; }
+          if (w.end !== null && was && was.end === null) { if (w.end < w.until - 1e-9) seen.torn++; else seen.lapsed++; }
+        }
+        before[seat] = w;
+      }
+    }
+    // a moment sought tells the same
+    const at = result.log.find((e) => e.ev === 'ward')?.t;
+    if (at !== undefined) { replay.seek(at + 2); if (!replay.over) assert.deepEqual(replay.wards(), heldBy(result.log, fighters, ids, replay.t), `${foe} ${seed} sought`); }
+  }
+  // the cases the drawings answer all happened
+  for (const [what, n] of Object.entries(seen)) assert.ok(n > 0, `${what}: ${n} (${JSON.stringify(seen)})`);
+  assert.match(read('src/arena/ArenaApp.ts'), /wards: this\.auto\.wards\(\)/);
 });

@@ -24,7 +24,7 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `magie.mjs` et `sort-poudre.mjs`, `sort-malefice.mjs`, `sort-toucher.mjs`, `marques.mjs` | les trois **sorts néfastes** et les marques des six états, **dans le jeu** (Passe VX13) : les dessins et les nombres sont dans `src/arena/fx/spellShapes.ts`, que le banc lit |
 | `sort-feu.mjs`, `sort-givre.mjs` | deux sorts d’étude (Passe VX12, rien dans le jeu) sur le même socle : une boule de braise qui traverse l’air et laisse la cible brûler, une gerbe de givre qui court au sol puis dresse ses cristaux |
 | `gardes.mjs` et `garde-<nom>.mjs` | les **sept protections**, une structure chacune (essais VX14, **dans le jeu** depuis VX16 : `src/arena/fx/guardShapes.ts`, que ces modules lisent) : `rempart` (un bouclier à hexagones), `fer` (le corps vire à l’acier), `riposte`, `appui`, `egide`, `porte`, `ours` ; `gardes.mjs` porte la scène, la durée et le fondu communs |
-| `tenue.mjs`, `tenue-<nom>.mjs`, `tenue-duel.mjs` | **ce qu'on voit pendant qu'une protection tient** (essai VX17, rien dans le jeu) : une règle pour les sept (un reste de la pose, le coup encaissé qui la rallume, un clignotement avant la fin, la chute) ; `tenue-duel.mjs` la pose dans un vrai duel de l'arène sans toucher au jeu |
+| `tenue.mjs`, `tenue-<nom>.mjs` | **ce qu'on voit pendant qu'une protection tient** (essai VX17, **dans le jeu** depuis VX18 : `src/arena/fx/holdShapes.ts`, que ces modules lisent) : une règle pour les sept (un reste de la pose, le coup encaissé qui la rallume, un clignotement avant la fin, la chute) ; `tenue.mjs` n'ajoute que le temps du banc |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
@@ -201,13 +201,14 @@ Le banc sert à **inventer la forme**. Le jeu a ses règles :
 - **Un corps n'est pas au milieu de sa case** : ce qui se pose sur un combattant suit son corps (`bodyBehind` de l'arène), s'essaie sur celui qui le
   portera (la Peau d'ours, essayée sur Marek, disparaissait derrière Rhosk), et se regarde avec les effets du même instant (le halo du « lâcher » et
   de la charge suivante le délavait).
-- **Une seule source** : une fois l'effet dans le jeu, ses formes vivent dans `src/` et le banc les lit (`eclatShapes.ts`, `spellShapes.ts`, `guardShapes.ts`), jamais une copie.
+- **Une seule source** : une fois l'effet dans le jeu, ses formes vivent dans `src/` et le banc les lit (`eclatShapes.ts`, `spellShapes.ts`, `guardShapes.ts`, `holdShapes.ts`), jamais une copie.
 - **Un sort qui part pendant la charge** (`src/arena/fx/spells.ts`, Passe VX13) : la relecture lit à l'avance, dans le script du duel, quand chaque sort
   prend ; l'effet est dessiné à chaque image **d'après l'heure du duel** (rien n'est « tiré » puis oublié : ×2, la pause et « Passer » restent justes), dans
   de petits carrés par phase. Retirer alors tout ce que le jeu jouait sur le lanceur à l'instant du contact (la recette empruntée, l'éclat du « lâcher » de la
   charge, l'éclair sur son corps) : on le voit dans le duel, jamais au banc.
 - **Ce qui reste longtemps sur un combattant** (la tenue d'une protection) : rien à hauteur fixe sur son corps, il s'accroupit ; un module posé dans un
-  duel qui bouge sans toucher au jeu (`tenue-duel.mjs` lit la protection et les coups reçus) le montre, une pose figée non (Passe VX17).
+  duel qui bouge sans toucher au jeu (`tenue-duel.mjs`, retiré après l'entrée dans le jeu, dans l'historique git) le montre, une pose figée non (Passe VX17). Entré dans le
+  jeu, il se lit dans l'état du duel et non sur un événement : `wards()` de la relecture, juste à ×2, à la pause et après « Passer » (Passe VX18).
 - **Une marque d'état** reste des secondes sous les yeux : peu de matière, mais un fond sombre sous la lumière, sinon elle disparaît à midi.
 
 ## 9. La marche à suivre
