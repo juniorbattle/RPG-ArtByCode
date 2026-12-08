@@ -1,4 +1,4 @@
-// Marek : l’essai de son attaque signature (rien dans le jeu). La forme, les couleurs et le temps sont dans rivaux.mjs.
+// Marek : le banc de son attaque signature, dans le jeu depuis VX20. La forme et les couleurs sont celles du jeu (rivaux.mjs les lit).
 import { rival } from './rivaux.mjs';
 
 export const { NAME, DURATION, LAYERS, PALETTE, STAGE, GLSL, react } = rival('chute');

@@ -660,6 +660,7 @@ export class ArenaApp {
       show: (f, seat, fr) => this.sheets!.show(f, seat, fr),
       world: (on) => this.cineWorld(on),
       play: (id, on, from) => this.combatFx?.play(id, on, from, this.fighters),
+      lead: (id) => this.combatFx?.lead(id) ?? 0,
       palette: (id, who) => this.combatFx?.palette(id, who) ?? { edge: '#ffb52a', light: '#ffd66a' },
       skipLine: () => `${bindCap('dodge')}<span>${this.autoTexts().cineSkip}</span>`,
       basePose: () => ({ ...BASE_POSE }), home: (seat) => HOME[seat], lunge: (seat) => this.lungeOf(seat),
@@ -860,7 +861,10 @@ export class ArenaApp {
     this.fx = this.fx.filter((f) => !f.act.hidden);
     // the harmful spells, the states' marks and the protections held, read from the duel's own time (journal Passes VX13, VX18); none in a cinematic's void nor
     // once the duel is over
-    const spells = this.auto ? { t: this.auto.t, casts: this.auto.casts(), marks: this.auto.marks(), wards: this.auto.wards(), off: !!this.cineRun?.stages() || this.auto.over } : null;
+    // the blows about to land, for the drawings that announce theirs (journal Passe VX20); one a cinematic will tell is its own, and none is announced while a
+    // cinematic holds the duel's clock
+    const strikes = this.cineRun ? [] : this.auto?.strikes().filter((s) => !(this.cineOn && this.cineList.some((m) => m.who === s.who && Math.abs(m.t - s.land) < 1e-6))) ?? [];
+    const spells = this.auto ? { t: this.auto.t, casts: this.auto.casts(), marks: this.auto.marks(), wards: this.auto.wards(), strikes, pace: this.speed, off: !!this.cineRun?.stages() || this.auto.over } : null;
     this.combatFx?.present(dt, this.fighters, (this.cineRun?.stages() ? null : this.charge?.view() ?? this.auto?.chargeFx() ?? null) as ReturnType<ChargedDuel['view']> | null, spells);
   }
 

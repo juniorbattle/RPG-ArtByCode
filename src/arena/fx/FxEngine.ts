@@ -339,7 +339,7 @@ export class FxEngine {
   /** One of each material, for the boot's frame under the loading screen: ANGLE finishes a program at its first draw, and the first blow of a duel
    *  would pay for it (journal Passe FX2: 70 to 150 ms). `settle` hides them and they stay: disposing the last material of a program deletes it, and the
    *  first blow would compile it all over again. */
-  warm(at: Vec): void {
+  warm(at: Vec, shapes: readonly EclatShape[]): void {
     const to = at.clone().setY(at.y + 0.5);
     this.slash(at, 'steel');
     this.impactStar(at, 'steel');
@@ -353,7 +353,7 @@ export class FxEngine {
     this.burst(at, 'steel', { count: 2, soft: true });
     this.smoke(at, { count: 2 });
     this.converge(at, 'steel', { count: 4 });
-    for (const shape of Object.keys(ECLAT_SHAPES) as EclatShape[]) this.eclat(at, shape, 'steel');
+    for (const shape of shapes) this.eclat(at, shape, 'steel');
     this.held = this.live.splice(0);
   }
 

@@ -22,7 +22,7 @@ import { SPELL_OF } from './spellShapes';
 import { createSpells, type SpellView } from './spells';
 import { createGuards, type WardView } from './guards';
 import { GUARD_OF, type GuardShape } from './guardShapes';
-import { FORM_RECIPES, RECIPES, blowRecipe, chargeLevel, effectRecipe, formRecipe, type FxRecipe } from './fxRecipes';
+import { FORM_RECIPES, RECIPES, aheadOf, blowKey, blowRecipe, chargeLevel, eclatsOf, effectRecipe, formRecipe, type ComingBlow, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
  *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood */
 const STATE_LOOKS: Record<string, FxRecipe | undefined> = { poison: FORM_RECIPES.formDown, burn: RECIPES.m_resolve, blind: RECIPES.m_prayer, bleed: RECIPES.m_roar, curse: RECIPES.k_cry, paralysis: RECIPES.m_tempo };
@@ -42,6 +42,15 @@ const STRESS = ['heavy', 'm_ironfall', 't4', 'break', 'guardHeavy', 'charge3', '
 
 /** a recipe without its halos: the charge or the release of a skill must not wash out a protection being drawn (journal Passe VX16) */
 export const haloless = (r: FxRecipe): FxRecipe => ({ ...r, steps: r.steps.filter((s) => s.kind !== 'star' && s.kind !== 'glow' && s.kind !== 'pillar') });
+
+/** the blows about to land, as the duel shows them (the replay's `strikes`, src/arena/autoView.ts) */
+export interface StrikeView {
+  t: number;
+  strikes: readonly ComingBlow[];
+  /** the duel's clock against the effects' (×2) */
+  pace: number;
+  off: boolean;
+}
 
 /** what the effects reach of the arena */
 export interface FxArena {
@@ -63,8 +72,9 @@ export interface FxArena {
 export interface CombatFx {
   /** the duel's events: what plays */
   onEvents(evs: ReadonlyArray<{ type: string } & Record<string, any>>, fighters: Record<FighterId, Actor>, tiers: number): void;
-  /** every presentation step; `duel`: the harmful spells and marks the duel shows now (spells.ts) and the protections held (guards.ts), drawn on its own clock */
-  present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null, duel?: (SpellView & WardView) | null): void;
+  /** every presentation step; `duel`: the harmful spells and marks the duel shows now (spells.ts) and the protections held (guards.ts), drawn on its own clock,
+   *  and the blows about to land, for the drawings that announce theirs */
+  present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null, duel?: (SpellView & WardView & StrikeView) | null): void;
   /** what a fighter's tint is multiplied by while a blow of « L'éclat », a spell, a mark or Iron Skin (raised or held) colours it (null: nothing) */
   tint(who: FighterId): [number, number, number] | null;
   /** the framing's push onto a blow */
@@ -72,6 +82,8 @@ export interface CombatFx {
   /** a recipe played by hand on a fighter (a cinematic's beats, src/arena/cineDirector.ts): a blow's on the one it lands on, from the other; a charge's or a release's on
    *  the fighter itself */
   play(id: string, on: FighterId, from: FighterId, fighters: Record<FighterId, Actor>): void;
+  /** how long before its blow a skill's drawing starts (0: on the blow): a cinematic plays it that much earlier */
+  lead(id: string): number;
   /** a skill's colours (its recipe's element; the side's gold or forge-red without one of its own): a cinematic's void takes them */
   palette(action: string, who: FighterId): { edge: string; light: string };
 }
@@ -119,7 +131,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   onSettings((s) => { engine.reduced = s.reducedMotion; });
   // drawn once under the loading screen (the boot's frame), hidden at the first step
   let warm = true;
-  engine.warm(new THREE.Vector3(0, -3, 0));
+  engine.warm(new THREE.Vector3(0, -3, 0), eclatsOf(arena.skills));
   const unit = (a: Actor): FxUnitRef => ({ position: a.pos, height: FIGURE_H });
   const other = (who: FighterId): FighterId => (who === 'ren' ? 'marek' : 'ren');
   // a recipe from one fighter toward another: the engine's steps through the director, a protection's to guards.ts, on the one who raises it
@@ -139,6 +151,8 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   let fighters: Record<FighterId, Actor> | null = null;
   // nothing of the guards shows in a cinematic's void nor once the duel is over; what each fighter holds
   let veiled = false, holding: WardView | null = null;
+  // the blows whose drawing already started, ahead of their landing
+  const ahead = new Set<string>();
 
   const advance = (dt: number, charge: ChargeView | null, F: Record<FighterId, Actor>) => {
     if (slowLeft > 0) { slowLeft -= dt; if (slowLeft <= 0) { fxScale = 1; arena.timeScale(1); } }
@@ -170,7 +184,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
           const to = e.to as FighterId, heavy = e.kind === 'heavy' || e.damage >= 20;
           // an enchaînement's later blows (the duel played by the computer: `follow`) draw their side's plain light blow, the action's own recipe on its first
           // blow only (a shock ring appears once, on the blow: lot 4, journal Passe LC6)
-          if (e.result === 'hit') blow(e.follow ? blowRecipe('', 'light', e.from) : blowRecipe(e.action, e.kind, e.from), F, to);
+          if (e.result === 'hit') { if (e.follow || !ahead.delete(blowKey(e.from, e.action, e.line))) blow(e.follow ? blowRecipe('', 'light', e.from) : blowRecipe(e.action, e.kind, e.from), F, to); }
           else if (e.result === 'guarded') blow(RECIPES[heavy ? 'guardHeavy' : 'guard'], F, to);
           else if (e.result === 'guardbreak') blow(RECIPES.break, F, to);
         } else if (e.type === 'clash') blow(RECIPES[e.kind === 'light' ? 'guard' : 'guardHeavy'], F, e.to as FighterId);
@@ -187,7 +201,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
         else if (e.type === 'state') { const r = SPELL_OF[e.action as string] ? undefined : STATE_LOOKS[e.state as string]; if (r) self(r, F, e.who as FighterId); }
         else if (e.type === 'chargeTier') { const level = chargeLevel(e.idx, tiers); if (e.open && level > 0) { const r = RECIPES[`charge${level}`]; director.play(warding || guards.rising('ren') ? haloless(r) : r, { source: unit(F.ren), target: unit(F.marek) }); } }
         else if (e.type === 'chargeRelease') { if (e.ok && e.idx >= 1 && !(e as { spell?: boolean }).spell) self(warding ? haloless(RECIPES.release) : RECIPES.release, F, 'ren'); }
-        else if (e.type === 'reset') { engine.clear(); guards.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
+        else if (e.type === 'reset') { engine.clear(); guards.clear(); ahead.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
       }
     },
     present(dt, F, charge, view = null) {
@@ -201,7 +215,9 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
         if (stressIn <= 0) { stressIn = 0.3; const r = RECIPES[STRESS[stress++ % STRESS.length]]; if (r.id.startsWith('charge')) director.play(r, { source: unit(F.ren), target: unit(F.marek) }); else blow(r, F, 'marek'); }
       }
       advance(dt, charge, F);
+      if (view && !view.off) for (const { blow: b, recipe } of aheadOf(view.strikes, view.t, view.pace, ahead)) { ahead.add(blowKey(b.who, b.action, b.land)); blow(recipe, F, other(b.who as FighterId)); }
     },
+    lead: (id) => RECIPES[looksOf(id)]?.lead ?? 0,
     play(id, on, from, F) {
       const r = RECIPES[id]; if (!r) return;
       if (/^(charge|hold|release)/.test(id)) director.play(r, { source: unit(F[on]), target: unit(F[on === 'ren' ? 'marek' : 'ren']) });

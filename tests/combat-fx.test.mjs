@@ -17,6 +17,11 @@ const P = await load('/src/arena/fx/fxPalettes.ts');
 const E = await load('/src/arena/fx/eclatShapes.ts');
 const T = await load('/src/arena/fx/eclat.ts');
 const THREE = await load('three');
+const AU = await load('/src/combat/auto.ts');
+const AD = await load('/src/combat/autoData.ts');
+const AV = await load('/src/arena/autoView.ts');
+const CI = await load('/src/arena/cine.ts');
+const ST = await load('/src/combat/stats.ts');
 
 const STEP_KINDS = new Set(['slash', 'eclat', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch', 'guard']);
 const recipes = Object.values(R.RECIPES);
@@ -77,9 +82,10 @@ test('a shock ring appears once, on the blow: nothing circular fires after it', 
 });
 
 // « L'éclat » (journal Passes VX10 / VX11): the operator's « je veux une style unique mais des vfx varies », « Oui ca j'aime beaucoup », « Oui, construis-les »
-const ECLAT_OF = { light: 'simple', m_slash: 'simple', heavy: 'lourd', m_heavy: 'lourd', t1: 'taille', t2: 'fente', t3: 'tourbillon', t4: 'estoc' };
+const RIVALS_OF = { m_ironfall: 'chute', m_smite: 'temple', m_wild: 'sauvage', m_cleave: 'nord', m_riposte: 'riposte', m_shoulder: 'epaule', m_lunge: 'lame' };
+const ECLAT_OF = { light: 'simple', m_slash: 'simple', heavy: 'lourd', m_heavy: 'lourd', t1: 'taille', t2: 'fente', t3: 'tourbillon', t4: 'estoc', ...RIVALS_OF };
 
-test('the plain blows of both sides and Ren\'s four attacks are « L\'éclat »: one drawing on the blow, a shape per attack, nothing else drawn beside it', () => {
+test('the plain blows of both sides, Ren\'s four attacks and the seven rivals\' own are « L\'éclat »: one drawing on the blow, a shape per attack, nothing else drawn beside it', () => {
   assert.deepEqual(recipes.filter((r) => r.steps.some((s) => s.kind === 'eclat')).map((r) => r.id).sort(), Object.keys(ECLAT_OF).sort());
   for (const [id, shape] of Object.entries(ECLAT_OF)) {
     const steps = R.RECIPES[id].steps, drawn = steps.filter((s) => s.kind === 'eclat');
@@ -90,17 +96,18 @@ test('the plain blows of both sides and Ren\'s four attacks are « L\'éclat »:
     assert.equal(steps.filter((s) => s.kind === 'light').length, 1, id);
     assert.ok(R.RECIPES[id].duration >= E.ECLAT_SHAPES[shape].duration, `${id}: the recipe outlasts its drawing`);
   }
-  // six attacks, six shapes; the town fighters' skills that borrow one of Ren's wear it
-  assert.equal(new Set(Object.values(ECLAT_OF)).size, 6);
+  // thirteen attacks, thirteen shapes; the skills that borrow one of Ren's or a rival's wear it
+  assert.equal(new Set(Object.values(ECLAT_OF)).size, 13);
   assert.deepEqual(Object.keys(E.ECLAT_SHAPES).sort(), [...new Set(Object.values(ECLAT_OF))].sort());
   assert.deepEqual(['n_grace', 'n_wrist', 'c_bash'].map((id) => R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape), ['estoc', 'taille', 'fente']);
+  assert.deepEqual(['c_counter', 'c_topple', 'c_allin'].map((id) => R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape), ['riposte', 'epaule', 'sauvage']);
 });
 
-test('« L\'éclat »: each shape its own gesture, all under a second, drawn in strands of light over the scene\'s mask, the same each time', () => {
+test('« L\'éclat »: each shape its own gesture, a second at most, drawn in strands of light over the scene\'s mask, the same each time', () => {
   const defs = Object.entries(E.ECLAT_SHAPES);
-  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 6);
+  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 13);
   for (const [id, d] of defs) {
-    assert.ok(d.duration > 0 && d.duration < 1 && d.size <= 5.6 && d.y > 0, id);
+    assert.ok(d.duration > 0 && d.duration <= 1 && d.size <= 6 && d.y > 0, id);
     assert.ok(/void drawFx\(vec2 p, float t, int L, float px\) \{\n\s*begin\(t, p, px\);/.test(d.glsl) && /shine\(/.test(d.glsl), `${id}: drawn by the common style`);
     assert.ok(!/paint\(|sampler2D/.test(d.glsl), `${id}: no flat fill, no sheet`);
     for (const [from, to] of d.flash) assert.ok(from >= 0 && to > from && to < d.duration, `${id}: the target lit within the effect`);
@@ -117,10 +124,11 @@ test('« L\'éclat »: each shape its own gesture, all under a second, drawn in 
     assert.equal(T.eclatColours(id, 'steel'), E.ECLAT_SHAPES[id].colours);
     assert.equal(T.eclatColours(id, 'fire'), E.ECLAT_SHAPES[id].foe);
   }
-  const src = fs.readFileSync(path.join(ROOT, 'src/arena/fx/eclat.ts'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src/arena/fx/eclatShapes.ts'), 'utf8');
+  const src = ['eclat', 'eclatShapes', 'rivalShapes'].map((f) => fs.readFileSync(path.join(ROOT, `src/arena/fx/${f}.ts`), 'utf8')).join('');
   assert.ok(/maskSafeBlending\('normal', true\)/.test(src) && !/THREE\.(Additive|Normal)Blending/.test(src), 'the scene\'s mask');
   assert.ok(!/Math\.random\(/.test(src), 'the same each time');
-  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8'), /for \(const shape of Object\.keys\(ECLAT_SHAPES\) as EclatShape\[\]\) this\.eclat\(at, shape, 'steel'\);\r?\n\s*this\.held/, 'each program drawn once under the loading screen');
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8'), /for \(const shape of shapes\) this\.eclat\(at, shape, 'steel'\);\r?\n\s*this\.held/, 'each program drawn once under the loading screen');
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8'), /engine\.warm\(new THREE\.Vector3\(0, -3, 0\), eclatsOf\(arena\.skills\)\)/, 'the shapes this duel can draw');
   for (const gone of ['src/arena/fx/inkBlow.ts', 'src/arena/fx/inkCut.ts']) assert.ok(!fs.existsSync(path.join(ROOT, gone)), `${gone} left the game`);
   assert.ok(!/fxtrial|createInkCuts/.test(fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8')), 'the trial of the ink crescents is gone');
   // the strands' noise is read from an image built by code, one for every program (computed in each stroke it doubled the compile time)
@@ -136,7 +144,7 @@ test('« L\'éclat »: the target lights up in the attack\'s colour while its sp
   assert.ok(T.eclatTint('tourbillon', 'wind', 0.25, false) && !T.eclatTint('tourbillon', 'wind', 0.25, true), 'three flashes, one under the reduced motion');
   const calm = T.eclatTint('simple', 'steel', 0.05, true);
   assert.ok(calm[0] < on[0], 'milder');
-  for (const id of ['simple', 'lourd', 'taille', 'tourbillon', 'estoc']) assert.ok(/uFew/.test(E.ECLAT_SHAPES[id].glsl), `${id}: calmer under the reduced motion`);
+  for (const id of ['simple', 'lourd', 'taille', 'tourbillon', 'estoc', ...Object.values(RIVALS_OF)]) assert.ok(/uFew/.test(E.ECLAT_SHAPES[id].glsl), `${id}: calmer under the reduced motion`);
 });
 
 test('« L\'éclat »: the director puts it at the target\'s feet, mirrored with the blow; a duel\'s arena lights its fighters with it', () => {
@@ -145,6 +153,102 @@ test('« L\'éclat »: the director puts it at the target\'s feet, mirrored with
   assert.deepEqual([right[1].x, right[1].y, right[2], right[3], right[4].flip], [2, 0, 'lourd', 'steel', false]);
   assert.deepEqual([left[1].x, left[2], left[3], left[4].flip], [-2, 'lourd', 'fire', true]);
   assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/ArenaApp.ts'), 'utf8'), /g = this\.combatFx\?\.tint\(id\) \?\? \[1, 1, 1\];\r?\n\s*a\.tint = \[/, 'the fighters\' own tint, multiplied');
+});
+
+// « Oui, mets-les » (journal Passe VX20): the trial of Passe VX19 in the game. Three drawings announce their blow: the mass falling, the halo and the lance
+// coming down, the parry and the wrist's loop, so they start that long before it lands
+const LEADS = { m_ironfall: 0.15, m_smite: 0.12, m_riposte: 0.15 };
+
+test('the rivals\' attacks: the drawing\'s contact lights the target, the arena and shakes it; three announce their blow and start before it', () => {
+  for (const [id, shape] of Object.entries(RIVALS_OF)) {
+    const r = R.RECIPES[id], d = E.ECLAT_SHAPES[shape], lead = LEADS[id] ?? 0;
+    assert.equal(r.lead ?? 0, lead, id);
+    const shake = r.steps.filter((x) => x.kind === 'shake'), light = r.steps.find((x) => x.kind === 'light');
+    assert.equal(shake.length, 1, id);
+    if (lead) assert.deepEqual([shake[0].at, light.at, d.flash[0][0]], [lead, lead, lead], `${id}: the contact where the lead says`);
+    else assert.ok(shake[0].at <= 0.25 && d.flash[0][0] <= 0.06, `${id}: on the blow`);
+  }
+  assert.deepEqual(recipes.filter((r) => r.lead).map((r) => r.id).sort(), Object.keys(LEADS).sort(), 'no other recipe announces');
+});
+
+test('the shapes made ready under the loading screen: the blows both sides share, and those of the skills brought', () => {
+  const ren = ['simple', 'lourd', 'taille', 'fente', 'tourbillon', 'estoc'];
+  assert.deepEqual(R.eclatsOf([]).sort(), [...ren].sort());
+  assert.deepEqual(R.eclatsOf(['m_cleave', 'd1', 'c_counter', 'm_cleave']).sort(), [...ren, 'nord', 'riposte'].sort());
+  for (const [id, shape] of Object.entries(RIVALS_OF)) assert.ok(R.eclatsOf([id]).includes(shape), id);
+});
+
+test('a drawing that announces starts its lead before the blow, once, on the effects\' clock at ×1 and ×2', () => {
+  const coming = [{ who: 'marek', action: 'm_ironfall', land: 5 }, { who: 'marek', action: 'm_cleave', land: 5.05 }, { who: 'ren', action: 'c_counter', land: 5.02 }];
+  const at = (t, pace, done = new Set()) => R.aheadOf(coming, t, pace, done).map((x) => [x.blow.action, x.recipe.id]);
+  assert.deepEqual(at(4.84, 1), []);
+  assert.deepEqual(at(4.851, 1), [['m_ironfall', 'm_ironfall']]);
+  // a skill that borrows an attack announces as it does
+  assert.deepEqual(at(4.871, 1), [['m_ironfall', 'm_ironfall'], ['c_counter', 'm_riposte']]);
+  // at ×2 the duel runs twice as fast as the effects: twice as early on its clock
+  assert.deepEqual(at(4.71, 2), [['m_ironfall', 'm_ironfall']]);
+  assert.deepEqual(at(4.69, 2), []);
+  assert.deepEqual(at(4.9, 1, new Set([R.blowKey('marek', 'm_ironfall', 5)])), [['c_counter', 'm_riposte']]);
+  assert.deepEqual(at(5.02, 1), [], 'a blow landed is no longer announced');
+});
+
+const duelOf = (foe, stage, seed, loadout) => {
+  const ren = AD.autoRen({ ...ST.REN_BASE, hp: 324, atk: 17, def: 15 }, { loadout, levels: Object.fromEntries(loadout.map((id) => [id, 1])) }, { weapon: 'imported-blade' });
+  const f = AD.autoFoe(foe, AD.autoRaceSheet(foe, stage, 1));
+  return { ren, foe: f, result: AU.autoDuel(ren, f, seed, { log: true, trace: true }) };
+};
+
+test('the replay gives out each blow that lands before it lands, and tells it once with its line: the drawing announced is never drawn again', () => {
+  const OWN = new Set(['charge', 'hit', 'guarded', 'dodged', 'ward', 'boost']);
+  let announced = 0, onImpact = 0, doubles = 0;
+  for (const [i, foe] of Object.keys(ST.RIVAL_SHEETS).entries()) for (const pace of [1, 2]) {
+    const d = duelOf(foe, 1, 3 + i, i % 2 ? ['m_ironfall', 'c_counter', 'd1', 's1'] : ['m_smite', 't3', 'd1', 's1']), log = d.result.log;
+    const rp = new AV.AutoReplay(d.result, { ren: d.ren, marek: d.foe });
+    // the oracle, from the script alone: a hit that is the first line of its fighter since its charge, and not missed
+    const first = log.filter((e, k) => e.ev === 'hit' && !e.miss && log.slice(0, k).findLast((x) => x.who === e.who && OWN.has(x.ev))?.ev === 'charge');
+    const seat = (who) => (who === d.ren.id ? 'ren' : 'marek');
+    assert.deepEqual(rp.coming, first.map((e) => ({ who: seat(e.who), action: e.act, land: e.t })), foe);
+    // the arena's frames (the replay's steps, then the effects), as combatFx plays them
+    const done = new Set(), drawn = new Map();
+    // each blow counted by what it is, whatever key the effects remember it by
+    const blowOf = (who, action, line) => `${who} ${action} ${line}`;
+    const draw = (id, how) => { if (drawn.has(id)) doubles++; else drawn.set(id, how); };
+    for (let frame = 0; frame < 1e6 && !rp.over; frame++) {
+      for (let k = 0; k < 2 * pace && !rp.over; k++) {
+        rp.step(rp.D.dt);
+        for (const e of rp.drain()) if (e.type === 'impact' && e.result === 'hit' && !e.follow) {
+          if (!done.delete(R.blowKey(e.from, e.action, e.line))) draw(blowOf(e.from, e.action, e.line), 'impact');
+        }
+      }
+      for (const s of rp.strikes()) assert.ok(s.land > rp.t, 'a blow told is no longer coming');
+      if (!rp.over) for (const { blow, recipe } of R.aheadOf(rp.strikes(), rp.t, pace, done)) {
+        done.add(R.blowKey(blow.who, blow.action, blow.land)); draw(blowOf(blow.who, blow.action, blow.land), 'ahead');
+        assert.ok(blow.land - rp.t <= recipe.lead * pace + 1e-9 && blow.land - rp.t > recipe.lead * pace - 2.5 * pace / 120, `${blow.action}: ${(blow.land - rp.t).toFixed(3)} s ahead at ×${pace}`);
+      }
+    }
+    for (const how of drawn.values()) how === 'ahead' ? announced++ : onImpact++;
+    // a blow that announces is never left to its impact, in a duel played on without a cut
+    for (const s of rp.coming) if (R.RECIPES[K.looksOf(s.action)]?.lead && s.land <= rp.t) assert.equal(drawn.get(blowOf(s.who, s.action, s.land)), 'ahead', `${foe} ${s.action} at ${s.land}`);
+    // a cinematic's moment is one of these blows: the arena leaves it to the cinematic
+    for (const m of CI.cineMoments(d.result, rp.fighters)) assert.ok(rp.coming.some((s) => s.who === m.who && Math.abs(s.land - m.t) < 1e-6), `${foe}: ${m.action} at ${m.t}`);
+  }
+  assert.equal(doubles, 0, 'each blow drawn once');
+  // as the effects themselves do it
+  const bound = fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8');
+  assert.ok(bound.includes('if (e.follow || !ahead.delete(blowKey(e.from, e.action, e.line))) blow('), 'a blow announced is not drawn again');
+  assert.ok(bound.includes('aheadOf(view.strikes, view.t, view.pace, ahead)) { ahead.add(blowKey(b.who, b.action, b.land)); blow(recipe, F, other(b.who as FighterId)); }'), 'the announce');
+  assert.ok(bound.includes('guards.clear(); ahead.clear();'), 'a restarted duel forgets them');
+  assert.ok(announced > 20 && onImpact > 200, `${announced} announced, ${onImpact} on impact`);
+});
+
+test('the arena leaves a cinematic its blow and announces nothing while one runs; the cinematic starts the drawing as early', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'src/arena/ArenaApp.ts'), 'utf8');
+  assert.match(app, /const strikes = this\.cineRun \? \[\] : this\.auto\?\.strikes\(\)\.filter\(\(s\) => !\(this\.cineOn && this\.cineList\.some\(\(m\) => m\.who === s\.who && Math\.abs\(m\.t - s\.land\) < 1e-6\)\)\) \?\? \[\];/);
+  assert.match(app, /strikes, pace: this\.speed/);
+  assert.match(app, /lead: \(id\) => this\.combatFx\?\.lead\(id\) \?\? 0,/);
+  const cine = fs.readFileSync(path.join(ROOT, 'src/arena/cineDirector.ts'), 'utf8');
+  assert.match(cine, /if \(lead\) once\('announce', this\.hits\[0\] - lead, \(\) => host\.play\(m\.action, m\.to, m\.who\)\);/);
+  assert.match(cine, /if \(i > 0 \|\| !lead\) host\.play\(/);
 });
 
 test('the night\'s accent: Ren\'s blows and the opponent\'s stay in the amber, a guard stays cold', () => {

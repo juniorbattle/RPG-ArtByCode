@@ -55,6 +55,12 @@ export interface AutoCast { who: Seat; action: string; from: number; land: numbe
 /** how long after it takes hold a cast is still given out (past any spell's end) */
 const CAST_TAIL = 2;
 
+/** an action's first blow that will land (journal Passe VX20): who strikes, with what, when; read from the whole script, so that a drawing that announces its
+ *  blow starts before it. A blow dodged, guarded, parried, missed or cut is none */
+export interface AutoStrike { who: Seat; action: string; land: number }
+/** how long before it lands a blow is given out (past any drawing's announce, at ×2 too) */
+const STRIKE_AHEAD = 1;
+
 /** a protection as the arena draws it while it holds (journal Passe VX18, src/arena/fx/guards.ts): the skill, since when, until when its time runs, when it last
  *  took a blow, when it ended (its time run out, or lifted by a strip; null while it holds) */
 export interface AutoWard { id: string; since: number; until: number; hit: number; end: number | null }
@@ -136,6 +142,8 @@ export class AutoReplay {
   reacts: Record<Seat, AutoWindow[]>;
   /** the harmful spells of the script, in the order they take hold */
   spellCasts: AutoCast[] = [];
+  /** the blows of the script that land, an action's first, in the order they land */
+  coming: AutoStrike[] = [];
   /** the charge's ladder as the duel of before built it (src/combat/charge.ts): the light attack at 0, then Ren's four skills by their charge time, the shortest
    *  first; `tiers` its length. Ren charging a skill tells its tier (`chargeTier`), so that the charge's sounds and effects of lot S3 and FX play at the level
    *  they played when that skill was released (src/audio/sfx.ts, src/arena/fx/fxRecipes.ts: `chargeLevel`), and the music's rule F hears « la charge » */
@@ -152,7 +160,7 @@ export class AutoReplay {
     const w = result.winner ?? (result.hp[0] / result.maxHp[0] >= result.hp[1] / result.maxHp[1] ? 0 : 1);
     this.winner = w === 0 ? 'ren' : 'marek';
     this.end = result.t;
-    ({ wins: this.wins, reacts: this.reacts, casts: this.spellCasts } = windowsOf(result.log, this.ids, this.acts));
+    ({ wins: this.wins, reacts: this.reacts, casts: this.spellCasts, strikes: this.coming } = windowsOf(result.log, this.ids, this.acts));
     this.f = { ren: null!, marek: null! };
     this.s = { ren: null!, marek: null! };
     this.reset();
@@ -317,7 +325,7 @@ export class AutoReplay {
         if (tell && e.ev === 'dodged' && !e.miss && other === 'ren') this.emit({ type: 'reactStart', who: other, kind: 'dodge', cost: 0, early: false });
         // `follow`: an enchaînement's next blow (not its action's first); the first duel's tutorial reads it (lot 3, src/ui/duelTutorial.ts), the arena, the
         // effects, the stands and the sound do not; no AP since PB-1 (`apGain` 0)
-        if (tell) this.emit({ type: 'impact', from: seat, to: other, action: a.id, kind, result: e.ev === 'hit' ? 'hit' : e.ev, ...(e.miss ? { miss: true } : {}), damage: dmg, mitigated: 0, hp: o.side.hp, resist: o.g, follow: !first, apGain: 0, total: s.hitSum, inBreak, inOpen });
+        if (tell) this.emit({ type: 'impact', from: seat, to: other, action: a.id, kind, result: e.ev === 'hit' ? 'hit' : e.ev, ...(e.miss ? { miss: true } : {}), damage: dmg, mitigated: 0, hp: o.side.hp, resist: o.g, follow: !first, apGain: 0, total: s.hitSum, inBreak, inOpen, line: e.t });
         if (e.hp !== undefined && e.hp <= 0) { this.ko(other, true); break; }
         // the openings the duel makes (src/combat/auto.ts hitOnce): an opener's first blow that lands opens its target; a big action dodged opens its striker
         if (first && e.ev !== 'dodged' && a.role === 'opener') this.open(other, e.t + AUTO_RULES.opener, 'opener', tell);
@@ -497,6 +505,8 @@ export class AutoReplay {
 
   /** the harmful spells on their way or just landed now (src/arena/fx/spells.ts draws them on the duel's clock) */
   casts(): AutoCast[] { return this.spellCasts.filter((c) => this.t >= c.from - 1e-9 && this.t <= c.land + CAST_TAIL); }
+  /** the blows about to land (src/arena/fx/combatFx.ts starts the drawings that announce theirs) */
+  strikes(): AutoStrike[] { return this.coming.filter((s) => s.land > this.t + 1e-9 && s.land <= this.t + STRIKE_AHEAD); }
   /** the harmful states on each fighter now: since when, until when (their marks) */
   marks(): Record<Seat, Array<{ id: AutoStateId; since: number; until: number }>> {
     const of = (seat: Seat) => (Object.entries(this.s[seat].sts) as Array<[AutoStateId, { until: number; since: number }]>).filter(([, v]) => v.until > this.t).map(([id, v]) => ({ id, since: v.since, until: v.until }));
@@ -578,7 +588,7 @@ export class AutoReplay {
     this.result = r; this.end = r.t;
     const w = r.winner ?? (r.hp[0] / r.maxHp[0] >= r.hp[1] / r.maxHp[1] ? 0 : 1);
     this.winner = w === 0 ? 'ren' : 'marek';
-    ({ wins: this.wins, reacts: this.reacts, casts: this.spellCasts } = windowsOf(r.log ?? undefined, this.ids, this.acts));
+    ({ wins: this.wins, reacts: this.reacts, casts: this.spellCasts, strikes: this.coming } = windowsOf(r.log ?? undefined, this.ids, this.acts));
     if (!same) this.seek(this.t);
     this.pressed = pressed;
     return same;
@@ -607,9 +617,9 @@ const pct = (a: number, b: number): number => (b > 0 ? Math.max(0, Math.min(100,
 /** every blow, effect and reaction of the script, before the duel plays: a blow's run-up starts before it lands (the replay never draws a lunge from its
  *  impact on), an action's first blow winds up over at most 60 % of its charge, an enchaînement's next blow over at most 80 % of the gap since the one
  *  before (its lunge kept), never before the end of the striker's own stun; a dodge starts 0.1 s before the blow it avoids */
-export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat>, acts: Record<Seat, Map<string, AutoAction>>): { wins: Record<Seat, AutoWindow[]>; reacts: Record<Seat, AutoWindow[]>; casts: AutoCast[] } {
+export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat>, acts: Record<Seat, Map<string, AutoAction>>): { wins: Record<Seat, AutoWindow[]>; reacts: Record<Seat, AutoWindow[]>; casts: AutoCast[]; strikes: AutoStrike[] } {
   const wins: Record<Seat, AutoWindow[]> = { ren: [], marek: [] }, reacts: Record<Seat, AutoWindow[]> = { ren: [], marek: [] };
-  const casts: AutoCast[] = [];
+  const casts: AutoCast[] = [], strikes: AutoStrike[] = [];
   const charge: Record<Seat, { start: number; leave: number } | null> = { ren: null, marek: null };
   const prevHit: Record<Seat, number> = { ren: -1e9, marek: -1e9 }, stunEnd: Record<Seat, number> = { ren: -1e9, marek: -1e9 };
   for (const e of log ?? []) {
@@ -653,6 +663,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
     const lead = first ? cap(Math.min(kind === 'light' ? WIND.light : kind === 'heavy' ? WIND.heavy : WIND.skill, 0.6 * len)) : cap(Math.min(WIND.nextHit, 0.8 * (e.t - prevHit[seat])));
     wins[seat].push({ name: animOf(a), t0: e.t - lead, impactAt: lead, dur: lead + WIND.follow, ...(first ? {} : { follow: true }), id, kind, family: familyOf(a) ?? 'offensive' });
     prevHit[seat] = e.t; charge[seat] = null;
+    if (first && e.ev === 'hit' && !e.miss) strikes.push({ who: seat, action: id, land: e.t });
     // (a blow missed by its striker's blindness: the target does nothing)
     if (e.miss) continue;
     if (e.ev === 'dodged') reacts[other].push({ name: 'dodge', t0: e.t - 0.1, impactAt: 0.1, dur: WIND.dodge, id: 'dodge', kind: 'light', family: 'defensive' });
@@ -660,7 +671,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
     else reacts[other].push({ name: 'hit', t0: e.t, impactAt: 0, dur: WIND.flinch, id: 'hit', kind: 'light', family: 'defensive' });
   }
   for (const seat of SEATS) { wins[seat].sort((x, y) => x.t0 - y.t0); reacts[seat].sort((x, y) => x.t0 - y.t0); }
-  return { wins, reacts, casts };
+  return { wins, reacts, casts, strikes };
 }
 
 function actionsOf(x: AutoFighter): Map<string, AutoAction> {

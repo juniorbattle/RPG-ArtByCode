@@ -1,7 +1,10 @@
 /** « L'éclat », the duel's effects of one light style and one shape per attack (the operator's « un style unique mais des vfx varies », then « Oui ca j'aime beaucoup »
  *  and « Oui, construis-les », journal Passes VX10 / VX11). Pure data, read by the game (eclat.ts), by the recipes and by the bench (art-lab/vfx/eclat-*.mjs):
  *  the shared GLSL, then each attack's own gesture. Every shape answers a vec3 (signed distance, along the stroke, across it), which lets the style draw strands of
- *  light where a flat fill read like a sticker. Written in French, as the bench it comes from. */
+ *  light where a flat fill read like a sticker. The seven rivals' own attacks are in rivalShapes.ts, merged here (journal Passe VX20). Written in French, as the
+ *  bench it comes from. */
+import type { FxElement } from './fxPalettes';
+import { RIVAL_SHAPES, type RivalShape } from './rivalShapes';
 
 export const ECLAT_STYLE = /* glsl */ `
 uniform float uPass;   // 0 : tout ; 1 : devant la cible ; -1 : derrière elle
@@ -96,7 +99,7 @@ vec3 glint(vec2 p, vec2 c, float len, float w, float turn) {
 }
 `;
 
-export type EclatShape = 'simple' | 'lourd' | 'taille' | 'fente' | 'tourbillon' | 'estoc';
+export type EclatShape = 'simple' | 'lourd' | 'taille' | 'fente' | 'tourbillon' | 'estoc' | RivalShape;
 
 export interface EclatColours { hot: number; vif: number; vif2: number; deep: number }
 
@@ -110,7 +113,7 @@ export interface EclatDef {
   /** when the target lights up in the effect's colour (s from the blow) */
   flash: ReadonlyArray<readonly [number, number]>;
   /** the light it casts on the arena */
-  light: { element: 'steel' | 'fire' | 'lightning' | 'sky' | 'wind' | 'gold'; at: number; intensity: number; duration: number };
+  light: { element: FxElement; at: number; intensity: number; duration: number };
   colours: EclatColours;
   /** a rival's plain blows keep their side's forge red */
   foe?: EclatColours;
@@ -452,4 +455,5 @@ export const ECLAT_SHAPES: Readonly<Record<EclatShape, EclatDef>> = {
     colours: { hot: 0xfff6d4, vif: 0xffa014, vif2: 0xff7a2a, deep: 0x861c04 },
     glsl: ESTOC,
   },
+  ...RIVAL_SHAPES,
 };

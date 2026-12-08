@@ -43,6 +43,8 @@ export interface CineHost {
   world(visible: boolean): void;
   /** the effects' recipes on the fighters (src/arena/fx/combatFx.ts) */
   play(recipe: string, on: Seat, from: Seat): void;
+  /** how long before its blow a skill's drawing starts (s, 0: on the blow) */
+  lead(action: string): number;
   /** the skill's colours in its void: its recipe's element (CombatFx.palette) */
   palette(action: string, who: Seat): { edge: string; light: string };
   /** the band's sound of a duel's event (src/audio/sfx.ts) */
@@ -308,7 +310,7 @@ export class CineRun {
   private texts(band: number, num: number, skip: number): void {
     this.el.band.style.opacity = band.toFixed(3); this.el.num.style.opacity = num.toFixed(3); this.el.skip.style.opacity = skip.toFixed(3);
   }
-  /** what plays once: the charge's sound and light, the dash's whip, each blow's recipe and sound */
+  /** what plays once: the charge's sound and light, the dash's whip, each blow's recipe and sound (a drawing that announces its blow, `lead` before it) */
   private beats(): void {
     const { at, b, host, m } = this, t = this.t;
     const once = (k: string, at0: number, f: () => void): void => { if (!this.told.has(k) && t >= at0) { this.told.add(k); f(); } };
@@ -318,10 +320,12 @@ export class CineRun {
       host.play(this.ultra ? 'charge3' : 'charge2', m.who, m.who);
     });
     if (b.dash > 0) once('dash', at.dash, () => { if (m.who === 'ren') host.sound({ type: 'chargeRelease', who: 'ren', idx: Math.max(1, host.tier(m)), ok: true }); host.play('release', m.who, m.who); });
+    const lead = host.lead(m.action);
+    if (lead) once('announce', this.hits[0] - lead, () => host.play(m.action, m.to, m.who));
     this.hits.forEach((h, i) => once(`hit${i}`, h, () => {
       const bl = m.blows[i] ?? m.blows[m.blows.length - 1];
       host.sound({ type: 'impact', from: m.who, to: m.to, action: m.action, kind: 'skill', result: 'hit', damage: bl.damage, follow: i > 0, hp: bl.hp, total: m.damage });
-      host.play(i === 0 ? m.action : m.who === 'ren' ? 'light' : 'm_slash', m.to, m.who);
+      if (i > 0 || !lead) host.play(i === 0 ? m.action : m.who === 'ren' ? 'light' : 'm_slash', m.to, m.who);
       this.shake = Math.max(this.shake, i === 0 ? (this.ultra ? 1.3 : 1) : 0.6);
     }));
     // a K.O.: the arena's own (its recipe, its slow motion, its jingle) when the cinematic gives it back on the fall

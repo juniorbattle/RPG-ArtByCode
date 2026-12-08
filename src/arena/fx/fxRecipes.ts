@@ -8,11 +8,12 @@ import { looksOf } from '../../combat/skillbook';
  * src/combat/fx/fxRecipes.ts, the operator's decision of journal Passe FX2); the recipes themselves are written for this duel. Pure data: the unit
  * tests read them in Node.
  *
- * A duel is not a turn: the simulation says when a blow lands, so a blow's recipe starts on that blow, at 0. Ren owns gold and steel, the opponent
+ * A duel is not a turn: the simulation says when a blow lands, so a blow's recipe starts on that blow, at 0 (or `lead` before it, its drawing announcing
+ * it). Ren owns gold and steel, the opponent
  * the fire of his forge-red blade, guards a cold sky blue: at night the amber stays the one warm accent. The rules of RPGThreeJS hold: a shock ring
  * appears once, on the blow, nothing circular fires after it; a seal belongs to spells, and no one in this duel casts any; a cut carries its dark
- * blade under it (the engine's slash). Both sides' plain blows and Ren's four attacks are « L'éclat » instead, one light style and a shape per attack
- * (eclatShapes.ts, « Oui, construis-les », journal Passe VX11). Slow motion only on the K.O.: « le temps ne s'arrête jamais », the operator's choice of journal Passe FX2.
+ * blade under it (the engine's slash). Both sides' plain blows, Ren's four attacks and the seven rivals' own are « L'éclat » instead, one light style and a
+ * shape per attack (eclatShapes.ts, rivalShapes.ts; « Oui, construis-les », journal Passe VX11; « Oui, mets-les », Passe VX20). Slow motion only on the K.O.: « le temps ne s'arrête jamais », the operator's choice of journal Passe FX2.
  * Sizes are world units, set against fighters 2.9 m tall: a blow must leave the one who takes it readable. */
 
 export type FxAnchor = 'source' | 'sourceChest' | 'sourceGround' | 'target' | 'targetChest' | 'targetGround' | 'contact' | 'contactGround' | 'sky';
@@ -35,6 +36,8 @@ export interface FxRecipe {
   element: FxElement;
   duration: number;
   steps: FxStep[];
+  /** the seconds from the recipe's start to its contact: it starts that long before its blow lands, its steps timed from its start (journal Passe VX20) */
+  lead?: number;
 }
 
 /** a step that strikes: laid on the one who is hit or where the blades meet, or running to them. It is drawn over the fighters, never behind a body (the
@@ -62,6 +65,10 @@ function eclat(shape: EclatShape, lightElement?: FxElement): FxStep[] {
   const { light } = ECLAT_SHAPES[shape];
   return [s(0, 'eclat', 'target', { shape }), lit(light.at, light.intensity, light.duration, 'targetChest', lightElement)];
 }
+
+/** a rival's own attack: its drawing and its light, what moves the camera at its contact; `lead` when the drawing announces the blow */
+const signature = (id: string, element: FxElement, shape: EclatShape, duration: number, moves: FxStep[], lead?: number): FxRecipe =>
+  ({ ...recipe(id, element, duration, [...eclat(shape, ECLAT_SHAPES[shape].light.element), ...moves]), ...(lead ? { lead } : {}) });
 
 const lightBlow = (id: string, element: FxElement): FxRecipe => recipe(id, element, 0.5, [
   ...eclat('simple'),
@@ -154,47 +161,14 @@ export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
     s(0.07, 'slash', 'targetChest', { size: 2.4, angle: 0.8, flip: true, duration: 0.18, thickness: 0.5 }, 'steel'),
     ...landed(0.08, 1.2, 12, 8).map((x) => ({ ...x, element: 'steel' as FxElement })),
   ]),
-  // ---- the rivals' offensive skills
-  recipe('m_ironfall', 'fire', 1.1, [
-    s(0, 'flash', undefined, { opacity: 0.14, duration: 0.18 }),
-    s(0, 'pillar', 'targetGround', { radius: 0.45, height: 9, duration: 0.5 }),
-    s(0, 'slash', 'targetChest', { size: 4.2, angle: 0.3, duration: 0.3, thickness: 1 }),
-    s(0, 'punch', 'targetChest', { duration: 0.4, amount: 0.8 }),
-    ...landed(0.02, 2.5, 42, 22),
-    s(0.02, 'fissure', 'targetGround', { radius: 2.6, duration: 1 }),
-    s(0.02, 'shake', undefined, { magnitude: 1.2 }),
-  ]),
-  recipe('m_lunge', 'ice', 0.55, [
-    { ...s(0, 'streak', 'sourceChest', { width: 0.2, duration: 0.24 }), to: 'targetChest' },
-    ...landed(0.03, 1.5, 16, 10),
-  ]),
-  recipe('m_shoulder', 'blunt', 0.75, [
-    s(0, 'smoke', 'targetGround', { count: 10, spread: 0.6, size: 0.7 }),
-    s(0, 'ring', 'targetGround', { radius: 1.7, duration: 0.36 }),
-    ...landed(0, 1.9, 24, 14),
-    s(0, 'shake', undefined, { magnitude: 0.9 }),
-  ]),
-  recipe('m_riposte', 'gold', 0.6, [
-    s(0, 'slash', 'targetChest', { size: 2.8, angle: 0.7, flip: true, duration: 0.2, thickness: 0.6 }),
-    ...landed(0.02, 1.6, 18, 12),
-  ]),
-  recipe('m_smite', 'holy', 0.95, [
-    s(0, 'pillar', 'targetGround', { radius: 0.4, height: 9, duration: 0.5 }),
-    ...landed(0.02, 2, 28, 18),
-    s(0.02, 'ring', 'targetGround', { radius: 2, duration: 0.4 }),
-    s(0.02, 'shake', undefined, { magnitude: 0.8 }),
-  ]),
-  recipe('m_wild', 'blunt', 0.7, [
-    s(0, 'slash', 'targetChest', { size: 3.6, angle: 0.9, duration: 0.26, thickness: 1 }),
-    s(0.1, 'slash', 'targetChest', { size: 3.6, angle: -0.6, flip: true, duration: 0.26, thickness: 1 }),
-    ...landed(0.1, 1.8, 22, 12),
-  ]),
-  recipe('m_cleave', 'earth', 1, [
-    s(0, 'slash', 'targetChest', { size: 4.2, angle: 0.1, duration: 0.32, thickness: 1 }),
-    s(0.02, 'fissure', 'targetGround', { radius: 2.8, duration: 1 }),
-    ...landed(0.02, 2.4, 38, 20),
-    s(0.02, 'shake', undefined, { magnitude: 1.2 }),
-  ]),
+  // ---- the rivals' own attacks, « L'éclat » too (« Oui, mets-les », journal Passe VX20): a structure each (rivalShapes.ts); three announce the blow before it lands
+  signature('m_ironfall', 'fire', 'chute', 1.1, [s(0.15, 'punch', 'targetChest', { duration: 0.4, amount: 0.8 }), s(0.15, 'shake', undefined, { magnitude: 1.2 })], 0.15),
+  signature('m_smite', 'holy', 'temple', 0.95, [s(0.12, 'shake', undefined, { magnitude: 0.8 })], 0.12),
+  signature('m_riposte', 'gold', 'riposte', 0.75, [s(0.15, 'shake', undefined, { magnitude: 0.4 })], 0.15),
+  signature('m_wild', 'blunt', 'sauvage', 0.7, [s(0.25, 'shake', undefined, { magnitude: 0.7 })]),
+  signature('m_cleave', 'ice', 'nord', 0.9, [s(0.06, 'shake', undefined, { magnitude: 1.2 })]),
+  signature('m_shoulder', 'blunt', 'epaule', 0.75, [s(0.06, 'shake', undefined, { magnitude: 0.9 })]),
+  signature('m_lunge', 'ice', 'lame', 0.55, [s(0.02, 'shake', undefined, { magnitude: 0.3 })]),
   // ---- a blow stopped: cold light at the contact of the blades, sparks thrown back
   recipe('guard', 'sky', 0.5, [
     s(0, 'star', 'contact', { size: 1.4, duration: 0.22 }),
@@ -253,6 +227,28 @@ export const formRecipe = (sign: string, who: string): FxRecipe => FORM_RECIPES[
 /** a landed blow's recipe: its own (or the one it borrows, the town fighters' skills: NC-10, journal Passe SK4), else the plain blow of its weight and side */
 export function blowRecipe(action: string, kind: string, from: string): FxRecipe {
   return RECIPES[looksOf(action)] ?? RECIPES[from === 'ren' ? (kind === 'heavy' ? 'heavy' : 'light') : kind === 'heavy' ? 'm_heavy' : 'm_slash'];
+}
+
+/** a blow on its way as the effects see it: who strikes, with what, when it lands on the duel's clock */
+export interface ComingBlow { who: string; action: string; land: number }
+
+/** one blow of the duel: its striker, its action, its line's time in the script */
+export const blowKey = (who: string, action: string, line: number): string => `${who}|${action}|${line}`;
+
+/** the blows whose drawing starts now, ahead of their landing: a recipe with a `lead` starts that long before its blow on the effects' clock, the duel's running
+ *  `pace` times faster (×2). `done` the ones already started (`blowKey`) */
+export function aheadOf(coming: readonly ComingBlow[], t: number, pace: number, done: ReadonlySet<string>): Array<{ blow: ComingBlow; recipe: FxRecipe }> {
+  return coming.flatMap((blow) => {
+    const r = RECIPES[looksOf(blow.action)];
+    return r?.lead && t >= blow.land - r.lead * pace - 1e-9 && t < blow.land && !done.has(blowKey(blow.who, blow.action, blow.land)) ? [{ blow, recipe: r }] : [];
+  });
+}
+
+/** the shapes of « L'éclat » a duel can draw: the plain blows' and Ren's four always, a rival's own only when a fighter brings its skill or one that borrows it
+ *  (each is a program of its own, made ready under the loading screen) */
+export function eclatsOf(skills: readonly string[]): EclatShape[] {
+  const drawn = (r: FxRecipe | undefined): EclatShape[] => r?.steps.flatMap((x) => (x.kind === 'eclat' ? [x.p!.shape as EclatShape] : [])) ?? [];
+  return [...new Set(['light', 'heavy', 't1', 't2', 't3', 't4', ...skills.map(looksOf)].flatMap((id) => drawn(RECIPES[id])))];
 }
 
 /** a ward's or a boost's recipe: its own (or the one it borrows), else Rempart's or the Fervour's */
