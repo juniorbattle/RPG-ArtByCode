@@ -18,6 +18,8 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `couperet.mjs` | le premier essai, une entaille : un coup qui avance |
 | `rempart.mjs` | le second, une garde : une construction qui se dresse, encaisse et s'écroule (fait avec le seul skill) |
 | `coup-lourd.mjs` | le coup lourd en aplats avec trait d'encre (VX-3, adopté) : son shader est `src/arena/fx/inkBlow.ts`, que le jeu joue pour le coup lourd des deux camps |
+| `taillade.mjs` | les autres coups tranchants en aplats avec trait d'encre (essai, Passe VX8) : son shader est `src/arena/fx/inkCut.ts`, que le jeu ne joue que sur le serveur de développement avec `fxtrial=encre` |
+| `impact-choc.mjs`, `impact-perce.mjs`, `impact-dessine.mjs`, `impact-pixel.mjs` | quatre styles d’impact différents par la silhouette, le sens, le rythme et la matière (études, Passe VX9, rien dans le jeu) : l’écrasement, la pointe, la planche de manga, les gros pixels |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |

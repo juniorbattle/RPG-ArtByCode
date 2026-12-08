@@ -97,7 +97,21 @@ test('the heavy blow of both sides is one drawing in flats with an ink line, in 
   assert.ok(!/Math\.random\(/.test(src) && !/sampler2D/.test(src), 'all in the shader, the same each time');
   assert.ok(/uFew > 0\.5 && i >= 2/.test(src) && /uFew > 0\.5 && i >= 3/.test(src), 'fewer shards under the reduced motion');
   assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8'), /this\.ink\(at, 'steel'\);\r?\n\s*this\.held/, 'drawn once under the loading screen');
-  assert.ok(!fs.existsSync(path.join(ROOT, 'src/lab/inkBlow.ts')) && !/fxtrial/.test(fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8')), 'the trial is gone');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src/lab/inkBlow.ts')), 'the first trial\'s module is gone');
+});
+
+test('the essai of the other cuts in flats (journal Passe VX8): the DEV server and fxtrial=encre only, today\'s recipes untouched', async () => {
+  const fx = fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8');
+  assert.match(fx, /import\.meta\.env\.DEV && params\.get\('fxtrial'\) === 'encre' \? createInkCuts\(/, 'behind the DEV server and the parameter');
+  assert.equal(fx.match(/createInkCuts\(/g).length, 1);
+  for (const id of ['light', 'm_slash']) assert.deepEqual(R.RECIPES[id].steps.filter((s) => ['slash', 'ink'].includes(s.kind)).map((s) => s.kind), ['slash'], id);
+  const I = await load('/src/arena/fx/inkBlow.ts'), T = await load('/src/arena/fx/inkCut.ts');
+  for (const element of ['steel', 'fire']) assert.deepEqual(T.inkCutPalette(element), I.INK_PALETTES[element], element + ': the heavy blow\'s own colours');
+  for (const element of Object.keys(P.FX_PALETTES)) assert.ok(Object.values(T.inkCutPalette(element)).every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffff), element);
+  const src = fs.readFileSync(path.join(ROOT, 'src/arena/fx/inkCut.ts'), 'utf8');
+  assert.ok(/maskSafeBlending\('normal', true\)/.test(src) && /LAYER_NOREFLECT/.test(src) && !/THREE\.(Additive|Normal)Blending/.test(src), 'the scene\'s mask');
+  assert.ok(!/Math\.random\(/.test(src) && !/sampler2D/.test(src), 'all in the shader, the same each time');
+  assert.equal(src.match(/uFew > 0\.5 && i >= 1/g).length, 2, 'fewer shards and needles under the reduced motion');
 });
 
 test('the night\'s accent: Ren\'s blows and the opponent\'s stay in the amber, a guard stays cold', () => {

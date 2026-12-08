@@ -520,9 +520,40 @@ Sa réponse, mot pour mot, à « Le coup lourd en aplats avec trait d'encre te c
 
 **Pensée** : après une dernière retouche, refaire TOUTES les images à envoyer ; la référence d'une adoption est ce que l'opérateur a vu.
 
+## Passe VX8 — Les croissants des autres coups à l'encre : l'essai, puis sa remarque (2026-12-07)
+
+Sa réponse, mot pour mot, à « J'étends le style aplats et encre aux autres coups ? » : « Oui, un essai ». Puis, pendant la fabrication, mot pour mot : « pouvons nous proposer des styles de vfx differents car ils se ressemblent trop surtout les attaques impact ». Rien n'est entré dans le jeu par défaut.
+
+### Fait — [OK]
+- Essai DEV `?fxtrial=encre` (`src/arena/fx/inkCut.ts`, branché par `combatFx.ts` sous `import.meta.env.DEV` seulement, absent du build de production, vérifié dans `dist/` ; banc `art-lab/vfx/taillade.mjs`, le même shader) : tous les croissants des recettes en trois aplats cernés d'encre ; le coup simple perd aussi son étoile et ses étincelles carrées pour une petite étoile dessinée, deux losanges et trois aiguilles (un et une sous le mouvement réduit). Le jeu sans l'essai est identique au pixel aux images d'avant (20 images, écart maximal 0).
+
+### Ce qui n'a pas tenu — [KO]
+- La direction elle-même : donner le même croissant à tous les coups tranchants les rend plus semblables, à l'inverse de sa remarque. **L'essai n'est pas proposé à l'adoption.** Il reste derrière son paramètre jusqu'à sa décision sur les styles.
+- En duel, le sol coupait net le bas des grands croissants (la lame s'affine maintenant en pointe au-dessus) ; l'étoile du contact finissait en traits noirs ; le filet de tête se lisait comme une croix puis comme une dague. Corrigés.
+- Deux films ratés (« Execution context was destroyed ») : pendant le premier j'ai modifié le shader, pendant le second j'ai lancé le banc sur le même serveur. **Un film par serveur, rien d'autre en même temps.** Le film de cet essai n'a pas été refait, son coût GPU n'a pas été mesuré.
+
+**Pensée** : une adoption réussie (le coup lourd) ne dit pas qu'il faut le même dessin partout : la variété se joue sur la silhouette, pas sur la finition.
+
+## Passe VX9 — Quatre styles d'impact différents, au banc et dans l'arène (2026-12-07)
+
+Sa demande : « pouvons nous proposer des styles de vfx differents car ils se ressemblent trop surtout les attaques impact ».
+
+### Mesuré — [OK]
+- Sur les 17 recettes d'attaque, 15 finissent par la même étoile (`star`) et la même gerbe de carrés (`burst`) ; seul le coup lourd des deux camps en sort (Passe VX7). Les 6 protections sont dessinées pareil (`dome`, `ring`, `motes`), les 9 soutiens aussi (`orbit`, `converge`, `glow`).
+
+### Fait — [OK]
+- Quatre études sur le banc, rien dans le jeu, qui diffèrent par la silhouette, le sens, le rythme et la matière : `impact-choc.mjs` (retenue de 45 ms, trois arcs vers l'avant, gravats qui retombent, poussière et onde au sol ; 0,55 s), `impact-perce.mjs` (un trait qui traverse, trois anneaux vus par la tranche ; 0,34 s), `impact-dessine.mjs` (trois images d'impact sur disque pâle, puis lignes de concentration et éclat à pointes ; 0,45 s), `impact-pixel.mjs` (six images à 12 par seconde, quatre couleurs, contour d'un pixel, dans le grain des personnages ; 0,5 s).
+- Montrés dans l'arène de nuit et à midi, à côté de l'impact d'aujourd'hui et du coup lourd adopté (film et planches envoyés).
+
+### Reste — [?]
+- Son choix : quels styles garder, pour quelles attaques. Rien n'est entré dans le moteur ; ni coût, ni son, ni version calme du mouvement réduit n'ont été faits pour ces études (l'impact dessiné a un disque pâle de 50 ms : une version calme sera obligatoire).
+- Les protections et les soutiens, identiques entre eux, ne sont pas traités.
+
+**Pensée** : avant de soigner un effet, compter combien d'actions partagent sa forme ; c'est la mesure de la monotonie.
+
 ## À reprendre (par priorité)
 
-**00k. Les effets de combat (Passes VX1 à VX5, 07/12)** : sa fiche est relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), un essai montré avant d'entrer dans le jeu : le coup lourd en aplats d'abord (VX-3), le bouclier à hexagones avant / après (VX-2), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **VX-3** : le coup lourd à l'encre est dans le jeu (« Oui, adopte-le », Passe VX7) ; à lui demander : l'étendre aux autres coups ? Essai suivant : le bouclier à hexagones (VX-2).
+**00k. Les effets de combat (Passes VX1 à VX9, 07/12)** : sa fiche est relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), un essai montré avant d'entrer dans le jeu : le coup lourd en aplats d'abord (VX-3), le bouclier à hexagones avant / après (VX-2), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **VX-3** : le coup lourd à l'encre est dans le jeu (« Oui, adopte-le », Passe VX7). Puis « pouvons nous proposer des styles de vfx differents car ils se ressemblent trop surtout les attaques impact » : étendre les croissants à l'encre n'est pas proposé (essai `fxtrial=encre`, Passe VX8) ; quatre styles d'impact au banc (`impact-choc`, `-perce`, `-dessine`, `-pixel`, Passe VX9) attendent son choix : lesquels, et pour quelles attaques. Les 6 protections et les 9 soutiens, identiques entre eux, restent à différencier. Puis le bouclier à hexagones (VX-2).
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; les combinaisons (sa note sur CS-8) sont mesurées, tranchées et construites (Passes SC3, SC4 : la Foulée après une ultime ou une super, Tout pour le tout ×4, la Détonation aussi sur un ralenti ou un désarmé, une action au plus 40 % de la vie) ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 

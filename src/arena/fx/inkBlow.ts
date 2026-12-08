@@ -169,7 +169,7 @@ void drawFx(vec2 p, float t, int L, float px) {
 `;
 
 /** the few tools of the bench's base (art-lab/vfx/lib.mjs) the shader draws with, under the same names */
-const HEAD = /* glsl */ `
+export const INK_HEAD = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 uniform float uTime, uFlip, uExposure;
@@ -191,7 +191,7 @@ void paint(vec3 c, float a) { a = sat(a); gCol = c * a + gCol * (1.0 - a); gA = 
 void light(vec3 c, float k) { gCol += c * max(k, 0.0) * uExposure; }
 `;
 
-const MAIN = /* glsl */ `
+export const INK_MAIN = /* glsl */ `
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   p.x *= uFlip;
@@ -200,14 +200,14 @@ void main() {
   gl_FragColor = vec4(gCol, gA);
 }`;
 
-const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+export const INK_VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 /** one blow's material: the flats by the blow's element, mirrored with it, drawn over the scene without touching its mask */
 export function inkMaterial(element: string, mirror: boolean, exposure: { value: number }, few: boolean): THREE.ShaderMaterial {
   const P = element === 'fire' ? INK_PALETTES.fire : INK_PALETTES.steel;
   const colour = (hex: number) => ({ value: new THREE.Color(hex) });
   return new THREE.ShaderMaterial({
-    vertexShader: VERTEX, fragmentShader: HEAD + INK_BLOW_GLSL + MAIN,
+    vertexShader: INK_VERTEX, fragmentShader: INK_HEAD + INK_BLOW_GLSL + INK_MAIN,
     uniforms: {
       uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure, uFew: { value: few ? 1 : 0 },
       uHot: colour(P.hot), uVif: colour(P.vif), uVif2: colour(P.vif2), uDeep: colour(P.deep), uInk: colour(P.ink),
