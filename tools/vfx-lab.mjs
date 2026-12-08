@@ -97,17 +97,41 @@ async function arena(time) {
     const A = window.__arena;
     // the duel held at the module's own moment (before placing: the fighters move), refused aloud when the duel does not know it
     if (mod.STAGE.pose && !A.jump(mod.STAGE.pose)) throw new Error(`STAGE.pose '${mod.STAGE.pose}': not a moment of this duel (${A.presetNames().join(', ')})`);
-    const fx = create(THREE, mod, { lab: false, blending: maskSafeBlending('normal', true) });
     // 'foe': laid on the one Ren strikes; 'ren': carried by Ren, the blow coming from the opponent
     const ren = A.fighters.ren.pos, foe = A.fighters.marek.pos;
     const [at, striker] = mod.STAGE.on === 'ren' ? [ren, foe] : [foe, ren];
-    fx.mesh.position.set(at.x + Math.sign(striker.x - at.x) * (mod.STAGE.x ?? 0), at.y + mod.STAGE.y, at.z + mod.STAGE.z);
-    fx.mesh.quaternion.copy(A.camera.quaternion);
-    if (A.camera.layers.isEnabled(2)) fx.mesh.layers.set(2);
-    A.scene.add(fx.mesh);
-    // the dust takes the ground's colour at that hour; the exposure is the game's own for its effects
-    fx.set({ flip: striker.x < at.x ? 1 : -1, exposure: day ? 0.72 : 0.5, dust: day ? [0x5f5448, 0x9d8f7a] : [0x211f2c, 0x46424f] });
-    window.__study = fx;
+    const centre = new THREE.Vector3(at.x + Math.sign(striker.x - at.x) * (mod.STAGE.x ?? 0), at.y + mod.STAGE.y, at.z + mod.STAGE.z);
+    const flip = striker.x < at.x ? 1 : -1;
+    // one plane before the fighters; with STAGE.depth a second one behind them, that their bodies really hide (the shader reads uPass)
+    const plane = (pass) => {
+      const fx = create(THREE, mod, { lab: false, blending: maskSafeBlending('normal', true) });
+      if (pass) fx.material.uniforms.uPass = { value: pass };
+      fx.mesh.position.copy(centre);
+      if (pass < 0) { fx.material.depthTest = true; fx.mesh.position.z = -0.35; }
+      fx.mesh.quaternion.copy(A.camera.quaternion);
+      if (A.camera.layers.isEnabled(2)) fx.mesh.layers.set(2);
+      A.scene.add(fx.mesh);
+      // the dust takes the ground's colour at that hour; the exposure is the game's own for its effects
+      fx.set({ flip, exposure: day ? 0.72 : 0.5, dust: day ? [0x5f5448, 0x9d8f7a] : [0x211f2c, 0x46424f] });
+      return fx;
+    };
+    const planes = mod.STAGE.depth ? [plane(1), plane(-1)] : [plane(0)];
+    // what the effect does to the scene (mod.react(t)): up to two lights of the arena's own rig and a tint on each fighter
+    const lamps = [0, 1].map(() => A.lights.add({ pos: [0, -5, 0], color: [1, 1, 1], intensity: 0, radius: 8, kind: 'steady', priority: 11 }, 'study', 0));
+    let tint = null;
+    const present = A.presentFighters.bind(A);
+    A.presentFighters = (dt) => { present(dt); if (tint) for (const [id, k] of [['ren', tint.ren], ['marek', tint.foe]]) { const f = A.fighters[id]; f.tint = f.tint.map((v, i) => v * (k?.[i] ?? 1)); } };
+    window.__study = { set: ({ time }) => {
+      for (const p of planes) p.set({ time });
+      const r = mod.react?.(time);
+      if (!r) return;
+      tint = r.tint ?? null;
+      lamps.forEach((l, i) => {
+        const [x, y, red, green, blue, intensity, radius] = r.lights?.[i] ?? [0, 0, 0, 0, 0, 0, 1];
+        l.pos.set(centre.x + (flip * x * mod.STAGE.size) / 2, centre.y + (y * mod.STAGE.size) / 2, 0.7);
+        l.color.setRGB(red, green, blue); l.intensity = intensity; l.radius = radius; l.scale = l.targetScale = intensity > 0 ? 1 : 0;
+      });
+    } };
     return { ren: ren.x.toFixed(2), foe: foe.x.toFixed(2), duration: mod.DURATION, moments: mod.STAGE.moments ?? [0.2, 0.35, 0.6] };
   }, { day: !!time, name });
   console.log(`arena ${time || 'night'}: ren x ${where.ren}, opponent x ${where.foe}`);

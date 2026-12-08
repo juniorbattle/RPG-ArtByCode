@@ -21,6 +21,7 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `taillade.mjs` | les autres coups tranchants en aplats avec trait d’encre (essai non retenu, Passe VX8) : son shader, `ink/inkCut.ts`, ne sert plus qu’au banc |
 | `impact-choc.mjs`, `impact-perce.mjs`, `impact-dessine.mjs`, `impact-pixel.mjs` | quatre styles d’impact différents par la silhouette, le sens, le rythme et la matière (études, Passe VX9, rien dans le jeu) : l’écrasement, la pointe, la planche de manga, les gros pixels |
 | `eclat.mjs` et `eclat-<attaque>.mjs` | « L’éclat », **dans le jeu** (Passe VX11) : UN rendu de lumière commun et une structure par attaque (`simple`, `lourd`, `taille`, `fente`, `tourbillon`, `estoc`) ; le dessin et les nombres sont dans `src/arena/fx/eclatShapes.ts`, que le banc lit |
+| `magie.mjs` et `sort-feu.mjs`, `sort-malefice.mjs`, `sort-givre.mjs` | trois **sorts** d’étude (Passe VX12, rien dans le jeu) sur un socle commun (feu, rayon, étincelle, sceau au sol, plans devant et derrière) : une boule de braise qui traverse l’air et laisse la cible brûler, un maléfice qui monte du sol et se ferme au-dessus d’elle, une gerbe de givre qui court au sol puis dresse ses cristaux |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
@@ -120,6 +121,15 @@ posée sur l'image. Ce qui l'a corrigé (`src/arena/fx/eclatShapes.ts`) :
 
 Un banc sur fond uni ne montre pas ce défaut : juger **dans l'arène**, de nuit et à midi.
 
+### Un effet qui prend la place des deux combattants (les sorts)
+
+Pour qu'un sort aille de la main à la cible, le carré de l'effet couvre les deux (`STAGE.size` 9 unités : le lanceur à x = -0,48, la cible à
++0,48, `magie.mjs`). Deux options de l'outil, facultatives :
+- `STAGE.depth` : l'outil pose deux plans, l'un devant les combattants et l'autre derrière eux, qui les cachent vraiment ; le shader lit
+  `uPass` (1 devant, -1 derrière, 0 au banc) et ne dessine que sa part (`inFront()`, `inBack()`) ;
+- `export function react(t)` : ce que l'effet fait à la scène, deux lumières de l'arène au plus et une teinte par combattant
+  (`{ lights: [[x, y, r, g, b, force, portée]], tint: { ren, foe } }`, x et y dans le repère de l'effet).
+
 ## 6. Les volumes (explosions, flammes, fumées épaisses)
 
 Vu dans la famille « réaliste » du dépôt, non essayé ici :
@@ -156,6 +166,8 @@ d'images au démarrage**, puis de jouer la planche : à décider, c'est un autre
 | un mur lu comme une pièce d'échecs, une tombe | une silhouette sans le détail qui la nomme | le détail qui ne trompe pas (créneaux, meurtrière à sa place), jugé en gris |
 | un solide « mangé aux mites » | la déchirure au bruit sur de la pierre | l'écroulement bloc par bloc |
 | « grains de riz » en guise de traits de lumière | des traits courts à bouts ronds | des aiguilles, plus longues et moins nombreuses |
+| « baguettes » : des rayons tous pareils | même longueur, même instant, halo d'égale largeur | un croc large à la base qui se perd (`fang`), des longueurs, des écarts et des départs inégaux |
+| des coins sombres dans le halo d'un anneau | une brèche à un seul bord net coupe aussi le halo | la brèche fondue des deux côtés (`breach`), le halo à peine baissé |
 
 ## 8. Passer du banc au jeu
 
@@ -191,7 +203,8 @@ toucher ni au socle, ni à l'outil, ni à rien dans `src/`.
 5. **Les couches 3 à 8**, une à une.
 6. **Les planches**, à chaque tour : `node tools/vfx-lab.mjs <dossier> all --fx=<nom>` (`BASE_URL` = le serveur). Ouvrir chaque image :
    `couches.png` (chaque couche apporte-t-elle quelque chose ?), `temps.png` (les phases se distinguent-elles ?), `controle.png` (gris, gros
-   plan), `jeu-nuit.png` et `jeu-jour.png` (dans l'arène). Corriger ce qui tombe dans le tableau des rejets (§ 7).
+   plan), `jeu-nuit.png` et `jeu-jour.png` (dans l'arène). Corriger ce qui tombe dans le tableau des rejets (§ 7). Ne rien retoucher sous `art-lab/`
+   pendant qu'une capture tourne : le serveur recharge la page et elle échoue.
 7. **Le film** : `node tools/vfx-lab.mjs <dossier> clip --fx=<nom>` (ffmpeg dans le PATH, ou `FFMPEG=<chemin>`). L'envoyer avec les planches
    et dire ce qui reste faible.
 8. **Le responsable juge en mouvement.** Rien n'entre dans le jeu avant son accord.
@@ -203,4 +216,8 @@ toucher ni au socle, ni à l'outil, ni à rien dans `src/`.
 - Rempart : la lame adverse se lit comme un croissant détaché ; le flash cache les fissures au contact.
 - Aucun des deux n'éclaire l'arène, ne secoue la caméra ni n'a de son ; jugés sur un duel figé, coût non mesuré.
 - Le grain des personnages (touche P du banc) est une piste, pas un choix : le moteur actuel dessine à pleine définition.
-- Deux familles éprouvées (un coup, une construction). Les volumes (§ 6) et les sceaux au sol restent à essayer.
+- Trois familles éprouvées (un coup, une construction, un sort avec son sceau au sol). Les volumes (§ 6) restent à essayer : les flammes et
+  l'explosion des sorts sont des formes à plat creusées par un bruit.
+- Les sorts : un carré de 9 unités qui boucle à chaque pixel ne passera pas tel quel en jeu (carrés plus petits, particules du moteur ou
+  planches cuites), leur coût n'est pas mesuré, et le moteur d'aujourd'hui ne lance un effet qu'à l'instant du contact : ni projectile
+  pendant la charge, ni rien qui dure sur un combattant.

@@ -537,9 +537,36 @@ Sa demande, mot pour mot : « je veux une style unique mais des vfx varies car l
 
 **Pensée** : pour un effet entièrement calculé, mesurer aussi le temps de compilation, pas seulement le coût par image : une petite fonction recopiée dans chaque trait se paie au chargement.
 
+## Passe VX12 — Trois sorts à l'essai : feu, maléfice, givre (étude, rien dans le jeu) (2026-12-08)
+
+Sa demande, mot pour mot : « ok et pour le reste... qu'en est il des attaques pour des boules de feu et sort magique pouvant bruler et tout bref on est trop restreint et donc on optimise pas notre affichage vfx comme nos references voulues ». Il a demandé « pause » en cours de route, puis « on peut reprendre ». `src/` inchangé.
+
+### Ce que le jeu montre aujourd'hui (lu dans le code, vu en captures) — [OK]
+- Aucune compétence de feu ni de tir : chaque compétence offensive est un coup au corps à corps.
+- Les trois sorts néfastes dessinent sur **celui qui les lance** : `q_dust` et `q_palsy` empruntent `k_feint` (deux entailles dorées sur Ren), `q_hex` emprunte `k_focus` (un bonus sur soi) ; `combatFx` joue ces recettes sur le lanceur. Un défaut, non corrigé (étude seule).
+- Les états néfastes ont tous la forme d'un bonus, seule la couleur change (brûlure, aveuglement, saignement, malédiction, paralysie) ; le poison, celle d'un affaiblissement. Le visuel d'un état joue une fois à la pose : rien ne dure.
+- Le moteur lance un effet à l'instant du contact : pas de projectile pendant la charge, rien qui reste sur un combattant.
+
+### Fait — [OK]
+- Trois études, un même style, trois trajets : `sort-feu.mjs` « Boule de braise » (2,2 s : un sceau sous le lanceur, des braises qui spiralent, la boule traverse l'air, éclate, la cible brûle) ; `sort-malefice.mjs` « Maléfice », pour le sort du jeu (1,9 s : une ombre rampe, un sceau à sept branches sous la cible, des chaînes montent, un œil s'ouvre au-dessus puis se ferme d'un coup, la marque reste) ; `sort-givre.mjs` « Gerbe de givre » (1,9 s : la fêlure court au sol, huit cristaux surgissent autour de la cible puis volent en éclats). Socle commun : `magie.mjs`.
+- L'outil `tools/vfx-lab.mjs` : `STAGE.depth` (un second plan derrière les combattants) et `react(t)` (deux lumières de l'arène, une teinte par combattant) ; dits dans `art-lab/vfx/README.md` et l'en-tête de `lib.mjs`.
+- Planches et films dans l'arène, de nuit et à midi, envoyés avec la planche de ce que le jeu montre aujourd'hui. Sur 41 instants : noir pur 0 % ; blanc écrêté au plus 0,25 % (feu), 0,01 % (maléfice), 0,18 % (givre). Le violet du maléfice reste violet à travers l'étalonnage de nuit.
+- Vérifié : typecheck, tests 1021 sur 1021 (avec la copie temporaire de `three` pour `arena-day`, retirée), build, `art:validate`.
+
+### Ce qui n'a pas tenu — [KO]
+- Feu : une première explosion petite et délavée, la brûlure en deux piliers ; des braises en « grains de riz » (aplats sans halo) ; un bord droit dans l'éclatement (la tête de la traînée coupée net).
+- Maléfice : à midi l'éclat final en baguettes toutes pareilles et un long trait en travers de la tête ; des coins sombres dans le halo des anneaux (une brèche à un seul bord net coupait le halo) ; les griffes de l'ombre coupées par leur case. Tous redessinés ou corrigés.
+- Une capture a échoué parce qu'un module avait été retouché pendant qu'elle tournait : le serveur de développement recharge la page.
+
+### Reste — [?]
+- Son jugement en mouvement. Rien n'est dans le jeu : pas de son, pas de version calme du mouvement réduit, jugés sur un duel figé, **coût non mesuré** (un carré de 9 unités qui couvre les deux combattants ne passera pas tel quel).
+- L'entrée dans le jeu se coupe en deux. Habiller le Maléfice, la Poudre, le Toucher et les états néfastes ne change que le visuel, mais le moteur doit apprendre à lancer pendant la charge et à garder une marque. Une boule de feu est une **compétence nouvelle** : une décision de gameplay, avec sa mesure au laboratoire. La Poudre, le Toucher et les états n'ont pas encore leur étude.
+
+**Pensée** : ce qui distingue deux sorts est le trajet (par l'air, par le sol, d'au-dessus) avant la couleur.
+
 ## À reprendre (par priorité)
 
-**00k. Les effets de combat (Passes VX1 à VX11, 07/12)** : **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux, les 7 protections (le bouclier à hexagones avant / après, VX-2) et les 9 soutiens, la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné.
+**00k. Les effets de combat (Passes VX1 à VX11, 07/12)** : **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux, les 7 protections (le bouclier à hexagones avant / après, VX-2) et les 9 soutiens, la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **Les sorts (Passe VX12, 08/12)** : trois études (boule de feu, Maléfice, gerbe de givre) montrées, à son jugement ; une boule de feu serait une compétence nouvelle. Défaut du jeu vu et non corrigé : la Poudre aveuglante, le Toucher engourdissant et le Maléfice dessinent leur effet sur le lanceur, et les états néfastes ont la forme d'un bonus.
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; les combinaisons (sa note sur CS-8) sont mesurées, tranchées et construites (Passes SC3, SC4 : la Foulée après une ultime ou une super, Tout pour le tout ×4, la Détonation aussi sur un ralenti ou un désarmé, une action au plus 40 % de la vie) ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 

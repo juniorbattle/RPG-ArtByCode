@@ -10,6 +10,8 @@
 //                        'dodge', 'renCharge', 'start'... Sans elle, les deux combattants en garde d'ouverture
 //               key      l'instant (0 à 1) des planches « couches » et « contrôle » (défaut 0,27) : le moment le plus parlant
 //               focus    [x, y] du gros plan ; moments : les trois instants pris dans l'arène
+//               depth    vrai : dans l'arène, un second plan derrière les combattants (le shader lit uPass : 1 devant, -1 derrière)
+//   react(t)  facultatif : { lights, tint }, ce que l'effet fait à l'arène à l'instant t (README § 5, magie.mjs)
 //   GLSL      ses constantes, ses fonctions et `void drawFx(vec2 p, float t, int L, float px)`
 // Le repère : p dans [-1, 1]², y vers le haut, le point d'impact en (0, 0), celui qui frappe à GAUCHE (le socle retourne l'image au besoin) ;
 // t va de 0 à 1 ; L est la couche montrée (1 à 8) ; px la taille d'un pixel dans le repère. On dessine avec paint() et light().
