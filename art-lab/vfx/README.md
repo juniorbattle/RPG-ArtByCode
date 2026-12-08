@@ -20,6 +20,7 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `coup-lourd.mjs` | le coup lourd en aplats avec trait d'encre (VX-3, adopté) : son shader est `src/arena/fx/inkBlow.ts`, que le jeu joue pour le coup lourd des deux camps |
 | `taillade.mjs` | les autres coups tranchants en aplats avec trait d'encre (essai, Passe VX8) : son shader est `src/arena/fx/inkCut.ts`, que le jeu ne joue que sur le serveur de développement avec `fxtrial=encre` |
 | `impact-choc.mjs`, `impact-perce.mjs`, `impact-dessine.mjs`, `impact-pixel.mjs` | quatre styles d’impact différents par la silhouette, le sens, le rythme et la matière (études, Passe VX9, rien dans le jeu) : l’écrasement, la pointe, la planche de manga, les gros pixels |
+| `eclat.mjs` et `eclat-<attaque>.mjs` | « L’éclat » : UN rendu de lumière commun (`eclat.mjs`) et une structure par attaque (`simple`, `lourd`, `taille`, `fente`, `tourbillon`, `estoc`) : étude à son jugement, rien dans le jeu (Passe VX10) |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
@@ -105,6 +106,19 @@ Une seule passe, en couleur prémultipliée, avec deux gestes :
 
 Au-dessus de 1 (HDR) seulement sur les parties fines : le fil, la pointe, le point d'impact, les étincelles. L'exposition du jeu ne s'applique
 qu'aux lumières, jamais à l'encre ni à la fumée.
+
+### Ne pas faire « autocollant »
+
+Son jugement sur un premier essai de lumière (07/12) : « trop autocollant ». Un effet de lumière peint en aplats se lit comme une vignette
+posée sur l'image. Ce qui l'a corrigé (`eclat.mjs`) :
+- ajouter la lumière au lieu de la peindre ; ne garder qu'un peu de couverture pour qu'elle reste colorée à midi ;
+- jamais de bord net ni de contour : le trait est fait de **filaments** (un bruit étiré dans son sens), ses bords s'effilochent, sa queue
+  est presque transparente, seul son cœur blanchit. Chaque forme doit donc dire où l'on est **le long** et **en travers** d'elle ;
+- mettre l'effet **dans** la scène : sa lumière sur le sol et les combattants, la cible qui s'allume de sa couleur, et un second plan
+  derrière elle pour ce qui doit l'entourer ;
+- éteindre le halo avant le bord du quad, sinon un carré se découpe.
+
+Un banc sur fond uni ne montre pas ce défaut : juger **dans l'arène**, de nuit et à midi.
 
 ## 6. Les volumes (explosions, flammes, fumées épaisses)
 
