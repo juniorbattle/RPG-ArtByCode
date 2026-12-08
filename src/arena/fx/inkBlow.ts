@@ -1,11 +1,10 @@
-/** VX-3, an essai (the operator's « Un essai sur le coup lourd d’abord », journal Passe VX6): the heavy blow drawn in three flats with an ink line and a
- *  toothed white edge, in place of the glowing gradient crescent, its star and its square sparks; the ring, the light, the shake, the flash, the push, the
- *  smoke and the ground mark stay. DEV server only, `?fxtrial=encre` on a duel under the version 2's rules: combatFx.ts reaches this module only under
- *  `import.meta.env.DEV`, so a production build leaves it out. The operator's answer moves it into src/arena/fx/ or deletes it.
+/** The heavy blow drawn in three flats with an ink line and a toothed white edge (the operator's « Un essai sur le coup lourd d’abord », journal Passe VX6,
+ *  then « Oui, adopte-le », journal Passe VX7): both sides' plain heavy blow, in place of the glowing gradient crescent, its star and its square sparks; the
+ *  ring, the light, the shake, the flash, the push, the smoke and the ground mark stay (fxRecipes.ts). FxEngine.ink plays it. One square facing the camera,
+ *  one program, nothing loaded: the shapes, their tearing and their shards are all in the shader. Fewer shards under the game's reduced motion.
  *  The bench draws the same shader: art-lab/vfx/coup-lourd.mjs. */
 import * as THREE from 'three';
-import { maskSafeBlending } from '../atmosphere/SceneUniforms';
-import { LAYER_NOREFLECT } from '../atmosphere/ShadowAndReflection';
+import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
 
 export const INK_DURATION = 0.48;
 /** the side of the effect's square (m): 1 in the shader's frame is half of it */
@@ -22,6 +21,7 @@ const vec2 CENTER = vec2(-0.40, -0.22);     // the arc's centre, low and behind 
 const float RADIUS = 0.62;
 const float TH0 = 2.40;                     // where the gesture starts, high and behind
 const float WIDTH = 0.27;                   // the crescent's belly
+uniform float uFew;                         // 1 under the reduced motion: fewer shards and needles (unset on the bench: 0, all of them)
 
 // a spike of the impact, from the contact outward
 float spike(vec2 p, float a, float len, float wide) {
@@ -141,6 +141,7 @@ void drawFx(vec2 p, float t, int L, float px) {
   // 7. THE SHARDS: two-faced lozenges ringed with ink, and a few thin needles, mostly in the blow's direction
   if (L >= 7 && dot(p, p) < 1.3) {
     for (int i = 0; i < 5; i++) {
+      if (uFew > 0.5 && i >= 2) break;
       float fi = float(i);
       float life = sec / mix(0.24, 0.46, hash11(fi + 61.0));
       if (life >= 1.0) continue;
@@ -153,6 +154,7 @@ void drawFx(vec2 p, float t, int L, float px) {
       paint((o.y > 0.0 ? uHot * 1.7 : uVif * 1.35) * uExposure, 1.0 - smoothstep(-aa, aa, dm));
     }
     for (int i = 0; i < 6; i++) {
+      if (uFew > 0.5 && i >= 3) break;
       float fi = float(i);
       float life = sec / mix(0.13, 0.28, hash11(fi + 13.0));
       if (life >= 1.0) continue;
@@ -200,63 +202,16 @@ void main() {
 
 const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
-export interface InkTrial {
-  /** the blow on a fighter: its feet, how high its chest is, the side's element, the blow going toward -x */
-  play(feet: THREE.Vector3, chest: number, element: string, mirror: boolean): void;
-  update(dt: number): void;
-  clear(): void;
-  /** one draw under the loading screen, hidden and kept (it holds the program: FxEngine.warm's reason) */
-  warm(at: THREE.Vector3): void;
-  settle(): void;
-}
-
-/** `exposure`: the engine's own (FX_EXPOSURE), shared */
-export function createInkTrial(root: THREE.Group, camera: THREE.Camera, exposure: { value: number }): InkTrial {
-  const geometry = new THREE.PlaneGeometry(INK_SIZE, INK_SIZE);
-  const live: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; t: number }[] = [];
-  let held: THREE.Mesh | null = null;
-  const quaternion = new THREE.Quaternion(), eye = new THREE.Vector3();
-  const make = (element: string, mirror: boolean) => {
-    const P = element === 'fire' ? INK_PALETTES.fire : INK_PALETTES.steel;
-    const colour = (hex: number) => ({ value: new THREE.Color(hex) });
-    const material = new THREE.ShaderMaterial({
-      vertexShader: VERTEX, fragmentShader: HEAD + INK_BLOW_GLSL + MAIN,
-      uniforms: {
-        uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure,
-        uHot: colour(P.hot), uVif: colour(P.vif), uVif2: colour(P.vif2), uDeep: colour(P.deep), uInk: colour(P.ink),
-      },
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, ...maskSafeBlending('normal', true),
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 79; // the engine's slash layer
-    mesh.layers.set(LAYER_NOREFLECT);
-    root.add(mesh);
-    return mesh;
-  };
-  const drop = (mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>) => { root.remove(mesh); mesh.material.dispose(); };
-  return {
-    play(feet, chest, element, mirror) {
-      const mesh = make(element, mirror);
-      camera.getWorldPosition(eye);
-      const dx = eye.x - feet.x, dz = eye.z - feet.z, far = Math.hypot(dx, dz) || 1;
-      mesh.position.set(feet.x + (dx / far) * 0.4, feet.y + chest, feet.z + (dz / far) * 0.4); // toward the camera, over the sprite
-      camera.getWorldQuaternion(quaternion);
-      mesh.quaternion.copy(quaternion);
-      live.push({ mesh, t: 0 });
+/** one blow's material: the flats by the blow's element, mirrored with it, drawn over the scene without touching its mask */
+export function inkMaterial(element: string, mirror: boolean, exposure: { value: number }, few: boolean): THREE.ShaderMaterial {
+  const P = element === 'fire' ? INK_PALETTES.fire : INK_PALETTES.steel;
+  const colour = (hex: number) => ({ value: new THREE.Color(hex) });
+  return new THREE.ShaderMaterial({
+    vertexShader: VERTEX, fragmentShader: HEAD + INK_BLOW_GLSL + MAIN,
+    uniforms: {
+      uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure, uFew: { value: few ? 1 : 0 },
+      uHot: colour(P.hot), uVif: colour(P.vif), uVif2: colour(P.vif2), uDeep: colour(P.deep), uInk: colour(P.ink),
     },
-    update(dt) {
-      for (let i = live.length - 1; i >= 0; i--) {
-        const fx = live[i]!;
-        fx.t += dt;
-        camera.getWorldQuaternion(quaternion);
-        fx.mesh.quaternion.copy(quaternion);
-        fx.mesh.material.uniforms.uTime!.value = Math.min(1, fx.t / INK_DURATION);
-        if (fx.t >= INK_DURATION) { drop(fx.mesh); live.splice(i, 1); }
-      }
-    },
-    clear() { for (const fx of live.splice(0)) drop(fx.mesh); },
-    warm(at) { const mesh = make('steel', false); mesh.position.copy(at); held = mesh; },
-    settle() { if (held) held.visible = false; },
-  };
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, ...maskSafeBlending('normal', true),
+  });
 }

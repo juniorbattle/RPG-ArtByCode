@@ -16,7 +16,7 @@ const C = await load('/src/arena/fx/combatFx.ts');
 const P = await load('/src/arena/fx/fxPalettes.ts');
 const THREE = await load('three');
 
-const STEP_KINDS = new Set(['slash', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch']);
+const STEP_KINDS = new Set(['slash', 'ink', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch']);
 const recipes = Object.values(R.RECIPES);
 
 /** an engine that records what the director asks of it, run at once */
@@ -68,10 +68,36 @@ test('slow motion on the K.O. only: the time of the duel never stops', () => {
 
 test('a shock ring appears once, on the blow: nothing circular fires after it', () => {
   for (const r of recipes) {
-    const blow = r.steps.find((s) => s.kind === 'star')?.at ?? 0;
+    const blow = r.steps.find((s) => s.kind === 'star' || s.kind === 'ink')?.at ?? 0;
     assert.deepEqual(r.steps.filter((s) => s.kind === 'ring' && !s.p?.inward && s.at > blow + 0.16), [], r.id);
     assert.ok(r.steps.filter((s) => s.kind === 'ring' && !s.p?.inward).length <= 1, `${r.id}: two rings`);
   }
+});
+
+test('the heavy blow of both sides is one drawing in flats with an ink line, in place of the crescent, the star and the sparks; what lights and shakes the arena stays', async () => {
+  // the operator's « Un essai sur le coup lourd d’abord » then « Oui, adopte-le » (journal Passes VX6 / VX7)
+  for (const id of ['heavy', 'm_heavy']) {
+    const kinds = R.RECIPES[id].steps.map((s) => s.kind);
+    assert.equal(kinds.filter((k) => k === 'ink').length, 1, id);
+    assert.deepEqual(kinds.filter((k) => ['slash', 'star', 'burst'].includes(k)), [], id);
+    for (const k of ['light', 'ring', 'flash', 'punch', 'shake', 'decal', 'smoke']) assert.ok(kinds.includes(k), id + ': ' + k);
+    assert.equal(R.RECIPES[id].steps.find((s) => s.kind === 'ink').at, 0, 'on the blow');
+  }
+  // the others keep theirs until the operator says otherwise
+  assert.deepEqual(recipes.filter((r) => r.steps.some((s) => s.kind === 'ink')).map((r) => r.id).sort(), ['heavy', 'm_heavy']);
+  const play = (id, from, to) => { const { engine, calls } = recorder(); new D.FxDirector(engine).play(R.RECIPES[id], { source: unit(from), target: unit(to) }); return calls.find((c) => c[0] === 'ink'); };
+  const right = play('heavy', -2, 2), left = play('m_heavy', 2, -2);
+  assert.deepEqual([right[1].x, right[2], right[3].flip], [2, 'steel', false]);
+  assert.deepEqual([left[1].x, left[2], left[3].flip], [-2, 'fire', true]);
+  assert.ok(Math.abs(right[1].y - 2.75 * 0.55) < 1e-9, 'on the chest');
+  const I = await load('/src/arena/fx/inkBlow.ts');
+  assert.ok(I.INK_SIZE <= 4.4 && I.INK_DURATION < 0.5, 'no wider than a cut may be, gone in half a second');
+  const src = fs.readFileSync(path.join(ROOT, 'src/arena/fx/inkBlow.ts'), 'utf8');
+  assert.ok(/maskSafeBlending\('normal', true\)/.test(src) && !/THREE\.(Additive|Normal)Blending/.test(src), 'the scene\'s mask');
+  assert.ok(!/Math\.random\(/.test(src) && !/sampler2D/.test(src), 'all in the shader, the same each time');
+  assert.ok(/uFew > 0\.5 && i >= 2/.test(src) && /uFew > 0\.5 && i >= 3/.test(src), 'fewer shards under the reduced motion');
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8'), /this\.ink\(at, 'steel'\);\r?\n\s*this\.held/, 'drawn once under the loading screen');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src/lab/inkBlow.ts')) && !/fxtrial/.test(fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8')), 'the trial is gone');
 });
 
 test('the night\'s accent: Ren\'s blows and the opponent\'s stay in the amber, a guard stays cold', () => {

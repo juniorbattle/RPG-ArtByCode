@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
 import { LAYER_NOREFLECT } from '../../atmosphere/ShadowAndReflection';
 import { FX_PALETTES, type FxElement, type FxPalette } from './fxPalettes';
+import { INK_DURATION, INK_SIZE, inkMaterial } from './inkBlow';
 
 /**
  * Procedural combat FX engine (Octopath-style: white-hot cores that bloom,
@@ -345,6 +346,7 @@ export class FxEngine {
     this.burst(at, 'steel', { count: 2, soft: true });
     this.smoke(at, { count: 2 });
     this.converge(at, 'steel', { count: 4 });
+    this.ink(at, 'steel');
     this.held = this.live.splice(0);
   }
 
@@ -564,6 +566,27 @@ export class FxEngine {
         material.uniforms.uSweep!.value.set(head, tail);
         material.uniforms.uOpacity!.value = (k > 0.8 ? (1 - k) / 0.2 : 1) * (dark ? 0.7 : 1);
         return k < 1;
+      },
+      dispose: () => { this.root.remove(mesh); geometry.dispose(); material.dispose(); },
+    });
+  }
+
+  /** The plain heavy blow's cut in flats with an ink line (inkBlow.ts): one square on the one it lands on, mirrored with the blow. */
+  ink(position: Vec, element: FxElement, options: { flip?: boolean } = {}): void {
+    const geometry = new THREE.PlaneGeometry(INK_SIZE, INK_SIZE);
+    const material = inkMaterial(element, options.flip === true, FX_EXPOSURE, this.reduced);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.copy(this.nudge(position, 0.4));
+    mesh.renderOrder = FX_LAYER.slash;
+    mesh.frustumCulled = false;
+    this.put(mesh);
+    let t = 0;
+    this.add({
+      update: (dt, camera) => {
+        t += dt;
+        this.billboard(mesh, camera);
+        material.uniforms.uTime!.value = Math.min(1, t / INK_DURATION);
+        return t < INK_DURATION;
       },
       dispose: () => { this.root.remove(mesh); geometry.dispose(); material.dispose(); },
     });

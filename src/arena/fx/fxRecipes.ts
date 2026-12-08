@@ -9,12 +9,12 @@ import { looksOf } from '../../combat/skillbook';
  * A duel is not a turn: the simulation says when a blow lands, so a blow's recipe starts on that blow, at 0. Ren owns gold and steel, the opponent
  * the fire of his forge-red blade, guards a cold sky blue: at night the amber stays the one warm accent. The rules of RPGThreeJS hold: a shock ring
  * appears once, on the blow, nothing circular fires after it; a seal belongs to spells, and no one in this duel casts any; a cut carries its dark
- * blade under it (the engine's slash). Slow motion only on the K.O.: « le temps ne s'arrête jamais », the operator's choice of journal Passe FX2.
+ * blade under it (the engine's slash). The plain heavy blow is drawn in flats with an ink line instead (inkBlow.ts, « Oui, adopte-le », journal Passe VX7). Slow motion only on the K.O.: « le temps ne s'arrête jamais », the operator's choice of journal Passe FX2.
  * Sizes are world units, set against fighters 2.9 m tall: a blow must leave the one who takes it readable. */
 
 export type FxAnchor = 'source' | 'sourceChest' | 'sourceGround' | 'target' | 'targetChest' | 'targetGround' | 'contact' | 'contactGround' | 'sky';
 
-export type FxStepKind = 'slash' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
+export type FxStepKind = 'slash' | 'ink' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
   | 'converge' | 'orbit' | 'fissure' | 'shake' | 'flash' | 'slowmo' | 'speedLines' | 'punch';
 
 export interface FxStep {
@@ -54,9 +54,10 @@ const lightBlow = (id: string, element: FxElement, angle: number): FxRecipe => r
   s(0.02, 'shake', undefined, { magnitude: 0.35 }),
 ]);
 
-const heavyBlow = (id: string, element: FxElement, angle: number): FxRecipe => recipe(id, element, 0.85, [
-  s(0, 'slash', 'targetChest', { size: 3.8, angle, duration: 0.3, thickness: 1 }),
-  ...landed(0.02, 2.1, 36, 18),
+/** the cut, its burst and its shards are one drawing (the ink step): what stays beside it is what lights, shakes and marks the arena */
+const heavyBlow = (id: string, element: FxElement): FxRecipe => recipe(id, element, 0.85, [
+  s(0, 'ink', 'targetChest'),
+  lit(0.02, 18, 0.405),
   s(0.02, 'ring', 'targetGround', { radius: 1.9, duration: 0.42 }),
   s(0.02, 'flash', undefined, { opacity: 0.1, duration: 0.14 }),
   s(0.02, 'punch', 'targetChest', { duration: 0.32, amount: 0.7 }),
@@ -116,8 +117,8 @@ const KO: FxRecipe = recipe('ko', 'gold', 1.9, [
 
 export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
   // ---- the two plain blows, each side its colour
-  lightBlow('light', 'steel', -0.5), heavyBlow('heavy', 'steel', -0.35),
-  lightBlow('m_slash', 'fire', 0.5), heavyBlow('m_heavy', 'fire', 0.4),
+  lightBlow('light', 'steel', -0.5), heavyBlow('heavy', 'steel'),
+  lightBlow('m_slash', 'fire', 0.5), heavyBlow('m_heavy', 'fire'),
   // ---- Ren's offensive skills
   recipe('t1', 'lightning', 0.65, [ // Coup éclair: a bolt where the blade lands
     s(0, 'bolt', 'targetChest', { duration: 0.3, width: 0.1 }),
