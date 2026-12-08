@@ -578,9 +578,37 @@ Sa demande, mot pour mot : « Oui, mets-les » (les sept essais de la Passe VX14
 
 **Pensée** : une compilation et une image se paient séparément, et le remède de l'une peut ruiner l'autre : mesurer les deux après chaque retouche d'un shader. Un effet posé sur un corps se juge sur le corps qui le portera.
 
+## Passe VX17 — Ce qu'on voit pendant qu'une protection tient : l'essai (étude, rien dans le jeu) (2026-12-08)
+
+Sa demande, mot pour mot : « Oui, un essai » (à la question posée après VX16). Rien dans `src/`.
+
+### Mesuré avant de dessiner
+- Cinq protections de Ren contre les sept rivaux, six graines chacune, l'ordinateur : une protection tient 13 à 21 s (Garde de riposte 3 s, Pas de côté 6 s), encaisse 3 à 8 coups, finit presque toujours par le temps ; un combattant en porte une 27 à 32 % du duel (74 à 77 % pressées dès que prêtes, NK-25). La marque reste donc sous les yeux : petite, rien sur le visage, et vivante surtout au coup.
+
+### Fait — [OK]
+- Une règle pour les sept : un reste de la pose au sol et sur le corps ; au coup encaissé la structure revient un instant ; clignotement dans les deux dernières secondes (30 % de la durée pour les brèves) ; chute en 0,35 s. Rempart : le bord d'hexagones qui reçoit ; Peau de fer : la teinte d'acier, un reflet, un cercle clouté ; Garde de riposte : la lame mince, sa pointe qui bat ; Arc-boutement : un chevron et les fentes en braises ; Égide : la couronne ; Porte de Fer : les pointes plantées ; Peau d'ours : la crête de mèches.
+- `art-lab/vfx/tenue.mjs` (les dessins), `tenue-<nom>.mjs` (le banc, six secondes écrites), `tenue-duel.mjs` : posée dans un VRAI duel de l'arène sans rien changer au jeu (elle lit la protection de chacun et les coups reçus par `onDuelEvents`).
+- Deux variantes montrées : A au sol et sur le corps (proposée), B au sol seul (Peau d'ours, Porte de Fer et Égide y disparaissent presque).
+
+### Ce qui n'a pas tenu — [KO]
+- La Peau de fer : des lames restées sur le corps flottaient au-dessus de Ren accroupi (hauteurs fixes) ; remplacées pendant la tenue par le cercle clouté, les lames ne revenant qu'au coup. Le reflet abaissé pour la même raison.
+- La couronne de l'Égide se confondait à midi avec la coiffe d'Ilse (montée, posée sur un fond sombre) ; les cercles au sol disparaissaient à midi (même fond sombre).
+- Une retouche de `tenue.mjs` pendant que le film se capturait a rechargé la page et l'a fait échouer (la règle du README, § 9, oubliée).
+
+### Preuves
+- Les sept lues en duel réel de l'arène (tenue, coup encaissé, alerte, chute), de nuit et à midi ; film de trois duels (64 s, six des sept) : aucune erreur de page.
+- Banc (41 instants, les sept modules) : noir pur 0,00 % partout, blanc 0,56 % au plus.
+- Coût, 1920 × 1080, Radeon 780M, deux marques tenues en continu, 5 tours : écart par tour de −0,3 à +2,2 ms (médiane +0,9), la mesure troublée par un autre processus et la dérive de la carte ; la passe de scène +0,1 à +0,9 ms. Quatre carrés dessinés de plus. **Le chargement n'est pas mesuré.**
+
+### Reste — [?]
+- Son jugement en mouvement (A, B ou autre chose) avant toute entrée dans le jeu. À l'intégration : le temps de chargement (un programme de plus par protection apportée, à mesurer), le coût par image sur d'autres paires, le mouvement réduit en jeu, les cinématiques (rien ne doit s'y voir), une protection arrachée par « Désarmement » tombe aujourd'hui comme une protection finie (pas de dessin à part), le son.
+- La Peau de fer reste la plus faible sur le corps à midi.
+
+**Pensée** : une marque qui reste quinze secondes se juge pendant que le combat bouge : ce qui est posé à hauteur fixe se trahit dès que le corps s'accroupit.
+
 ## À reprendre (par priorité)
 
-**00k. Les effets de combat (Passes VX1 à VX16, 07 et 08/12)** : **les effets offensifs sont au premier plan** (sa demande, Passe VX15) : toute nouvelle attaque ou tout nouveau sort suit cette règle. **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux et les 9 soutiens (**les 7 protections sont dans le jeu**, « Oui, mets-les », Passe VX16 : à juger en jeu ; un essai reste à montrer de ce qui se voit **pendant** qu'une protection tient), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **Les sorts (Passes VX12, VX13, 08/12)** : **les trois néfastes sont dans le jeu** (« Oui, les néfastes »), avec une marque par état ; à juger en jeu, et leur son à décider (ils gardent les sons empruntés, au contact). La boule de feu et la gerbe de givre restent des études : une boule de feu serait une compétence nouvelle.
+**00k. Les effets de combat (Passes VX1 à VX17, 07 et 08/12)** : **les effets offensifs sont au premier plan** (sa demande, Passe VX15) : toute nouvelle attaque ou tout nouveau sort suit cette règle. **« L'éclat » est dans le jeu** (« Oui, construis-les », Passe VX11) : coups simples et lourds des deux camps, Taille éclair, Fente, Tourbillon, Estoc et les compétences qui les empruntent ; à juger dans une vraie partie. Restent de sa fiche relue, à construire avec la méthode (`art-lab/vfx/README.md`, skill `effet-vfx`), dans ce style et un essai montré avant d'entrer dans le jeu : les attaques des rivaux et les 9 soutiens (**les 7 protections sont dans le jeu**, « Oui, mets-les », Passe VX16 : à juger en jeu ; ce qui se voit **pendant** qu'une protection tient est **à l'essai, montré** (Passe VX17, `art-lab/vfx/tenue.mjs`) : son choix, A au sol et sur le corps (proposé) ou B au sol seul, avant toute entrée dans le jeu), la couleur des effets la nuit autour d'eux seulement (VX-1), un effet propre aux compétences qui en empruntent un par petits lots, son emprunté (VX-4), l'onde de choc après les coups (VX-5). À lui demander : les huit compétences sous condition entrent-elles dans VX-4. Le rapport : `briefs/etude-glsl-studies.md`. Son avis sur les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » n'est pas donné. **Les sorts (Passes VX12, VX13, 08/12)** : **les trois néfastes sont dans le jeu** (« Oui, les néfastes »), avec une marque par état ; à juger en jeu, et leur son à décider (ils gardent les sons empruntés, au contact). La boule de feu et la gerbe de givre restent des études : une boule de feu serait une compétence nouvelle.
 
 **00j. D'autres compétences et le souffle (Passes SK5 à SK7)** : neuf compétences et la règle des charges qui reviennent une à une (NK-20, A3) construites, ses trois réponses d'après appliquées (NK-23 à NK-25). **Reste** : (1) les compétences sous conditions (sa note sur NK-1) sont construites (Passes SC1, SC2 : huit `c_*`, la marque « ×n ») ; les combinaisons (sa note sur CS-8) sont mesurées, tranchées et construites (Passes SC3, SC4 : la Foulée après une ultime ou une super, Tout pour le tout ×4, la Détonation aussi sur un ralenti ou un désarmé, une action au plus 40 % de la vie) ; la barre du duel qui coupe les noms longs sous 667 de large (antérieur, Passe SC2) ; (2) son essai en jeu, dont les protections qui pèsent 74 à 77 % d'un duel (NK-25) ; (3) l'outil `tools/auto-lab.mjs price` périmé.
 
