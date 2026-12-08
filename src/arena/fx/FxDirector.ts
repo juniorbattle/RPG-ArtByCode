@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FxEngine } from './FxEngine';
+import type { EclatShape } from './eclatShapes';
 import type { FxElement } from './fxPalettes';
 import type { FxAnchor, FxRecipe, FxStep } from './fxRecipes';
 
@@ -64,7 +65,7 @@ export class FxDirector {
     const to = () => this.anchor(step.to, ctx);
     switch (step.kind) {
       case 'slash': engine.slash(at, element, { size: num('size', 3.5), angle: mirror ? -num('angle', 0) : num('angle', 0), duration: num('duration', 0.3), flip: (p.flip === true) !== mirror, thickness: num('thickness', 0.8) }); break;
-      case 'ink': engine.ink(at, element, { flip: mirror }); break;
+      case 'eclat': engine.eclat(at, p.shape as EclatShape, element, { flip: mirror }); break;
       case 'star': engine.impactStar(at, element, num('size', 2.2), num('duration', 0.28)); break;
       case 'burst': {
         const along = new THREE.Vector3(Math.sign(ctx.target.position.x - ctx.source.position.x) || 1, 0.1, 0.25).normalize();

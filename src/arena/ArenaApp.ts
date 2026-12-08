@@ -830,8 +830,8 @@ export class ArenaApp {
       a.pos.x = HOME[id] + facing * (p.off + p.knock);
       // the acting fighter draws in front (its blade over the other's body)
       a.pos.z = f.state === 'acting' ? 0.14 : -0.06;
-      const k = p.flash;
-      a.tint = [1 + 0.35 * k, 1 + 0.3 * k, 1 + 0.22 * k];
+      const k = p.flash, g = this.combatFx?.tint(id) ?? [1, 1, 1];
+      a.tint = [(1 + 0.35 * k) * g[0], (1 + 0.3 * k) * g[1], (1 + 0.22 * k) * g[2]];
       a.t = 0;
       p.lastClip = clip;
     }

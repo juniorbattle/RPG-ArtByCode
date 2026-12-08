@@ -14,9 +14,11 @@ const V = await load('/src/combat/v2duel.ts');
 const G = await load('/src/arena/dynamicView.ts');
 const C = await load('/src/arena/fx/combatFx.ts');
 const P = await load('/src/arena/fx/fxPalettes.ts');
+const E = await load('/src/arena/fx/eclatShapes.ts');
+const T = await load('/src/arena/fx/eclat.ts');
 const THREE = await load('three');
 
-const STEP_KINDS = new Set(['slash', 'ink', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch']);
+const STEP_KINDS = new Set(['slash', 'eclat', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch']);
 const recipes = Object.values(R.RECIPES);
 
 /** an engine that records what the director asks of it, run at once */
@@ -68,50 +70,78 @@ test('slow motion on the K.O. only: the time of the duel never stops', () => {
 
 test('a shock ring appears once, on the blow: nothing circular fires after it', () => {
   for (const r of recipes) {
-    const blow = r.steps.find((s) => s.kind === 'star' || s.kind === 'ink')?.at ?? 0;
+    const blow = r.steps.find((s) => s.kind === 'star' || s.kind === 'eclat')?.at ?? 0;
     assert.deepEqual(r.steps.filter((s) => s.kind === 'ring' && !s.p?.inward && s.at > blow + 0.16), [], r.id);
     assert.ok(r.steps.filter((s) => s.kind === 'ring' && !s.p?.inward).length <= 1, `${r.id}: two rings`);
   }
 });
 
-test('the heavy blow of both sides is one drawing in flats with an ink line, in place of the crescent, the star and the sparks; what lights and shakes the arena stays', async () => {
-  // the operator's « Un essai sur le coup lourd d’abord » then « Oui, adopte-le » (journal Passes VX6 / VX7)
-  for (const id of ['heavy', 'm_heavy']) {
-    const kinds = R.RECIPES[id].steps.map((s) => s.kind);
-    assert.equal(kinds.filter((k) => k === 'ink').length, 1, id);
-    assert.deepEqual(kinds.filter((k) => ['slash', 'star', 'burst'].includes(k)), [], id);
-    for (const k of ['light', 'ring', 'flash', 'punch', 'shake', 'decal', 'smoke']) assert.ok(kinds.includes(k), id + ': ' + k);
-    assert.equal(R.RECIPES[id].steps.find((s) => s.kind === 'ink').at, 0, 'on the blow');
+// « L'éclat » (journal Passes VX10 / VX11): the operator's « je veux une style unique mais des vfx varies », « Oui ca j'aime beaucoup », « Oui, construis-les »
+const ECLAT_OF = { light: 'simple', m_slash: 'simple', heavy: 'lourd', m_heavy: 'lourd', t1: 'taille', t2: 'fente', t3: 'tourbillon', t4: 'estoc' };
+
+test('the plain blows of both sides and Ren\'s four attacks are « L\'éclat »: one drawing on the blow, a shape per attack, nothing else drawn beside it', () => {
+  assert.deepEqual(recipes.filter((r) => r.steps.some((s) => s.kind === 'eclat')).map((r) => r.id).sort(), Object.keys(ECLAT_OF).sort());
+  for (const [id, shape] of Object.entries(ECLAT_OF)) {
+    const steps = R.RECIPES[id].steps, drawn = steps.filter((s) => s.kind === 'eclat');
+    assert.equal(drawn.length, 1, id);
+    assert.deepEqual([drawn[0].p.shape, drawn[0].at, drawn[0].anchor], [shape, 0, 'target'], id);
+    // what is left beside it lights the arena or moves the camera; no crescent, star, spark, ring, pillar, streak, bolt nor flash over the screen
+    assert.deepEqual(steps.filter((s) => !['eclat', 'light', 'shake', 'punch'].includes(s.kind)), [], id);
+    assert.equal(steps.filter((s) => s.kind === 'light').length, 1, id);
+    assert.ok(R.RECIPES[id].duration >= E.ECLAT_SHAPES[shape].duration, `${id}: the recipe outlasts its drawing`);
   }
-  // the others keep theirs until the operator says otherwise
-  assert.deepEqual(recipes.filter((r) => r.steps.some((s) => s.kind === 'ink')).map((r) => r.id).sort(), ['heavy', 'm_heavy']);
-  const play = (id, from, to) => { const { engine, calls } = recorder(); new D.FxDirector(engine).play(R.RECIPES[id], { source: unit(from), target: unit(to) }); return calls.find((c) => c[0] === 'ink'); };
-  const right = play('heavy', -2, 2), left = play('m_heavy', 2, -2);
-  assert.deepEqual([right[1].x, right[2], right[3].flip], [2, 'steel', false]);
-  assert.deepEqual([left[1].x, left[2], left[3].flip], [-2, 'fire', true]);
-  assert.ok(Math.abs(right[1].y - 2.75 * 0.55) < 1e-9, 'on the chest');
-  const I = await load('/src/arena/fx/inkBlow.ts');
-  assert.ok(I.INK_SIZE <= 4.4 && I.INK_DURATION < 0.5, 'no wider than a cut may be, gone in half a second');
-  const src = fs.readFileSync(path.join(ROOT, 'src/arena/fx/inkBlow.ts'), 'utf8');
-  assert.ok(/maskSafeBlending\('normal', true\)/.test(src) && !/THREE\.(Additive|Normal)Blending/.test(src), 'the scene\'s mask');
-  assert.ok(!/Math\.random\(/.test(src) && !/sampler2D/.test(src), 'all in the shader, the same each time');
-  assert.ok(/uFew > 0\.5 && i >= 2/.test(src) && /uFew > 0\.5 && i >= 3/.test(src), 'fewer shards under the reduced motion');
-  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8'), /this\.ink\(at, 'steel'\);\r?\n\s*this\.held/, 'drawn once under the loading screen');
-  assert.ok(!fs.existsSync(path.join(ROOT, 'src/lab/inkBlow.ts')), 'the first trial\'s module is gone');
+  // six attacks, six shapes; the town fighters' skills that borrow one of Ren's wear it
+  assert.equal(new Set(Object.values(ECLAT_OF)).size, 6);
+  assert.deepEqual(Object.keys(E.ECLAT_SHAPES).sort(), [...new Set(Object.values(ECLAT_OF))].sort());
+  assert.deepEqual(['n_grace', 'n_wrist', 'c_bash'].map((id) => R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape), ['estoc', 'taille', 'fente']);
 });
 
-test('the essai of the other cuts in flats (journal Passe VX8): the DEV server and fxtrial=encre only, today\'s recipes untouched', async () => {
-  const fx = fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8');
-  assert.match(fx, /import\.meta\.env\.DEV && params\.get\('fxtrial'\) === 'encre' \? createInkCuts\(/, 'behind the DEV server and the parameter');
-  assert.equal(fx.match(/createInkCuts\(/g).length, 1);
-  for (const id of ['light', 'm_slash']) assert.deepEqual(R.RECIPES[id].steps.filter((s) => ['slash', 'ink'].includes(s.kind)).map((s) => s.kind), ['slash'], id);
-  const I = await load('/src/arena/fx/inkBlow.ts'), T = await load('/src/arena/fx/inkCut.ts');
-  for (const element of ['steel', 'fire']) assert.deepEqual(T.inkCutPalette(element), I.INK_PALETTES[element], element + ': the heavy blow\'s own colours');
-  for (const element of Object.keys(P.FX_PALETTES)) assert.ok(Object.values(T.inkCutPalette(element)).every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffff), element);
-  const src = fs.readFileSync(path.join(ROOT, 'src/arena/fx/inkCut.ts'), 'utf8');
-  assert.ok(/maskSafeBlending\('normal', true\)/.test(src) && /LAYER_NOREFLECT/.test(src) && !/THREE\.(Additive|Normal)Blending/.test(src), 'the scene\'s mask');
-  assert.ok(!/Math\.random\(/.test(src) && !/sampler2D/.test(src), 'all in the shader, the same each time');
-  assert.equal(src.match(/uFew > 0\.5 && i >= 1/g).length, 2, 'fewer shards and needles under the reduced motion');
+test('« L\'éclat »: each shape its own gesture, all under a second, drawn in strands of light over the scene\'s mask, the same each time', () => {
+  const defs = Object.entries(E.ECLAT_SHAPES);
+  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 6);
+  for (const [id, d] of defs) {
+    assert.ok(d.duration > 0 && d.duration < 1 && d.size <= 5.6 && d.y > 0, id);
+    assert.ok(/void drawFx\(vec2 p, float t, int L, float px\) \{\n\s*begin\(t, p, px\);/.test(d.glsl) && /shine\(/.test(d.glsl), `${id}: drawn by the common style`);
+    assert.ok(!/paint\(|sampler2D/.test(d.glsl), `${id}: no flat fill, no sheet`);
+    for (const [from, to] of d.flash) assert.ok(from >= 0 && to > from && to < d.duration, `${id}: the target lit within the effect`);
+    assert.ok(d.light.at < d.duration && P.FX_PALETTES[d.light.element], id);
+    for (const colours of [d.colours, d.foe ?? d.colours]) assert.ok(Object.values(colours).every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffff), id);
+  }
+  // what goes round the body has a second square behind it
+  assert.deepEqual(defs.filter(([, d]) => d.depth).map(([id]) => id), ['tourbillon', 'estoc']);
+  // Ren's plain blows in the amber, a rival's in the forge red
+  for (const id of ['simple', 'lourd']) {
+    assert.equal(T.eclatColours(id, 'steel'), E.ECLAT_SHAPES[id].colours);
+    assert.equal(T.eclatColours(id, 'fire'), E.ECLAT_SHAPES[id].foe);
+  }
+  const src = fs.readFileSync(path.join(ROOT, 'src/arena/fx/eclat.ts'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src/arena/fx/eclatShapes.ts'), 'utf8');
+  assert.ok(/maskSafeBlending\('normal', true\)/.test(src) && !/THREE\.(Additive|Normal)Blending/.test(src), 'the scene\'s mask');
+  assert.ok(!/Math\.random\(/.test(src), 'the same each time');
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8'), /for \(const shape of Object\.keys\(ECLAT_SHAPES\) as EclatShape\[\]\) this\.eclat\(at, shape, 'steel'\);\r?\n\s*this\.held/, 'each program drawn once under the loading screen');
+  for (const gone of ['src/arena/fx/inkBlow.ts', 'src/arena/fx/inkCut.ts']) assert.ok(!fs.existsSync(path.join(ROOT, gone)), `${gone} left the game`);
+  assert.ok(!/fxtrial|createInkCuts/.test(fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8')), 'the trial of the ink crescents is gone');
+  // the strands' noise is read from an image built by code, one for every program (computed in each stroke it doubled the compile time)
+  const [a, b] = ['simple', 'estoc'].map((id) => T.eclatMaterial(id, 'steel', false, 0, { value: 1 }, false).uniforms.uNoise.value);
+  assert.ok(a === b && a.image.width === 256 && a.image.height === 256 && a.image.data.length === 65536);
+  assert.ok(new Set(a.image.data).size > 200, 'a noise, not a flat');
+});
+
+test('« L\'éclat »: the target lights up in the attack\'s colour while its spans last; milder and once under the reduced motion, which also thins what flies', () => {
+  const on = T.eclatTint('simple', 'steel', 0.05, false), off = [T.eclatTint('simple', 'steel', 0, false), T.eclatTint('simple', 'steel', 0.2, false)];
+  assert.deepEqual(off, [null, null]);
+  assert.ok(on[0] > on[2] && on[0] > 1, 'warm for the plain blow');
+  assert.ok(T.eclatTint('tourbillon', 'wind', 0.25, false) && !T.eclatTint('tourbillon', 'wind', 0.25, true), 'three flashes, one under the reduced motion');
+  const calm = T.eclatTint('simple', 'steel', 0.05, true);
+  assert.ok(calm[0] < on[0], 'milder');
+  for (const id of ['simple', 'lourd', 'taille', 'tourbillon', 'estoc']) assert.ok(/uFew/.test(E.ECLAT_SHAPES[id].glsl), `${id}: calmer under the reduced motion`);
+});
+
+test('« L\'éclat »: the director puts it at the target\'s feet, mirrored with the blow; a duel\'s arena lights its fighters with it', () => {
+  const play = (id, from, to) => { const { engine, calls } = recorder(); new D.FxDirector(engine).play(R.RECIPES[id], { source: unit(from), target: unit(to) }); return calls.find((c) => c[0] === 'eclat'); };
+  const right = play('heavy', -2, 2), left = play('m_heavy', 2, -2);
+  assert.deepEqual([right[1].x, right[1].y, right[2], right[3], right[4].flip], [2, 0, 'lourd', 'steel', false]);
+  assert.deepEqual([left[1].x, left[2], left[3], left[4].flip], [-2, 'lourd', 'fire', true]);
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/ArenaApp.ts'), 'utf8'), /g = this\.combatFx\?\.tint\(id\) \?\? \[1, 1, 1\];\r?\n\s*a\.tint = \[/, 'the fighters\' own tint, multiplied');
 });
 
 test('the night\'s accent: Ren\'s blows and the opponent\'s stay in the amber, a guard stays cold', () => {
@@ -132,7 +162,7 @@ test('the charge grows with its level, and the tiers map to its levels', () => {
 
 test('the director places a recipe on the fighters: the chest of the target, a cut mirrored with the blow, the contact before the guard', () => {
   const play = (id, from, to, contact) => { const { engine, calls } = recorder(); new D.FxDirector(engine).play(R.RECIPES[id], { source: unit(from), target: unit(to), contact }); return calls; };
-  const right = play('light', -2, 2), left = play('m_slash', 2, -2);
+  const right = play('k_sunder', -2, 2), left = play('k_sunder', 2, -2);
   const star = right.find((c) => c[0] === 'impactStar'), cutR = right.find((c) => c[0] === 'slash'), cutL = left.find((c) => c[0] === 'slash');
   assert.equal(star[1].x, 2); assert.ok(Math.abs(star[1].y - 2.75 * 0.55) < 1e-9);
   assert.equal(cutR[3].flip, false); assert.equal(cutL[3].flip, true);
@@ -143,7 +173,7 @@ test('the director places a recipe on the fighters: the chest of the target, a c
   assert.ok(right.find((c) => c[0] === 'burst')[3].direction.x > 0); assert.ok(left.find((c) => c[0] === 'burst')[3].direction.x < 0);
   assert.ok(play('guard', -2, 2, 1).find((c) => c[0] === 'burst')[3].direction.x < 0);
   // the light takes the palette's colour
-  assert.equal(right.find((c) => c[0] === 'light')[2], P.FX_PALETTES.steel.light);
+  assert.equal(play('light', -2, 2).find((c) => c[0] === 'light')[2], P.FX_PALETTES.steel.light);
 });
 
 test('the engine keeps the scene\'s mask and the mirror pass: no raw blending, no THREE light, no flames nor sheets', () => {

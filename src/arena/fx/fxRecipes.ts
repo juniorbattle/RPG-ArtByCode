@@ -1,4 +1,5 @@
 import type { FxElement } from './fxPalettes';
+import { ECLAT_SHAPES, type EclatShape } from './eclatShapes';
 import { looksOf } from '../../combat/skillbook';
 
 /**
@@ -9,12 +10,13 @@ import { looksOf } from '../../combat/skillbook';
  * A duel is not a turn: the simulation says when a blow lands, so a blow's recipe starts on that blow, at 0. Ren owns gold and steel, the opponent
  * the fire of his forge-red blade, guards a cold sky blue: at night the amber stays the one warm accent. The rules of RPGThreeJS hold: a shock ring
  * appears once, on the blow, nothing circular fires after it; a seal belongs to spells, and no one in this duel casts any; a cut carries its dark
- * blade under it (the engine's slash). The plain heavy blow is drawn in flats with an ink line instead (inkBlow.ts, « Oui, adopte-le », journal Passe VX7). Slow motion only on the K.O.: « le temps ne s'arrête jamais », the operator's choice of journal Passe FX2.
+ * blade under it (the engine's slash). Both sides' plain blows and Ren's four attacks are « L'éclat » instead, one light style and a shape per attack
+ * (eclatShapes.ts, « Oui, construis-les », journal Passe VX11). Slow motion only on the K.O.: « le temps ne s'arrête jamais », the operator's choice of journal Passe FX2.
  * Sizes are world units, set against fighters 2.9 m tall: a blow must leave the one who takes it readable. */
 
 export type FxAnchor = 'source' | 'sourceChest' | 'sourceGround' | 'target' | 'targetChest' | 'targetGround' | 'contact' | 'contactGround' | 'sky';
 
-export type FxStepKind = 'slash' | 'ink' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
+export type FxStepKind = 'slash' | 'eclat' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
   | 'converge' | 'orbit' | 'fissure' | 'shake' | 'flash' | 'slowmo' | 'speedLines' | 'punch';
 
 export interface FxStep {
@@ -48,22 +50,22 @@ function landed(at: number, size: number, sparks: number, light: number): FxStep
   ];
 }
 
-const lightBlow = (id: string, element: FxElement, angle: number): FxRecipe => recipe(id, element, 0.5, [
-  s(0, 'slash', 'targetChest', { size: 2.6, angle, duration: 0.24 }),
-  ...landed(0.02, 1.3, 16, 10),
+/** « L'éclat » on the one it lands on (the whole drawing: eclatShapes.ts) and the light it casts. What stays beside it is what moves the camera: the shake,
+ *  the push. No flash over the screen: the light is in the scene (on a veil, the Thrust washed out) */
+function eclat(shape: EclatShape, lightElement?: FxElement): FxStep[] {
+  const { light } = ECLAT_SHAPES[shape];
+  return [s(0, 'eclat', 'target', { shape }), lit(light.at, light.intensity, light.duration, 'targetChest', lightElement)];
+}
+
+const lightBlow = (id: string, element: FxElement): FxRecipe => recipe(id, element, 0.5, [
+  ...eclat('simple'),
   s(0.02, 'shake', undefined, { magnitude: 0.35 }),
 ]);
 
-/** the cut, its burst and its shards are one drawing (the ink step): what stays beside it is what lights, shakes and marks the arena */
 const heavyBlow = (id: string, element: FxElement): FxRecipe => recipe(id, element, 0.85, [
-  s(0, 'ink', 'targetChest'),
-  lit(0.02, 18, 0.405),
-  s(0.02, 'ring', 'targetGround', { radius: 1.9, duration: 0.42 }),
-  s(0.02, 'flash', undefined, { opacity: 0.1, duration: 0.14 }),
+  ...eclat('lourd', 'fire'),
   s(0.02, 'punch', 'targetChest', { duration: 0.32, amount: 0.7 }),
   s(0.02, 'shake', undefined, { magnitude: 1 }),
-  s(0.1, 'decal', 'targetGround', { radius: 1.6 }),
-  s(0.1, 'smoke', 'targetGround', { count: 8, spread: 0.6, size: 0.8 }),
 ]);
 
 /** a charge reached (1 the first skill's tier, 2 and 3 the later ones; before journal Passe CH1, 1 was the heavy attack's own tier): energy drawn in
@@ -117,39 +119,25 @@ const KO: FxRecipe = recipe('ko', 'gold', 1.9, [
 
 export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
   // ---- the two plain blows, each side its colour
-  lightBlow('light', 'steel', -0.5), heavyBlow('heavy', 'steel'),
-  lightBlow('m_slash', 'fire', 0.5), heavyBlow('m_heavy', 'fire'),
+  lightBlow('light', 'steel'), heavyBlow('heavy', 'steel'),
+  lightBlow('m_slash', 'fire'), heavyBlow('m_heavy', 'fire'),
   // ---- Ren's offensive skills
-  recipe('t1', 'lightning', 0.65, [ // Coup éclair: a bolt where the blade lands
-    s(0, 'bolt', 'targetChest', { duration: 0.3, width: 0.1 }),
-    ...landed(0.03, 1.7, 22, 16),
-    s(0.03, 'flash', undefined, { opacity: 0.08, duration: 0.12 }),
+  recipe('t1', 'lightning', 0.65, [ // Coup éclair: a broken bolt through the body
+    ...eclat('taille'),
     s(0.03, 'shake', undefined, { magnitude: 0.6 }),
   ]),
-  recipe('t2', 'sky', 0.6, [ // Fente: one thin line through the body
-    { ...s(0, 'streak', 'sourceChest', { width: 0.34, duration: 0.24 }), to: 'targetChest' },
-    { ...s(0, 'streak', 'sourceChest', { width: 0.14, duration: 0.32 }), to: 'targetChest' },
-    ...landed(0.03, 1.5, 18, 12),
+  recipe('t2', 'sky', 0.6, [ // Fente: a lance through the body
+    ...eclat('fente'),
     s(0.03, 'shake', undefined, { magnitude: 0.5 }),
   ]),
-  recipe('t3', 'wind', 0.85, [ // Tourbillon: three cuts crossing, a ring that sweeps
-    s(0, 'slash', 'targetChest', { size: 3, angle: -0.9, duration: 0.22 }),
-    s(0.07, 'slash', 'targetChest', { size: 3.2, angle: 0.8, flip: true, duration: 0.22 }),
-    s(0.14, 'slash', 'targetChest', { size: 3.6, angle: 0, duration: 0.24 }),
-    s(0.14, 'ring', 'targetGround', { radius: 2.2, duration: 0.42 }),
-    ...landed(0.14, 1.9, 26, 14),
+  recipe('t3', 'wind', 0.85, [ // Tourbillon: three blades round the body
+    ...eclat('tourbillon'),
     s(0.14, 'shake', undefined, { magnitude: 0.8 }),
   ]),
-  recipe('t4', 'gold', 1.15, [ // Estocade: the sky falls on the point of the blade
-    s(0, 'speedLines', undefined, { duration: 0.34 }),
-    s(0, 'flash', undefined, { opacity: 0.16, duration: 0.2 }),
-    s(0, 'pillar', 'targetGround', { radius: 0.45, height: 9, duration: 0.55 }),
-    s(0, 'slash', 'targetChest', { size: 4.4, angle: -0.3, duration: 0.3, thickness: 1 }),
-    s(0, 'punch', 'targetChest', { duration: 0.42, amount: 0.9 }),
-    ...landed(0.02, 2.6, 46, 24),
-    s(0.02, 'ring', 'targetGround', { radius: 2.6, duration: 0.46 }),
-    s(0.02, 'shake', undefined, { magnitude: 1.2 }),
-    s(0.1, 'decal', 'targetGround', { radius: 2 }),
+  recipe('t4', 'gold', 1.15, [ // Estocade: the points close in, then it bursts (0.23 s)
+    ...eclat('estoc'),
+    s(0.23, 'punch', 'targetChest', { duration: 0.42, amount: 0.9 }),
+    s(0.23, 'shake', undefined, { magnitude: 1.2 }),
   ]),
   recipe('k_sunder', 'earth', 1, [ // Sunder: the ground opens under the blow
     s(0, 'slash', 'targetChest', { size: 3.4, angle: 0, duration: 0.26 }),

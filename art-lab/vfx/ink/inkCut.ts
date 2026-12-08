@@ -1,13 +1,9 @@
-/** An essai (the operator's « Oui, un essai » to « J'étends le style aplats et encre aux autres coups ? », journal Passe VX8): every other cut of the
- *  duel drawn like the adopted heavy blow, in flats with an ink line. A plain blow (`light`, `m_slash`) loses its star and its square sparks for a small
- *  drawn spark and two shards of its own; a skill's cuts only change their crescent (their stars, sparks, rings and pillars stay). The place, the angle,
- *  the mirroring and the direction of each cut are today's (FxEngine.slash). DEV server only, `?fxtrial=encre`: combatFx.ts reaches this module only
- *  under `import.meta.env.DEV`, so a production build leaves it out. His answer moves it into the engine or deletes it.
- *  The bench draws the same shader: art-lab/vfx/taillade.mjs. */
+/** The ink crescents, a trial (journal Passe VX8) that was never adopted and that « L'éclat » replaced (journal Passe VX11): kept here for the bench alone
+ *  (art-lab/vfx/taillade.mjs); the game loads none of it. */
 import * as THREE from 'three';
-import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
-import { LAYER_NOREFLECT } from '../../atmosphere/ShadowAndReflection';
-import { FX_PALETTES, type FxElement } from './fxPalettes';
+import { maskSafeBlending } from '../../../src/atmosphere/SceneUniforms';
+import { LAYER_NOREFLECT } from '../../../src/atmosphere/ShadowAndReflection';
+import { FX_PALETTES, type FxElement } from '../../../src/arena/fx/fxPalettes';
 import { INK_HEAD, INK_MAIN, INK_PALETTES, INK_VERTEX } from './inkBlow';
 
 /** a cut lives a quarter longer than today's, the time to tear: a plain blow's 0.24 s becomes 0.30 s */

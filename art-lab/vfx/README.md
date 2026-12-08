@@ -17,10 +17,10 @@ ce document** (sa marche à suivre au § 9). Son texte est `SKILL.md`, dans ce d
 | `gabarit.mjs` | le point de départ à copier : un estoc volontairement simple, une couche après l'autre |
 | `couperet.mjs` | le premier essai, une entaille : un coup qui avance |
 | `rempart.mjs` | le second, une garde : une construction qui se dresse, encaisse et s'écroule (fait avec le seul skill) |
-| `coup-lourd.mjs` | le coup lourd en aplats avec trait d'encre (VX-3, adopté) : son shader est `src/arena/fx/inkBlow.ts`, que le jeu joue pour le coup lourd des deux camps |
-| `taillade.mjs` | les autres coups tranchants en aplats avec trait d'encre (essai, Passe VX8) : son shader est `src/arena/fx/inkCut.ts`, que le jeu ne joue que sur le serveur de développement avec `fxtrial=encre` |
+| `coup-lourd.mjs` | le coup lourd en aplats avec trait d’encre (VX-3, adopté puis remplacé par « L’éclat », Passe VX11) : son shader, `ink/inkBlow.ts`, ne sert plus qu’au banc |
+| `taillade.mjs` | les autres coups tranchants en aplats avec trait d’encre (essai non retenu, Passe VX8) : son shader, `ink/inkCut.ts`, ne sert plus qu’au banc |
 | `impact-choc.mjs`, `impact-perce.mjs`, `impact-dessine.mjs`, `impact-pixel.mjs` | quatre styles d’impact différents par la silhouette, le sens, le rythme et la matière (études, Passe VX9, rien dans le jeu) : l’écrasement, la pointe, la planche de manga, les gros pixels |
-| `eclat.mjs` et `eclat-<attaque>.mjs` | « L’éclat » : UN rendu de lumière commun (`eclat.mjs`) et une structure par attaque (`simple`, `lourd`, `taille`, `fente`, `tourbillon`, `estoc`) : étude à son jugement, rien dans le jeu (Passe VX10) |
+| `eclat.mjs` et `eclat-<attaque>.mjs` | « L’éclat », **dans le jeu** (Passe VX11) : UN rendu de lumière commun et une structure par attaque (`simple`, `lourd`, `taille`, `fente`, `tourbillon`, `estoc`) ; le dessin et les nombres sont dans `src/arena/fx/eclatShapes.ts`, que le banc lit |
 | `lab.html` | le banc : `npm run dev`, puis `/art-lab/vfx/lab.html?fx=<nom>` (Espace, ← →, 1 à 8, G gris, Z gros plan, P grain) |
 | `tools/vfx-lab.mjs` | les planches de contrôle, les images dans l'arène du jeu, le film |
 | `SKILL.md` | le texte du skill `effet-vfx` |
@@ -110,7 +110,7 @@ qu'aux lumières, jamais à l'encre ni à la fumée.
 ### Ne pas faire « autocollant »
 
 Son jugement sur un premier essai de lumière (07/12) : « trop autocollant ». Un effet de lumière peint en aplats se lit comme une vignette
-posée sur l'image. Ce qui l'a corrigé (`eclat.mjs`) :
+posée sur l'image. Ce qui l'a corrigé (`src/arena/fx/eclatShapes.ts`) :
 - ajouter la lumière au lieu de la peindre ; ne garder qu'un peu de couverture pour qu'elle reste colorée à midi ;
 - jamais de bord net ni de contour : le trait est fait de **filaments** (un bruit étiré dans son sens), ses bords s'effilochent, sa queue
   est presque transparente, seul son cœur blanchit. Chaque forme doit donc dire où l'on est **le long** et **en travers** d'elle ;
@@ -173,6 +173,10 @@ Le banc sert à **inventer la forme**. Le jeu a ses règles :
 - **Coût** : « pas plus cher que la nuit B ». Un shader de banc qui boucle sur 26 étincelles **à chaque pixel** est fait pour l'essai. En jeu,
   garder la forme (couches 1 à 6) dans son shader et passer les débris, étincelles et poussières aux primitives du moteur (particules,
   instances). **Le coût du couperet n'a pas été mesuré.**
+- **Temps de compilation** : mesurer aussi le chargement, pas seulement le coût par image. Une fonction appelée par chaque trait est recopiée
+  dans le programme à chaque appel : le bruit calculé là doublait la compilation de « L'éclat », qui le lit dans une petite image fabriquée par
+  le code (`src/arena/fx/eclat.ts`, Passe VX11).
+- **Une seule source** : une fois l'effet dans le jeu, ses formes vivent dans `src/` et le banc les lit (`eclatShapes.ts`), jamais une copie.
 
 ## 9. La marche à suivre
 

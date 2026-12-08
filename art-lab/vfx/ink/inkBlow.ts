@@ -1,10 +1,7 @@
-/** The heavy blow drawn in three flats with an ink line and a toothed white edge (the operator's « Un essai sur le coup lourd d’abord », journal Passe VX6,
- *  then « Oui, adopte-le », journal Passe VX7): both sides' plain heavy blow, in place of the glowing gradient crescent, its star and its square sparks; the
- *  ring, the light, the shake, the flash, the push, the smoke and the ground mark stay (fxRecipes.ts). FxEngine.ink plays it. One square facing the camera,
- *  one program, nothing loaded: the shapes, their tearing and their shards are all in the shader. Fewer shards under the game's reduced motion.
- *  The bench draws the same shader: art-lab/vfx/coup-lourd.mjs. */
+/** The heavy blow in three flats with an ink line (adopted in journal Passe VX7, replaced by « L'éclat » in journal Passe VX11): kept here for the bench
+ *  alone (art-lab/vfx/coup-lourd.mjs); the game loads none of it. */
 import * as THREE from 'three';
-import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
+import { maskSafeBlending } from '../../../src/atmosphere/SceneUniforms';
 
 export const INK_DURATION = 0.48;
 /** the side of the effect's square (m): 1 in the shader's frame is half of it */

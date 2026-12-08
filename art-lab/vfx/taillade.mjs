@@ -2,8 +2,8 @@
 // La commande : celui qui frappe est à gauche, la cible au centre ; au contact la lame est déjà en travers de la cible, file en 100 ms puis se
 // déchire (0,30 s en tout) ; l'image clé : un croissant fin en aplats, cerné d'encre, et une petite étincelle dessinée ; nettement plus léger que le
 // coup lourd (moitié moins épais, 0,30 s contre 0,48, deux éclats contre cinq). Les mêmes couleurs que lui.
-// Le shader vit dans src/arena/fx/inkCut.ts, que le jeu joue en DEV avec ?fxtrial=encre : le banc dessine le même, rien n'est recopié.
-import { INK_CUT_GLSL, INK_CUT_DURATION, INK_CUT_SPAN, inkCutPalette } from '../../src/arena/fx/inkCut.ts';
+// L'essai n'a pas été retenu, et « L'éclat » l'a remplacé (journal Passe VX11) : son shader, ink/inkCut.ts, ne sert plus qu'au banc.
+import { INK_CUT_GLSL, INK_CUT_DURATION, INK_CUT_SPAN, inkCutPalette } from './ink/inkCut.ts';
 
 export const NAME = 'La taillade en aplats (essai)';
 export const DURATION = INK_CUT_DURATION;

@@ -16,7 +16,8 @@ import { FX_EXPOSURE, FxEngine, type FxHooks } from './FxEngine';
 import { FxDirector, type FxPlayContext, type FxUnitRef } from './FxDirector';
 import { onSettings, reducedMotion } from '../../settings/settings';
 import { FX_PALETTES } from './fxPalettes';
-import { createInkCuts } from './inkCut';
+import { eclatTint } from './eclat';
+import type { EclatShape } from './eclatShapes';
 import { FORM_RECIPES, RECIPES, blowRecipe, chargeLevel, effectRecipe, formRecipe, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
  *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood */
@@ -53,6 +54,8 @@ export interface CombatFx {
   onEvents(evs: ReadonlyArray<{ type: string } & Record<string, any>>, fighters: Record<FighterId, Actor>, tiers: number): void;
   /** every presentation step */
   present(dt: number, fighters: Record<FighterId, Actor>, charge: ChargeView | null): void;
+  /** what a fighter's tint is multiplied by while a blow of « L'éclat » lights it (null: nothing) */
+  tint(who: FighterId): [number, number, number] | null;
   /** the framing's push onto a blow */
   pose(p: { dist: number; tx: number; ty: number }): void;
   /** a recipe played by hand on a fighter (a cinematic's beats, src/arena/cineDirector.ts): a blow's on the one it lands on, from the other; a charge's or a release's on
@@ -105,19 +108,11 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   let warm = true;
   engine.warm(new THREE.Vector3(0, -3, 0));
   const unit = (a: Actor): FxUnitRef => ({ position: a.pos, height: FIGURE_H });
-  // the essai of journal Passe VX8, DEV only (inkCut.ts): `fxtrial=encre` draws every cut in flats with an ink line; a plain blow loses its star and sparks
-  const cuts = import.meta.env.DEV && params.get('fxtrial') === 'encre' ? createInkCuts(engine.root, camera, FX_EXPOSURE, () => engine.reduced) : null;
-  if (cuts) {
-    cuts.warm(new THREE.Vector3(0, -3, 0));
-    engine.slash = (position, element, o = {}) => cuts.cut(position, element, { size: o.size ?? 2.2, thickness: o.thickness ?? 0.8, angle: o.angle ?? 0, flip: o.flip === true, duration: o.duration ?? 0.32, plain: false, through: 1 });
-  }
+  // the one a blow of « L'éclat » lands on lights up in its colour (eclat.ts): the last blow on each fighter, on the effects' clock
+  const lit: Partial<Record<FighterId, { shape: EclatShape; element: string; t: number }>> = {};
   const blow = (r: FxRecipe, F: Record<FighterId, Actor>, to: FighterId) => {
-    const from = F[to === 'ren' ? 'marek' : 'ren'];
-    if (cuts && (r.id === 'light' || r.id === 'm_slash')) {
-      const p = r.steps.find((s) => s.kind === 'slash')!.p!, mirror = F[to].pos.x < from.pos.x;
-      cuts.cut(F[to].pos.clone().setY(F[to].pos.y + FIGURE_H * 0.55), r.element, { size: p.size as number, thickness: 0.8, angle: (mirror ? -1 : 1) * (p.angle as number), flip: mirror, duration: p.duration as number, plain: true, through: mirror ? -1 : 1 });
-      r = { ...r, steps: r.steps.filter((s) => s.kind !== 'slash' && s.kind !== 'star' && s.kind !== 'burst') };
-    }
+    const from = F[to === 'ren' ? 'marek' : 'ren'], mark = r.steps.find((s) => s.kind === 'eclat');
+    if (mark) lit[to] = { shape: mark.p!.shape as EclatShape, element: r.element, t: 0 };
     director.play(r, { source: unit(from), target: unit(F[to]), contact: contact[to] });
   };
   const self = (r: FxRecipe, a: Actor) => { const c: FxPlayContext = { source: unit(a), target: unit(a) }; director.play(r, c); };
@@ -127,7 +122,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
     if (slowLeft > 0) { slowLeft -= dt; if (slowLeft <= 0) { fxScale = 1; arena.timeScale(1); } }
     engine.pointScale = arena.renderHeight() * 0.83;
     engine.update(dt * fxScale);
-    cuts?.update(dt * fxScale);
+    for (const l of Object.values(lit)) l.t += dt * fxScale;
     // the charge held breathes, at the level of the tier a release launches (or of the one that waits, V2-2)
     const idx = charge ? (charge.held ? charge.launch : charge.waiting) : -1, level = charge ? chargeLevel(idx, charge.tiers.length) : 0;
     if (level > 0) { holdIn -= dt; if (holdIn <= 0) { holdIn = HOLD_BREATH; self(RECIPES[`hold${level}`], F.ren); } } else holdIn = 0;
@@ -165,12 +160,12 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
         else if (e.type === 'state') { const r = STATE_LOOKS[e.state as string]; if (r) self(r, F[e.who as FighterId]); }
         else if (e.type === 'chargeTier') { const level = chargeLevel(e.idx, tiers); if (e.open && level > 0) director.play(RECIPES[`charge${level}`], { source: unit(F.ren), target: unit(F.marek) }); }
         else if (e.type === 'chargeRelease') { if (e.ok && e.idx >= 1) self(RECIPES.release, F.ren); }
-        else if (e.type === 'reset') { engine.clear(); cuts?.clear(); flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
+        else if (e.type === 'reset') { engine.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
       }
     },
     present(dt, F, charge) {
       fighters = F;
-      if (warm) { warm = false; engine.settle(); cuts?.settle(); }
+      if (warm) { warm = false; engine.settle(); }
       if (import.meta.env.DEV && stress >= 0) {
         dt = 1 / 60; stressIn -= dt;
         if (stressIn <= 0) { stressIn = 0.3; const r = RECIPES[STRESS[stress++ % STRESS.length]]; if (r.id.startsWith('charge')) director.play(r, { source: unit(F.ren), target: unit(F.marek) }); else blow(r, F, 'marek'); }
@@ -184,6 +179,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
       else self(r, F[on]);
     },
     palette(action, who) { const P = FX_PALETTES[RECIPES[looksOf(action)]?.element ?? (who === 'ren' ? 'gold' : 'fire')]; return { edge: P.edge, light: P.light }; },
+    tint(who) { const l = lit[who]; return l ? eclatTint(l.shape, l.element, l.t, engine.reduced) : null; },
     pose(p) {
       if (punch.dur <= 0) return;
       const k = punch.t / punch.dur, e = (k < 0.14 ? k / 0.14 : 1 - (k - 0.14) / 0.86) * punch.amount;
@@ -196,7 +192,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
     play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (/^(charge|hold|d1|s1|k_iron|k_parry|k_cry|k_focus|release)/.test(id)) self(r, fighters[who]); else blow(r, fighters, who); } },
     /** fixed steps, for captures */
     step: (seconds: number) => { if (!fighters) return; for (let t = 0; t < seconds - 1e-6; t += 1 / 120) advance(1 / 120, null, fighters); },
-    clear: () => { engine.clear(); cuts?.clear(); stress = -1; },
+    clear: () => { engine.clear(); delete lit.ren; delete lit.marek; stress = -1; },
     stress: () => { stress = 0; },
     active: () => engine.activeCount,
     /** the form of the day's sign on a fighter (journal Passe LC7), for captures */

@@ -3,8 +3,8 @@
 // La commande : celui qui frappe est à gauche, la cible au centre ; une entaille descendante qui est déjà sur la cible au contact, la traverse
 // en 85 ms puis se déchire (0,48 s en tout) ; l'image clé : un croissant en trois aplats, cerné d'encre, au bord blanc dentelé, devant une
 // étoile d'impact dessinée ; un ivoire chaud, un ambre, une ocre, une encre (le rouge de forge pour un rival).
-// Le shader vit dans src/arena/fx/inkBlow.ts, que le jeu joue pour le coup lourd des deux camps : le banc dessine le même, rien n'est recopié.
-import { INK_BLOW_GLSL, INK_DURATION, INK_PALETTES, INK_SIZE } from '../../src/arena/fx/inkBlow.ts';
+// Remplacé dans le jeu par « L'éclat » (journal Passe VX11) : son shader, ink/inkBlow.ts, ne sert plus qu'au banc.
+import { INK_BLOW_GLSL, INK_DURATION, INK_PALETTES, INK_SIZE } from './ink/inkBlow.ts';
 
 export const NAME = 'Coup lourd en aplats (VX-3)';
 export const DURATION = INK_DURATION;
