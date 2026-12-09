@@ -51,6 +51,7 @@ import { tabTo } from '../input/pad';
 import { guidePage, hintChapter, hintSeen, markHint, markTold, offerTraining, runTour, showHint, told, TOUR, TRAIN_STEPS, TRAIN_WORDS, type HintId } from './tutorial';
 import { settingsPage, type SettingsSection } from './settings';
 import { TodoCue } from './todo';
+import { promptPlace, type Box } from './promptPlace';
 import { actsOf, onSettings } from '../settings/settings';
 import type { Act } from '../settings/keys';
 import { bindCap, keyCap } from '../input/caps';
@@ -229,6 +230,19 @@ const fighterName = (who: string): string => PEOPLE[who]?.name ?? NPC_FIGHTERS[w
 /** who stands on the sand: the champion of a keeper or a passer-by who is no fighter (« Mara's champion », src/narrative/champions.ts), else the fighter's own name */
 const foeName = (who: string): string => (masterOf(who) ? championName(who) : fighterName(who));
 
+/** the box of what is read in some elements (their veil's padding left out); null when none shows */
+function readBox(els: readonly Element[]): Box | null {
+  let box: Box | null = null;
+  for (const e of els) {
+    const range = document.createRange(); range.selectNodeContents(e);
+    const r = range.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    box = box ? { left: Math.min(box.left, r.left), right: Math.max(box.right, r.right), top: Math.min(box.top, r.top), bottom: Math.max(box.bottom, r.bottom) }
+      : { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  }
+  return box;
+}
+
 export class TownUi {
   private veils = [el('div', 'pm-veil'), el('div', 'pm-veil')];
   private status = el('div', 'pm');
@@ -246,6 +260,8 @@ export class TownUi {
   private near: string | null = null;
   /** the prompt as last written (the person near and their mark): rewritten when either changes */
   private nearKey = '';
+  /** what the prompt was last placed for */
+  private placedFor = '';
 
   constructor(private host: UiHost, private seenSeq: number) {
     injectStyle();
@@ -346,6 +362,28 @@ export class TownUi {
       // journal Passe IA1: it fell on the screen as the tour ended, skipped or not)
       if (mk && this.welcomed && !this.modal) this.hint('npcMark');
     }
+    this.placePrompt();
+  }
+
+  /** the prompt keeps clear of the corner, its keys and the preview above them (journal Passe AU7: on a bout's day every prompt lay on the
+   *  bout's key from 900 to 1366 wide); placed again only when a width, the preview or the window changed */
+  private placePrompt(): void {
+    const p = this.prompt, todo = document.querySelector<HTMLElement>('#pm-todo.on');
+    const sign = `${this.nearKey}|${p.offsetWidth}|${this.hints.offsetWidth}|${todo?.offsetHeight ?? 0}|${window.innerWidth}x${window.innerHeight}`;
+    if (sign === this.placedFor) return;
+    this.placedFor = sign;
+    p.style.marginLeft = p.style.marginBottom = '';
+    const corner = readBox([...this.hints.children, ...(todo?.children ?? [])]);
+    if (!this.near || !corner) return;
+    // the words where the style centres them (left 50 %, half its width back), read from the layout: the entrance's slide is left out
+    const css = getComputedStyle(p), left = p.offsetLeft - p.offsetWidth / 2;
+    const words = {
+      left: left + parseFloat(css.paddingLeft), right: left + p.offsetWidth - parseFloat(css.paddingRight),
+      top: p.offsetTop + parseFloat(css.paddingTop), bottom: p.offsetTop + p.offsetHeight - parseFloat(css.paddingBottom),
+    };
+    const { shift, lift } = promptPlace(words, corner);
+    if (shift) p.style.marginLeft = `${-shift}px`;
+    if (lift) p.style.marginBottom = `${lift}px`;
   }
 
   /** E (or Space) in the scene */

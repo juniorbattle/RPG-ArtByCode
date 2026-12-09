@@ -189,6 +189,7 @@ recent passes, "À reprendre" and "Principes à garder"; older passes are archiv
   them; `--experimental-strip-types` alone cannot), with its own cache folder (`node_modules/.vite-test`), no file watcher and no
   `vite.config.ts` (`configFile: false` + `server.watch: null`: a merged config drops the null, and the watcher crawled the ignored Art Lab
   scratch files, 22 s instead of ~2 s, journal Passe Q1b)
+  The talk prompt's place (`tests/prompt-place.test.mjs`, journal Passe AU7: centred while the corner's keys leave it room, else to their left, else above; the town page placing it against its keys and their preview).
   The confirmations and the duel's pause (`tests/press-confirm.test.mjs`, journal Passe MA1: a greeting takes no quest, one press on a line that costs only asks, Cross skips no bout and only cuts a cinematic, the bar's « Skip » asks; the pause's menu, its two questions with « No » first and their words in both languages, giving up in a game, in training and on the arena's page; `needsConfirm` over the actions, the panels' breath, a held Enter, a mirrored pad, the shops, the cards and the quest's line).
 - `node tools/tournament-lab.mjs [--seeds=1..50 | --seeds=a,b] [--policy=idle|diligent|curious|planner|reference] [--json=f]` — the TournamentLab (tournament contract
   § 13, journal Passe L2): whole games of the playable slice headless (the game's pure modules, the player's duels fought by a bot in the arena's

@@ -405,6 +405,17 @@ mot pour mot : « Oui, garder ».
 - Sur le quai à 1280 × 720, l'invite pour parler à un passant passe sur « Enter the arena for your bout » (raccourci
   `v2-day2-afternoon`, capture en anglais).
 
+## Passe AU7 — les deux invites du quai ne se chevauchent plus (09/12/2026)
+
+L'opérateur, sur le défaut relevé en Passe AU6 : « Oui, corrige-les ».
+
+- **Cause.** L'invite « Parler à… » (`#pm-prompt`) est centrée en bas ; les touches du coin (`#pm-hints`, et l'aperçu de la liste au-dessus) sont ancrées à droite. Aucune ne regardait l'autre, et la touche de la liste s'allonge le jour d'un combat.
+- **Mesure avant** (navigateur piloté muet : cinq lieux, onze tailles, français et anglais, dix-neuf personnages, 110 cas, 2 090 invites) : 70 cas fautifs. Le jour d'un combat, les 19 invites sur 19 passaient sur la touche à 1280 × 720 ; sur un écran court, l'invite passait sur l'aperçu (19 sur 19 à 568 × 320).
+- **Correction — [OK].** `src/ui/promptPlace.ts` (pur) : l'invite reste centrée tant qu'il y a la place ; sinon elle se décale à gauche, à 24 px des touches ; sans place à gauche, elle passe au-dessus. `townUi.ts` la replace quand une largeur, l'aperçu ou la fenêtre change.
+- **Preuves — [OK].** La même mesure après : aucun chevauchement avec les touches ni avec l'aperçu sur les 110 cas, aucune erreur de page ; captures lues à 1280 × 720, 900 × 600 et 667 × 375. `tests/prompt-place.test.mjs` (5 tests).
+- **Reste — [?].** À 390 × 844 (téléphone debout), la phrase de quelques personnages est plus large que l'écran (quatre en français, un en anglais sur la place de la halle). C'était déjà le cas avant ; non traité.
+- **Pensée** : deux éléments fixés chacun à son coin finissent par se rencontrer dès qu'une langue ou un jour allonge l'un d'eux ; la mesure doit porter sur le texte lu, pas sur les boîtes, dont la marge ne porte que le voile.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -479,7 +490,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - Équilibre, relevé : à niveau égal, la Feinte au niveau 3 est très forte en finale (SK4).
 
 **Interface et textes**
-- Sur le quai à 1280 × 720, l'invite pour parler à un passant passe sur celle du combat du jour (AU6).
+- Sur un téléphone tenu debout (390 px de large), l'invite pour parler à quelques personnages est plus large que l'écran (AU7).
 - Noms coupés ou sur plusieurs lignes : la barre du duel sous 667 de large (SC2), les plus longs noms sous 1280 (MA1), un champion à 568 × 320
   en français ; la majuscule de `championHead` dans une leçon française.
 - Sur une fenêtre de 480 px de haut ou moins, la fiche de match n'a pas la colonne du rival (IA5).
