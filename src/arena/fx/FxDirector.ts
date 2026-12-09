@@ -61,6 +61,8 @@ export class FxDirector {
       case 'punch': hooks.punch?.(this.anchor(step.anchor, ctx), num('duration', 0.45), num('amount', 1) > 0.95); return;
       // a protection is not the engine's: it follows its fighter, with its own light (guards.ts)
       case 'guard': return;
+      // a support is not the engine's either: it follows its fighter, with its own light (supports.ts)
+      case 'support': return;
       default: break;
     }
     const at = this.anchor(step.anchor, ctx);

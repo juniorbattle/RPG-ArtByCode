@@ -1,4 +1,4 @@
-// Soutien : Cran de fermier (m_grit, Tobin). Essai VX22 (étude, rien dans le jeu) : deux coups de talon, des mottes lancées, de la poussière rasante, des traits d’effort.
+// Soutien : Cran de fermier (m_grit, Tobin). Essai VX22, dans le jeu depuis VX23 : deux coups de talon, des mottes lancées, de la poussière rasante, des traits d’effort.
 // Le dessin, la couleur et ce que le soutien fait à la scène sont dans soutiens.mjs (la commande de chacun en tête).
 import { soutien } from './soutiens.mjs';
 

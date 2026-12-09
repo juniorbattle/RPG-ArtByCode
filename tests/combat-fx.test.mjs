@@ -23,7 +23,7 @@ const AV = await load('/src/arena/autoView.ts');
 const CI = await load('/src/arena/cine.ts');
 const ST = await load('/src/combat/stats.ts');
 
-const STEP_KINDS = new Set(['slash', 'eclat', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch', 'guard']);
+const STEP_KINDS = new Set(['slash', 'eclat', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch', 'guard', 'support']);
 const recipes = Object.values(R.RECIPES);
 
 /** an engine that records what the director asks of it, run at once */
@@ -237,7 +237,7 @@ test('the replay gives out each blow that lands before it lands, and tells it on
   const bound = fs.readFileSync(path.join(ROOT, 'src/arena/fx/combatFx.ts'), 'utf8');
   assert.ok(bound.includes('if (e.follow || !ahead.delete(blowKey(e.from, e.action, e.line))) blow('), 'a blow announced is not drawn again');
   assert.ok(bound.includes('aheadOf(view.strikes, view.t, view.pace, ahead)) { ahead.add(blowKey(b.who, b.action, b.land)); blow(recipe, F, other(b.who as FighterId)); }'), 'the announce');
-  assert.ok(bound.includes('guards.clear(); ahead.clear();'), 'a restarted duel forgets them');
+  assert.ok(bound.includes('guards.clear(); supports.clear(); ahead.clear();'), 'a restarted duel forgets them');
   assert.ok(announced > 20 && onImpact > 200, `${announced} announced, ${onImpact} on impact`);
 });
 
@@ -323,7 +323,7 @@ test('what strikes is drawn over the fighters, what a fighter lays on itself goe
   const own = ['charge1', 'charge2', 'charge3', 'hold1', 'hold2', 'hold3', 'release', 'd1', 'k_iron', 'k_parry', 'm_brace', 'm_aegis', 'm_bulwark', 'm_hide', 's1', 'k_cry', 'k_focus', 'm_resolve', 'm_tempo', 'm_gild', 'm_prayer', 'm_grit', 'm_roar'];
   assert.deepEqual([...blows, ...own].sort(), Object.keys(R.RECIPES).sort(), 'every recipe is on one side');
   for (const id of blows) for (const s of R.RECIPES[id].steps.filter(DRAWS)) assert.equal(R.strikes(s), true, `${id}: ${s.kind}`);
-  for (const r of [...own.map((id) => R.RECIPES[id]), ...Object.values(R.FORM_RECIPES)]) for (const s of r.steps.filter(DRAWS)) assert.equal(R.strikes(s), false, `${r.id}: ${s.kind}`);
+  for (const r of [...own.map((id) => R.RECIPES[id]), ...Object.values(R.FORM_RECIPES), ...Object.values(R.STATE_RECIPES)]) for (const s of r.steps.filter(DRAWS)) assert.equal(R.strikes(s), false, `${r.id}: ${s.kind}`);
   // the director says it to the engine before each drawing, and takes it back
   const said = [];
   const engine = new Proxy({ hooks: {}, palette: (e) => P.FX_PALETTES[e], after: (_t, fn) => fn(), over: false }, {

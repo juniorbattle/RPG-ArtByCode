@@ -22,10 +22,13 @@ import { SPELL_OF } from './spellShapes';
 import { createSpells, type SpellView } from './spells';
 import { createGuards, type WardView } from './guards';
 import { GUARD_OF, type GuardShape } from './guardShapes';
-import { FORM_RECIPES, RECIPES, aheadOf, blowKey, blowRecipe, chargeLevel, eclatsOf, effectRecipe, formRecipe, type ComingBlow, type FxRecipe } from './fxRecipes';
+import { createSupports } from './supports';
+import type { SupportShape } from './supportShapes';
+import { FORM_RECIPES, RECIPES, STATE_RECIPES, aheadOf, blowKey, blowRecipe, chargeLevel, eclatsOf, effectRecipe, formRecipe, type ComingBlow, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
- *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood */
-const STATE_LOOKS: Record<string, FxRecipe | undefined> = { poison: FORM_RECIPES.formDown, burn: RECIPES.m_resolve, blind: RECIPES.m_prayer, bleed: RECIPES.m_roar, curse: RECIPES.k_cry, paralysis: RECIPES.m_tempo };
+ *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood; since journal Passe VX23 those four are the shape the supports shared before
+ *  they had one each (`STATE_RECIPES`): a state taking hold is no boon */
+const STATE_LOOKS: Record<string, FxRecipe | undefined> = { poison: FORM_RECIPES.formDown, burn: STATE_RECIPES.burn, blind: STATE_RECIPES.blind, bleed: STATE_RECIPES.bleed, curse: STATE_RECIPES.curse, paralysis: STATE_RECIPES.paralysis };
 
 /** the figure's height (m), and how far before a fighter the blades meet on generated art (`cast=generated`): Ren holds his sword close, Marek's art at arm's length, Vessa on Ren's clips
  *  (the other rivals wear Marek's there, FighterArt's `FOES`); on the baked sheets, what the guard's frame reaches (`guardReach`) */
@@ -125,6 +128,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   const engine = new FxEngine(scene, camera, hooks), director = new FxDirector(engine);
   const spells = createSpells(scene, arena.lights, FX_EXPOSURE, arena.skills);
   const guards = createGuards(scene, arena.lights, FX_EXPOSURE, arena.skills, arena.bodyBehind);
+  const supports = createSupports(scene, arena.lights, FX_EXPOSURE, arena.skills, arena.bodyBehind);
   // fewer particles and less light under the reduced motion, the game's own setting, never the system's (the operator's rule of 2026-11-03; RG-5,
   // journal Passe RG2: the operator's Windows, animations off, played every duel reduced until then)
   engine.reduced = reducedMotion();
@@ -134,9 +138,12 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   engine.warm(new THREE.Vector3(0, -3, 0), eclatsOf(arena.skills));
   const unit = (a: Actor): FxUnitRef => ({ position: a.pos, height: FIGURE_H });
   const other = (who: FighterId): FighterId => (who === 'ren' ? 'marek' : 'ren');
-  // a recipe from one fighter toward another: the engine's steps through the director, a protection's to guards.ts, on the one who raises it
+  // a recipe from one fighter toward another: the engine's steps through the director, a protection's to guards.ts, on the one who raises it, a support's to supports.ts
   const run = (r: FxRecipe, F: Record<FighterId, Actor>, source: FighterId, target: FighterId, reach?: number) => {
-    for (const step of r.steps) if (step.kind === 'guard') guards.cast(step.p!.shape as GuardShape, source);
+    for (const step of r.steps) {
+      if (step.kind === 'guard') guards.cast(step.p!.shape as GuardShape, source);
+      else if (step.kind === 'support') supports.cast(step.p!.shape as SupportShape, source);
+    }
     director.play(r, { source: unit(F[source]), target: unit(F[target]), contact: reach });
   };
   // the one a blow of « L'éclat » lands on lights up in its colour (eclat.ts): the last blow on each fighter, on the effects' clock
@@ -159,6 +166,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
     engine.pointScale = arena.renderHeight() * 0.83;
     engine.update(dt * fxScale);
     guards.update(dt * fxScale, F, camera, engine.reduced, veiled, holding);
+    supports.update(dt * fxScale, F, camera, engine.reduced, veiled);
     for (const l of Object.values(lit)) l.t += dt * fxScale;
     // the charge held breathes, at the level of the tier a release launches (or of the one that waits, V2-2)
     const idx = charge ? (charge.held ? charge.launch : charge.waiting) : -1, level = charge ? chargeLevel(idx, charge.tiers.length) : 0;
@@ -201,7 +209,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
         else if (e.type === 'state') { const r = SPELL_OF[e.action as string] ? undefined : STATE_LOOKS[e.state as string]; if (r) self(r, F, e.who as FighterId); }
         else if (e.type === 'chargeTier') { const level = chargeLevel(e.idx, tiers); if (e.open && level > 0) { const r = RECIPES[`charge${level}`]; director.play(warding || guards.rising('ren') ? haloless(r) : r, { source: unit(F.ren), target: unit(F.marek) }); } }
         else if (e.type === 'chargeRelease') { if (e.ok && e.idx >= 1 && !(e as { spell?: boolean }).spell) self(warding ? haloless(RECIPES.release) : RECIPES.release, F, 'ren'); }
-        else if (e.type === 'reset') { engine.clear(); guards.clear(); ahead.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
+        else if (e.type === 'reset') { engine.clear(); guards.clear(); supports.clear(); ahead.clear(); delete lit.ren; delete lit.marek; flash.dur = lines.dur = punch.dur = 0; flashEl.style.opacity = linesEl.style.opacity = '0'; slowLeft = 0; fxScale = 1; arena.timeScale(1); for (const s of slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; } }
       }
     },
     present(dt, F, charge, view = null) {
@@ -229,7 +237,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
     tint(who) {
       const l = lit[who];
       let out = l ? eclatTint(l.shape, l.element, l.t, engine.reduced) : null;
-      for (const c of [spells.tint(who), guards.tint(who)]) if (c) out = out ? [out[0] * c[0], out[1] * c[1], out[2] * c[2]] : c;
+      for (const c of [spells.tint(who), guards.tint(who), supports.tint(who)]) if (c) out = out ? [out[0] * c[0], out[1] * c[1], out[2] * c[2]] : c;
       return out;
     },
     pose(p) {
@@ -241,10 +249,10 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   if (import.meta.env.DEV) Object.assign(window, { __fx: {
     recipes: Object.keys(RECIPES),
     /** a recipe by hand, on the fighter it lands on (the charge's and a fighter's own on that fighter) */
-    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (r.steps.some((step) => step.kind === 'guard') || /^(charge|hold|s1|k_cry|k_focus|release)/.test(id)) self(r, fighters, who); else blow(r, fighters, who); } },
+    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (r.steps.some((step) => step.kind === 'guard' || step.kind === 'support') || /^(charge|hold|release)/.test(id)) self(r, fighters, who); else blow(r, fighters, who); } },
     /** fixed steps, for captures */
     step: (seconds: number) => { if (!fighters) return; for (let t = 0; t < seconds - 1e-6; t += 1 / 120) advance(1 / 120, null, fighters); },
-    clear: () => { engine.clear(); guards.clear(); delete lit.ren; delete lit.marek; stress = -1; },
+    clear: () => { engine.clear(); guards.clear(); supports.clear(); delete lit.ren; delete lit.marek; stress = -1; },
     stress: () => { stress = 0; },
     active: () => engine.activeCount,
     /** the form of the day's sign on a fighter (journal Passe LC7), for captures */

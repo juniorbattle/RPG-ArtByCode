@@ -1,6 +1,7 @@
 import type { FxElement } from './fxPalettes';
 import { ECLAT_SHAPES, type EclatShape } from './eclatShapes';
 import { GUARD_SECONDS, type GuardShape } from './guardShapes';
+import { SUPPORT_SECONDS, type SupportShape } from './supportShapes';
 import { looksOf } from '../../combat/skillbook';
 
 /**
@@ -18,7 +19,7 @@ import { looksOf } from '../../combat/skillbook';
 
 export type FxAnchor = 'source' | 'sourceChest' | 'sourceGround' | 'target' | 'targetChest' | 'targetGround' | 'contact' | 'contactGround' | 'sky';
 
-export type FxStepKind = 'slash' | 'eclat' | 'guard' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
+export type FxStepKind = 'slash' | 'eclat' | 'guard' | 'support' | 'star' | 'burst' | 'ring' | 'pillar' | 'streak' | 'bolt' | 'shards' | 'dome' | 'orb' | 'motes' | 'smoke' | 'glow' | 'decal' | 'light'
   | 'converge' | 'orbit' | 'fissure' | 'shake' | 'flash' | 'slowmo' | 'speedLines' | 'punch';
 
 export interface FxStep {
@@ -104,6 +105,11 @@ const chargeHold = (level: 1 | 2 | 3): FxRecipe => {
  *  Passe VX16: before it, one dome for all seven, its colour alone changing) */
 const GUARD = (id: string, element: FxElement, shape: GuardShape): FxRecipe => recipe(id, element, GUARD_SECONDS, [s(0, 'guard', 'source', { shape })]);
 
+/** a support taken: its own drawing round the one who takes it, with its light and its tint (supportShapes.ts, drawn by supports.ts; « Oui, mets-les », journal Passe VX23:
+ *  before it, the nine shared one shape, `BOOST`, their colour alone changing). The ids and elements are those of before, so each keeps its sound. */
+const SUPPORT = (id: string, element: FxElement, shape: SupportShape): FxRecipe => recipe(id, element, SUPPORT_SECONDS, [s(0, 'support', 'source', { shape })]);
+
+/** the shape the nine supports shared before journal Passe VX23: the harmful states keep it (a state taking hold is no boon, and a bigger drawing would say it was) */
 const BOOST = (id: string, element: FxElement): FxRecipe => recipe(id, element, 1, [
   s(0, 'orbit', 'sourceGround', { count: 18, radius: 1.5, duration: 0.95, rise: 3, spin: 4.6, size: 0.12 }),
   s(0, 'converge', 'source', { count: 26, radius: 2.8, duration: 0.45, height: 2.6, size: 0.11 }),
@@ -204,7 +210,8 @@ export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
   // ---- the protections, a drawing each; the boosts, one shared shape in each caster's colour
   GUARD('d1', 'holy', 'rempart'), GUARD('m_bulwark', 'fire', 'porte'), GUARD('m_brace', 'blunt', 'appui'), GUARD('m_aegis', 'holy', 'egide'), GUARD('m_hide', 'earth', 'ours'),
   GUARD('k_iron', 'sky', 'fer'), GUARD('k_parry', 'steel', 'riposte'),
-  BOOST('s1', 'gold'), BOOST('k_cry', 'steel'), BOOST('k_focus', 'sky'), BOOST('m_resolve', 'fire'), BOOST('m_tempo', 'ice'), BOOST('m_gild', 'gold'), BOOST('m_prayer', 'holy'), BOOST('m_grit', 'earth'), BOOST('m_roar', 'blood'),
+  SUPPORT('s1', 'gold', 'ferveur'), SUPPORT('k_cry', 'steel', 'cri'), SUPPORT('k_focus', 'sky', 'concentration'), SUPPORT('m_resolve', 'fire', 'determination'), SUPPORT('m_tempo', 'ice', 'tempo'),
+  SUPPORT('m_gild', 'gold', 'couleurs'), SUPPORT('m_prayer', 'holy', 'veillee'), SUPPORT('m_grit', 'earth', 'cran'), SUPPORT('m_roar', 'blood', 'rugissement'),
 ].map((r) => [r.id, r]));
 
 /** the form of the day's sign (the operator's LC6-7 « Les deux signes », journal Passe LC7; shown as a candidate on the sheet of journal Passe LC6): at the start of the
@@ -223,6 +230,12 @@ export const FORM_RECIPES: Record<string, FxRecipe> = {
 };
 /** the sign's recipe for a fighter */
 export const formRecipe = (sign: string, who: string): FxRecipe => FORM_RECIPES[sign === 'down' ? 'formDown' : who === 'ren' ? 'formUp' : 'formUpFoe'];
+
+/** a harmful state taking hold (GE-9), as it was drawn before the supports had a shape each (journal Passe VX23): the shared boost shape in the colour of the skill whose
+ *  look the state borrowed. Apart from RECIPES: the ids are those of the skills, whose sounds the states keep (`STATE_SOUND`, src/audio/sfx.ts), and no support is drawn for them */
+export const STATE_RECIPES: Record<string, FxRecipe> = {
+  burn: BOOST('m_resolve', 'fire'), blind: BOOST('m_prayer', 'holy'), bleed: BOOST('m_roar', 'blood'), curse: BOOST('k_cry', 'steel'), paralysis: BOOST('m_tempo', 'ice'),
+};
 
 /** a landed blow's recipe: its own (or the one it borrows, the town fighters' skills: NC-10, journal Passe SK4), else the plain blow of its weight and side */
 export function blowRecipe(action: string, kind: string, from: string): FxRecipe {

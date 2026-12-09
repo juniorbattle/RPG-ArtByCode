@@ -13,7 +13,7 @@ import { looksOf } from '../../combat/skillbook';
 import type { FighterId } from '../CombatSim';
 import { HEAD, MAIN, VERTEX, strandNoise } from './eclat';
 import { ECLAT_STYLE } from './eclatShapes';
-import { GUARDS, GUARD_BODY, GUARD_FRAME, GUARD_OF, GUARD_SECONDS, type GuardShape } from './guardShapes';
+import { GUARDS, GUARD_BODY, GUARD_FRAME, GUARD_OF, GUARD_SECONDS, type GuardColours, type GuardShape } from './guardShapes';
 import { HOLD, HOLDS, HOLD_BASE, HOLD_LIVE, holdTint } from './holdShapes';
 
 /** a protection a fighter holds or has just lost, as the duel knows it (the replay's `wards`, src/arena/autoView.ts): the skill, since when, until when its time
@@ -34,8 +34,8 @@ export interface Guards {
   clear(): void;
 }
 
-/** what the guards' drawings use beside the base of « L'éclat »: the ink under a stroke, a number per cell */
-const MORE = /* glsl */ `
+/** what the guards' drawings use beside the base of « L'éclat »: the ink under a stroke, a number per cell (the supports' too, supports.ts) */
+export const MORE = /* glsl */ `
 uniform vec3 uInk;
 float hash21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void paint(vec3 c, float a) { a = sat(a); gCol = c * a + gCol * (1.0 - a); gA = a + gA * (1.0 - a); }
@@ -54,17 +54,18 @@ void main() {
 }`;
 const INK = 0x0d0c22;
 /** before the body and behind it */
-const FRONT_Z = 0.4, BACK_Z = -0.35;
-const SEATS: readonly FighterId[] = ['ren', 'marek'];
+export const FRONT_Z = 0.4, BACK_Z = -0.35;
+export const SEATS: readonly FighterId[] = ['ren', 'marek'];
 /** for how long (s) a guard is being drawn: what would wash it out waits (combatFx.ts) */
 const RISING = 1;
 /** how fast a guard catches up with the body when the fighter changes frame (per second) */
-const FOLLOW = 14;
+export const FOLLOW = 14;
 /** a hold's faint glow on its fighter, and what a blow taken adds to it */
 const GLOW = 0.7, FLASH = 4.5;
 
-function material(fragment: string, shape: GuardShape, back: boolean, exposure: { value: number }, extra: Record<string, THREE.IUniform>): THREE.ShaderMaterial {
-  const def = GUARDS[shape], colour = (hex: number) => ({ value: new THREE.Color(hex) });
+/** a square of light on a fighter, in the guard's frame: its colours, the pass it draws (`back`: the one the bodies hide); the supports' squares are made the same way */
+export function squareMaterial(fragment: string, def: { colours: GuardColours }, back: boolean, exposure: { value: number }, extra: Record<string, THREE.IUniform>): THREE.ShaderMaterial {
+  const colour = (hex: number) => ({ value: new THREE.Color(hex) });
   return new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: fragment,
     uniforms: {
@@ -79,12 +80,12 @@ function material(fragment: string, shape: GuardShape, back: boolean, exposure: 
 
 /** one of a guard's two squares: `back` is the one the bodies hide */
 export function guardMaterial(shape: GuardShape, back: boolean, exposure: { value: number }): THREE.ShaderMaterial {
-  return material(HEAD + MORE + ECLAT_STYLE + GUARD_BODY + GUARDS[shape].glsl + MAIN, shape, back, exposure, {});
+  return squareMaterial(HEAD + MORE + ECLAT_STYLE + GUARD_BODY + GUARDS[shape].glsl + MAIN, GUARDS[shape], back, exposure, {});
 }
 
 /** a square of what stays while a ward holds */
 export function holdMaterial(shape: GuardShape, back: boolean, exposure: { value: number }): THREE.ShaderMaterial {
-  return material(HEAD + MORE + ECLAT_STYLE + GUARD_BODY + HOLD_BASE + HOLD_LIVE + HOLDS[shape].glsl + HOLD_MAIN, shape, back, exposure, {
+  return squareMaterial(HEAD + MORE + ECLAT_STYLE + GUARD_BODY + HOLD_BASE + HOLD_LIVE + HOLDS[shape].glsl + HOLD_MAIN, GUARDS[shape], back, exposure, {
     uCome: { value: 0 }, uAge: { value: 0 }, uLeft: { value: 9 }, uHit: { value: 9 }, uEnd: { value: -1 }, uWarn: { value: HOLD.warn },
     uMin: { value: new THREE.Vector2(-1, -1) }, uMax: { value: new THREE.Vector2(1, 1) },
   });

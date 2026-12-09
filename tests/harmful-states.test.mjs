@@ -246,7 +246,7 @@ test('GE-9: the looks and the sounds borrowed, no new art: the form\'s sign for 
   for (const [st, id] of Object.entries(SFX.STATE_SOUND)) assert.deepEqual(SFX.sfxOf({ type: 'state', state: st, who: 'ren' }, 5).map((c) => c.id), [id]);
   assert.deepEqual(SFX.sfxOf({ type: 'state', state: 'poison', who: 'ren' }, 5), [], 'the poison\'s sound the form\'s sign, in the engine');
   assert.match(joined('src/audio/Sound.ts'), /if \(e\.type === 'state' && e\.state === 'poison'\) \{ this\.formSign\(String\(e\.who\), 'formDown'\); return; \}/);
-  assert.match(joined('src/arena/fx/combatFx.ts'), /const STATE_LOOKS: Record<string, FxRecipe \| undefined> = \{ poison: FORM_RECIPES\.formDown, burn: RECIPES\.m_resolve, blind: RECIPES\.m_prayer, bleed: RECIPES\.m_roar, curse: RECIPES\.k_cry, paralysis: RECIPES\.m_tempo \};/);
+  assert.match(joined('src/arena/fx/combatFx.ts'), /const STATE_LOOKS: Record<string, FxRecipe \| undefined> = \{ poison: FORM_RECIPES\.formDown, burn: STATE_RECIPES\.burn, blind: STATE_RECIPES\.blind, bleed: STATE_RECIPES\.bleed, curse: STATE_RECIPES\.curse, paralysis: STATE_RECIPES\.paralysis \};/);
 });
 
 test('GE-10: no new condition in the plan', () => {
