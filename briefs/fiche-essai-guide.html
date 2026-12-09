@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>L’essai guidé — Cité du Tournoi</title>
+<meta name="claude:search" content="A guided playtest checklist, in French, for the game Cité du Tournoi. Each card says how to reach a part of the game and what to look at, with answer buttons and a note field that are saved. A short set of open questions closes it.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* One reading column of trial stations, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6; --surface: #ffffff; --fg: #1d2129; --muted: #5b6270; --line: #d9dde4;
+  --brass: #8a6416; --brass-soft: #f4ead2; --rec: #2f6b3f; --rec-soft: #e3f0e6;
+  --cendre: #c4511d; --voile: #3b5fb0; --ronce: #2f7d45; --astre: #8f6d10; --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.setup { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.setup h2, .after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.setup ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.setup p, .after p { margin: 0; max-width: 68ch; }
+code { font-family: var(--font-mono); font-size: .85em; overflow-wrap: anywhere; }
+pre { margin: 6px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
+a { color: var(--voile); }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn { font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#groups { display: flex; flex-direction: column; gap: 34px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.card p { margin: 0; max-width: 68ch; }
+.card ul, .card ol { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 3px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.go { display: inline-block; border: 1px solid var(--voile); border-radius: 6px; padding: 6px 12px; font-size: 15px; font-weight: 600; text-decoration: none; }
+.go:hover { background: color-mix(in srgb, var(--voile) 12%, var(--surface)); }
+details { font-size: 13px; color: var(--muted); }
+details code { display: block; margin-top: 4px; }
+.info { border-left: 3px solid var(--fam); padding-left: 12px; color: var(--muted); font-size: 15px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea { font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--bg); color: var(--fg); }
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · ton essai · 9 décembre 2026</span>
+    <h1>L’essai guidé</h1>
+    <p class="lede">Presque tout ce qui a été construit attend d’être joué par toi. Chaque carte dit comment y arriver et quoi regarder. Réponds au fil de l’eau, dans l’ordre que tu veux, en plusieurs fois si tu préfères : tout est gardé.</p>
+  </header>
+
+  <section class="setup">
+    <h2>Avant de commencer</h2>
+    <ol>
+      <li>Lance le jeu depuis le dossier du projet, et laisse la fenêtre ouverte :<pre><code>npm run dev</code></pre></li>
+      <li><b>Ta partie</b> est à l’adresse habituelle : <a href="http://127.0.0.1:5173/" target="_blank" rel="noopener">http://127.0.0.1:5173/</a></li>
+      <li><b>Les raccourcis</b> des cartes sautent à un moment précis du jeu. Ils s’ouvrent à l’adresse <code>localhost:5173</code>, qui a sa propre sauvegarde : ta partie n’est pas touchée. N’ouvre pas un raccourci en remplaçant <code>localhost</code> par <code>127.0.0.1</code>, il écraserait ta partie. Certains s’ouvrent sur un résumé de ce qui s’est passé : Entrée pour continuer.</li>
+      <li>Branche ta manette PlayStation et monte le son.</li>
+    </ol>
+    <p>Clavier AZERTY : Z Q S D pour marcher, Maj pour courir, E pour parler, A pour la liste « ici », Échap pour le menu, G l’équipement, K les compétences, V les réglages. En combat : 1 à 4 pour les compétences, Espace pour la pause.</p>
+    <p><b>Si tu manques de temps</b>, fais les cartes 1, 3, 4, 5 et 15.</p>
+  </section>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 réponse</span>
+    <span class="status" id="save">Connexion à l’enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Quand tu as fini</h2>
+    <p>Dis-le dans la conversation, même si tu n’as pas tout fait. Je relis tes réponses, je les consigne dans le journal du projet, et ce que tu as marqué « À revoir » devient la liste du travail suivant.</p>
+  </section>
+</div>
+
+<script>
+const S = 'http://localhost:5173/';
+const play = (state) => S + '?play=1&state=' + state;
+const duel = (foe, kit, seed) => S + '?scene=arena&foe=' + foe + (kit ? '&kit=' + kit : '') + (seed ? '&duelseed=' + seed : '');
+const TRIAL = ['C’est bon', 'À revoir (en note)', 'Pas essayé'];
+
+const GROUPS = [
+  { id: 'debut', title: 'Le début du jeu', sub: 'Dans ta partie.', fam: 'var(--astre)', items: [
+    { id: 'E1', tag: '1', title: 'L’introduction',
+      how: ['Dans ta partie : « Nouvelle partie » (le jeu demande avant de remplacer l’ancienne).', 'Pour la revoir sans rien perdre : Échap, puis « Revoir l’introduction ».'],
+      links: [['Ouvrir ma partie', 'http://127.0.0.1:5173/']],
+      look: ['Le rythme des lignes du récit : le temps de lire, sans attendre.', 'Le passage du survol de la ville au quai, puis jusqu’à Ren.', 'La lumière : midi pendant le survol, puis le matin.', 'La musique d’un plan à l’autre.'] },
+    { id: 'E2', tag: '2', title: 'La visite et le combat d’entraînement',
+      how: ['Juste après l’introduction : les nouvelles, la visite, puis « Un combat d’entraînement ? » : accepte.', 'Plus tard : parle à maître Corvin sur les lices, « S’entraîner sur les lices ».'],
+      look: ['La visite : claire, pas trop longue ?', 'L’entraînement : comprends-tu comment lancer tes compétences ?', 'Les messages qui s’affichent pendant le combat.'] },
+    { id: 'E3', tag: '3', title: 'Marcher dans la ville',
+      how: ['Traverse le quai, prends une sortie, fais le tour d’une place.'],
+      look: ['La vitesse de Ren, la course, le départ et l’arrêt, la marche en diagonale.', 'Les passants : ils s’arrêtent souvent ; en vois-tu encore marcher de travers ?', 'Les losanges au-dessus des gens, la mini-carte, les flèches de sortie.', 'La liste « ici » (touche A) : sais-tu toujours quoi faire ?'] },
+  ] },
+
+  { id: 'combat', title: 'Les combats', sub: 'Les raccourcis ne touchent pas à ta partie.', fam: 'var(--cendre)', items: [
+    { id: 'E4', tag: '4', title: 'Un combat du tournoi, à la main',
+      how: ['Le raccourci t’amène à l’après-midi de ton premier combat, contre Vessa Lark.', 'Appuie sur A, choisis d’entrer dans l’arène, regarde la fiche de match, puis lance tes compétences avec 1 à 4.', 'Essaie la pause : « Passer le combat » et « Abandonner » demandent confirmation.'],
+      links: [['Le premier combat', play('v2-day2-afternoon')]],
+      look: ['Est-ce que lancer les compétences toi-même est agréable ?', 'Les usages qui reviennent un par un : le bon rythme ?', 'La durée du combat.', 'Si tu gagnes : les trois cartes proposées. Si tu perds : ta blessure te coûte la soirée, est-ce trop ?'] },
+    { id: 'E5', tag: '5', title: 'Les ultimes et les supers',
+      how: ['Ici l’ordinateur joue les deux combattants : tu regardes.', 'La cinématique de l’ultime arrive au bout de 40 secondes à une minute et demie : J joue le combat deux fois plus vite, Espace le met en pause, R le relance.'],
+      links: [['Frappe du Temple', duel('orla', 'm_smite,t1,d1,s1', 138)], ['Estoc et Tourbillon', duel('marek', 't4,t3,d1,s1', 45)], ['Chute de Fer', duel('tobin', 'm_ironfall,t1,d1,s1', 100)], ['Coup de grâce et Coup sauvage', duel('ilse', 'n_grace,m_wild,k_iron,k_cry', 113)], ['Dernier sursaut et Taille du Nord', duel('rhosk', 'q_last,m_cleave,t1,q_remedy', 70)]],
+      look: ['Les mouvements pendant les cinématiques : assez dynamiques ?', 'Chaque compétence se reconnaît-elle à sa façon de bouger ?', 'Les voit-on trop souvent ?'] },
+    { id: 'E6', tag: '6', title: 'Soutiens, protections et sorts',
+      how: ['Même chose : tu regardes. Chaque lien montre les compétences de son nom.'],
+      links: [['Quatre soutiens', duel('marek', 's1,k_cry,k_focus,q_rally')], ['D’autres soutiens', duel('vessa', 'q_remedy,q_fury,q_flurry,n_wind')], ['Les trois sorts', duel('cassius', 'q_dust,q_hex,q_palsy,t1')], ['Rempart', duel('rhosk', 'd1,t1,t2,s1')], ['Peau de fer', duel('rhosk', 'k_iron,t1,t2,s1')], ['Garde de riposte', duel('rhosk', 'k_parry,t1,t2,s1')], ['Garde d’épines', duel('rhosk', 'q_thorns,t1,t2,s1')], ['Pas de côté', duel('cassius', 'n_sidestep,t1,t2,s1')]],
+      look: ['Chaque effet est-il lisible et différent des autres ?', 'Ce qui reste autour du combattant tant qu’une protection tient.', 'Les protections couvrent environ les trois quarts d’un combat quand on les relance aussitôt : trop ?', 'Les marques des sorts sur l’adversaire.'] },
+    { id: 'E7', tag: '7', title: 'Les attaques des sept rivaux',
+      how: ['Un combat contre chacun, à regarder.'],
+      links: [['Marek', duel('marek')], ['Vessa', duel('vessa')], ['Orla', duel('orla')], ['Cassius', duel('cassius')], ['Ilse', duel('ilse')], ['Rhosk', duel('rhosk')], ['Tobin', duel('tobin')]],
+      look: ['Reconnais-tu chaque rival à ses coups ?', 'Les effets passent-ils bien devant les personnages ?', 'Il n’y a pas encore de son propre à ces effets : te manque-t-il ?'] },
+    { id: 'E8', tag: '8', title: 'Les compétences à conditions',
+      how: ['Le raccourci t’amène aux lices au jour 7, avec des pièces.', 'Parle à maître Corvin, achète une compétence à condition (Contre-pied, Bascule, Détonation…), place-la avec K.', 'Puis défie quelqu’un sur place et surveille la barre du bas.'],
+      links: [['Aux lices, jour 7', play('v2-day7-training')]],
+      look: ['La marque « ×n » sur le bouton quand c’est le bon moment : la vois-tu, la comprends-tu ?', 'Le coup placé au bon moment se sent-il plus fort ?', 'Les compétences prises aux rivaux et aux combattants de la ville : envie de les chercher ?'] },
+  ] },
+
+  { id: 'prep', title: 'Préparer et acheter', sub: '', fam: 'var(--voile)', items: [
+    { id: 'E9', tag: '9', title: 'L’équipement et les boutiques',
+      how: ['G ouvre ton équipement.', 'Sur le quai, parle à Mara et ouvre ses marchandises : il y a un côté Achat et un côté Vente.'],
+      links: [['Au jour 7, avec des pièces', play('v2-day7-training')]],
+      look: ['Porter, retirer, comparer, vendre : intuitif ?', 'Le panneau Achat / Vente chez Mara : est-ce bien ce que tu demandais ?', 'Les pièces chères de fin de tournoi : te font-elles envie ?', 'Gagnes-tu assez d’argent avec les petits travaux et les bourses ?'] },
+    { id: 'E10', tag: '10', title: 'Les compétences et la préparation',
+      how: ['K ouvre tes compétences.', 'Menu (Échap) : la fiche de ton prochain combat.', 'Sur les lices, maître Corvin fait répéter ton plan et tient un carnet après chaque combat.'],
+      links: [['Aux lices, jour 7', play('v2-day7-training')]],
+      look: ['Changer tes quatre compétences : sans hésiter sur la manière ?', 'La fiche de match : sais-tu ce que fera l’adversaire ?', 'La répétition et le carnet : utiles ?'],
+      info: 'Une ligne « Reprendre la main » a été ajoutée sans que tu la demandes, visible seulement si tu as laissé l’ordinateur jouer. Dis en note si tu n’en veux pas.' },
+  ] },
+
+  { id: 'ville', title: 'La ville et le tournoi', sub: '', fam: 'var(--ronce)', items: [
+    { id: 'E11', tag: '11', title: 'Voler, défier, les champions',
+      how: ['Dans ta partie ou par le raccourci : liste « ici » (A), vole à un étal, ou défie quelqu’un.', 'Si on te prend, tu paies ou tu affrontes son champion.'],
+      links: [['Aux lices, jour 7', play('v2-day7-training')], ['La grand-place, le soir', play('v2-square-night')]],
+      look: ['Comprends-tu que le champion se bat à la place de la personne ?', 'Les mots avant et après le combat.', 'Le risque et le gain : justes ?'],
+      info: 'À savoir : un joueur simulé qui défie souvent remporte le tournoi 32 fois sur 100, contre 9 sans les cartes gagnées en défi.' },
+    { id: 'E12', tag: '12', title: 'Les quêtes de la ville',
+      how: ['Le raccourci t’amène au jour 3 avec des quêtes en cours. Ouvre le journal (J), page « En cours ».'],
+      links: [['Jour 3, les quêtes en cours', play('v2-quests-day3')]],
+      look: ['Sais-tu où aller et quoi faire ensuite ?', 'Les récompenses valent-elles le temps passé ?'],
+      info: 'Trois choses à valider en même temps : avec les quêtes, le joueur simulé atteint la demi-finale 88 fois sur 100 au lieu de 98 ; la trempe à l’acier-wyrm coûte 10 pièces, même sur une arme au dernier palier ; perdre le combat contre le chef des tricheurs te prend 15 pièces et la quête reste ouverte (c’est moi qui l’ai décidé).' },
+    { id: 'E13', tag: '13', title: 'Plus loin : les rivaux et les sabotages',
+      how: ['Premier raccourci : le jour de la demi-finale, quelqu’un a touché à ton équipement.', 'Pour saboter toi-même, dans ta partie à partir du soir du jour 4 : repère les casiers sur le parvis de jour, achète une lame fine à l’inconnu à capuche sur le quai la nuit, puis agis sur le parvis le soir.'],
+      links: [['La sangle coupée, jour 6', play('v2-strap-day6')]],
+      look: ['Comprends-tu ce qui t’arrive et pourquoi ?', 'Les rivaux : se souviennent-ils de toi d’une façon crédible ?', 'Saboter : assez difficile, assez payant ?'],
+      info: 'Le risque d’être vu quand on sabote seul : 8 % le soir du jour 5, 32 % au jour 7, 52 % au jour 9.' },
+    { id: 'E14', tag: '14', title: 'Le festival du jour 9',
+      how: ['Le raccourci t’amène sur la grand-place le matin de la parade des lanternes. Fais les services, puis attends le soir.'],
+      links: [['Le matin du festival', play('v2-festival-day9')]],
+      look: ['Comprends-tu qui mène la parade et pourquoi ?', 'La scène du soir.'] },
+  ] },
+
+  { id: 'confort', title: 'Manette, images et son', sub: '', fam: 'var(--astre)', items: [
+    { id: 'E15', tag: '15', title: 'Tout jouer à la manette PlayStation',
+      how: ['Refais un bout de ville et un combat sans toucher au clavier.'],
+      links: [['Le premier combat', play('v2-day2-afternoon')]],
+      look: ['Rien ne doit se déclencher sans que tu confirmes.', 'En combat, Options ouvre la pause ; ✕ ne passe jamais le combat.', 'Aucun appui compté deux fois.', 'Le stick (zone morte, marche lente), la vibration, les symboles affichés.', 'Le son démarre-t-il au premier appui ?'] },
+    { id: 'E16', tag: '16', title: 'Le français et les réglages',
+      how: ['V ouvre les réglages : change la qualité, la langue, une touche.'],
+      look: ['Une phrase fausse, bizarre ou coupée (note-la telle quelle).', 'Changer une touche : simple ?', 'La qualité et le plein écran.'] },
+    { id: 'E17', tag: '17', title: 'Les places et l’ambiance',
+      how: ['Fais le tour des trois places à des heures différentes.'],
+      links: [['Le parvis à midi', play('v2-forecourt-midday')], ['Les lices à midi', play('v2-training-midday')], ['La grand-place le soir', play('v2-square-night')]],
+      look: ['Les décors : y a-t-il un endroit qui fait vide ou plat ?', 'La foule dans les gradins pendant un combat.', 'Le son au changement de page : une coupure gênante ?'] },
+    { id: 'E18', tag: '18', title: 'Le son sur un appareil Apple (facultatif)',
+      how: ['Seulement si tu as un iPhone, un iPad ou un Mac : ouvre la page d’écoute dans Safari.'],
+      links: [['La page d’écoute', 'https://claude.ai/artifact/Vz8D8hGPA8VfiVELmjBtrS']],
+      look: ['La musique joue, et tourne en boucle sans trou.'] },
+  ] },
+
+  { id: 'questions', title: 'Quatre questions restées sans réponse', sub: '', fam: 'var(--voile)', items: [
+    { id: 'Q1', tag: 'effets', title: 'Les deux effets d’essai : « Couperet d’ambre » et « Rempart d’ivoire »',
+      how: ['Deux effets faits en étude, qui ne sont pas dans le jeu.'],
+      links: [['Couperet d’ambre', S + 'art-lab/vfx/lab.html?fx=couperet'], ['Rempart d’ivoire', S + 'art-lab/vfx/lab.html?fx=rempart']],
+      rec: 'les laisser en étude : chaque compétence du jeu a déjà son propre effet.',
+      opts: ['Les laisser en étude', 'J’en veux un dans le jeu (en note)'], recIdx: 0 },
+    { id: 'Q2', tag: 'renommée', title: 'Le panache : un combat bien mené te fait connaître. Même quand tu perds ?',
+      rec: 'garder comme aujourd’hui : un beau geste se voit, qu’on gagne ou non, et cela ne change que la renommée.',
+      opts: ['Aussi quand je perds (aujourd’hui)', 'Seulement quand je gagne', 'Plus rare : à partir du deuxième beau geste'], recIdx: 0 },
+    { id: 'Q3', tag: 'texte', title: 'Dans l’introduction : « Sur le parvis » ou « Au parvis » ?',
+      rec: '« Sur le parvis » : c’est ce que dit le reste du jeu.',
+      opts: ['Sur le parvis', 'Au parvis'], recIdx: 0 },
+    { id: 'Q4', tag: 'texte', title: 'Tu avais vu « héros » là où il fallait « hérauts ». Le vois-tu encore ?',
+      rec: 'fermer la question si tu ne le revois pas pendant cet essai : le mot reste introuvable dans le jeu.',
+      opts: ['Je ne le revois pas : on ferme', 'Je l’ai revu (je dis où en note)'], recIdx: 0 },
+  ] },
+
+  { id: 'fin', title: 'Au bout de l’essai', sub: 'À répondre en dernier.', fam: 'var(--cendre)', items: [
+    { id: 'F1', tag: 'bilan', title: 'Où en est le jeu pour toi ?',
+      rec: 'à toi de juger. Tu avais dit « pas encore » jusqu’à cet essai et la correction de ce qui bloque.',
+      opts: ['Reçu', 'Pas encore : après ce que j’ai noté', 'Quelque chose bloque (en note)'], recIdx: -1 },
+  ] },
+];
+
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, opts: it.opts || TRIAL, fam: g.fam })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+const list = (tag, title, items) => el('div', {}, el('h4', {}, title), el(tag, {}, ...items.map((t) => el('li', {}, t))));
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card({ ...it, opts: it.opts || TRIAL }, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.tag), el('h3', {}, it.title)));
+  if (it.how) c.append(list(it.how.length > 1 ? 'ol' : 'ul', 'Comment y aller', it.how));
+  if (it.links) {
+    c.append(el('div', { class: 'links' }, ...it.links.map(([label, href]) => el('a', { class: 'go', href, target: '_blank', rel: 'noopener' }, label + ' ↗'))));
+    c.append(el('details', {}, el('summary', {}, 'Un lien ne s’ouvre pas ? Copie son adresse'), ...it.links.map(([label, href]) => el('div', {}, label, el('code', {}, href)))));
+  }
+  if (it.look) c.append(list('ul', 'À regarder', it.look));
+  if (it.info) c.append(el('p', { class: 'info' }, it.info));
+  if (it.rec) c.append(el('p', { class: 'rec' }, el('b', {}, 'Mon avis : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ta réponse, carte ' + it.tag });
+  it.opts.forEach((label, i) => {
+    opts.append(el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null));
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Ce que tu as vu, ce qui gêne, ce que tu voudrais…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : une note tapée en dernier, le champ jamais quitté, se perdrait
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} réponses`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale (un instantané plus ancien ne doit pas l'écraser)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l’enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['L’essai guidé, mes réponses :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'sans réponse'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 100 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l’enregistrement perdue : recharge la page.'));
+})();
+</script>

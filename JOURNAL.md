@@ -380,6 +380,31 @@ mot pour mot : « Oui, garder ».
 - **[OK]** `AGENTS.md`, l'exception de couleur des cinématiques (CI-10), disait encore « 2.5 to 3.5 s » : corrigé, avec sa réponse.
 - Documents seuls : les tests qui les lisent passent (77 sur 77) ; build et suite entière non relancés.
 
+## Passe AU6 — L'essai guidé de réception : la page (AU-01) (2026-12-09)
+
+### La demande
+À la question « Je prépare la page de ton essai guidé, avec tout ce qui attend ton jugement ? », l'opérateur : « Oui, prépare-la ».
+
+### Fait — [OK]
+- La fiche https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX (`briefs/fiche-essai-guide.html`, privée, base `decisions` vide à la
+  publication) : dix-huit cartes d'essai (E1 à E18 : comment y aller, quoi regarder, « C'est bon / À revoir / Pas essayé » et une note),
+  quatre questions (Q1 à Q4) et le bilan (F1).
+- Les raccourcis vont à `localhost:5173` : un état nommé s'écrit dans la sauvegarde (`startPlay`) et `localhost` a la sienne, la partie de
+  l'opérateur à `127.0.0.1:5173` n'est pas touchée.
+- La question de la boule de feu, restée dans « À reprendre », avait sa réponse (VX13, « Oui, les néfastes » : pas de boule de feu) :
+  retirée, non reposée.
+
+### Preuves
+- **[OK]** Les 30 liens vers le jeu ouverts dans un Chrome sans tête et muet : aucune erreur de page, les captures relues.
+- **[OK]** Chaque lien de combat joue les compétences qu'il nomme (vérifié dans le script du duel). Un premier lien « Les protections » à
+  quatre n'en montrait qu'une (le plan automatique ne lance que la première) : un lien par protection. Les graines des ultimes choisies pour
+  qu'elles arrivent tôt.
+- **[?]** La page publiée n'a pas été ouverte dans le visualiseur : l'enregistrement d'une réponse n'est pas essayé (la collection répond, vide).
+
+### Relevé, non corrigé — [?]
+- Sur le quai à 1280 × 720, l'invite pour parler à un passant passe sur « Enter the arena for your bout » (raccourci
+  `v2-day2-afternoon`, capture en anglais).
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -389,7 +414,8 @@ mot pour mot : « Oui, garder ».
 ### 1. L'essai de l'opérateur
 
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
-main d’aujourd’hui, une page qui liste ce qu’il faut juger » : la page n'est pas faite. AU-02, le statut du jeu : « Pas encore : après
+main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6),
+https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
 - **Effets de combat** : un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
@@ -418,7 +444,6 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 ### 2. Questions sans réponse
 
 - Les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » : son avis n'est pas donné.
-- Une boule de feu ou une gerbe de givre (études VX12) seraient des compétences nouvelles : les veut-il ?
 - Le panache : aussi sur les défaites (aujourd'hui oui) ? plus rare, à partir du second geste ? (CV2)
 - L'ouverture : « Sur le parvis » (le jeu) ou « Au parvis » (sa fiche) ? (OV4)
 - Le français : où a-t-il vu « héros » au lieu de « hérauts » ? Introuvable dans le jeu (TF1).
@@ -454,6 +479,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - Équilibre, relevé : à niveau égal, la Feinte au niveau 3 est très forte en finale (SK4).
 
 **Interface et textes**
+- Sur le quai à 1280 × 720, l'invite pour parler à un passant passe sur celle du combat du jour (AU6).
 - Noms coupés ou sur plusieurs lignes : la barre du duel sous 667 de large (SC2), les plus longs noms sous 1280 (MA1), un champion à 568 × 320
   en français ; la majuscule de `championHead` dans une leçon française.
 - Sur une fenêtre de 480 px de haut ou moins, la fiche de match n'a pas la colonne du rival (IA5).
