@@ -371,6 +371,15 @@ règle de taille ») pour le journal. L'opérateur : « Oui, élague-les ».
 - Un élagage se relit par quelqu'un qui n'a pas élagué : une liste d'ouvert qui raconte aussi le fait se contredit d'une ligne à l'autre, et
   l'on recopie de bonne foi ce qu'une passe plus loin a déjà fermé.
 
+## Passe VX26 — Les ultimes gardent leur durée (2026-12-09)
+
+La question posée après la Passe VX25 : « Les ultimes durent maintenant jusqu'à 3,9 s au lieu de 3,5 : tu les gardes ainsi ? » Sa réponse,
+mot pour mot : « Oui, garder ».
+
+- **[OK]** Rien à changer dans le jeu : une ultime reste à 3,5 à 3,9 s (VX24).
+- **[OK]** `AGENTS.md`, l'exception de couleur des cinématiques (CI-10), disait encore « 2.5 to 3.5 s » : corrigé, avec sa réponse.
+- Documents seuls : les tests qui les lisent passent (77 sur 77) ; build et suite entière non relancés.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -383,8 +392,8 @@ Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné 
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : la page n'est pas faite. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
-- **Effets de combat** : un dessin par compétence (VX25), les cinématiques chorégraphiées et leur durée (3,5 à 3,9 s ; `AGENTS.md` dit
-  encore « 2,5 à 3,5 s » : à lui de dire, VX24), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
+- **Effets de combat** : un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
+  VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
   duel (NK-25, « je juge à mon essai »), les conditions et les combinaisons (SC2, SC4), les rangs, les signatures et les compétences de la
