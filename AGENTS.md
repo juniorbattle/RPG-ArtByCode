@@ -375,7 +375,7 @@ recent passes, "À reprendre" and "Principes à garder"; older passes are archiv
   checkout's `.claude/skills/effet-vfx/`; an effect is a module `art-lab/vfx/<name>.mjs` on `lib.mjs`, started from `gabarit.mjs`; the study effect
   `couperet.mjs`, the default; no page of the game loads any of them; the live bench `/art-lab/vfx/lab.html?fx=<name>` on the dev
   server): `bench` the build-up layer by layer, twelve moments, grayscale and close-up, the black and white bounds over 41 moments; `game` the effect
-  laid over the arena, night and midday, through the game's post-processing, without a change to the game; `--q` added to the arena's address (`--q=foe=ilse`, the effect tried against that rival: journal Pass VX19, the trial of the rivals' own attacks, `art-lab/vfx/rivaux.mjs`); `clip` the same in motion (ffmpeg, FFMPEG or
+  laid over the arena, night and midday, through the game's post-processing, without a change to the game; `--q` added to the arena's address (`--q=foe=ilse`, the effect tried against that rival: journal Pass VX19, the trial of the rivals' own attacks, `art-lab/vfx/rivaux.mjs`; `--fx=soutien-<name>`, journal Pass VX22, the trial of the nine supports' own effects, `art-lab/vfx/soutiens.mjs`: nothing in the game, the nine still share one boost shape there); `clip` the same in motion (ffmpeg, FFMPEG or
   the PATH) (DEV server; `BASE_URL`, `CHROME_PATH`; Chrome muted)
 - `npm run art:sheet -- <sheet.png> [meta.json] [--out f.png] [--scale 4]` — labelled nearest-neighbour review contact sheet
   (Windows PowerShell drops the first `--` of any `npm run x -- flags` and npm then eats the flags: write `npm run x '--' flags`
