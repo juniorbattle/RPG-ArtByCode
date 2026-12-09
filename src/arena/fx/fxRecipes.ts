@@ -237,6 +237,18 @@ export const STATE_RECIPES: Record<string, FxRecipe> = {
   burn: BOOST('m_resolve', 'fire'), blind: BOOST('m_prayer', 'holy'), bleed: BOOST('m_roar', 'blood'), curse: BOOST('k_cry', 'steel'), paralysis: BOOST('m_tempo', 'ice'),
 };
 
+/** what a cinematic's choreography adds around its blow (journal Passe VX24), in the skill's element: a glint on a body about to move, dust where a body leaves or meets
+ *  the floor, the `n`th cut of a flurry across the one struck. Apart from RECIPES: they deal nothing and have no sound of their own */
+export function cineRecipe(kind: 'glint' | 'dust' | 'cut', element: FxElement, n = 0): FxRecipe {
+  if (kind === 'glint') return recipe('cineGlint', element, 0.35, [s(0, 'star', 'sourceChest', { size: 1.7, duration: 0.24 }), s(0, 'glow', 'sourceChest', { size: 1.3, duration: 0.22 }), lit(0, 9, 0.28, 'sourceChest')]);
+  if (kind === 'dust') return recipe('cineDust', element, 0.9, [s(0, 'smoke', 'sourceGround', { count: 12, spread: 0.9, size: 0.75, life: 0.8 }), s(0, 'burst', 'sourceGround', { count: 12, speed: 2.8, size: 0.07, gravity: 7, life: 0.5 })]);
+  return recipe('cineCut', element, 0.35, [
+    s(0, 'slash', 'targetChest', { size: 3, angle: [-0.7, 0.85, 0.12, -1.35][n % 4], flip: n % 2 === 1, duration: 0.2, thickness: 0.65 }),
+    s(0, 'burst', 'targetChest', { count: 12, speed: 4.2, size: 0.09, gravity: 7 }),
+    lit(0, 10, 0.22),
+  ]);
+}
+
 /** a landed blow's recipe: its own (or the one it borrows, the town fighters' skills: NC-10, journal Passe SK4), else the plain blow of its weight and side */
 export function blowRecipe(action: string, kind: string, from: string): FxRecipe {
   return RECIPES[looksOf(action)] ?? RECIPES[from === 'ren' ? (kind === 'heavy' ? 'heavy' : 'light') : kind === 'heavy' ? 'm_heavy' : 'm_slash'];

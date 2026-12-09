@@ -59,6 +59,8 @@ export interface Actor {
   variant?: { hair: number; skin: number; hairRange: [number, number] | null; skinRange: [number, number] | null };
   /** no contact or light shadows (an effect sprite: the arena's impact sparks, journal Passe P1) */
   noShadow?: boolean;
+  /** the floor's height under a body that has left it (a leap in a duel's cinematic, journal Passe VX24): its shadows stay there; absent, the body's own height */
+  ground?: number;
 }
 
 /** Baked (authored) frames live in their own texture and are addressed by their INTEGER cell (x0, y0 = bottom-left data texel, w, h):
@@ -375,7 +377,7 @@ export class SpriteRenderer {
     const a = this.attrs, s = this.sattrs;
     const putShadow = (act: Actor, fr: FrameRect, flip: boolean, dx: number, dz: number, len: number, alpha: number) => {
       if (alpha < 0.01) return;
-      s.pos.setXYZ(si, act.pos.x, act.pos.y, act.pos.z);
+      s.pos.setXYZ(si, act.pos.x, act.ground ?? act.pos.y, act.pos.z);
       s.uv.setXYZW(si, fr.u0, fr.v0, fr.u1, fr.v1);
       setCell(s.cell, si, fr);
       s.sh.setXYZW(si, dx, dz, len, alpha * this.shadowAlpha);
@@ -423,7 +425,9 @@ export class SpriteRenderer {
       a.varB.setXYZW(bi, sr?.[0] ?? 0, sr?.[1] ?? 1, 0, 0);
       bi++;
       if (act.noShadow) continue;
-      s.pos.setXYZ(si, act.pos.x, act.pos.y, act.pos.z); s.uv.setXYZW(si, fr.u0, fr.v0, fr.u1, fr.v1); setCell(s.cell, si, fr); s.sh.setXYZW(si, 0, 0, -1, 0.85 * this.shadowAlpha); s.flip.setX(si, 1); si++;
+      // (the blob under the feet fades as the body rises over it)
+      const up = Math.max(0, act.pos.y - (act.ground ?? act.pos.y));
+      s.pos.setXYZ(si, act.pos.x, act.ground ?? act.pos.y, act.pos.z); s.uv.setXYZW(si, fr.u0, fr.v0, fr.u1, fr.v1); setCell(s.cell, si, fr); s.sh.setXYZW(si, 0, 0, -1, (0.85 * this.shadowAlpha) / (1 + up * 0.7)); s.flip.setX(si, 1); si++;
       for (let k = 0; k < Math.min(2, cand.length); k++) {
         const l = cand[k].l;
         let dx = act.pos.x - l.pos.x, dz = act.pos.z - l.pos.z;

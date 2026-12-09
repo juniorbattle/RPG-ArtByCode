@@ -24,7 +24,7 @@ import { createGuards, type WardView } from './guards';
 import { GUARD_OF, type GuardShape } from './guardShapes';
 import { createSupports } from './supports';
 import type { SupportShape } from './supportShapes';
-import { FORM_RECIPES, RECIPES, STATE_RECIPES, aheadOf, blowKey, blowRecipe, chargeLevel, eclatsOf, effectRecipe, formRecipe, type ComingBlow, type FxRecipe } from './fxRecipes';
+import { FORM_RECIPES, RECIPES, STATE_RECIPES, aheadOf, blowKey, blowRecipe, chargeLevel, cineRecipe, eclatsOf, effectRecipe, formRecipe, type ComingBlow, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
  *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood; since journal Passe VX23 those four are the shape the supports shared before
  *  they had one each (`STATE_RECIPES`): a state taking hold is no boon */
@@ -85,6 +85,8 @@ export interface CombatFx {
   /** a recipe played by hand on a fighter (a cinematic's beats, src/arena/cineDirector.ts): a blow's on the one it lands on, from the other; a charge's or a release's on
    *  the fighter itself */
   play(id: string, on: FighterId, from: FighterId, fighters: Record<FighterId, Actor>): void;
+  /** what a cinematic's choreography adds round its blow (`cineRecipe`): a glint or dust on `on`, the `n`th cut of a flurry on it from `from`, in the skill's colour */
+  cue(kind: 'glint' | 'dust' | 'cut', on: FighterId, from: FighterId, action: string, n: number, fighters: Record<FighterId, Actor>): void;
   /** how long before its blow a skill's drawing starts (0: on the blow): a cinematic plays it that much earlier */
   lead(id: string): number;
   /** a skill's colours (its recipe's element; the side's gold or forge-red without one of its own): a cinematic's void takes them */
@@ -231,6 +233,11 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
       const r = RECIPES[looksOf(id)]; if (!r) return;
       if (/^(charge|hold|release)/.test(id)) director.play(r, { source: unit(F[on]), target: unit(F[on === 'ren' ? 'marek' : 'ren']) });
       else if (on !== from) blow(r, F, on);
+      else self(r, F, on);
+    },
+    cue(kind, on, from, action, n, F) {
+      const r = cineRecipe(kind, RECIPES[looksOf(action)]?.element ?? (from === 'ren' ? 'gold' : 'fire'), n);
+      if (kind === 'cut') run(r, F, from, on, contact[on]);
       else self(r, F, on);
     },
     palette(action, who) { const P = FX_PALETTES[RECIPES[looksOf(action)]?.element ?? (who === 'ren' ? 'gold' : 'fire')]; return { edge: P.edge, light: P.light }; },
