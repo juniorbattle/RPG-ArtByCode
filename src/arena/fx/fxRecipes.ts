@@ -155,18 +155,14 @@ export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
     s(0.23, 'punch', 'targetChest', { duration: 0.42, amount: 0.9 }),
     s(0.23, 'shake', undefined, { magnitude: 1.2 }),
   ]),
-  recipe('k_sunder', 'earth', 1, [ // Sunder: the ground opens under the blow
-    s(0, 'slash', 'targetChest', { size: 3.4, angle: 0, duration: 0.26 }),
-    s(0.02, 'fissure', 'targetGround', { radius: 2.6, duration: 0.9 }),
-    ...landed(0.02, 2, 30, 16),
-    s(0.02, 'shake', undefined, { magnitude: 1 }),
+  recipe('k_sunder', 'earth', 0.8, [ // Brèche: a wedge goes in, the guard splits from top to bottom (its own drawing, journal Passe VX25)
+    ...eclat('breche', 'earth'),
+    s(0.05, 'shake', undefined, { magnitude: 1 }),
   ]),
-  recipe('k_feint', 'smoke', 0.6, [ // Feint: two thin cuts out of the smoke
-    s(0, 'smoke', 'targetGround', { count: 8, spread: 0.5, size: 0.6 }),
-    s(0, 'slash', 'targetChest', { size: 2.4, angle: -0.8, duration: 0.18, thickness: 0.5 }, 'steel'),
-    s(0.07, 'slash', 'targetChest', { size: 2.4, angle: 0.8, flip: true, duration: 0.18, thickness: 0.5 }, 'steel'),
-    ...landed(0.08, 1.2, 12, 8).map((x) => ({ ...x, element: 'steel' as FxElement })),
-  ]),
+  { ...recipe('k_feint', 'smoke', 0.7, [ // Feinte: a high dashed arc that is nothing, then the real blow from below, on time
+    ...eclat('feinte', 'steel'),
+    s(0.14, 'shake', undefined, { magnitude: 0.5 }),
+  ]), lead: 0.14 },
   // ---- the rivals' own attacks, « L'éclat » too (« Oui, mets-les », journal Passe VX20): a structure each (rivalShapes.ts); three announce the blow before it lands
   signature('m_ironfall', 'fire', 'chute', 1.1, [s(0.15, 'punch', 'targetChest', { duration: 0.4, amount: 0.8 }), s(0.15, 'shake', undefined, { magnitude: 1.2 })], 0.15),
   signature('m_smite', 'holy', 'temple', 0.95, [s(0.12, 'shake', undefined, { magnitude: 0.8 })], 0.12),
@@ -214,6 +210,33 @@ export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
   SUPPORT('m_gild', 'gold', 'couleurs'), SUPPORT('m_prayer', 'holy', 'veillee'), SUPPORT('m_grit', 'earth', 'cran'), SUPPORT('m_roar', 'blood', 'rugissement'),
 ].map((r) => [r.id, r]));
 
+/** the skills that wore another's drawing have their own (journal Passe VX25; the operator's words of 09/12/2026: « il faut finaliser et s'assurer que tout les effets
+ *  competences combat soient traites »): the attacks of skillShapes.ts, two wards, six supports. Apart from RECIPES, whose ids are the sounds' (one recipe, one
+ *  sound): each of these keeps the sound of the skill whose look it borrowed (looksOf) */
+const attack = (id: string, shape: EclatShape, moves: FxStep[], lead?: number): FxRecipe => signature(id, ECLAT_SHAPES[shape].light.element, shape, ECLAT_SHAPES[shape].duration + 0.15, moves, lead);
+const jolt = (at: number, magnitude: number): FxStep => s(at, 'shake', undefined, { magnitude });
+const push = (at: number, amount: number): FxStep => s(at, 'punch', 'targetChest', { duration: 0.4, amount });
+export const OWN_RECIPES: Record<string, FxRecipe> = Object.fromEntries([
+  attack('n_grace', 'grace', [push(0.07, 0.9), jolt(0.07, 1.2)], 0.07),
+  attack('n_disarm', 'desarme', [jolt(0.07, 0.6)], 0.07),
+  attack('n_wrist', 'poignet', [jolt(0.01, 0.4)]),
+  attack('q_last', 'sursaut', [push(0.33, 0.9), jolt(0.33, 1.2)], 0.33),
+  attack('c_counter', 'contre', [jolt(0.16, 0.6)], 0.15),
+  attack('c_topple', 'bascule', [jolt(0.15, 0.9)], 0.15),
+  attack('c_allin', 'tout', [push(0.27, 0.8), jolt(0.27, 1.1)], 0.27),
+  attack('c_burst', 'detonation', [push(0.12, 0.7), jolt(0.12, 1.1)], 0.12),
+  attack('c_chain', 'foulee', [jolt(0.22, 0.8)], 0.22),
+  attack('c_bash', 'bouclier', [jolt(0.06, 1)]),
+  attack('c_first', 'sang', [jolt(0.02, 0.5)]),
+  GUARD('n_sidestep', 'ice', 'ecart'), GUARD('q_thorns', 'nature', 'ronces'),
+  SUPPORT('n_wind', 'wind', 'souffle'), SUPPORT('q_remedy', 'nature', 'remede'), SUPPORT('q_fury', 'blood', 'furie'), SUPPORT('q_rally', 'gold', 'ralliement'), SUPPORT('q_flurry', 'lightning', 'rafale'), SUPPORT('c_brink', 'sky', 'repit'),
+].map((r) => [r.id, r]));
+
+/** the id whose drawing a skill wears: its own when it has one, else the one it borrows */
+export const drawsOf = (id: string): string => (OWN_RECIPES[id] ? id : looksOf(id));
+/** a skill's recipe: its own, else the one it borrows */
+export const recipeOf = (id: string): FxRecipe | undefined => OWN_RECIPES[id] ?? RECIPES[looksOf(id)];
+
 /** the form of the day's sign (the operator's LC6-7 « Les deux signes », journal Passe LC7; shown as a candidate on the sheet of journal Passe LC6): at the start of the
  *  bout, a fighter in good form rises in motes of its colour round a small warm glow (Ren's gold, the opponent's forge-red), one in poor form lets grey motes fall
  *  to a little smoke; under a second (FX4's exception), nothing circular. Apart from RECIPES: its sound is computed in the page (src/audio/formCue.ts), not one of the
@@ -251,7 +274,7 @@ export function cineRecipe(kind: 'glint' | 'dust' | 'cut', element: FxElement, n
 
 /** a landed blow's recipe: its own (or the one it borrows, the town fighters' skills: NC-10, journal Passe SK4), else the plain blow of its weight and side */
 export function blowRecipe(action: string, kind: string, from: string): FxRecipe {
-  return RECIPES[looksOf(action)] ?? RECIPES[from === 'ren' ? (kind === 'heavy' ? 'heavy' : 'light') : kind === 'heavy' ? 'm_heavy' : 'm_slash'];
+  return recipeOf(action) ?? RECIPES[from === 'ren' ? (kind === 'heavy' ? 'heavy' : 'light') : kind === 'heavy' ? 'm_heavy' : 'm_slash'];
 }
 
 /** a blow on its way as the effects see it: who strikes, with what, when it lands on the duel's clock */
@@ -264,7 +287,7 @@ export const blowKey = (who: string, action: string, line: number): string => `$
  *  `pace` times faster (×2). `done` the ones already started (`blowKey`) */
 export function aheadOf(coming: readonly ComingBlow[], t: number, pace: number, done: ReadonlySet<string>): Array<{ blow: ComingBlow; recipe: FxRecipe }> {
   return coming.flatMap((blow) => {
-    const r = RECIPES[looksOf(blow.action)];
+    const r = recipeOf(blow.action);
     return r?.lead && t >= blow.land - r.lead * pace - 1e-9 && t < blow.land && !done.has(blowKey(blow.who, blow.action, blow.land)) ? [{ blow, recipe: r }] : [];
   });
 }
@@ -273,12 +296,12 @@ export function aheadOf(coming: readonly ComingBlow[], t: number, pace: number, 
  *  (each is a program of its own, made ready under the loading screen) */
 export function eclatsOf(skills: readonly string[]): EclatShape[] {
   const drawn = (r: FxRecipe | undefined): EclatShape[] => r?.steps.flatMap((x) => (x.kind === 'eclat' ? [x.p!.shape as EclatShape] : [])) ?? [];
-  return [...new Set(['light', 'heavy', 't1', 't2', 't3', 't4', ...skills.map(looksOf)].flatMap((id) => drawn(RECIPES[id])))];
+  return [...new Set(['light', 'heavy', 't1', 't2', 't3', 't4', ...skills].flatMap((id) => drawn(recipeOf(id))))];
 }
 
 /** a ward's or a boost's recipe: its own (or the one it borrows), else Rempart's or the Fervour's */
 export function effectRecipe(action: string, family: string): FxRecipe {
-  return RECIPES[looksOf(action)] ?? RECIPES[family === 'defensive' ? 'd1' : 's1'];
+  return recipeOf(action) ?? RECIPES[family === 'defensive' ? 'd1' : 's1'];
 }
 
 /** the charge's level for a tier (0 the light attack: nothing; the first skill's tier 1; the tiers after it, the first half 2, the last 3; journal

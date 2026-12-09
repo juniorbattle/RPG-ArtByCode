@@ -9,7 +9,7 @@ import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
 import { LAYER_NOREFLECT } from '../../atmosphere/ShadowAndReflection';
 import type { LightRig } from '../../atmosphere/LightRig';
 import type { Actor } from '../../characters/SpriteRenderer';
-import { looksOf } from '../../combat/skillbook';
+import { drawsOf } from './fxRecipes';
 import type { FighterId } from '../CombatSim';
 import { HEAD, MAIN, VERTEX, strandNoise } from './eclat';
 import { ECLAT_STYLE } from './eclatShapes';
@@ -136,7 +136,7 @@ export function createGuards(scene: THREE.Scene, lights: LightRig, exposure: { v
 
   // drawn once under the loading screen (the boot's frame renders before the first step): ANGLE finishes a program at its first draw
   for (const id of brought) {
-    const shape = GUARD_OF[looksOf(id)];
+    const shape = GUARD_OF[drawsOf(id)];
     if (shape) for (const q of [...squaresOf(shape, 'ren'), ...holdOf(shape, 'ren')]) q.mesh.position.set(0, -3, 0);
   }
 
@@ -147,7 +147,7 @@ export function createGuards(scene: THREE.Scene, lights: LightRig, exposure: { v
       for (const who of SEATS) {
         const g = posing[who];
         if (g) { g.t += dt; if (g.t >= GUARD_SECONDS) posing[who] = null; }
-        const pose = posing[who], ward = duel?.wards?.[who] ?? null, shape = ward ? GUARD_OF[looksOf(ward.id)] : undefined;
+        const pose = posing[who], ward = duel?.wards?.[who] ?? null, shape = ward ? GUARD_OF[drawsOf(ward.id)] : undefined;
         // the hold comes in as its pose leaves: under ×2 the duel runs ahead of the pose, which keeps its own clock
         const age = ward ? duel!.t - ward.since : 0;
         const k = shape ? Math.min(1, Math.max(0, ((pose ? Math.min(pose.t, age) : age) - HOLD.from) / HOLD.rise)) : 0, come = k * k * (3 - 2 * k);

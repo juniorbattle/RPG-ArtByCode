@@ -17,15 +17,18 @@ const SFX = await load('/src/audio/sfx.ts');
 const THREE = await load('three');
 
 /** the nine supports of the trial, by the skill that wears each, with the element their recipe has always had */
-const OF = { s1: 'ferveur', k_cry: 'cri', k_focus: 'concentration', m_resolve: 'determination', m_tempo: 'tempo', m_gild: 'couleurs', m_prayer: 'veillee', m_grit: 'cran', m_roar: 'rugissement' };
-const ELEMENT = { s1: 'gold', k_cry: 'steel', k_focus: 'sky', m_resolve: 'fire', m_tempo: 'ice', m_gild: 'gold', m_prayer: 'holy', m_grit: 'earth', m_roar: 'blood' };
+const TRIAL = { s1: 'ferveur', k_cry: 'cri', k_focus: 'concentration', m_resolve: 'determination', m_tempo: 'tempo', m_gild: 'couleurs', m_prayer: 'veillee', m_grit: 'cran', m_roar: 'rugissement' };
+/** and the six skills that had borrowed one, with their own since journal Passe VX25 */
+const OWN = { n_wind: 'souffle', q_remedy: 'remede', q_fury: 'furie', q_rally: 'ralliement', q_flurry: 'rafale', c_brink: 'repit' };
+const OF = { ...TRIAL, ...OWN };
+const ELEMENT = { s1: 'gold', k_cry: 'steel', k_focus: 'sky', m_resolve: 'fire', m_tempo: 'ice', m_gild: 'gold', m_prayer: 'holy', m_grit: 'earth', m_roar: 'blood', n_wind: 'wind', q_remedy: 'nature', q_fury: 'blood', q_rally: 'gold', q_flurry: 'lightning', c_brink: 'sky' };
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('nine supports, nine drawings of their own, each a single « support » step laid on the one who takes it, the recipe\'s id and element kept for its sound', () => {
+test('fifteen supports, fifteen drawings of their own, each a single « support » step laid on the one who takes it, the recipe\'s id and element kept for its sound', () => {
   assert.deepEqual(S.SUPPORT_OF, OF);
   assert.deepEqual(Object.keys(S.SUPPORTS).sort(), Object.values(OF).sort());
   for (const [id, shape] of Object.entries(OF)) {
-    const r = R.RECIPES[id];
+    const r = R.recipeOf(id);
     assert.deepEqual(r.steps.map((s) => [s.kind, s.anchor, s.at, s.p.shape]), [['support', 'source', 0, shape]], id);
     assert.equal(r.duration, S.SUPPORT_SECONDS, id);
     assert.equal(r.element, ELEMENT[id], id);
@@ -33,20 +36,20 @@ test('nine supports, nine drawings of their own, each a single « support » ste
     assert.equal(S.SUPPORTS[shape].element, ELEMENT[id], shape);
   }
   assert.equal(S.SUPPORT_SECONDS, 1.2);
-  assert.equal(new Set(Object.values(S.SUPPORTS).map((d) => d.glsl)).size, 9);
+  assert.equal(new Set(Object.values(S.SUPPORTS).map((d) => d.glsl)).size, 15);
   // no other recipe asks for one
-  assert.deepEqual(Object.values(R.RECIPES).filter((r) => r.steps.some((s) => s.kind === 'support')).map((r) => r.id).sort(), Object.keys(OF).sort());
+  assert.deepEqual(Object.values({ ...R.RECIPES, ...R.OWN_RECIPES }).filter((r) => r.steps.some((s) => s.kind === 'support')).map((r) => r.id).sort(), Object.keys(OF).sort());
 });
 
-test('a skill that borrows a support\'s look takes its drawing with it; no skill that guards or casts a spell wears one', () => {
-  for (const [id, shape] of [['n_wind', 'ferveur'], ['q_remedy', 'ferveur'], ['q_rally', 'ferveur'], ['q_flurry', 'ferveur'], ['c_brink', 'ferveur'], ['q_fury', 'cri']]) {
-    assert.equal(S.SUPPORT_OF[K.looksOf(id)], shape, id);
+test('the six that had borrowed a support\'s look have their own; no skill that guards or casts a spell wears one', () => {
+  for (const [id, shape] of Object.entries(OWN)) {
+    assert.equal(S.SUPPORT_OF[R.drawsOf(id)], shape, id);
     assert.deepEqual(R.effectRecipe(id, 'support').steps.map((s) => s.p.shape), [shape], id);
   }
   for (const id of Object.keys(K.SKILL_BOOK)) {
     const r = R.effectRecipe(id, K.SKILL_BOOK[id].family), hasSupport = r.steps.some((s) => s.kind === 'support');
-    assert.equal(hasSupport, !!S.SUPPORT_OF[K.looksOf(id)], id);
-    assert.ok(!(hasSupport && GS.GUARD_OF[K.looksOf(id)]), `${id} both a ward and a support`);
+    assert.equal(hasSupport, !!S.SUPPORT_OF[R.drawsOf(id)], id);
+    assert.ok(!(hasSupport && GS.GUARD_OF[R.drawsOf(id)]), `${id} both a ward and a support`);
   }
 });
 
@@ -79,7 +82,7 @@ test('two squares a support, only on the side it draws: the one before the body 
     assert.equal(front.fragmentShader, back.fragmentShader, shape);
   }
   // what the trial found: three draw behind a body, none of the others
-  assert.deepEqual(Object.entries(S.SUPPORTS).filter(([, d]) => d.back).map(([k]) => k).sort(), ['concentration', 'couleurs', 'cran', 'determination', 'tempo']);
+  assert.deepEqual(Object.entries(S.SUPPORTS).filter(([, d]) => d.back).map(([k]) => k).sort(), ['concentration', 'couleurs', 'cran', 'determination', 'ralliement', 'remede', 'repit', 'tempo']);
 });
 
 /** a rig of lights that only records, and two fighters facing each other */
@@ -96,7 +99,7 @@ function stage(brought, behind = () => 0) {
 
 test('only the supports the fighters bring are made ready under the loading screen, on the sides they draw', () => {
   assert.equal(stage(['t1', 't4', 'd1']).root.children.length, 0);
-  // Flurry borrows the Fervour's look: one square, since Ferveur draws before the body only
+  // one square for a drawing that stays before the body
   assert.equal(stage(['s1']).root.children.length, 1);
   assert.equal(stage(['q_flurry']).root.children.length, 1);
   // the Tempo draws on both sides, the Cry before only
@@ -189,8 +192,8 @@ test('each support\'s light and tint follow its own moments: nothing at the star
 
 test('the bench reads the game\'s drawings, nothing in them draws by chance or interpolates a number into the shader', () => {
   assert.match(read('art-lab/vfx/soutiens.mjs'), /from '\.\.\/\.\.\/src\/arena\/fx\/supportShapes\.ts'/);
-  for (const shape of Object.values(OF)) assert.match(read(`art-lab/vfx/soutien-${shape}.mjs`), new RegExp(`soutien\\('${shape}'\\)`), shape);
-  for (const f of ['src/arena/fx/supports.ts', 'src/arena/fx/supportShapes.ts']) assert.doesNotMatch(read(f), /Math\.random/, f);
+  for (const shape of Object.values(TRIAL)) assert.match(read(`art-lab/vfx/soutien-${shape}.mjs`), new RegExp(`soutien\\('${shape}'\\)`), shape);
+  for (const f of ['src/arena/fx/supports.ts', 'src/arena/fx/supportShapes.ts', 'src/arena/fx/skillSupportShapes.ts']) assert.doesNotMatch(read(f), /Math\.random/, f);
   for (const d of Object.values(S.SUPPORTS)) assert.doesNotMatch(d.glsl, /\$\{|`/);
 });
 

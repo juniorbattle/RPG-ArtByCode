@@ -4,6 +4,8 @@
  *  opponent on the LEFT (x negative: before it); a fighter is 1.95 units tall there, the floor at p.y = uGround. */
 
 /** the square's side (m) and its centre above the fighter's feet */
+import { ECART, RONCES } from './skillGuardShapes';
+
 export const GUARD_FRAME = { size: 4.6, y: 1.05 };
 export const GUARD_SECONDS = 1.4;
 
@@ -21,10 +23,10 @@ uniform int uZero;   // toujours 0 : une borne que le pilote ne connaît pas
 // les traits qui se répètent sont écrits une fois, dans une boucle : un programme compile ce qu'il écrit, et la lumière d'un trait est longue
 `;
 
-export type GuardShape = 'rempart' | 'fer' | 'riposte' | 'appui' | 'egide' | 'porte' | 'ours';
+export type GuardShape = 'rempart' | 'fer' | 'riposte' | 'appui' | 'egide' | 'porte' | 'ours' | 'ecart' | 'ronces';
 
 /** the ward that draws each guard; a skill that borrows a ward's look (looksOf) takes its drawing with it */
-export const GUARD_OF: Record<string, GuardShape> = { d1: 'rempart', k_iron: 'fer', k_parry: 'riposte', m_brace: 'appui', m_aegis: 'egide', m_bulwark: 'porte', m_hide: 'ours' };
+export const GUARD_OF: Record<string, GuardShape> = { d1: 'rempart', k_iron: 'fer', k_parry: 'riposte', m_brace: 'appui', m_aegis: 'egide', m_bulwark: 'porte', m_hide: 'ours', n_sidestep: 'ecart', q_thorns: 'ronces' };
 
 export interface GuardColours { hot: number; vif: number; vif2: number; deep: number }
 
@@ -512,4 +514,6 @@ export const GUARDS: Record<GuardShape, GuardDef> = {
   egide: { colours: { hot: 0xffffff, vif: 0xfff2c4, vif2: 0xffd873, deep: 0x9a7a30 }, react: litBy(0xffe6a0, 8, [0.05, 0.2]), glsl: EGIDE },
   porte: { colours: { hot: 0xfff6cf, vif: 0xffa640, vif2: 0xff5a1f, deep: 0x8a2410 }, react: litBy(0xff8a3a, 8, [-0.35, -0.2]), glsl: PORTE },
   ours: { colours: { hot: 0xffe6bc, vif: 0xd8944c, vif2: 0xa86020, deep: 0x4a2608 }, react: litBy(0xe8c08a, 5, [0.05, 0.15]), glsl: OURS },
+  ecart: { colours: { hot: 0xffffff, vif: 0x9fe8ff, vif2: 0x6fb8ff, deep: 0x14386a }, react: litBy(0x8fd6ff, 5, [0.2, 0]), glsl: ECART },
+  ronces: { colours: { hot: 0xf4ffe0, vif: 0x9fe04a, vif2: 0x58b030, deep: 0x1c3a08 }, react: litBy(0xb6f08a, 5, [-0.2, 0]), glsl: RONCES },
 };

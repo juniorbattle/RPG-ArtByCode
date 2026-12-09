@@ -5,14 +5,15 @@
  *  from. Before it the nine shared one shape in their casters' colours (`BOOST`, fxRecipes.ts), which the harmful states keep (`STATE_RECIPES`). */
 import { FX_PALETTES, type FxElement } from './fxPalettes';
 import type { GuardColours, GuardReact } from './guardShapes';
+import { FURIE, RAFALE, RALLIEMENT, REMEDE, REPIT, SOUFFLE } from './skillSupportShapes';
 
 /** how long (s) a support is being drawn: the cast only, a support itself lasts 5 to 13 s */
 export const SUPPORT_SECONDS = 1.2;
 
-export type SupportShape = 'ferveur' | 'cri' | 'concentration' | 'determination' | 'tempo' | 'couleurs' | 'veillee' | 'cran' | 'rugissement';
+export type SupportShape = 'ferveur' | 'cri' | 'concentration' | 'determination' | 'tempo' | 'couleurs' | 'veillee' | 'cran' | 'rugissement' | 'souffle' | 'remede' | 'furie' | 'ralliement' | 'rafale' | 'repit';
 
 /** the support that draws each skill; a skill that borrows a support's look (looksOf) takes its drawing with it */
-export const SUPPORT_OF: Record<string, SupportShape> = { s1: 'ferveur', k_cry: 'cri', k_focus: 'concentration', m_resolve: 'determination', m_tempo: 'tempo', m_gild: 'couleurs', m_prayer: 'veillee', m_grit: 'cran', m_roar: 'rugissement' };
+export const SUPPORT_OF: Record<string, SupportShape> = { s1: 'ferveur', k_cry: 'cri', k_focus: 'concentration', m_resolve: 'determination', m_tempo: 'tempo', m_gild: 'couleurs', m_prayer: 'veillee', m_grit: 'cran', m_roar: 'rugissement', n_wind: 'souffle', q_remedy: 'remede', q_fury: 'furie', q_rally: 'ralliement', q_flurry: 'rafale', c_brink: 'repit' };
 
 /** what the drawings share beside the guards' body (guardShapes.ts `GUARD_BODY`): the body's landmarks, the flash and the fade, the star, the dark under a thin stroke, a speck */
 export const SUPPORT_BODY = /* glsl */ `
@@ -574,4 +575,10 @@ export const SUPPORTS: Record<SupportShape, SupportDef> = {
   veillee: made({ name: 'Veillée d’armes', skill: 'm_prayer', element: 'holy', glsl: VEILLEE, key: 0.52, focus: [-0.03, 0.2], moments: [0.18, 0.40, 0.66], light: { at: [-0.03, 0.3], force: 6, pulses: [[0.20, 120, 0.8]] }, tint: null }),
   cran: made({ name: 'Cran de fermier', skill: 'm_grit', element: 'earth', glsl: CRAN, key: 0.36, focus: [-0.03, -0.2], moments: [0.18, 0.38, 0.60], light: { at: [-0.03, -0.3], force: 4, pulses: [[0.14, 180, 1.0], [0.32, 180, 1.0]] }, tint: null }),
   rugissement: made({ name: 'Rugissement de guerre', skill: 'm_roar', element: 'blood', glsl: RUGISSEMENT, key: 0.34, focus: [-0.25, 0.1], moments: [0.14, 0.28, 0.52], light: { at: [-0.1, 0.05], force: 6, pulses: [[0.12, 130, 1.2]] }, tint: [1.55, 0.78, 0.78] }),
+  souffle: made({ name: 'Second souffle', skill: 'n_wind', element: 'wind', glsl: SOUFFLE, key: 0.52, focus: [-0.03, 0], moments: [0.18, 0.38, 0.60], light: { at: [-0.03, 0.05], force: 5, pulses: [[0.52, 120, 1.0]] }, tint: null }),
+  remede: made({ name: 'Remède', skill: 'q_remedy', element: 'nature', glsl: REMEDE, key: 0.46, focus: [-0.03, 0], moments: [0.20, 0.46, 0.66], light: { at: [-0.03, 0.05], force: 5, pulses: [[0.45, 90, 1.1]] }, tint: [0.9, 1.35, 0.95] }),
+  furie: made({ name: 'Fureur téméraire', skill: 'q_fury', element: 'blood', glsl: FURIE, key: 0.34, focus: [-0.03, 0.15], moments: [0.16, 0.32, 0.52], light: { at: [-0.03, 0.05], force: 7, pulses: [[0.16, 170, 1.3], [0.46, 130, 1.0]] }, tint: [1.55, 0.72, 0.72] }),
+  ralliement: made({ name: 'Ralliement', skill: 'q_rally', element: 'gold', glsl: RALLIEMENT, key: 0.55, focus: [-0.03, 0.2], moments: [0.22, 0.52, 0.82], light: { at: [-0.03, 0.25], force: 5, pulses: [[0.82, 200, 1.2]] }, tint: null }),
+  rafale: made({ name: 'Rafale', skill: 'q_flurry', element: 'lightning', glsl: RAFALE, key: 0.36, focus: [-0.25, 0], moments: [0.18, 0.36, 0.56], light: { at: [-0.25, 0.0], force: 5, pulses: [[0.20, 90, 0.7], [0.40, 90, 0.9]] }, tint: null }),
+  repit: made({ name: 'Sursis', skill: 'c_brink', element: 'sky', glsl: REPIT, key: 0.52, focus: [-0.03, 0.05], moments: [0.20, 0.50, 0.68], light: { at: [-0.03, 0.1], force: 5, pulses: [[0.50, 300, 1.2], [0.66, 300, 0.9]] }, tint: null }),
 };

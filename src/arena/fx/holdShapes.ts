@@ -4,6 +4,7 @@
  *  crouches: what stays lives on the floor, round the body or above the head. Pure data, read by the game (guards.ts) and by the bench (art-lab/vfx/tenue-*.mjs),
  *  written in French as the bench it comes from. THE FRAME is the guard's (guardShapes.ts): the opponent on the LEFT, the floor at p.y = uGround. */
 import type { GuardShape } from './guardShapes';
+import { ECART_HOLD, RONCES_HOLD } from './skillGuardShapes';
 
 /** shown once its pose is leaving (s after the cast: it comes in over `rise`); falls in `fall` s; blinks over its last `warn` s, `share` of a short ward's length at
  *  most; a blow taken is lit for `flare` s */
@@ -259,6 +260,12 @@ void drawFx(vec2 p, float t, int L, float px) {${START}
     }
   }
 }` },
+
+  // Pas de côté : une silhouette pâle reste un pas derrière ; au coup esquivé, les trois reviennent
+  ecart: { box: [-0.54, 0.88, -0.54, 0.68], back: true, glsl: ECART_HOLD(START) },
+
+  // Garde d'épines : un cercle de ronces aux pieds, trois épines à chaque épaule ; au coup, toutes jaillissent
+  ronces: { box: [-0.70, 0.64, -0.58, 0.52], back: true, glsl: RONCES_HOLD(START) },
 };
 
 /** what Iron Skin leaves on the body while it holds: far milder than its pose's; `on` 0..1 how much it holds, `flare` the blow it takes */

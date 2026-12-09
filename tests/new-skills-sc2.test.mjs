@@ -249,7 +249,8 @@ test('CS-12: the words in English and in French, the roles, when each counts mor
   const hit = (action) => SFX.sfxOf({ type: 'impact', from: 'ren', to: 'marek', action, kind: 'skill', result: 'hit', damage: 300 }, 5)[0].id;
   assert.deepEqual([hit('c_chain'), hit('c_bash')], [hit('t1'), hit('t2')]);
   assert.equal(SFX.sfxOf({ type: 'effect', who: 'ren', action: 'c_brink', family: 'support' }, 5)[0].id, 's1');
-  assert.equal(R.blowRecipe('c_burst', 'skill', 'ren').element, R.blowRecipe('k_sunder', 'skill', 'ren').element);
+  // the effects: a drawing of its own since journal Passe VX25 (the operator's VX-4)
+  assert.equal(R.blowRecipe('c_burst', 'skill', 'ren').id, 'c_burst');
 });
 
 test('CS-10: the arena\'s mark is on when the button can be pressed and the moment would be there as the blow arrives (read from what the HUD shows), and says what it counts more; a reprieve cures no state in the arena', () => {

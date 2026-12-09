@@ -22,28 +22,29 @@ const AV = await load('/src/arena/autoView.ts');
 const ST = await load('/src/combat/stats.ts');
 
 /** the seven studies of the trial, by the skill that wears each */
-const OF = { d1: 'rempart', k_iron: 'fer', k_parry: 'riposte', m_brace: 'appui', m_aegis: 'egide', m_bulwark: 'porte', m_hide: 'ours' };
+const TRIAL = { d1: 'rempart', k_iron: 'fer', k_parry: 'riposte', m_brace: 'appui', m_aegis: 'egide', m_bulwark: 'porte', m_hide: 'ours' };
+/** and the two skills that had borrowed one, with their own since journal Passe VX25 */
+const OF = { ...TRIAL, n_sidestep: 'ecart', q_thorns: 'ronces' };
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('seven wards, seven drawings of their own, each a single « guard » step laid on the one who raises it', () => {
+test('nine wards, nine drawings of their own, each a single « guard » step laid on the one who raises it', () => {
   assert.deepEqual(S.GUARD_OF, OF);
   assert.deepEqual(Object.keys(S.GUARDS).sort(), Object.values(OF).sort());
   for (const [id, shape] of Object.entries(OF)) {
-    const r = R.RECIPES[id];
+    const r = R.recipeOf(id);
     assert.deepEqual(r.steps.map((s) => [s.kind, s.anchor, s.at, s.p.shape]), [['guard', 'source', 0, shape]], id);
     assert.equal(r.duration, S.GUARD_SECONDS, id);
   }
-  assert.equal(new Set(Object.values(S.GUARDS).map((d) => d.glsl)).size, 7);
+  assert.equal(new Set(Object.values(S.GUARDS).map((d) => d.glsl)).size, 9);
   // no other recipe asks for one
-  assert.deepEqual(Object.values(R.RECIPES).filter((r) => r.steps.some((s) => s.kind === 'guard')).map((r) => r.id).sort(), Object.keys(OF).sort());
+  assert.deepEqual(Object.values({ ...R.RECIPES, ...R.OWN_RECIPES }).filter((r) => r.steps.some((s) => s.kind === 'guard')).map((r) => r.id).sort(), Object.keys(OF).sort());
 });
 
-test('every skill of the duel that wards or parries wears one, a borrower its lender\'s', () => {
-  const guarding = Object.entries(A.AUTO_ROLES).filter(([, d]) => d.role === 'ward' || d.role === 'parry' || d.role === 'thorns').map(([id]) => id);
-  assert.ok(guarding.length >= 8, `${guarding.length} skills that guard`);
-  for (const id of guarding) assert.ok(S.GUARD_OF[K.looksOf(id)], `no guard for ${id}`);
-  assert.equal(S.GUARD_OF[K.looksOf('n_sidestep')], 'rempart');
-  assert.equal(S.GUARD_OF[K.looksOf('q_thorns')], 'fer');
+test('every skill of the duel that wards, parries, bristles or steps aside wears its own', () => {
+  const guarding = Object.entries(A.AUTO_ROLES).filter(([, d]) => ['ward', 'parry', 'thorns', 'evade'].includes(d.role)).map(([id]) => id);
+  assert.ok(guarding.length >= 9, `${guarding.length} skills that guard`);
+  for (const id of guarding) assert.ok(S.GUARD_OF[R.drawsOf(id)], `no guard for ${id}`);
+  assert.deepEqual(guarding.map((id) => S.GUARD_OF[R.drawsOf(id)]).sort(), Object.values(OF).sort(), 'one each, none shared');
 });
 
 test('two squares a guard: the one before the body ignores depth, the one behind is hidden by it; the scene\'s mask is kept and one program serves both', () => {
@@ -74,7 +75,7 @@ function stage(brought, behind = () => 0) {
 test('only the wards the fighters bring are made ready under the loading screen', () => {
   assert.equal(stage(['t1', 't4', 's1']).root.children.length, 0);
   assert.equal(stage(['d1', 't1', 'm_hide']).root.children.length, 4);
-  // a borrower brings its lender's drawing
+  // a skill that borrows a sound still brings its own drawing
   assert.equal(stage(['n_sidestep']).root.children.length, 2);
 });
 
@@ -149,22 +150,22 @@ test('where a frame holds the body: the middle of what stands between its knees 
 
 test('the bench reads the game\'s drawings, nothing in them draws by chance', () => {
   assert.match(read('art-lab/vfx/gardes.mjs'), /from '\.\.\/\.\.\/src\/arena\/fx\/guardShapes\.ts'/);
-  for (const name of Object.values(OF)) assert.match(read(`art-lab/vfx/garde-${name}.mjs`), new RegExp(`duJeu\\('${name}'\\)`), name);
+  for (const name of Object.values(TRIAL)) assert.match(read(`art-lab/vfx/garde-${name}.mjs`), new RegExp(`duJeu\\('${name}'\\)`), name);
   for (const f of ['src/arena/fx/guards.ts', 'src/arena/fx/guardShapes.ts', 'src/arena/fx/holdShapes.ts']) assert.doesNotMatch(read(f), /Math\.random/, f);
   assert.match(read('art-lab/vfx/tenue.mjs'), /from '\.\.\/\.\.\/src\/arena\/fx\/holdShapes\.ts'/);
-  for (const name of Object.values(OF)) assert.match(read(`art-lab/vfx/tenue-${name}.mjs`), new RegExp(`enBanc\\('${name}'\\)`), name);
+  for (const name of Object.values(TRIAL)) assert.match(read(`art-lab/vfx/tenue-${name}.mjs`), new RegExp(`enBanc\\('${name}'\\)`), name);
 });
 
 // ------------------------------------------------------------------------------------------------ what stays while a ward holds (journal Passe VX18)
 
 /** the wards whose hold passes behind the body: the three floor rings that go round it, the Bear Skin's tufts on its back */
-const BEHIND = ['egide', 'fer', 'ours', 'rempart'];
+const BEHIND = ['ecart', 'egide', 'fer', 'ours', 'rempart', 'ronces'];
 /** a duel at `t` in which Ren (or the one named) holds one ward */
 const holdsAt = (t, ward, who = 'ren') => ({ t, wards: { ren: null, marek: null, [who]: { since: 10, until: 28, hit: -1e9, end: null, ...ward } } });
 
 test('what stays while a ward holds: a drawing of its own for each of the seven, on its rectangle of the guard\'s square, behind the body only where it passes there', () => {
   assert.deepEqual(Object.keys(H.HOLDS).sort(), Object.values(OF).sort());
-  assert.equal(new Set(Object.values(H.HOLDS).map((d) => d.glsl)).size, 7);
+  assert.equal(new Set(Object.values(H.HOLDS).map((d) => d.glsl)).size, 9);
   assert.deepEqual(Object.keys(H.HOLDS).filter((k) => H.HOLDS[k].back).sort(), BEHIND);
   for (const [name, { box: [l, r, b, t], glsl }] of Object.entries(H.HOLDS)) {
     assert.ok(l >= -1 && l < r && r <= 1 && b >= -1 && b < t && t <= 1, name);

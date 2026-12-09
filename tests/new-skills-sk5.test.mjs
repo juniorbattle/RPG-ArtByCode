@@ -323,7 +323,7 @@ test('NK-13: the words in English and in French (names, roles, descriptions buil
   for (const k of ['ui.skill.hexBlind', 'ui.skill.hexCurse', 'ui.skill.hexParalysis', 'ui.skill.mend', 'ui.skill.thornsBack', 'ui.skill.frenzy', 'ui.skill.rally', 'ui.skill.flurry', 'ui.skill.lastStand']) assert.ok(page.includes(k), `the page says ${k}`);
   // the sound and the effects each borrows (NK-13): the Feint's, the Focus's, the Rampart's... by their `looks`
   const hit = (action) => SFX.sfxOf({ type: 'impact', from: 'ren', to: 'marek', action, kind: 'skill', result: 'hit', damage: 300 }, 5)[0].id;
-  assert.equal(hit('q_last'), 't4'); assert.equal(R.blowRecipe('q_last', 'skill', 'ren').element, 'gold', 'the Thrust\'s gold');
+  assert.equal(hit('q_last'), 't4'); assert.equal(R.blowRecipe('q_last', 'skill', 'ren').id, 'q_last', 'a drawing of its own since journal Passe VX25');
   assert.deepEqual([SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_remedy', family: 'support' }, 5)[0].id, SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_thorns', family: 'defensive' }, 5)[0].id], ['s1', 'k_iron']);
   // the guide says where they come from and what they do (the chapters' own sentences)
   const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6, lday: S.LESSON.day, pnext: S.lessonPrice(4), plast: S.lessonPrice(5) });

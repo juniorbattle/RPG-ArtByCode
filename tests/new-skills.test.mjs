@@ -176,7 +176,8 @@ test('NC-10: the words in English and in French, the arena\'s, the borrowed effe
   const hit = (action) => SFX.sfxOf({ type: 'impact', from: 'ren', to: 'marek', action, kind: 'skill', result: 'hit', damage: 300 }, 5)[0].id;
   assert.deepEqual(['n_grace', 'n_disarm', 'n_wrist'].map(hit), ['t4', 'k_feint', 't1']);
   assert.deepEqual([SFX.sfxOf({ type: 'effect', who: 'ren', action: 'n_sidestep', family: 'defensive' }, 5)[0].id, SFX.sfxOf({ type: 'effect', who: 'ren', action: 'n_wind', family: 'support' }, 5)[0].id], ['d1', 's1']);
-  assert.equal(R.blowRecipe('n_grace', 'skill', 'ren').element, 'gold', 'the Thrust\'s gold');
+  // the effects: a drawing of its own since journal Passe VX25 (the operator's VX-4), the borrowed sound kept
+  assert.deepEqual(['n_grace', 'n_disarm', 'n_wrist'].map((id) => R.blowRecipe(id, 'skill', 'ren').id), ['n_grace', 'n_disarm', 'n_wrist']);
   // the Finishing Blow plays its cinematic as every ultimate (NC-3)
   assert.ok(C.CINE_RULE.tiers.find((x) => x.tier === 'ultra').roles.includes('finisher'));
   // the notebook: Ren's gauge broken twice, Second Wind (unless he brings it); a Finishing Blow that failed, as an ultimate's

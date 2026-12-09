@@ -8,7 +8,6 @@
 import * as THREE from 'three';
 import { parseTime } from '../../atmosphere/DayState';
 import type { LightRig, LightSource } from '../../atmosphere/LightRig';
-import { looksOf } from '../../combat/skillbook';
 import type { Actor } from '../../characters/SpriteRenderer';
 import type { ChargeView } from '../../combat/charge';
 import type { FighterId } from '../CombatSim';
@@ -24,7 +23,7 @@ import { createGuards, type WardView } from './guards';
 import { GUARD_OF, type GuardShape } from './guardShapes';
 import { createSupports } from './supports';
 import type { SupportShape } from './supportShapes';
-import { FORM_RECIPES, RECIPES, STATE_RECIPES, aheadOf, blowKey, blowRecipe, chargeLevel, cineRecipe, eclatsOf, effectRecipe, formRecipe, type ComingBlow, type FxRecipe } from './fxRecipes';
+import { FORM_RECIPES, OWN_RECIPES, RECIPES, STATE_RECIPES, aheadOf, blowKey, blowRecipe, chargeLevel, cineRecipe, drawsOf, eclatsOf, effectRecipe, formRecipe, recipeOf, type ComingBlow, type FxRecipe } from './fxRecipes';
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
  *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood; since journal Passe VX23 those four are the shape the supports shared before
  *  they had one each (`STATE_RECIPES`): a state taking hold is no boon */
@@ -188,7 +187,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   const fx: CombatFx = {
     onEvents(evs, F, tiers) {
       // a protection Ren raises on this step: the release that casts it and the charge that starts with it are told without their halos
-      const warding = evs.some((e) => e.type === 'effect' && e.who === 'ren' && !!GUARD_OF[looksOf(e.action as string)]);
+      const warding = evs.some((e) => e.type === 'effect' && e.who === 'ren' && !!GUARD_OF[drawsOf(e.action as string)]);
       for (const e of evs) {
         if (e.type === 'impact') {
           const to = e.to as FighterId, heavy = e.kind === 'heavy' || e.damage >= 20;
@@ -227,20 +226,20 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
       advance(dt, charge, F);
       if (view && !view.off) for (const { blow: b, recipe } of aheadOf(view.strikes, view.t, view.pace, ahead)) { ahead.add(blowKey(b.who, b.action, b.land)); blow(recipe, F, other(b.who as FighterId)); }
     },
-    lead: (id) => RECIPES[looksOf(id)]?.lead ?? 0,
+    lead: (id) => recipeOf(id)?.lead ?? 0,
     play(id, on, from, F) {
-      // a cinematic names its skill, and a borrowed one has no recipe of its own (looksOf): without it the Finishing Blow and the Last Stand drew nothing
-      const r = RECIPES[looksOf(id)]; if (!r) return;
+      // a cinematic names its skill: its own recipe, or the one it borrows (without that second half a borrower drew nothing, journal Passe VX21)
+      const r = recipeOf(id); if (!r) return;
       if (/^(charge|hold|release)/.test(id)) director.play(r, { source: unit(F[on]), target: unit(F[on === 'ren' ? 'marek' : 'ren']) });
       else if (on !== from) blow(r, F, on);
       else self(r, F, on);
     },
     cue(kind, on, from, action, n, F) {
-      const r = cineRecipe(kind, RECIPES[looksOf(action)]?.element ?? (from === 'ren' ? 'gold' : 'fire'), n);
+      const r = cineRecipe(kind, recipeOf(action)?.element ?? (from === 'ren' ? 'gold' : 'fire'), n);
       if (kind === 'cut') run(r, F, from, on, contact[on]);
       else self(r, F, on);
     },
-    palette(action, who) { const P = FX_PALETTES[RECIPES[looksOf(action)]?.element ?? (who === 'ren' ? 'gold' : 'fire')]; return { edge: P.edge, light: P.light }; },
+    palette(action, who) { const P = FX_PALETTES[recipeOf(action)?.element ?? (who === 'ren' ? 'gold' : 'fire')]; return { edge: P.edge, light: P.light }; },
     tint(who) {
       const l = lit[who];
       let out = l ? eclatTint(l.shape, l.element, l.t, engine.reduced) : null;
@@ -254,9 +253,9 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
     },
   };
   if (import.meta.env.DEV) Object.assign(window, { __fx: {
-    recipes: Object.keys(RECIPES),
+    recipes: [...Object.keys(RECIPES), ...Object.keys(OWN_RECIPES)],
     /** a recipe by hand, on the fighter it lands on (the charge's and a fighter's own on that fighter) */
-    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (r.steps.some((step) => step.kind === 'guard' || step.kind === 'support') || /^(charge|hold|release)/.test(id)) self(r, fighters, who); else blow(r, fighters, who); } },
+    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id] ?? OWN_RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (r.steps.some((step) => step.kind === 'guard' || step.kind === 'support') || /^(charge|hold|release)/.test(id)) self(r, fighters, who); else blow(r, fighters, who); } },
     /** fixed steps, for captures */
     step: (seconds: number) => { if (!fighters) return; for (let t = 0; t < seconds - 1e-6; t += 1 / 120) advance(1 / 120, null, fighters); },
     clear: () => { engine.clear(); guards.clear(); supports.clear(); delete lit.ren; delete lit.marek; stress = -1; },

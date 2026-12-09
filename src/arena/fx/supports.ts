@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { LAYER_NOREFLECT } from '../../atmosphere/ShadowAndReflection';
 import type { LightRig } from '../../atmosphere/LightRig';
 import type { Actor } from '../../characters/SpriteRenderer';
-import { looksOf } from '../../combat/skillbook';
+import { drawsOf } from './fxRecipes';
 import type { FighterId } from '../CombatSim';
 import { HEAD, MAIN } from './eclat';
 import { ECLAT_STYLE } from './eclatShapes';
@@ -71,7 +71,7 @@ export function createSupports(scene: THREE.Scene, lights: LightRig, exposure: {
 
   // drawn once under the loading screen (the boot's frame renders before the first step): ANGLE finishes a program at its first draw
   for (const id of brought) {
-    const shape = SUPPORT_OF[looksOf(id)];
+    const shape = SUPPORT_OF[drawsOf(id)];
     if (shape) for (const q of squaresOf(shape, 'ren')) q.mesh.position.set(0, -3, 0);
   }
 

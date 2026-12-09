@@ -22,6 +22,7 @@ const AD = await load('/src/combat/autoData.ts');
 const AV = await load('/src/arena/autoView.ts');
 const CI = await load('/src/arena/cine.ts');
 const ST = await load('/src/combat/stats.ts');
+const SP = await load('/src/arena/fx/spellShapes.ts');
 
 const STEP_KINDS = new Set(['slash', 'eclat', 'star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'smoke', 'glow', 'decal', 'light', 'converge', 'orbit', 'fissure', 'shake', 'flash', 'slowmo', 'speedLines', 'punch', 'guard', 'support']);
 const recipes = Object.values(R.RECIPES);
@@ -52,10 +53,11 @@ test('every recipe is well formed: known steps, known colours, a positive length
 });
 
 test('every action of the duel plays its own recipe: each skill of the book and each rival\'s has one, the plain blows each side theirs', () => {
-  // (a town fighter's skill borrows another's recipe, no new art: the operator's NC-10, journal Passe SK4)
-  for (const id of [...Object.keys(K.SKILL_BOOK), 't1', 't2', 't3', 't4', 'd1', 's1']) assert.ok(R.RECIPES[K.looksOf(id)], `no recipe for ${id}`);
-  assert.deepEqual(['n_grace', 'n_disarm', 'n_wrist'].map((id) => R.blowRecipe(id, 'skill', 'ren').id), ['t4', 'k_feint', 't1']);
-  assert.deepEqual([R.effectRecipe('n_sidestep', 'defensive').id, R.effectRecipe('n_wind', 'support').id], ['d1', 's1']);
+  // (a town fighter's skill borrowed another's recipe, the operator's NC-10, journal Passe SK4; since journal Passe VX25 each has a drawing of its own and keeps
+  // the borrowed sound: the operator's VX-4 and « il faut finaliser et s'assurer que tout les effets competences combat soient traites »)
+  for (const id of [...Object.keys(K.SKILL_BOOK), 't1', 't2', 't3', 't4', 'd1', 's1']) assert.ok(R.recipeOf(id), `no recipe for ${id}`);
+  assert.deepEqual(['n_grace', 'n_disarm', 'n_wrist'].map((id) => R.blowRecipe(id, 'skill', 'ren').id), ['n_grace', 'n_disarm', 'n_wrist']);
+  assert.deepEqual([R.effectRecipe('n_sidestep', 'defensive').id, R.effectRecipe('n_wind', 'support').id], ['n_sidestep', 'n_wind']);
   assert.ok(Object.keys(V.FOE_SKILLS).length >= 17);
   for (const id of Object.keys(V.FOE_SKILLS)) assert.ok(R.RECIPES[id], `no recipe for ${id}`);
   for (const [foe, f] of Object.entries(V.V2_FOES)) for (const k of f.skills.list) assert.ok(R.RECIPES[k.id], `${foe}: no recipe for ${k.id}`);
@@ -84,28 +86,54 @@ test('a shock ring appears once, on the blow: nothing circular fires after it', 
 // « L'éclat » (journal Passes VX10 / VX11): the operator's « je veux une style unique mais des vfx varies », « Oui ca j'aime beaucoup », « Oui, construis-les »
 const RIVALS_OF = { m_ironfall: 'chute', m_smite: 'temple', m_wild: 'sauvage', m_cleave: 'nord', m_riposte: 'riposte', m_shoulder: 'epaule', m_lunge: 'lame' };
 const ECLAT_OF = { light: 'simple', m_slash: 'simple', heavy: 'lourd', m_heavy: 'lourd', t1: 'taille', t2: 'fente', t3: 'tourbillon', t4: 'estoc', ...RIVALS_OF };
+// the attack skills that wore another's shape have their own (journal Passe VX25)
+const SKILLS_OF = { k_sunder: 'breche', k_feint: 'feinte', n_grace: 'grace', n_disarm: 'desarme', n_wrist: 'poignet', q_last: 'sursaut', c_counter: 'contre', c_topple: 'bascule', c_allin: 'tout', c_burst: 'detonation', c_chain: 'foulee', c_bash: 'bouclier', c_first: 'sang' };
 
-test('the plain blows of both sides, Ren\'s four attacks and the seven rivals\' own are « L\'éclat »: one drawing on the blow, a shape per attack, nothing else drawn beside it', () => {
-  assert.deepEqual(recipes.filter((r) => r.steps.some((s) => s.kind === 'eclat')).map((r) => r.id).sort(), Object.keys(ECLAT_OF).sort());
-  for (const [id, shape] of Object.entries(ECLAT_OF)) {
-    const steps = R.RECIPES[id].steps, drawn = steps.filter((s) => s.kind === 'eclat');
+test('the plain blows of both sides and every attack skill are « L\'éclat »: one drawing on the blow, a shape per attack, nothing else drawn beside it', () => {
+  const every = { ...ECLAT_OF, ...SKILLS_OF }, all = { ...R.RECIPES, ...R.OWN_RECIPES };
+  assert.deepEqual(Object.values(all).filter((r) => r.steps.some((s) => s.kind === 'eclat')).map((r) => r.id).sort(), Object.keys(every).sort());
+  for (const [id, shape] of Object.entries(every)) {
+    const steps = all[id].steps, drawn = steps.filter((s) => s.kind === 'eclat');
     assert.equal(drawn.length, 1, id);
     assert.deepEqual([drawn[0].p.shape, drawn[0].at, drawn[0].anchor], [shape, 0, 'target'], id);
     // what is left beside it lights the arena or moves the camera; no crescent, star, spark, ring, pillar, streak, bolt nor flash over the screen
     assert.deepEqual(steps.filter((s) => !['eclat', 'light', 'shake', 'punch'].includes(s.kind)), [], id);
     assert.equal(steps.filter((s) => s.kind === 'light').length, 1, id);
-    assert.ok(R.RECIPES[id].duration >= E.ECLAT_SHAPES[shape].duration, `${id}: the recipe outlasts its drawing`);
+    assert.ok(all[id].duration >= E.ECLAT_SHAPES[shape].duration, `${id}: the recipe outlasts its drawing`);
   }
-  // thirteen attacks, thirteen shapes; the skills that borrow one of Ren's or a rival's wear it
-  assert.equal(new Set(Object.values(ECLAT_OF)).size, 13);
-  assert.deepEqual(Object.keys(E.ECLAT_SHAPES).sort(), [...new Set(Object.values(ECLAT_OF))].sort());
-  assert.deepEqual(['n_grace', 'n_wrist', 'c_bash'].map((id) => R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape), ['estoc', 'taille', 'fente']);
-  assert.deepEqual(['c_counter', 'c_topple', 'c_allin'].map((id) => R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape), ['riposte', 'epaule', 'sauvage']);
+  // twenty-six attacks, twenty-six shapes: no skill wears another's
+  assert.equal(new Set(Object.values(every)).size, 26);
+  assert.deepEqual(Object.keys(E.ECLAT_SHAPES).sort(), [...new Set(Object.values(every))].sort());
+  for (const [id, shape] of Object.entries(SKILLS_OF)) assert.equal(R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape, shape, id);
+});
+
+test('every skill of the duel has a drawing of its own: attack, ward, support or spell, no two the same', () => {
+  const ids = [...new Set([...Object.keys(K.SKILL_BOOK), 't1', 't2', 't3', 't4', 'd1', 's1', ...Object.keys(V.FOE_SKILLS)])];
+  const drawing = (id) => {
+    if (SP.SPELL_OF[id]) return `spell ${SP.SPELL_OF[id]}`;
+    const d = R.recipeOf(id)?.steps.find((s) => ['eclat', 'guard', 'support'].includes(s.kind));
+    return d ? `${d.kind} ${d.p.shape}` : null;
+  };
+  const by = new Map();
+  for (const id of ids) { assert.ok(drawing(id), `${id}: no drawing`); by.set(drawing(id), [...(by.get(drawing(id)) ?? []), id]); }
+  assert.deepEqual([...by.values()].filter((v) => v.length > 1), []);
+  assert.ok(ids.length >= 40, `${ids.length} skills`);
+});
+
+test('the skills\' own attacks: those that wind up before they land announce it, the shake on their contact', () => {
+  const OWN_LEADS = { k_feint: 0.14, n_grace: 0.07, n_disarm: 0.07, q_last: 0.33, c_counter: 0.15, c_topple: 0.15, c_allin: 0.27, c_burst: 0.12, c_chain: 0.22 };
+  const all = { ...R.RECIPES, ...R.OWN_RECIPES };
+  for (const id of Object.keys(SKILLS_OF)) {
+    const r = all[id], shake = r.steps.filter((x) => x.kind === 'shake');
+    assert.equal(r.lead ?? 0, OWN_LEADS[id] ?? 0, id);
+    assert.equal(shake.length, 1, id);
+    assert.ok(Math.abs(shake[0].at - (r.lead ?? 0)) <= 0.06 + 1e-9, `${id}: the shake on its contact`);
+  }
 });
 
 test('« L\'éclat »: each shape its own gesture, a second at most, drawn in strands of light over the scene\'s mask, the same each time', () => {
   const defs = Object.entries(E.ECLAT_SHAPES);
-  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 13);
+  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 26);
   for (const [id, d] of defs) {
     assert.ok(d.duration > 0 && d.duration <= 1 && d.size <= 6 && d.y > 0, id);
     assert.ok(/void drawFx\(vec2 p, float t, int L, float px\) \{\n\s*begin\(t, p, px\);/.test(d.glsl) && /shine\(/.test(d.glsl), `${id}: drawn by the common style`);
@@ -124,7 +152,7 @@ test('« L\'éclat »: each shape its own gesture, a second at most, drawn in st
     assert.equal(T.eclatColours(id, 'steel'), E.ECLAT_SHAPES[id].colours);
     assert.equal(T.eclatColours(id, 'fire'), E.ECLAT_SHAPES[id].foe);
   }
-  const src = ['eclat', 'eclatShapes', 'rivalShapes'].map((f) => fs.readFileSync(path.join(ROOT, `src/arena/fx/${f}.ts`), 'utf8')).join('');
+  const src = ['eclat', 'eclatShapes', 'rivalShapes', 'skillShapes'].map((f) => fs.readFileSync(path.join(ROOT, `src/arena/fx/${f}.ts`), 'utf8')).join('');
   assert.ok(/maskSafeBlending\('normal', true\)/.test(src) && !/THREE\.(Additive|Normal)Blending/.test(src), 'the scene\'s mask');
   assert.ok(!/Math\.random\(/.test(src), 'the same each time');
   assert.match(fs.readFileSync(path.join(ROOT, 'src/arena/fx/FxEngine.ts'), 'utf8'), /for \(const shape of shapes\) this\.eclat\(at, shape, 'steel'\);\r?\n\s*this\.held/, 'each program drawn once under the loading screen');
@@ -144,7 +172,7 @@ test('« L\'éclat »: the target lights up in the attack\'s colour while its sp
   assert.ok(T.eclatTint('tourbillon', 'wind', 0.25, false) && !T.eclatTint('tourbillon', 'wind', 0.25, true), 'three flashes, one under the reduced motion');
   const calm = T.eclatTint('simple', 'steel', 0.05, true);
   assert.ok(calm[0] < on[0], 'milder');
-  for (const id of ['simple', 'lourd', 'taille', 'tourbillon', 'estoc', ...Object.values(RIVALS_OF)]) assert.ok(/uFew/.test(E.ECLAT_SHAPES[id].glsl), `${id}: calmer under the reduced motion`);
+  for (const id of ['simple', 'lourd', 'taille', 'tourbillon', 'estoc', ...Object.values(RIVALS_OF), ...Object.values(SKILLS_OF)]) assert.ok(/uFew/.test(E.ECLAT_SHAPES[id].glsl), `${id}: calmer under the reduced motion`);
 });
 
 test('« L\'éclat »: the director puts it at the target\'s feet, mirrored with the blow; a duel\'s arena lights its fighters with it', () => {
@@ -168,13 +196,13 @@ test('the rivals\' attacks: the drawing\'s contact lights the target, the arena 
     if (lead) assert.deepEqual([shake[0].at, light.at, d.flash[0][0]], [lead, lead, lead], `${id}: the contact where the lead says`);
     else assert.ok(shake[0].at <= 0.25 && d.flash[0][0] <= 0.06, `${id}: on the blow`);
   }
-  assert.deepEqual(recipes.filter((r) => r.lead).map((r) => r.id).sort(), Object.keys(LEADS).sort(), 'no other recipe announces');
+  assert.deepEqual(recipes.filter((r) => r.lead).map((r) => r.id).sort(), [...Object.keys(LEADS), 'k_feint'].sort(), 'no other recipe announces but the Feint\'s false arc');
 });
 
 test('the shapes made ready under the loading screen: the blows both sides share, and those of the skills brought', () => {
   const ren = ['simple', 'lourd', 'taille', 'fente', 'tourbillon', 'estoc'];
   assert.deepEqual(R.eclatsOf([]).sort(), [...ren].sort());
-  assert.deepEqual(R.eclatsOf(['m_cleave', 'd1', 'c_counter', 'm_cleave']).sort(), [...ren, 'nord', 'riposte'].sort());
+  assert.deepEqual(R.eclatsOf(['m_cleave', 'd1', 'c_counter', 'm_cleave']).sort(), [...ren, 'nord', 'contre'].sort());
   for (const [id, shape] of Object.entries(RIVALS_OF)) assert.ok(R.eclatsOf([id]).includes(shape), id);
 });
 
@@ -183,12 +211,12 @@ test('a drawing that announces starts its lead before the blow, once, on the eff
   const at = (t, pace, done = new Set()) => R.aheadOf(coming, t, pace, done).map((x) => [x.blow.action, x.recipe.id]);
   assert.deepEqual(at(4.84, 1), []);
   assert.deepEqual(at(4.851, 1), [['m_ironfall', 'm_ironfall']]);
-  // a skill that borrows an attack announces as it does
-  assert.deepEqual(at(4.871, 1), [['m_ironfall', 'm_ironfall'], ['c_counter', 'm_riposte']]);
+  // a skill with a drawing of its own announces on its own lead
+  assert.deepEqual(at(4.871, 1), [['m_ironfall', 'm_ironfall'], ['c_counter', 'c_counter']]);
   // at ×2 the duel runs twice as fast as the effects: twice as early on its clock
   assert.deepEqual(at(4.71, 2), [['m_ironfall', 'm_ironfall']]);
   assert.deepEqual(at(4.69, 2), []);
-  assert.deepEqual(at(4.9, 1, new Set([R.blowKey('marek', 'm_ironfall', 5)])), [['c_counter', 'm_riposte']]);
+  assert.deepEqual(at(4.9, 1, new Set([R.blowKey('marek', 'm_ironfall', 5)])), [['c_counter', 'c_counter']]);
   assert.deepEqual(at(5.02, 1), [], 'a blow landed is no longer announced');
 });
 
@@ -228,7 +256,7 @@ test('the replay gives out each blow that lands before it lands, and tells it on
     }
     for (const how of drawn.values()) how === 'ahead' ? announced++ : onImpact++;
     // a blow that announces is never left to its impact, in a duel played on without a cut
-    for (const s of rp.coming) if (R.RECIPES[K.looksOf(s.action)]?.lead && s.land <= rp.t) assert.equal(drawn.get(blowOf(s.who, s.action, s.land)), 'ahead', `${foe} ${s.action} at ${s.land}`);
+    for (const s of rp.coming) if (R.recipeOf(s.action)?.lead && s.land <= rp.t) assert.equal(drawn.get(blowOf(s.who, s.action, s.land)), 'ahead', `${foe} ${s.action} at ${s.land}`);
     // a cinematic's moment is one of these blows: the arena leaves it to the cinematic
     for (const m of CI.cineMoments(d.result, rp.fighters)) assert.ok(rp.coming.some((s) => s.who === m.who && Math.abs(s.land - m.t) < 1e-6), `${foe}: ${m.action} at ${m.t}`);
   }
@@ -278,7 +306,7 @@ test('a cinematic\'s blow draws its skill, borrowed or not: every ultimate and e
       fx.play(id, 'marek', 'ren', F);
       const drawn = drawings().filter((o) => !before.has(o));
       assert.equal(drawn.length, 1, `${id}: its drawing`);
-      const shape = R.RECIPES[K.looksOf(id)].steps.find((x) => x.kind === 'eclat').p.shape;
+      const shape = R.recipeOf(id).steps.find((x) => x.kind === 'eclat').p.shape;
       assert.equal(drawn[0].material.uniforms.uVif.value.getHex(), E.ECLAT_SHAPES[shape].colours.vif, `${id}: the ${shape}'s`);
     }
   } finally { done(); }
@@ -301,8 +329,10 @@ test('the charge grows with its level, and the tiers map to its levels', () => {
 });
 
 test('the director places a recipe on the fighters: the chest of the target, a cut mirrored with the blow, the contact before the guard', () => {
-  const play = (id, from, to, contact) => { const { engine, calls } = recorder(); new D.FxDirector(engine).play(R.RECIPES[id], { source: unit(from), target: unit(to), contact }); return calls; };
-  const right = play('k_sunder', -2, 2), left = play('k_sunder', 2, -2);
+  const play = (r, from, to, contact) => { const { engine, calls } = recorder(); new D.FxDirector(engine).play(typeof r === 'string' ? R.RECIPES[r] : r, { source: unit(from), target: unit(to), contact }); return calls; };
+  // no skill's recipe draws a bare cut any more (the Breach has its own drawing since journal Passe VX25): one written here, a cut, a star and its sparks
+  const CUT = { id: 'cut', element: 'earth', duration: 1, steps: [{ at: 0, kind: 'slash', anchor: 'targetChest', p: { size: 3.4, angle: 0 } }, { at: 0, kind: 'star', anchor: 'targetChest', p: {} }, { at: 0, kind: 'burst', anchor: 'targetChest', p: { count: 20, spray: 'through' } }] };
+  const right = play(CUT, -2, 2), left = play(CUT, 2, -2);
   const star = right.find((c) => c[0] === 'impactStar'), cutR = right.find((c) => c[0] === 'slash'), cutL = left.find((c) => c[0] === 'slash');
   assert.equal(star[1].x, 2); assert.ok(Math.abs(star[1].y - 2.75 * 0.55) < 1e-9);
   assert.equal(cutR[3].flip, false); assert.equal(cutL[3].flip, true);
@@ -323,6 +353,7 @@ test('what strikes is drawn over the fighters, what a fighter lays on itself goe
   const own = ['charge1', 'charge2', 'charge3', 'hold1', 'hold2', 'hold3', 'release', 'd1', 'k_iron', 'k_parry', 'm_brace', 'm_aegis', 'm_bulwark', 'm_hide', 's1', 'k_cry', 'k_focus', 'm_resolve', 'm_tempo', 'm_gild', 'm_prayer', 'm_grit', 'm_roar'];
   assert.deepEqual([...blows, ...own].sort(), Object.keys(R.RECIPES).sort(), 'every recipe is on one side');
   for (const id of blows) for (const s of R.RECIPES[id].steps.filter(DRAWS)) assert.equal(R.strikes(s), true, `${id}: ${s.kind}`);
+  for (const r of Object.values(R.OWN_RECIPES)) for (const s of r.steps.filter(DRAWS)) assert.equal(R.strikes(s), r.steps.some((x) => x.kind === 'eclat'), `${r.id}: ${s.kind}`);
   for (const r of [...own.map((id) => R.RECIPES[id]), ...Object.values(R.FORM_RECIPES), ...Object.values(R.STATE_RECIPES)]) for (const s of r.steps.filter(DRAWS)) assert.equal(R.strikes(s), false, `${r.id}: ${s.kind}`);
   // the director says it to the engine before each drawing, and takes it back
   const said = [];

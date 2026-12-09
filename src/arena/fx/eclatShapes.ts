@@ -5,6 +5,7 @@
  *  bench it comes from. */
 import type { FxElement } from './fxPalettes';
 import { RIVAL_SHAPES, type RivalShape } from './rivalShapes';
+import { SKILL_SHAPES, type SkillShape } from './skillShapes';
 
 export const ECLAT_STYLE = /* glsl */ `
 uniform float uPass;   // 0 : tout ; 1 : devant la cible ; -1 : derrière elle
@@ -99,7 +100,7 @@ vec3 glint(vec2 p, vec2 c, float len, float w, float turn) {
 }
 `;
 
-export type EclatShape = 'simple' | 'lourd' | 'taille' | 'fente' | 'tourbillon' | 'estoc' | RivalShape;
+export type EclatShape = 'simple' | 'lourd' | 'taille' | 'fente' | 'tourbillon' | 'estoc' | RivalShape | SkillShape;
 
 export interface EclatColours { hot: number; vif: number; vif2: number; deep: number }
 
@@ -456,4 +457,5 @@ export const ECLAT_SHAPES: Readonly<Record<EclatShape, EclatDef>> = {
     glsl: ESTOC,
   },
   ...RIVAL_SHAPES,
+  ...SKILL_SHAPES,
 };
