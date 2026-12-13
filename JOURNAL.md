@@ -465,9 +465,9 @@ chacun sa chorégraphie : rien à refaire).
 - La cécité (deux barres qui se ferment sur les yeux) et la malédiction (un V qui s'abat) se lisent sur une image fixe ; leur marque, tant que l'état dure, est celle de la Passe VX13.
 - Les cinématiques : l'ordre des coupes d'une volée et les poussières n'ont été vus qu'image par image, pas au film d'un duel de bout en bout par lui.
 
-### À sa décision
-**Rien n'est fusionné dans `main`** : la branche `vx28-effets-communs` attend son essai (le film d'un duel entier et les planches lui sont remis). Son oui : fusion fast-forward ; son non : ce qu'il
-veut changé, effet par effet.
+### Sa décision
+Planches et film d'un duel entier remis ; sa réponse, mot pour mot : « Fusionner ». **Fusionné dans `main`** (fast-forward, branche `vx28-effets-communs` supprimée). Son essai en jeu reste à venir ; s'il veut
+un effet changé, c'est une retouche d'un effet, dans `baseShapes.ts`.
 
 ### Pensée
 Une vérification par l'inventaire des recettes (« un dessin par compétence ») disait le travail fait alors que onze effets, les plus vus, ne passaient pas par le style : le test à écrire d'abord
@@ -486,7 +486,7 @@ main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page 
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
-- **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, sur la branche `vx28-effets-communs`, à son essai), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
+- **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
