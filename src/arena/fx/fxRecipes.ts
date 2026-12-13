@@ -3,6 +3,8 @@ import { ECLAT_SHAPES, type EclatShape } from './eclatShapes';
 import { GUARD_SECONDS, type GuardShape } from './guardShapes';
 import { SUPPORT_SECONDS, type SupportShape } from './supportShapes';
 import { looksOf } from '../../combat/skillbook';
+import { MOVE_OF } from '../cineMoves';
+import type { BaseShape } from './baseShapes';
 
 /**
  * The duel's FX recipes. A recipe is a timeline of primitive steps placed on anchors, the format of RPGThreeJS (dev@5cc6119e,
@@ -51,6 +53,9 @@ const recipe = (id: string, element: FxElement, duration: number, steps: FxStep[
 
 const lit = (at: number, intensity: number, duration: number, anchor: FxAnchor = 'targetChest', element?: FxElement): FxStep => s(at, 'light', anchor, { intensity, duration }, element);
 
+/** a drawing of the shared effects (baseShapes.ts) laid on an anchor, `kind` its variant: the whole picture of a blow stopped, a gauge broken, a charge, a state taking hold… */
+const base = (shape: BaseShape, anchor: FxAnchor, kind = 0, at = 0): FxStep => s(at, 'eclat', anchor, { shape, kind });
+
 /** what every landed blow shares: the star on the body, its sparks thrown on along the blow, the light */
 function landed(at: number, size: number, sparks: number, light: number): FxStep[] {
   return [
@@ -82,23 +87,17 @@ const heavyBlow = (id: string, element: FxElement): FxRecipe => recipe(id, eleme
   s(0.02, 'shake', undefined, { magnitude: 1 }),
 ]);
 
-/** a charge reached (1 the first skill's tier, 2 and 3 the later ones; before journal Passe CH1, 1 was the heavy attack's own tier): energy drawn in
- *  on the fighter, more of it and warmer at each level */
+/** a charge reached (1 the first skill's tier, 2 and 3 the later ones; before journal Passe CH1, 1 was the heavy attack's own tier): points drawn in on the fighter's chest,
+ *  more of them at each level, a closing arc at the second, a column at the third (« L'éclat », journal Passe VX28; before it a converging cloud, a ring and a halo) */
 const chargeTier = (level: 1 | 2 | 3): FxRecipe => {
   const element: FxElement = level === 1 ? 'sky' : level === 2 ? 'steel' : 'gold';
-  return recipe(`charge${level}`, element, 0.8, [
-    s(0, 'converge', 'source', { count: [22, 34, 52][level - 1], radius: [2.4, 3, 3.6][level - 1], duration: 0.5, height: 2.6, size: 0.12 }),
-    s(0, 'ring', 'sourceGround', { radius: [1.6, 1.9, 2.2][level - 1], duration: 0.4, inward: true, from: 0.1 }),
-    s(0.38, 'glow', 'sourceChest', { size: [1.6, 2.1, 2.8][level - 1], duration: 0.34 }),
-    lit(0.34, [7, 11, 16][level - 1], 0.4, 'sourceChest'),
-    ...(level === 3 ? [s(0.38, 'pillar', 'sourceGround', { radius: 0.28, height: 8, duration: 0.42 })] : []),
-  ]);
+  return recipe(`charge${level}`, element, 0.8, [base('charge', 'source', level), lit(0.34, [7, 11, 16][level - 1], 0.4, 'sourceChest')]);
 };
 
-/** the charge held, a breath every 0.6 s: motes climbing around the fighter */
+/** the charge held, a breath every 0.6 s: thin threads climbing round the fighter */
 const chargeHold = (level: 1 | 2 | 3): FxRecipe => {
   const element: FxElement = level === 1 ? 'sky' : level === 2 ? 'steel' : 'gold';
-  return recipe(`hold${level}`, element, 0.7, [s(0, 'orbit', 'sourceGround', { count: [8, 12, 16][level - 1], radius: 1.5, duration: 0.7, rise: 2.8, spin: 3.4, size: 0.11 })]);
+  return recipe(`hold${level}`, element, 0.7, [base('attente', 'source', level)]);
 };
 
 /** a protection raised: its own drawing round the one who raises it, with its light and its tint (guardShapes.ts, drawn by guards.ts; « Oui, mets-les », journal
@@ -109,28 +108,14 @@ const GUARD = (id: string, element: FxElement, shape: GuardShape): FxRecipe => r
  *  before it, the nine shared one shape, `BOOST`, their colour alone changing). The ids and elements are those of before, so each keeps its sound. */
 const SUPPORT = (id: string, element: FxElement, shape: SupportShape): FxRecipe => recipe(id, element, SUPPORT_SECONDS, [s(0, 'support', 'source', { shape })]);
 
-/** the shape the nine supports shared before journal Passe VX23: the harmful states keep it (a state taking hold is no boon, and a bigger drawing would say it was) */
-const BOOST = (id: string, element: FxElement): FxRecipe => recipe(id, element, 1, [
-  s(0, 'orbit', 'sourceGround', { count: 18, radius: 1.5, duration: 0.95, rise: 3, spin: 4.6, size: 0.12 }),
-  s(0, 'converge', 'source', { count: 26, radius: 2.8, duration: 0.45, height: 2.6, size: 0.11 }),
-  s(0.4, 'glow', 'sourceChest', { size: 2.2, duration: 0.4 }),
-  lit(0.38, 10, 0.5, 'sourceChest'),
-]);
-
-/** the one recipe with a slow motion: the duel is over */
-const KO: FxRecipe = recipe('ko', 'gold', 1.9, [
+/** the K.O. (« L'éclat », journal Passe VX28): a column of light from the floor, a great cross, the floor split, threads still climbing, needles falling back; the one recipe
+ *  with a slow motion: the duel is over */
+const KO: FxRecipe = recipe('ko', 'gold', 1.6, [
   s(0, 'slowmo', undefined, { scale: 0.32, duration: 0.65 }),
-  s(0, 'flash', undefined, { opacity: 0.26, duration: 0.3 }),
   s(0, 'punch', 'targetChest', { duration: 1, amount: 1 }),
-  s(0, 'speedLines', undefined, { duration: 0.55 }),
-  s(0, 'star', 'targetChest', { size: 3.4, duration: 0.42 }),
-  s(0, 'ring', 'targetGround', { radius: 3.2, duration: 0.6 }),
-  s(0, 'burst', 'targetChest', { count: 60, speed: 7, size: 0.15, gravity: 6, life: 1 }),
+  base('ko', 'target'),
   lit(0, 26, 0.9),
-  s(0.03, 'pillar', 'targetGround', { radius: 0.4, height: 9, duration: 0.6 }),
-  s(0.06, 'decal', 'targetGround', { radius: 2.4 }),
-  s(0.12, 'smoke', 'targetGround', { count: 22, spread: 1.1, size: 1, life: 1.5 }),
-  s(0.2, 'motes', 'targetGround', { count: 26, radius: 1.6, rise: 3 }),
+  s(0.12, 'smoke', 'targetGround', { count: 16, spread: 1.1, size: 1, life: 1.5 }),
 ]);
 
 export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
@@ -171,35 +156,26 @@ export const RECIPES: Record<string, FxRecipe> = Object.fromEntries([
   signature('m_cleave', 'ice', 'nord', 0.9, [s(0.06, 'shake', undefined, { magnitude: 1.2 })]),
   signature('m_shoulder', 'blunt', 'epaule', 0.75, [s(0.06, 'shake', undefined, { magnitude: 0.9 })]),
   signature('m_lunge', 'ice', 'lame', 0.55, [s(0.02, 'shake', undefined, { magnitude: 0.3 })]),
-  // ---- a blow stopped: cold light at the contact of the blades, sparks thrown back
+  // ---- a blow stopped (« L'éclat », journal Passe VX28): a thread of light at the contact, slivers sent back to the one who struck; a heavy blow's pressure arcs and skid on the floor
   recipe('guard', 'sky', 0.5, [
-    s(0, 'star', 'contact', { size: 1.4, duration: 0.22 }),
-    s(0, 'burst', 'contact', { count: 16, speed: 4.6, size: 0.1, spray: 'back', cone: 1.5, gravity: 8 }),
+    base('parade', 'contactGround', 0),
     lit(0, 8, 0.24, 'contact'),
   ]),
   recipe('guardHeavy', 'sky', 0.7, [
-    s(0, 'star', 'contact', { size: 2, duration: 0.28 }),
-    s(0, 'burst', 'contact', { count: 30, speed: 5.6, size: 0.12, spray: 'back', cone: 1.6, gravity: 8 }),
-    s(0, 'ring', 'contact', { radius: 1.2, duration: 0.3, ground: false, from: 0.2 }),
+    base('parade', 'contactGround', 1),
     lit(0, 14, 0.3, 'contact'),
     s(0, 'shake', undefined, { magnitude: 0.5 }),
   ]),
-  // ---- a gauge breaks: the guard shatters, its light goes out
-  recipe('break', 'sky', 1.1, [
-    s(0, 'flash', undefined, { opacity: 0.16, duration: 0.2 }),
-    s(0, 'ring', 'targetChest', { radius: 1.7, duration: 0.36, ground: false, from: 0.3 }),
-    s(0, 'star', 'targetChest', { size: 2.4, duration: 0.34 }),
-    s(0, 'burst', 'targetChest', { count: 44, speed: 6.4, size: 0.15, gravity: 11, life: 1 }),
-    s(0, 'burst', 'targetChest', { count: 22, speed: 4, size: 0.12, gravity: 9, life: 0.8 }, 'steel'),
+  // ---- a gauge breaks: the guard shatters, its pieces fly apart, the floor takes them
+  recipe('break', 'sky', 0.9, [
+    base('rupture', 'target'),
     s(0, 'punch', 'targetChest', { duration: 0.42, amount: 0.8 }),
     lit(0, 20, 0.5),
     s(0, 'shake', undefined, { magnitude: 1.2 }),
-    s(0.1, 'orb', 'targetChest', { radius: 0.9, duration: 0.42, implode: true }),
   ]),
   KO,
   recipe('release', 'gold', 0.4, [
-    s(0, 'star', 'sourceChest', { size: 1.6, duration: 0.2 }),
-    s(0, 'speedLines', undefined, { duration: 0.24 }),
+    base('lueur', 'source', 0),
     lit(0, 10, 0.24, 'sourceChest'),
   ]),
   chargeTier(1), chargeTier(2), chargeTier(3), chargeHold(1), chargeHold(2), chargeHold(3),
@@ -242,34 +218,32 @@ export const recipeOf = (id: string): FxRecipe | undefined => OWN_RECIPES[id] ??
  *  to a little smoke; under a second (FX4's exception), nothing circular. Apart from RECIPES: its sound is computed in the page (src/audio/formCue.ts), not one of the
  *  band's baked sounds one to one with the recipes */
 const formUp = (id: string, element: FxElement): FxRecipe => recipe(id, element, 0.9, [
-  s(0, 'orbit', 'sourceGround', { count: 16, radius: 1.1, duration: 0.85, rise: 3.2, spin: 2.6, size: 0.1 }),
-  s(0.1, 'glow', 'sourceChest', { size: 0.9, duration: 0.4 }),
+  base('signe', 'source', 0),
   lit(0.1, 5, 0.5, 'sourceChest'),
 ]);
 export const FORM_RECIPES: Record<string, FxRecipe> = {
   formUp: formUp('formUp', 'gold'),
   formUpFoe: formUp('formUpFoe', 'fire'),
-  formDown: recipe('formDown', 'smoke', 0.9, [s(0, 'motes', 'sourceGround', { count: 14, radius: 0.7, sink: true }), s(0.15, 'smoke', 'sourceGround', { count: 10, spread: 0.6, size: 0.9, life: 1 })]),
+  formDown: recipe('formDown', 'smoke', 0.9, [base('signe', 'source', 1)]),
 };
 /** the sign's recipe for a fighter */
 export const formRecipe = (sign: string, who: string): FxRecipe => FORM_RECIPES[sign === 'down' ? 'formDown' : who === 'ren' ? 'formUp' : 'formUpFoe'];
 
-/** a harmful state taking hold (GE-9), as it was drawn before the supports had a shape each (journal Passe VX23): the shared boost shape in the colour of the skill whose
- *  look the state borrowed. Apart from RECIPES: the ids are those of the skills, whose sounds the states keep (`STATE_SOUND`, src/audio/sfx.ts), and no support is drawn for them */
+/** a harmful state taking hold (GE-9), in « L'éclat » since journal Passe VX28: a short gesture of its own, in its colour (the flames, an eye closing, the cut and its drops, a
+ *  sign descending, locks of zigzag, bubbles), that the state's mark then carries on while it lasts (spellShapes.ts). Apart from RECIPES: the ids are those of the skills whose
+ *  sounds the states keep (`STATE_SOUND`, src/audio/sfx.ts), and no support is drawn for them; the poison, whose sound is the form's sign going down, keeps that sign's id */
+const STATE = (id: string, element: FxElement, kind: number): FxRecipe => recipe(id, element, 0.7, [base('etat', 'source', kind), lit(0.02, 8, 0.45, 'sourceChest')]);
 export const STATE_RECIPES: Record<string, FxRecipe> = {
-  burn: BOOST('m_resolve', 'fire'), blind: BOOST('m_prayer', 'holy'), bleed: BOOST('m_roar', 'blood'), curse: BOOST('k_cry', 'steel'), paralysis: BOOST('m_tempo', 'ice'),
+  burn: STATE('m_resolve', 'fire', 0), blind: STATE('m_prayer', 'holy', 1), bleed: STATE('m_roar', 'blood', 2), curse: STATE('k_cry', 'shadow', 3), paralysis: STATE('m_tempo', 'ice', 4),
+  poison: STATE('formDown', 'poison', 5),
 };
 
 /** what a cinematic's choreography adds around its blow (journal Passe VX24), in the skill's element: a glint on a body about to move, dust where a body leaves or meets
  *  the floor, the `n`th cut of a flurry across the one struck. Apart from RECIPES: they deal nothing and have no sound of their own */
 export function cineRecipe(kind: 'glint' | 'dust' | 'cut', element: FxElement, n = 0): FxRecipe {
-  if (kind === 'glint') return recipe('cineGlint', element, 0.35, [s(0, 'star', 'sourceChest', { size: 1.7, duration: 0.24 }), s(0, 'glow', 'sourceChest', { size: 1.3, duration: 0.22 }), lit(0, 9, 0.28, 'sourceChest')]);
-  if (kind === 'dust') return recipe('cineDust', element, 0.9, [s(0, 'smoke', 'sourceGround', { count: 12, spread: 0.9, size: 0.75, life: 0.8 }), s(0, 'burst', 'sourceGround', { count: 12, speed: 2.8, size: 0.07, gravity: 7, life: 0.5 })]);
-  return recipe('cineCut', element, 0.35, [
-    s(0, 'slash', 'targetChest', { size: 3, angle: [-0.7, 0.85, 0.12, -1.35][n % 4], flip: n % 2 === 1, duration: 0.2, thickness: 0.65 }),
-    s(0, 'burst', 'targetChest', { count: 12, speed: 4.2, size: 0.09, gravity: 7 }),
-    lit(0, 10, 0.22),
-  ]);
+  if (kind === 'glint') return recipe('cineGlint', element, 0.35, [base('lueur', 'source', 1), lit(0, 9, 0.28, 'sourceChest')]);
+  if (kind === 'dust') return recipe('cineDust', element, 0.9, [base('poussiere', 'source'), s(0, 'smoke', 'sourceGround', { count: 12, spread: 0.9, size: 0.75, life: 0.8 })]);
+  return recipe('cineCut', element, 0.35, [base('coupe', 'target', n % 4), lit(0, 10, 0.22)]);
 }
 
 /** a landed blow's recipe: its own (or the one it borrows, the town fighters' skills: NC-10, journal Passe SK4), else the plain blow of its weight and side */
@@ -296,7 +270,10 @@ export function aheadOf(coming: readonly ComingBlow[], t: number, pace: number, 
  *  (each is a program of its own, made ready under the loading screen) */
 export function eclatsOf(skills: readonly string[]): EclatShape[] {
   const drawn = (r: FxRecipe | undefined): EclatShape[] => r?.steps.flatMap((x) => (x.kind === 'eclat' ? [x.p!.shape as EclatShape] : [])) ?? [];
-  return [...new Set(['light', 'heavy', 't1', 't2', 't3', 't4', ...skills].flatMap((id) => drawn(recipeOf(id))))];
+  // the shared effects (baseShapes.ts): a blow stopped, a gauge broken, the K.O., a charge and its release, the sign of the form, a state taking hold; a cinematic's own only when a skill that plays one is brought
+  const common: EclatShape[] = ['parade', 'rupture', 'ko', 'lueur', 'charge', 'attente', 'signe', 'etat'];
+  const cine: EclatShape[] = skills.some((id) => MOVE_OF[id]) ? ['coupe', 'poussiere'] : [];
+  return [...new Set<EclatShape>([...['light', 'heavy', 't1', 't2', 't3', 't4', ...skills].flatMap((id) => drawn(recipeOf(id))), ...common, ...cine])];
 }
 
 /** a ward's or a boost's recipe: its own (or the one it borrows), else Rempart's or the Fervour's */

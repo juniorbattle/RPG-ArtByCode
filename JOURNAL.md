@@ -431,6 +431,48 @@ aucun changement dans le jeu.
   Garde de riposte, Arc-boutement, Concentration, Sursis) : à juger en jeu, aucun retouché ici. Le crochet `__fx.play` ne voit pas les effets lancés par le duel lui-même : le nombre de
   recettes réellement jouées n'est pas compté.
 
+## Passe VX28 — Les effets communs du duel dans « L'éclat » (2026-12-12)
+
+### La demande
+Après la vérification de la Passe VX27, l'opérateur : « le plus important est que tous les effets ont ete retravailler et son adapte a notre ligne directrice generale que ce soit les effets
+genere avec notre skill adopte mais aussi les animations d'attaques ( surtout lors de actions super et ultra ) sans oublier un seul ». Onze effets de combat qui ne sont pas des compétences
+étaient restés aux premières primitives du moteur (étoiles, anneaux, orbes, nuages de points, éclats) : la garde et la garde d'un coup lourd, la rupture de jauge, le K.O., le lâcher d'une
+charge, ses trois paliers et ceux de l'attente, les signes de la forme du jour, la prise d'un état néfaste, et ce que la chorégraphie d'une cinématique ajoute autour de son coup. Sa réponse à
+« Est-ce que tu me donnes le feu vert pour refaire ces onze effets […] ? » : « Oui bien sur je veux que une coherence totale avec ce qui a ete mis en place et valide », puis « on partira vers
+un essai bien sure, je veux que tu finalises definitivement ces choses afin de passer enfin a la phase finale ». Sur les cinématiques : « c'est excellent ca ! » (les 5 ultimes et les 3 supers,
+chacun sa chorégraphie : rien à refaire).
+
+### Ce qui est fait [OK]
+- **Dix formes** dans `src/arena/fx/baseShapes.ts`, sur la lumière commune de « L'éclat » (`eclatShapes.ts`, une source que le banc lit) : `parade` (un plan de lumière au contact, des échardes
+  renvoyées vers celui qui a frappé ; `uKind` 1, un coup lourd : l'onde de pression en deux arcs et le patin au sol), `rupture` (la croix, les fissures, les six éclats d'une coque qui s'écartent,
+  les aiguilles, le sol), `ko` (la colonne de lumière, la grande croix, le sol fendu, les fils qui montent encore), `lueur` (le lâcher ; une cinématique), `charge` (des pointes qui convergent ;
+  `uKind` 1 à 3 : au deuxième deux arcs qui se ferment, au troisième la colonne), `attente`, `signe` (en forme : des fils qui montent ; en méforme : qui retombent), `etat` (six gestes : les
+  flammes, les volets qui se ferment sur les yeux, l'entaille et ses gouttes, le signe en V qui s'abat, les fils en zigzag, les bulles), `coupe` et `poussiere` (les cinématiques).
+- Les couleurs sont celles de l'élément de la recette (`palette: 'element'`, `eclatColours`) : une forme sert tous les côtés ; la variante passe par le paramètre `kind` du pas `eclat`
+  (`FxDirector`, `FxEngine.eclat`, l'uniforme `uKind`). **Les ids des recettes ne changent pas : les sons sont ceux d'avant** (poison : l'id `formDown`, comme son son).
+- Plus rien des premières primitives dans ces onze effets : ni étoile, ni anneau, ni orbe, ni `burst`, ni `orbit`, ni `converge`, ni flash plein écran ni traits de vitesse ; restent la lumière,
+  le coup de caméra, la secousse, la poussée, le ralenti du K.O. et la fumée du corps qui tombe. Sous une protection qui se dessine, le lâcher et la charge perdent leur croix et leur colonne
+  (`haloless`, `kind` + 10) au lieu de leurs halos.
+- Préchauffage : les huit formes que tout duel dessine (`parade`, `rupture`, `ko`, `lueur`, `charge`, `attente`, `signe`, `etat`) sont prêtes sous l'écran de chargement, celles des cinématiques
+  seulement si un des quatre ou le rival en apporte une (`eclatsOf`).
+- Banc : dix modules `art-lab/vfx/socle-<forme>.mjs` qui lisent les formes du jeu. Crochet DEV `__fx.play` : les recettes de forme (`formUp`…), d'état (`state:burn`…) et de cinématique (`cineCut0`…).
+- Vérifications : typecheck, `art:validate` (0 erreur), tests 1087 sur 1087 (neuf de l'ancien style récrits, un nouveau sur les effets communs), build ; une image par instant de chaque effet, de nuit puis
+  de jour, dans l'arène ; **mesures** (780M, 1920 × 1080, 3 tours, mêmes séquences que la Passe VX25 : garde lourde, rupture, charge 3, K.O. à la suite) : au plus chargé 9,85 ms contre 9,84 ms
+  sur `main` (102 tracés contre 111 sur `main`), au repos 8,48 contre 9,59 (la dérive du GPU : la différence n'est pas un gain) ; chargement de l'arène, médiane de 5 : 2064 ms contre 2046 ms.
+
+### Ce qui reste faible, à juger en mouvement [?]
+- La garde simple, l'attente du palier 1 et les signes de la forme du jour sont discrets (c'est voulu pour ce qui revient souvent ; à relever si son œil les trouve trop timides).
+- La cécité (deux barres qui se ferment sur les yeux) et la malédiction (un V qui s'abat) se lisent sur une image fixe ; leur marque, tant que l'état dure, est celle de la Passe VX13.
+- Les cinématiques : l'ordre des coupes d'une volée et les poussières n'ont été vus qu'image par image, pas au film d'un duel de bout en bout par lui.
+
+### À sa décision
+**Rien n'est fusionné dans `main`** : la branche `vx28-effets-communs` attend son essai (le film d'un duel entier et les planches lui sont remis). Son oui : fusion fast-forward ; son non : ce qu'il
+veut changé, effet par effet.
+
+### Pensée
+Une vérification par l'inventaire des recettes (« un dessin par compétence ») disait le travail fait alors que onze effets, les plus vus, ne passaient pas par le style : le test à écrire d'abord
+est « quels pas de recette sont encore des premières primitives ».
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -444,7 +486,7 @@ main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page 
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
-- **Effets de combat** : un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
+- **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, sur la branche `vx28-effets-communs`, à son essai), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un

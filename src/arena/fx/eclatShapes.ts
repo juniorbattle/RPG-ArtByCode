@@ -6,10 +6,12 @@
 import type { FxElement } from './fxPalettes';
 import { RIVAL_SHAPES, type RivalShape } from './rivalShapes';
 import { SKILL_SHAPES, type SkillShape } from './skillShapes';
+import { BASE_SHAPES, type BaseShape } from './baseShapes';
 
 export const ECLAT_STYLE = /* glsl */ `
 uniform float uPass;   // 0 : tout ; 1 : devant la cible ; -1 : derrière elle
 uniform float uFew;    // 1 sous le mouvement réduit : moins d'échardes, la foudre ne tressaute plus (sur le banc : 0)
+uniform float uKind;   // la variante d'une forme qui en a plusieurs (baseShapes.ts) ; sur le banc : 0
 vec3 gBody;
 float gEdge, gSeed;
 void begin(float t, vec2 p, float px) {
@@ -100,7 +102,7 @@ vec3 glint(vec2 p, vec2 c, float len, float w, float turn) {
 }
 `;
 
-export type EclatShape = 'simple' | 'lourd' | 'taille' | 'fente' | 'tourbillon' | 'estoc' | RivalShape | SkillShape;
+export type EclatShape = 'simple' | 'lourd' | 'taille' | 'fente' | 'tourbillon' | 'estoc' | RivalShape | SkillShape | BaseShape;
 
 export interface EclatColours { hot: number; vif: number; vif2: number; deep: number }
 
@@ -116,6 +118,8 @@ export interface EclatDef {
   /** the light it casts on the arena */
   light: { element: FxElement; at: number; intensity: number; duration: number };
   colours: EclatColours;
+  /** the colours are the recipe's element's (fxPalettes.ts), not the shape's own: one shape serves every side and every skill's colour (baseShapes.ts) */
+  palette?: 'element';
   /** a rival's plain blows keep their side's forge red */
   foe?: EclatColours;
   glsl: string;
@@ -458,4 +462,5 @@ export const ECLAT_SHAPES: Readonly<Record<EclatShape, EclatDef>> = {
   },
   ...RIVAL_SHAPES,
   ...SKILL_SHAPES,
+  ...BASE_SHAPES,
 };

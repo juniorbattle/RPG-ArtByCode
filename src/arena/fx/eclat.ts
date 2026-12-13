@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { maskSafeBlending } from '../../atmosphere/SceneUniforms';
 import { ECLAT_SHAPES, ECLAT_STYLE, type EclatColours, type EclatShape } from './eclatShapes';
+import { FX_PALETTES, type FxElement } from './fxPalettes';
 
 export const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
@@ -78,20 +79,23 @@ void main() {
   gl_FragColor = vec4(gCol, gA);
 }`;
 
-/** an attack's colours: its own; a rival's plain blows (the recipe's fire) keep their forge red */
+const hexOf = (css: string): number => parseInt(css.slice(1), 16);
+/** an attack's colours: its own; a rival's plain blows (the recipe's fire) keep their forge red; a shape of the shared effects takes its element's palette (white-hot core,
+ *  saturated edge, bright body, dark rim) */
 export function eclatColours(shape: EclatShape, element: string): EclatColours {
   const S = ECLAT_SHAPES[shape];
+  if (S.palette === 'element') { const P = FX_PALETTES[element as FxElement]; if (P) return { hot: hexOf(P.core), vif: hexOf(P.edge), vif2: hexOf(P.body), deep: hexOf(P.dark) }; }
   return element === 'fire' && S.foe ? S.foe : S.colours;
 }
 
 /** a square's material: the whole effect, over whatever stands there (no depth test; `uPass` 0, the two planes of the shapes drawn as one) */
-export function eclatMaterial(shape: EclatShape, element: string, mirror: boolean, exposure: { value: number }, few: boolean): THREE.ShaderMaterial {
+export function eclatMaterial(shape: EclatShape, element: string, mirror: boolean, exposure: { value: number }, few: boolean, kind = 0): THREE.ShaderMaterial {
   const S = ECLAT_SHAPES[shape], P = eclatColours(shape, element);
   const colour = (hex: number) => ({ value: new THREE.Color(hex) });
   return new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: HEAD + ECLAT_STYLE + S.glsl + MAIN,
     uniforms: {
-      uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure, uFew: { value: few ? 1 : 0 }, uPass: { value: 0 },
+      uTime: { value: 0 }, uFlip: { value: mirror ? -1 : 1 }, uExposure: exposure, uFew: { value: few ? 1 : 0 }, uPass: { value: 0 }, uKind: { value: kind },
       uGround: { value: (-2 * S.y) / S.size },
       uHot: colour(P.hot), uVif: colour(P.vif), uVif2: colour(P.vif2), uDeep: colour(P.deep),
       uNoise: { value: strandNoise() },

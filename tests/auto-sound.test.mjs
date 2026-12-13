@@ -152,7 +152,7 @@ test('the form of the day\'s sign (LC6-7 « Les deux signes »): told once a fig
   // its recipes well formed, apart from the duel's one-to-one table (its sound is computed, not baked)
   for (const r of Object.values(FX.FORM_RECIPES)) {
     assert.ok(r.duration > 0 && r.duration <= 1, `${r.id}: under a second (FX4)`);
-    assert.ok(r.steps.every((s) => s.at >= 0 && s.at < r.duration && ['orbit', 'glow', 'light', 'smoke', 'motes'].includes(s.kind)), r.id);
+    assert.ok(r.steps.every((s) => s.at >= 0 && s.at < r.duration && ['eclat', 'light'].includes(s.kind)), r.id);
     assert.ok(!r.steps.some((s) => s.kind === 'ring'), `${r.id}: nothing circular`);
     assert.equal(FX.RECIPES[r.id], undefined, `${r.id}: not one of the duel's recipes`);
   }

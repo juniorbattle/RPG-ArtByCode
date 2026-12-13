@@ -53,15 +53,17 @@ test('the six that had borrowed a support\'s look have their own; no skill that 
   }
 });
 
-test('the harmful states keep the shape the nine shared before, in the colour of the skill whose look they borrow, and their sounds', () => {
-  assert.deepEqual(Object.keys(R.STATE_RECIPES).sort(), ['bleed', 'blind', 'burn', 'curse', 'paralysis']);
-  const BORROW = { burn: ['m_resolve', 'fire'], blind: ['m_prayer', 'holy'], bleed: ['m_roar', 'blood'], curse: ['k_cry', 'steel'], paralysis: ['m_tempo', 'ice'] };
-  for (const [state, [id, element]] of Object.entries(BORROW)) {
+test('the harmful states have a gesture of their own in « L\'éclat » (journal Passe VX28), in their colour, and keep their sounds', () => {
+  assert.deepEqual(Object.keys(R.STATE_RECIPES).sort(), ['bleed', 'blind', 'burn', 'curse', 'paralysis', 'poison']);
+  // the id is the sound's (the skill whose sound the state borrows; the form's sign going down for the poison), the element its colour, the kind its gesture
+  const BORROW = { burn: ['m_resolve', 'fire', 0], blind: ['m_prayer', 'holy', 1], bleed: ['m_roar', 'blood', 2], curse: ['k_cry', 'shadow', 3], paralysis: ['m_tempo', 'ice', 4], poison: ['formDown', 'poison', 5] };
+  for (const [state, [id, element, kind]] of Object.entries(BORROW)) {
     const r = R.STATE_RECIPES[state];
-    assert.deepEqual([r.id, r.element, r.duration], [id, element, 1], state);
-    assert.deepEqual(r.steps.map((s) => s.kind), ['orbit', 'converge', 'glow', 'light'], state);
+    assert.deepEqual([r.id, r.element, r.duration], [id, element, 0.7], state);
+    assert.deepEqual(r.steps.map((s) => s.kind), ['eclat', 'light'], state);
+    assert.deepEqual([r.steps[0].p.shape, r.steps[0].p.kind, r.steps[0].anchor], ['etat', kind, 'source'], state);
     assert.ok(!r.steps.some((s) => s.kind === 'support'), state);
-    assert.equal(SFX.STATE_SOUND[state], id, state);
+    if (state !== 'poison') assert.equal(SFX.STATE_SOUND[state], id, state);
     // apart from RECIPES, so that the supports' sounds stay one to one with the recipes
     assert.notEqual(R.RECIPES[id], r, state);
   }

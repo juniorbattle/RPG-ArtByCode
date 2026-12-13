@@ -85,13 +85,17 @@ test('a shock ring appears once, on the blow: nothing circular fires after it', 
 
 // « L'éclat » (journal Passes VX10 / VX11): the operator's « je veux une style unique mais des vfx varies », « Oui ca j'aime beaucoup », « Oui, construis-les »
 const RIVALS_OF = { m_ironfall: 'chute', m_smite: 'temple', m_wild: 'sauvage', m_cleave: 'nord', m_riposte: 'riposte', m_shoulder: 'epaule', m_lunge: 'lame' };
+/** the shapes of the shared effects (src/arena/fx/baseShapes.ts, journal Passe VX28) */
+const BASE_IDS = ['parade', 'rupture', 'ko', 'lueur', 'charge', 'attente', 'signe', 'etat', 'coupe', 'poussiere'];
 const ECLAT_OF = { light: 'simple', m_slash: 'simple', heavy: 'lourd', m_heavy: 'lourd', t1: 'taille', t2: 'fente', t3: 'tourbillon', t4: 'estoc', ...RIVALS_OF };
 // the attack skills that wore another's shape have their own (journal Passe VX25)
 const SKILLS_OF = { k_sunder: 'breche', k_feint: 'feinte', n_grace: 'grace', n_disarm: 'desarme', n_wrist: 'poignet', q_last: 'sursaut', c_counter: 'contre', c_topple: 'bascule', c_allin: 'tout', c_burst: 'detonation', c_chain: 'foulee', c_bash: 'bouclier', c_first: 'sang' };
 
 test('the plain blows of both sides and every attack skill are « L\'éclat »: one drawing on the blow, a shape per attack, nothing else drawn beside it', () => {
   const every = { ...ECLAT_OF, ...SKILLS_OF }, all = { ...R.RECIPES, ...R.OWN_RECIPES };
-  assert.deepEqual(Object.values(all).filter((r) => r.steps.some((s) => s.kind === 'eclat')).map((r) => r.id).sort(), Object.keys(every).sort());
+  // (the shared effects of baseShapes.ts, a blow stopped, a charge…, are in their own test below)
+  const shared = (r) => r.steps.some((s) => s.kind === 'eclat' && BASE_IDS.includes(s.p.shape));
+  assert.deepEqual(Object.values(all).filter((r) => r.steps.some((s) => s.kind === 'eclat') && !shared(r)).map((r) => r.id).sort(), Object.keys(every).sort());
   for (const [id, shape] of Object.entries(every)) {
     const steps = all[id].steps, drawn = steps.filter((s) => s.kind === 'eclat');
     assert.equal(drawn.length, 1, id);
@@ -103,7 +107,7 @@ test('the plain blows of both sides and every attack skill are « L\'éclat »: 
   }
   // twenty-six attacks, twenty-six shapes: no skill wears another's
   assert.equal(new Set(Object.values(every)).size, 26);
-  assert.deepEqual(Object.keys(E.ECLAT_SHAPES).sort(), [...new Set(Object.values(every))].sort());
+  assert.deepEqual(Object.keys(E.ECLAT_SHAPES).filter((k) => !BASE_IDS.includes(k)).sort(), [...new Set(Object.values(every))].sort());
   for (const [id, shape] of Object.entries(SKILLS_OF)) assert.equal(R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape, shape, id);
 });
 
@@ -133,9 +137,10 @@ test('the skills\' own attacks: those that wind up before they land announce it,
 
 test('« L\'éclat »: each shape its own gesture, a second at most, drawn in strands of light over the scene\'s mask, the same each time', () => {
   const defs = Object.entries(E.ECLAT_SHAPES);
-  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 26);
+  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 26 + BASE_IDS.length);
   for (const [id, d] of defs) {
-    assert.ok(d.duration > 0 && d.duration <= 1 && d.size <= 6 && d.y > 0, id);
+    // (the K.O.'s, the one drawing played in slow motion, lasts a second and a half: the duel is over)
+    assert.ok(d.duration > 0 && d.duration <= (id === 'ko' ? 1.5 : 1) && d.size <= (id === 'ko' ? 6.5 : 6) && d.y > 0, id);
     assert.ok(/void drawFx\(vec2 p, float t, int L, float px\) \{\n\s*begin\(t, p, px\);/.test(d.glsl) && /shine\(/.test(d.glsl), `${id}: drawn by the common style`);
     assert.ok(!/paint\(|sampler2D/.test(d.glsl), `${id}: no flat fill, no sheet`);
     for (const [from, to] of d.flash) assert.ok(from >= 0 && to > from && to < d.duration, `${id}: the target lit within the effect`);
@@ -201,8 +206,11 @@ test('the rivals\' attacks: the drawing\'s contact lights the target, the arena 
 
 test('the shapes made ready under the loading screen: the blows both sides share, and those of the skills brought', () => {
   const ren = ['simple', 'lourd', 'taille', 'fente', 'tourbillon', 'estoc'];
-  assert.deepEqual(R.eclatsOf([]).sort(), [...ren].sort());
-  assert.deepEqual(R.eclatsOf(['m_cleave', 'd1', 'c_counter', 'm_cleave']).sort(), [...ren, 'nord', 'contre'].sort());
+  // and the shared effects every duel draws: a blow stopped, a gauge broken, the K.O., a charge, its release, the form's sign, a state; the cinematics' own only with a skill that plays one
+  const common = ['parade', 'rupture', 'ko', 'lueur', 'charge', 'attente', 'signe', 'etat'];
+  assert.deepEqual(R.eclatsOf([]).sort(), [...ren, ...common].sort());
+  assert.deepEqual(R.eclatsOf(['m_cleave', 'd1', 'c_counter', 'm_cleave']).sort(), [...ren, ...common, 'nord', 'contre', 'coupe', 'poussiere'].sort());
+  assert.deepEqual(R.eclatsOf(['c_counter']).sort(), [...ren, ...common, 'contre'].sort());
   for (const [id, shape] of Object.entries(RIVALS_OF)) assert.ok(R.eclatsOf([id]).includes(shape), id);
 });
 
@@ -319,9 +327,11 @@ test('the night\'s accent: Ren\'s blows and the opponent\'s stay in the amber, a
 });
 
 test('the charge grows with its level, and the tiers map to its levels', () => {
-  const particles = (id) => R.RECIPES[id].steps.filter((s) => s.kind === 'converge').reduce((n, s) => n + s.p.count, 0);
-  assert.ok(particles('charge1') < particles('charge2') && particles('charge2') < particles('charge3'));
-  assert.ok(R.RECIPES.charge3.steps.some((s) => s.kind === 'pillar') && !R.RECIPES.charge1.steps.some((s) => s.kind === 'pillar'));
+  // the drawing is one shape whose variant is the level: more points drawn in at each, a closing arc from the second, a column at the third (the shader says so)
+  assert.deepEqual([1, 2, 3].map((n) => R.RECIPES[`charge${n}`].steps.find((s) => s.kind === 'eclat').p.kind), [1, 2, 3]);
+  assert.deepEqual([1, 2, 3].map((n) => R.RECIPES[`hold${n}`].steps.find((s) => s.kind === 'eclat').p.kind), [1, 2, 3]);
+  const g = E.ECLAT_SHAPES.charge.glsl;
+  assert.ok(/lvl > 1\.5/.test(g) && /lvl > 2\.5/.test(g) && /fi > 4\.5 \+ 2\.0 \* \(lvl - 1\.0\)/.test(g));
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => R.chargeLevel(i, 6)), [0, 1, 2, 2, 3, 3]);
   assert.deepEqual([0, 1, 2, 3].map((i) => R.chargeLevel(i, 4)), [0, 1, 2, 3]);
   assert.deepEqual([0, 1, 2].map((i) => R.chargeLevel(i, 3)), [0, 1, 2]);
@@ -337,13 +347,49 @@ test('the director places a recipe on the fighters: the chest of the target, a c
   assert.equal(star[1].x, 2); assert.ok(Math.abs(star[1].y - 2.75 * 0.55) < 1e-9);
   assert.equal(cutR[3].flip, false); assert.equal(cutL[3].flip, true);
   // the contact stands before the guard, on the attacker's side, whichever side it is
-  const g = play('guard', 2, -2, 0.7).find((c) => c[0] === 'impactStar'), h = play('guard', -2, 2, 1).find((c) => c[0] === 'impactStar');
+  // (a blow stopped is the shared drawing of baseShapes.ts, laid on the floor at the contact: the square's centre is its own height above)
+  const g = play('guard', 2, -2, 0.7).find((c) => c[0] === 'eclat'), h = play('guard', -2, 2, 1).find((c) => c[0] === 'eclat');
   assert.ok(Math.abs(g[1].x - (-2 + 0.7)) < 1e-9); assert.ok(Math.abs(h[1].x - (2 - 1)) < 1e-9);
+  assert.deepEqual([g[2], g[4].flip, h[4].flip], ['parade', true, false]);
   // sparks are thrown on along the blow, and back from a guard
   assert.ok(right.find((c) => c[0] === 'burst')[3].direction.x > 0); assert.ok(left.find((c) => c[0] === 'burst')[3].direction.x < 0);
-  assert.ok(play('guard', -2, 2, 1).find((c) => c[0] === 'burst')[3].direction.x < 0);
   // the light takes the palette's colour
   assert.equal(play('light', -2, 2).find((c) => c[0] === 'light')[2], P.FX_PALETTES.steel.light);
+});
+
+// the shared effects (journal Passe VX28; the operator's « le plus important est que tous les effets ont ete retravailler et son adapte a notre ligne directrice generale »)
+test('the effects every duel shares are « L\'éclat » too: a blow stopped, a gauge broken, the K.O., a charge and its release, the form\'s sign, a state, a cinematic\'s additions', () => {
+  const OLD = ['star', 'burst', 'ring', 'pillar', 'streak', 'bolt', 'shards', 'dome', 'orb', 'motes', 'glow', 'decal', 'converge', 'orbit', 'fissure', 'speedLines', 'flash', 'slash'];
+  // each: its recipe's id (the sound's), the shape, the anchor, the variant
+  const SHARED = [
+    [R.RECIPES.guard, 'parade', 'contactGround', 0], [R.RECIPES.guardHeavy, 'parade', 'contactGround', 1], [R.RECIPES.break, 'rupture', 'target', 0], [R.RECIPES.ko, 'ko', 'target', 0],
+    [R.RECIPES.release, 'lueur', 'source', 0], [R.RECIPES.charge1, 'charge', 'source', 1], [R.RECIPES.charge2, 'charge', 'source', 2], [R.RECIPES.charge3, 'charge', 'source', 3],
+    [R.RECIPES.hold1, 'attente', 'source', 1], [R.RECIPES.hold2, 'attente', 'source', 2], [R.RECIPES.hold3, 'attente', 'source', 3],
+    [R.FORM_RECIPES.formUp, 'signe', 'source', 0], [R.FORM_RECIPES.formUpFoe, 'signe', 'source', 0], [R.FORM_RECIPES.formDown, 'signe', 'source', 1],
+    ...Object.values(R.STATE_RECIPES).map((r, i) => [r, 'etat', 'source', i]),
+    [R.cineRecipe('glint', 'gold'), 'lueur', 'source', 1], [R.cineRecipe('dust', 'gold'), 'poussiere', 'source', 0], ...[0, 1, 2, 3, 4].map((n) => [R.cineRecipe('cut', 'gold', n), 'coupe', 'target', n % 4]),
+  ];
+  for (const [r, shape, anchor, kind] of SHARED) {
+    const drawn = r.steps.filter((s) => s.kind === 'eclat');
+    assert.equal(drawn.length, 1, r.id);
+    assert.deepEqual([drawn[0].p.shape, drawn[0].anchor, drawn[0].p.kind, drawn[0].at], [shape, anchor, kind, 0], r.id);
+    // nothing of the first primitives is left (a star, a ring, an orb, a cloud of points, a flash over the screen): the light, the push and the shake, and the smoke of a body that falls
+    assert.deepEqual(r.steps.filter((s) => OLD.includes(s.kind)), [], r.id);
+    assert.ok(r.duration >= E.ECLAT_SHAPES[shape].duration || ['ko', 'break'].includes(r.id), `${r.id}: the recipe outlasts its drawing`);
+  }
+  // the whole table: ten shapes, each with its own gesture, in its element's colours, and a variant read by the shader where there are several
+  assert.deepEqual(BASE_IDS.every((id) => E.ECLAT_SHAPES[id].palette === 'element'), true);
+  for (const id of ['parade', 'charge', 'attente', 'signe', 'etat', 'coupe', 'lueur']) assert.ok(/uKind/.test(E.ECLAT_SHAPES[id].glsl), id);
+  // the colours are the recipe's element's: a state's gesture in its own, the sides' form signs gold and forge red
+  assert.deepEqual(T.eclatColours('signe', 'gold'), { hot: 0xfffbe6, vif: 0xffb52a, vif2: 0xffe27a, deep: 0x8a5a10 });
+  assert.notDeepEqual(T.eclatColours('etat', 'fire'), T.eclatColours('etat', 'ice'));
+  assert.equal(R.FORM_RECIPES.formUp.element, 'gold'); assert.equal(R.FORM_RECIPES.formUpFoe.element, 'fire');
+  // the bench reads the game's shapes, never a copy
+  for (const id of BASE_IDS) assert.match(fs.readFileSync(path.join(ROOT, `art-lab/vfx/socle-${id}.mjs`), 'utf8'), new RegExp(`BASE_SHAPES\\.${id};`), id);
+  // the variant reaches the shader
+  assert.equal(T.eclatMaterial('charge', 'gold', false, { value: 1 }, false, 3).uniforms.uKind.value, 3);
+  const { engine, calls } = recorder(); new D.FxDirector(engine).play(R.RECIPES.charge2, { source: unit(-2), target: unit(2) });
+  assert.deepEqual(calls.filter((c) => c[0] === 'eclat').map((c) => [c[2], c[4].kind]), [['charge', 2]]);
 });
 
 // the operator's « les vfx […] devraient rester au premier plan sur les vfx offensifs » (journal Passe VX15)

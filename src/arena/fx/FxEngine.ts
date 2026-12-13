@@ -583,10 +583,10 @@ export class FxEngine {
 
   /** « L'éclat » (eclat.ts): a square of light on the one it lands on, from its feet, mirrored with the blow. Light over everything else, so that neither a
    *  body nor the ground ever cuts it. */
-  eclat(feet: Vec, shape: EclatShape, element: FxElement, options: { flip?: boolean } = {}): void {
+  eclat(feet: Vec, shape: EclatShape, element: FxElement, options: { flip?: boolean; kind?: number } = {}): void {
     const S = ECLAT_SHAPES[shape], middle = feet.clone().setY(feet.y + S.y);
     const geometry = new THREE.PlaneGeometry(S.size, S.size);
-    const material = eclatMaterial(shape, element, options.flip === true, FX_EXPOSURE, this.reduced);
+    const material = eclatMaterial(shape, element, options.flip === true, FX_EXPOSURE, this.reduced, options.kind ?? 0);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.copy(this.nudge(middle, 0.4));
     mesh.renderOrder = FX_LAYER.slash;

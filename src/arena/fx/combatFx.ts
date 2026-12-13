@@ -27,7 +27,7 @@ import { FORM_RECIPES, OWN_RECIPES, RECIPES, STATE_RECIPES, aheadOf, blowKey, bl
 /** the harmful states' looks, borrowed (no new art: the operator's GE-9 « Ces emprunts », journal Passe GP4-2): the poison the form's grey motes sinking, the burn
  *  Marek's fire, the blindness the holy light of Ilse's prayer, the bleeding Rhosk's blood; since journal Passe VX23 those four are the shape the supports shared before
  *  they had one each (`STATE_RECIPES`): a state taking hold is no boon */
-const STATE_LOOKS: Record<string, FxRecipe | undefined> = { poison: FORM_RECIPES.formDown, burn: STATE_RECIPES.burn, blind: STATE_RECIPES.blind, bleed: STATE_RECIPES.bleed, curse: STATE_RECIPES.curse, paralysis: STATE_RECIPES.paralysis };
+const STATE_LOOKS: Record<string, FxRecipe | undefined> = { poison: STATE_RECIPES.poison, burn: STATE_RECIPES.burn, blind: STATE_RECIPES.blind, bleed: STATE_RECIPES.bleed, curse: STATE_RECIPES.curse, paralysis: STATE_RECIPES.paralysis };
 
 /** the figure's height (m), and how far before a fighter the blades meet on generated art (`cast=generated`): Ren holds his sword close, Marek's art at arm's length, Vessa on Ren's clips
  *  (the other rivals wear Marek's there, FighterArt's `FOES`); on the baked sheets, what the guard's frame reaches (`guardReach`) */
@@ -43,7 +43,12 @@ const HOLD_BREATH = 0.6;
 const STRESS = ['heavy', 'm_ironfall', 't4', 'break', 'guardHeavy', 'charge3', 'ko'];
 
 /** a recipe without its halos: the charge or the release of a skill must not wash out a protection being drawn (journal Passe VX16) */
-export const haloless = (r: FxRecipe): FxRecipe => ({ ...r, steps: r.steps.filter((s) => s.kind !== 'star' && s.kind !== 'glow' && s.kind !== 'pillar') });
+export const haloless = (r: FxRecipe): FxRecipe => ({
+  ...r,
+  steps: r.steps.filter((s) => s.kind !== 'star' && s.kind !== 'glow' && s.kind !== 'pillar')
+    // the shared drawings of a charge and of its release leave their cross and column out (kind + 10, baseShapes.ts)
+    .map((s) => (s.kind === 'eclat' && (s.p?.shape === 'charge' || s.p?.shape === 'lueur') ? { ...s, p: { ...s.p, kind: Number(s.p.kind ?? 0) + 10 } } : s)),
+});
 
 /** the blows about to land, as the duel shows them (the replay's `strikes`, src/arena/autoView.ts) */
 export interface StrikeView {
@@ -255,7 +260,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
   if (import.meta.env.DEV) Object.assign(window, { __fx: {
     recipes: [...Object.keys(RECIPES), ...Object.keys(OWN_RECIPES)],
     /** a recipe by hand, on the fighter it lands on (the charge's and a fighter's own on that fighter) */
-    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id] ?? OWN_RECIPES[id]; if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (r.steps.some((step) => step.kind === 'guard' || step.kind === 'support') || /^(charge|hold|release)/.test(id)) self(r, fighters, who); else blow(r, fighters, who); } },
+    play: (id: string, who: FighterId = 'marek') => { const r = RECIPES[id] ?? OWN_RECIPES[id] ?? FORM_RECIPES[id] ?? (id.startsWith('state:') ? STATE_RECIPES[id.slice(6)] : undefined) ?? (id === 'cineGlint' ? cineRecipe('glint', 'gold') : id === 'cineDust' ? cineRecipe('dust', 'gold') : id.startsWith('cineCut') ? cineRecipe('cut', 'gold', Number(id.slice(7) || 0)) : undefined); if (!r) throw new Error(`no recipe "${id}"`); if (fighters) { if (r.steps.some((step) => step.kind === 'guard' || step.kind === 'support' || (step.anchor ?? '').startsWith('source')) || /^(charge|hold|release)/.test(id)) self(r, fighters, who); else blow(r, fighters, who); } },
     /** fixed steps, for captures */
     step: (seconds: number) => { if (!fighters) return; for (let t = 0; t < seconds - 1e-6; t += 1 / 120) advance(1 / 120, null, fighters); },
     clear: () => { engine.clear(); guards.clear(); supports.clear(); delete lit.ren; delete lit.marek; stress = -1; },

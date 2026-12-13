@@ -128,10 +128,13 @@ test('the reduced motion: a milder light and milder flashes of steel', () => {
 test('what would wash a guard out waits: the halos of the release and of the next charge are left out, the rest is told', () => {
   for (const id of ['release', 'charge1', 'charge2', 'charge3']) {
     const r = R.RECIPES[id], quiet = C.haloless(r);
-    assert.deepEqual(quiet.steps, r.steps.filter((s) => !['star', 'glow', 'pillar'].includes(s.kind)), id);
+    // the shared drawing of a charge or a release leaves its cross and its column out under a ward: its variant + 10 (baseShapes.ts)
+    const calm = (s) => (s.kind === 'eclat' && ['charge', 'lueur'].includes(s.p.shape) ? { ...s, p: { ...s.p, kind: s.p.kind + 10 } } : s);
+    assert.deepEqual(quiet.steps, r.steps.filter((s) => !['star', 'glow', 'pillar'].includes(s.kind)).map(calm), id);
     assert.equal(quiet.duration, r.duration, id);
   }
-  assert.ok(C.haloless(R.RECIPES.release).steps.length < R.RECIPES.release.steps.length);
+  assert.deepEqual(C.haloless(R.RECIPES.release).steps.filter((s) => s.kind === 'eclat').map((s) => s.p.kind), [10]);
+  assert.deepEqual(C.haloless(R.RECIPES.charge3).steps.filter((s) => s.kind === 'eclat').map((s) => s.p.kind), [13]);
 });
 
 test('where a frame holds the body: the middle of what stands between its knees and its shoulders, not a weapon held out above or below', () => {
