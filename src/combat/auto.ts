@@ -26,12 +26,11 @@ export type AutoFamily = 'offensive' | 'defensive' | 'support';
  *  enseignées par les combattants de la ville », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4) five more: finish (× under half of the target's health), strip (the target's ward, haste and load lifted; it
  *  cannot be parried), evade (a stance in which every blow that can be dodged is dodged), recover (one's own gauge emptied by a share), sap (the target's skills and
  *  heavy blow wait) */
-/** the breakers of something other than the gauge (the workshop of journal Passe SU1, laboratory only until the operator's sheet is read: nothing of the game carries them): the armour broken
- *  (`rend`), the wind broken (`winded`), the legs broken (`hobble`), the guard broken (`crack`), the head broken (`daze`) */
-export type AutoRoleSup = 'rend' | 'winded' | 'hobble' | 'crack' | 'daze';
-export type AutoRoleAny = AutoRole | AutoRoleSup;
 export type AutoRole = 'exploit' | 'punish' | 'pierce' | 'breaker' | 'opener' | 'interrupt' | 'ward' | 'parry' | 'haste' | 'slow' | 'load' | 'finisher' | 'strip' | 'evade' | 'recover' | 'sap'
   | 'hex' | 'mend' | 'thorns' | 'frenzy' | 'rally' | 'flurry' | 'laststand'
+  /** the supers of journal Passes SU1 / SU2 (the operator's « d'autres super », 13/12/2026), each breaking something besides the gauge: the armour (`rend`), the wind (`winded`), the legs
+   *  (`hobble`), the guard (`crack`), the head (`daze`); their rank is « super » by their role, like the breaker's */
+  | 'rend' | 'winded' | 'hobble' | 'crack' | 'daze'
   /** the conditional skills (journal Passe SC2): seven blows that count more in their moment (AUTO_RULES.when), and a heal that gives more near the fall (reprieve) */
   | 'counter' | 'topple' | 'allin' | 'burst' | 'chain' | 'bash' | 'first' | 'reprieve';
 /** a ward (on oneself: the damage and the gauge one takes ×) or a support's effect, for `dur` seconds */
@@ -79,7 +78,7 @@ export interface AutoAction {
   /** the heavy blow (kind 'heavy': the finisher that may wound Ren, the game's V2B1-1) */
   heavy?: boolean;
   /** a skill's role (PB-1) and its uses by its level (PB-2): per SERIES since the breath (SF-1), per duel when `breath` is absent */
-  role?: AutoRole | AutoRoleSup;
+  role?: AutoRole;
   uses?: number;
   /** the breath (SF-1 to SF-3, journal Passe SO2): after its last use of a series (`uses`) the skill's uses come back whole this many seconds later (× the gear's and the advice's delays),
    *  its gap between two uses of a series kept; absent = the uses are a cap per duel (PB-2) */
@@ -193,9 +192,9 @@ export const AUTO_RULES = {
     chain: { mul: 6, gauge: 1, win: 15 }, bash: { mul: 3.5, gauge: 1.5 }, first: { mul: 6, gauge: 1, above: 0.7 },
   },
   reprieve: { below: 0.35, hi: 0.06, lo: 0.02 }, lastResort: 0.3,
-  /** the breakers of journal Passe SU1 (laboratory only; neutral while no skill carries their roles): the Defence taken off (`k`) or the Endurance taken off, for `dur` s; the dodge or the guard
+  /** the five supers' riders (journal Passes SU1 / SU2; the operator's SU-3 to SU-6 « Construire à ces nombres », SU-7 « Construire à ces nombres (2,5 s) » with his note « plutot 5-6 secondes », his sheet https://claude.ai/artifact/Pk33qpvmnjrHSKEefZ2E2U): the Defence taken off (`k`) or the Endurance taken off, for `dur` s; the dodge or the guard
    *  taken away for `dur` s; the freeze (s) a daze lays on its target; `needHit`: the mark takes hold only when the blow lands unguarded (else whenever it connects) */
-  supers: { needHit: false, rend: { k: 0.5, dur: 12 }, winded: { k: 0.4, dur: 12 }, hobble: { dur: 14 }, crack: { dur: 14 }, daze: { freeze: 2.5 } },
+  supers: { needHit: false, rend: { k: 0.5, dur: 12 }, winded: { k: 0.4, dur: 12 }, hobble: { dur: 14 }, crack: { dur: 14 }, daze: { freeze: 5.5 } },
   /** the skills' combinations (the operator's sheet https://claude.ai/artifact/E4YhcruVLTTe2XrgLbiD53, journal Passes SC3 / SC4, briefs/combat-auto.md § 50): CO-1
    *  « Après une ultime ou une super » (the follow-through counts when the last of one's skills that struck was one), CO-2 « ×4 » (all in), CO-4 « Aussi ralenti ou
    *  désarmé » (the detonation also on a slowed opponent, or within `burst.disarmed` s of a disarm that lifted something), CO-5 « Un coup ôte au plus 40 % de la vie »:
@@ -228,7 +227,7 @@ export type AutoRules = typeof AUTO_RULES;
  *  `act` its opponent charged; 'afflict': `who`'s blow `act` put the state `state` on its opponent, its doses `dose` and its length `len` (s); 'tick': the state `state` took `dmg` from `who`; a
  *  blow `dodged` with `miss` missed by its striker's blindness; 'clash' (BL1-8): without `beat`, `who`'s blow `act` and its opponent's `vs` met, neither landing; with `beat`, `who`'s light
  *  attack `act` was lost to its opponent's big action `beat`, which lands. */
-export interface AutoEvent { t: number; who: string; ev: 'charge' | 'ward' | 'boost' | 'hit' | 'guarded' | 'dodged' | 'break' | 'parry' | 'interrupt' | 'clash' | 'strip' | 'sap' | 'afflict' | 'tick' | 'freeze' | 'heal' | 'reflect'; act?: string; at?: number; dmg?: number; hp?: number; hit?: number; s?: [number, number]; g?: number; fx?: number; dur?: number; vs?: string; beat?: string; state?: AutoStateId; dose?: number; len?: number; miss?: number }
+export interface AutoEvent { t: number; who: string; ev: 'charge' | 'ward' | 'boost' | 'hit' | 'guarded' | 'dodged' | 'break' | 'parry' | 'interrupt' | 'clash' | 'strip' | 'sap' | 'afflict' | 'tick' | 'freeze' | 'heal' | 'reflect' | 'mark'; act?: string; at?: number; dmg?: number; hp?: number; hit?: number; s?: [number, number]; g?: number; fx?: number; dur?: number; vs?: string; beat?: string; state?: AutoStateId; dose?: number; len?: number; miss?: number; mark?: AutoRole }
 export interface AutoCount { acts: number; skills: number; heavies: number; lights: number; dodged: number; guarded: number; hit: number; hits: number; breaks: number; dmg: number; dmgBroken: number; skillDmg: number; wasted: number; opened: number; interrupts: number; parried: number; clashes: number }
 /** the harmful states' counts of a fighter (GE-1), apart from AutoCount: the states it put on its opponent, the damage they did, its blows
  *  its blindness made miss */
@@ -289,7 +288,7 @@ export interface AutoSide {
   /** frozen by a paralysis until (GC-3) */
   frozenUntil?: number;
   /** when it last dodged, guarded or parried a blow; when one of its skills last struck, and its role (the conditional skills read them: autoSight) */
-  defAt?: number; skillAt?: number; skillRole?: AutoRoleAny;
+  defAt?: number; skillAt?: number; skillRole?: AutoRole;
   /** disarmed until (a strip that lifted something: CO-4) */
   disarmedUntil?: number;
   /** the frenzy's and the flurry's ends (journal Passe SK5) */
@@ -491,7 +490,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     const c = f.combo!, a = c.a, share = c.hits[c.i], g = other(f); c.i++;
     settle(g);
     // a conditional skill (journal Passe SC2): whether its moment is there as the blow arrives, before its own effects
-    const W = a.role ? (R.when as Partial<Record<AutoRoleAny, { mul: number; gauge: number }>>)[a.role] : undefined;
+    const W = a.role ? (R.when as Partial<Record<AutoRole, { mul: number; gauge: number }>>)[a.role] : undefined;
     const wh = W && autoWhen(a.role, autoSight(f, g, a.id, t, gaugeNow(g)), R) ? W : null;
     // the blindness (GE-1): a blinded fighter's hit misses by its own keyed draw, told as dodged with `miss` (the arena says « Missed »); a big action missed opens its
     // striker as one dodged does; it is not a blow the opponent dodged (`wasted`, the notebook's word, does not count it)
@@ -578,10 +577,11 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     // under way or the next choice wait, its fighter neither guarding nor dodging while frozen)
     if (c.i === 1 && (res === 'hit' || !R.supers.needHit)) {
       const sup = R.supers;
-      if (a.role === 'rend') g.rendUntil = t + sup.rend.dur;
-      else if (a.role === 'winded') g.windedUntil = t + sup.winded.dur;
-      else if (a.role === 'hobble') g.hobbleUntil = t + sup.hobble.dur;
-      else if (a.role === 'crack') g.crackUntil = t + sup.crack.dur;
+      const mark = (until: number): void => { log && put({ t: T(), who: f.x.id, ev: 'mark', act: a.id, mark: a.role, len: +(until - t).toFixed(2) }); };
+      if (a.role === 'rend') { g.rendUntil = t + sup.rend.dur; mark(g.rendUntil); }
+      else if (a.role === 'winded') { g.windedUntil = t + sup.winded.dur; mark(g.windedUntil); }
+      else if (a.role === 'hobble') { g.hobbleUntil = t + sup.hobble.dur; mark(g.hobbleUntil); }
+      else if (a.role === 'crack') { g.crackUntil = t + sup.crack.dur; mark(g.crackUntil); }
       else if (a.role === 'daze' && !g.broken) {
         const until = t + sup.daze.freeze; g.frozenUntil = until;
         if (g.combo) { g.combo = null; g.pending = true; g.at = until; } else if (g.act) g.at += sup.daze.freeze; else { g.pending = true; g.at = Math.max(g.at, until); }
@@ -656,20 +656,18 @@ const active = (e: { until: number } | null, t: number): boolean => !!e && e.unt
 
 /** the roles of an ultimate or a super (SK-1, RANK_OF_ROLE in autoData.ts, which imports this file: a test holds the two together): what a follow-through wants to
  *  follow (CO-1) */
-export const AUTO_BIG_ROLES: readonly AutoRoleAny[] = ['exploit', 'finisher', 'laststand', 'breaker'];
-/** the roles of the supers a laboratory trial adds (`src/lab/supers.ts`); empty in the game until they are built, when they join `AUTO_BIG_ROLES` */
-export const AUTO_BIG_TRIAL: AutoRoleAny[] = [];
+export const AUTO_BIG_ROLES: readonly AutoRole[] = ['exploit', 'finisher', 'laststand', 'breaker', 'rend', 'winded', 'hobble', 'crack', 'daze'];
 /** What a conditional skill reads of the duel (journal Passe SC2), as the duel knows it and as the arena sees it: the time its blow arrives (`at`), when oneself last
  *  defended, when one of one's skills last struck and its role, whether another of one's skills has no use left, one's own ward and health, the opponent's health
  *  (shares of the maximum), gauge, break, states, slowing and disarming */
 export interface AutoSight {
   at: number; id: string;
-  defAt?: number; skillAt?: number; skillRole?: AutoRoleAny;
+  defAt?: number; skillAt?: number; skillRole?: AutoRole;
   dry: boolean; wardUntil: number; hp: number;
   foe: { hp: number; gauge: number; broken: boolean; statesUntil: number; slowUntil: number; disarmedUntil: number };
 }
 /** whether a conditional skill's moment is there (false for any other role): the one rule the duel, the automatic and the arena's mark read */
-export function autoWhen(role: AutoRoleAny | undefined, x: AutoSight, R: Pick<AutoRules, 'when' | 'reprieve' | 'gauge'> = AUTO_RULES): boolean {
+export function autoWhen(role: AutoRole | undefined, x: AutoSight, R: Pick<AutoRules, 'when' | 'reprieve' | 'gauge'> = AUTO_RULES): boolean {
   switch (role) {
     case 'counter': return x.defAt !== undefined && x.defAt >= x.at - R.when.counter.win;
     case 'topple': return !x.foe.broken && x.foe.gauge >= R.when.topple.above * R.gauge.max;
@@ -677,7 +675,7 @@ export function autoWhen(role: AutoRoleAny | undefined, x: AutoSight, R: Pick<Au
     // (a harmful state, a slowing or a disarming: CO-4; never a sap)
     case 'burst': return x.foe.statesUntil > x.at || x.foe.slowUntil > x.at || x.foe.disarmedUntil > x.at;
     // (the last of one's skills that struck was an ultimate or a super: CO-1)
-    case 'chain': return x.skillAt !== undefined && x.skillAt >= x.at - R.when.chain.win && !!x.skillRole && (AUTO_BIG_ROLES.includes(x.skillRole) || AUTO_BIG_TRIAL.includes(x.skillRole));
+    case 'chain': return x.skillAt !== undefined && x.skillAt >= x.at - R.when.chain.win && !!x.skillRole && AUTO_BIG_ROLES.includes(x.skillRole);
     case 'bash': return x.wardUntil > x.at;
     case 'first': return x.foe.hp > R.when.first.above;
     case 'reprieve': return x.hp < R.reprieve.below;

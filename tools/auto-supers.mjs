@@ -1,8 +1,8 @@
-// The laboratory of the candidate supers (the operator's words of 13/12/2026, « je pense qu'il faudra ajouter d'autres super ( avec choregraphie genere ) », journal Passe SU1;
-// Node only, tools/auto-lab.mjs as a library). Five skills of `src/lab/supers.ts`, each a blow that breaks something of the opponent for a time (its armour, its wind, its
+// The laboratory of the five supers of the breakers (the operator's words of 13/12/2026, « je pense qu'il faudra ajouter d'autres super ( avec choregraphie genere ) », journal Passes SU1 / SU2;
+// Node only, tools/auto-lab.mjs as a library). Five skills of the game's catalogue (`b_*`), each a blow that breaks something of the opponent for a time (its armour, its wind, its
 // legs, its guard, its head), measured as AC-12 does: each rival at the level where the start kit wins 85 / 65 / 50 % against it (`--equal` levels), the candidate in
 // place of the start kit's support (as Tourbillon is in the game's own kit 'tourbillon'), the mean over the seven rivals, the rivals against whom it is within 10 points of the
-// best kit measured. Nothing in `src/` outside the lab reads it.
+// best kit measured. Nothing in `src/` reads it. `--over=<id>.<powerK|gaugeK|gap|pierce|undodge>=<v>` changes a skill's numbers for the run, `--set=RULES.supers.<role>.<k>=<v>` the rules'.
 //   node tools/auto-supers.mjs [--stage=0,1,2] [--seeds=1..60] [--only=b_rend,...] [--over=b_rend.powerK=1.2,...] [--set=RULES.supers.rend.k=0.4,...] [--use] [--json=f]
 // `--use`: per kit and rival, how many times the super leaves a duel, how many connect, how many land in full, and the share of the duel its mark covers.
 import fs from 'node:fs';
@@ -12,11 +12,18 @@ process.argv.splice(2, 0, 'lib');
 if (!process.argv.includes('--equal')) process.argv.push('--equal');
 const LAB = await import('./auto-lab.mjs');
 const { AD, AU, server } = LAB;
-const SUP = await server.ssrLoadModule('/src/lab/supers.ts');
-const only = arg('only') ? arg('only').split(',') : SUP.SUPER_SPECS.map((s) => s.id);
+const ALL = ['b_rend', 'b_wind', 'b_hobble', 'b_crack', 'b_daze'];
+const only = arg('only') ? arg('only').split(',') : ALL;
 const over = {};
 for (const kv of arg('over', '').split(',').filter(Boolean)) { const [p, v] = kv.split('='), [id, k] = p.split('.'); (over[id] ??= {})[k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; }
-SUP.applySupers(only, over);
+for (const [id, o] of Object.entries(over)) {
+  for (const [k, v] of Object.entries(o)) {
+    if (k === 'gap') AD.AUTO_ROLES[id].gap = v;
+    else if (k === 'undodge' || k === 'pierce') { AD.AUTO_ROLES[id][k] = v; if (k === 'pierce') AD.AUTO_SKILLS[id].pierce = v; }
+    else if (k === 'charge') AD.AUTO_SKILLS[id].charge = [v, +(v * 0.93).toFixed(2), +(v * 0.86).toFixed(2), +(v * 0.8).toFixed(2), +(v * 0.74).toFixed(2)];
+    else AD.AUTO_SKILLS[id][k] = v;
+  }
+}
 // a number of AUTO_RULES.supers for a trial (the same `--set` as auto-lab's, applied after the candidates)
 LAB.applySets(arg('set'));
 

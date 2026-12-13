@@ -10,12 +10,13 @@
  *  A place is a mark of the stage and metres toward the one struck from it: S where the striker starts, C where its blow reaches from, T where the other stands. The
  *  same choreography plays in an ultra's void and on the arena's sand, whose marks differ. */
 
-export type MoveId = 'percee' | 'plongeon' | 'tempete' | 'enclume' | 'jugement' | 'toupie' | 'nord' | 'bourrade';
+export type MoveId = 'percee' | 'plongeon' | 'tempete' | 'enclume' | 'jugement' | 'toupie' | 'nord' | 'bourrade' | 'fendre' | 'souffle' | 'faucher' | 'briser' | 'assommer';
 
-/** the choreography of each skill that plays a cinematic: the five ultimates, the three supers */
+/** the choreography of each skill that plays a cinematic: the five ultimates, the eight supers (the five of journal Passe SU2 last) */
 export const MOVE_OF: Record<string, MoveId> = {
   t4: 'percee', n_grace: 'plongeon', q_last: 'tempete', m_ironfall: 'enclume', m_smite: 'jugement',
   t3: 'toupie', m_cleave: 'nord', m_wild: 'bourrade',
+  b_rend: 'fendre', b_wind: 'souffle', b_hobble: 'faucher', b_crack: 'briser', b_daze: 'assommer',
 };
 
 /** how a move reaches a key from the one before it */
@@ -147,6 +148,71 @@ export const MOVES: Record<MoveId, Move> = {
       cels: [{ k: 0, f: 'ready.0' }, { k: 1.4, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 3.3, f: 'hit.1' }, { k: 3.75, f: 'recover.0' }],
     },
     cues: [{ k: 0.42, do: 'dust', on: 'A' }, { k: 0.95, do: 'dust', on: 'A' }, { k: 1.5, do: 'dust', on: 'A' }, { k: 2, do: 'quake', on: 'B' }],
+  },
+  // Rend Armour (a super): drawn back, a leap from the camera's side, and the blade down on the shoulder; the plates fly and the other is driven to a knee
+  fendre: {
+    beats: { gather: 0.52, dash: 0.34, stop: 0.1, follow: 0.8, slow: 0.66 },
+    a: {
+      keys: [{ k: 0, at: S() }, { k: 0.6, at: S(-0.35), ex: 'out' }, { k: 1, at: S(-0.35) }, { k: 1.3, at: C(-1.8), y: 2.9, z: 0.5, ex: 'lin' }, { k: 1.7, at: C(-0.8), y: 2.4, z: 0.2, ex: 'lin' }, { k: 2, at: C(), ex: 'in' }, { k: 3, at: C() }, { k: 4, at: C() }],
+      cels: [{ k: 0, f: 'charge.0' }, { k: 0.6, f: 'chargeHi.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 1.45, f: 'heavy.1', trail: true }, { k: 2, f: 'heavy.2' }, { k: 2.7, f: 'heavy.3' }, { k: 3.5, f: 'recover.0' }, { k: 3.8, f: 'ready.0' }],
+    },
+    b: {
+      keys: [{ k: 0, at: T() }, { k: 2, at: T() }, { k: 2.2, at: T(0.15), y: 0.2, ex: 'out' }, { k: 2.5, at: T(0.35), y: 0.55, ex: 'lin' }, { k: 3, at: T(0.5), ex: 'in' }, { k: 3.5, at: T(0.6), ex: 'lin' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.2, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 2.3, f: 'hit.1' }, { k: 3.6, f: 'recover.0' }],
+    },
+    cues: [{ k: 0.6, do: 'glint', on: 'A' }, { k: 1, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2.12, do: 'cut', on: 'B' }, { k: 2, do: 'quake', on: 'B' }, { k: 3, do: 'dust', on: 'B' }],
+  },
+  // the Winding Blow (a super): a low rush and a drive into the ribs; the other folds over, is lifted off its feet and pushed back
+  souffle: {
+    beats: { gather: 0.45, dash: 0.3, stop: 0.1, follow: 0.85, slow: 0.66 },
+    a: {
+      keys: [{ k: 0, at: S() }, { k: 0.5, at: S(-0.2), ex: 'out' }, { k: 1, at: S(-0.2) }, { k: 1.6, at: C(-0.9), ex: 'in' }, { k: 2, at: C(0.1), ex: 'lin' }, { k: 2.6, at: C(0.1) }, { k: 3.2, at: C(-0.2), ex: 'out' }, { k: 4, at: C() }],
+      cels: [{ k: 0, f: 'skillOff.0' }, { k: 0.5, f: 'skillOff.1', trail: true }, { k: 1, f: 'heavy.0', trail: true }, { k: 1.6, f: 'strike.1', trail: true }, { k: 2, f: 'strike.2' }, { k: 2.6, f: 'skillOff.3' }, { k: 3.5, f: 'recover.0' }, { k: 3.8, f: 'ready.0' }],
+    },
+    b: {
+      keys: [{ k: 0, at: T() }, { k: 1.7, at: T() }, { k: 2, at: T(0.05), ex: 'out' }, { k: 2.5, at: T(0.3), y: 0.4, ex: 'lin' }, { k: 3, at: T(0.5), ex: 'in' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.6, f: 'hit.0' }, { k: 3.6, f: 'recover.0' }],
+    },
+    cues: [{ k: 0.5, do: 'glint', on: 'A' }, { k: 1, do: 'dust', on: 'A' }, { k: 2, do: 'quake', on: 'B' }, { k: 2.5, do: 'dust', on: 'B' }],
+  },
+  // the Hamstring (a super): a slide low through the other's legs and out behind it; the other's feet go from under it, and the striker walks back
+  faucher: {
+    beats: { gather: 0.5, dash: 0.32, stop: 0.08, follow: 0.85, slow: 0.66 },
+    a: {
+      keys: [{ k: 0, at: S() }, { k: 0.7, at: S(-0.4), ex: 'out' }, { k: 1, at: S(-0.4) }, { k: 1.5, at: C(-1.2), ex: 'in' }, { k: 2, at: T(0.6), ex: 'lin' }, { k: 2.5, at: T(1.0), ex: 'out' }, { k: 3.2, at: T(1.0) }, { k: 3.6, at: C(0.4), ex: 'io' }, { k: 4, at: C() }],
+      cels: [{ k: 0, f: 'skillOff.0' }, { k: 0.7, f: 'skillOff.1', trail: true }, { k: 1.5, f: 'skillOff.2', trail: true }, { k: 1.85, f: 'heavy.1', trail: true }, { k: 2, f: 'skillOff.3', back: true }, { k: 3.2, f: 'recover.0', back: true }, { k: 3.6, f: 'ready.0' }],
+    },
+    b: {
+      keys: [{ k: 0, at: T() }, { k: 2, at: T() }, { k: 2.15, at: T(0.15), y: 0.45, ex: 'out' }, { k: 2.6, at: T(0.3), ex: 'in' }, { k: 3, at: T(0.3) }, { k: 3.5, at: T(0.55), ex: 'lin' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 2.15, f: 'hit.1' }, { k: 2.5, f: 'ko.1' }, { k: 3.4, f: 'recover.0' }],
+    },
+    cues: [{ k: 0.7, do: 'glint', on: 'A' }, { k: 1.5, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2.6, do: 'dust', on: 'B' }, { k: 2.6, do: 'quake', on: 'B' }],
+  },
+  // the Guardbreaker (a super): a hop, the weapon raised in both hands, and brought down on the guard, which bursts; the other's arms are thrown wide and it is driven back
+  briser: {
+    beats: { gather: 0.6, dash: 0.3, stop: 0.12, follow: 0.8, slow: 0.66 },
+    a: {
+      keys: [{ k: 0, at: S() }, { k: 0.6, at: S(0.2), y: 0.35, ex: 'lin' }, { k: 1, at: S(0.4), y: 1.0, ex: 'out' }, { k: 1.5, at: C(-0.8), y: 1.5, ex: 'lin' }, { k: 2, at: C(), ex: 'in' }, { k: 3, at: C() }, { k: 4, at: C() }],
+      cels: [{ k: 0, f: 'charge.0' }, { k: 0.6, f: 'skillOff.0' }, { k: 1, f: 'heavy.0', trail: true }, { k: 1.5, f: 'heavy.1', trail: true }, { k: 2, f: 'heavy.2' }, { k: 2.6, f: 'heavy.3' }, { k: 3.7, f: 'ready.0' }],
+    },
+    b: {
+      keys: [{ k: 0, at: T() }, { k: 1.9, at: T() }, { k: 2, at: T(0.1), ex: 'out' }, { k: 2.12, at: T(-0.05), ex: 'lin' }, { k: 2.25, at: T(0.1), ex: 'lin' }, { k: 2.5, at: T(0.4), y: 0.5, ex: 'lin' }, { k: 3.2, at: T(0.55), ex: 'in' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 0.8, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.6, f: 'hit.0' }, { k: 3.7, f: 'recover.0' }],
+    },
+    cues: [{ k: 0.6, do: 'glint', on: 'A' }, { k: 0.35, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2.1, do: 'cut', on: 'B' }, { k: 2, do: 'quake', on: 'B' }, { k: 2.6, do: 'dust', on: 'B' }],
+  },
+  // the Concussion (a super): a turn that comes in from the camera's side and the pommel to the head; the other sways, stunned, held, then driven back
+  assommer: {
+    beats: { gather: 0.55, dash: 0.3, stop: 0.14, follow: 0.85, slow: 0.66 },
+    a: {
+      keys: [{ k: 0, at: S() }, { k: 0.5, at: S(-0.3), ex: 'out' }, { k: 1, at: S(-0.3) }, { k: 1.5, at: C(-0.8), y: 1.1, z: 0.4, ex: 'lin' }, { k: 2, at: C(-0.05), ex: 'in' }, { k: 3, at: C() }, { k: 4, at: C() }],
+      cels: [{ k: 0, f: 'skillOff.0' }, { k: 0.5, f: 'chargeHi.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 1.4, f: 'skillOff.2', back: true, trail: true }, { k: 1.75, f: 'strike.1', trail: true }, { k: 2, f: 'strike.2' }, { k: 3, f: 'skillOff.3' }, { k: 3.7, f: 'ready.0' }],
+    },
+    b: {
+      keys: [{ k: 0, at: T() }, { k: 2, at: T() }, { k: 2.1, at: T(0.12), ex: 'out' }, { k: 2.5, at: T(-0.1), ex: 'io' }, { k: 2.9, at: T(0.1), ex: 'io' }, { k: 3.3, at: T(0.35), y: 0.4, ex: 'lin' }, { k: 3.6, at: T(0.55), ex: 'in' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.5, f: 'hit.0' }, { k: 2.9, f: 'hit.1' }, { k: 3.2, f: 'hit.0' }, { k: 3.7, f: 'recover.0' }],
+    },
+    cues: [{ k: 0.5, do: 'glint', on: 'A' }, { k: 1, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2, do: 'quake', on: 'B' }, { k: 2.6, do: 'glint', on: 'B' }, { k: 3.4, do: 'dust', on: 'B' }],
   },
 };
 

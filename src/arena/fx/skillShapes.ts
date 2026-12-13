@@ -654,7 +654,293 @@ void drawFx(vec2 p, float t, int L, float px) {
 }
 `;
 
-export type SkillShape = 'breche' | 'feinte' | 'grace' | 'desarme' | 'poignet' | 'sursaut' | 'contre' | 'bascule' | 'tout' | 'detonation' | 'foulee' | 'bouclier' | 'sang';
+/** Fend-armure : une taille large de l'épaule à la hanche, la fente qu'elle laisse, et cinq plaques d'armure arrachées qui tournent et tombent */
+const FENDARMURE = /* glsl */ `
+void drawFx(vec2 p, float t, int L, float px) {
+  begin(t, p, px);
+  float sec = L >= 2 ? t * 0.7 : 0.2;
+  vec2 from = vec2(-0.66, 0.80), to = vec2(0.50, -0.30);
+  float head = L >= 2 ? easeOut(sec / 0.05, 2.6) : 1.0;
+  // la taille, large, qui reste un instant
+  float k = 1.0 - sat((sec - 0.2) / 0.3);
+  if (k > 0.0) {
+    float w = 0.090 * k;
+    shine(blade(p, from, mix(from, to, head), w), w, k);
+    // la fente derrière elle : un second fil, plus fin, décalé
+    if (L >= 3) {
+      vec2 off = vec2(0.06, 0.07);
+      shine(lens(p, from + off, mix(from, to, head * 0.9) + off, 0.030 * k), 0.030 * k, 0.8 * k);
+    }
+  }
+  float s = sec - 0.045;
+  if (s <= 0.0) return;
+  vec2 hit = mix(from, to, 0.5);
+  // le choc au milieu de la taille
+  if (s < 0.12) {
+    float kk = 1.0 - s / 0.12;
+    shine(glint(p, hit, 0.30 * kk, 0.038 * kk, 0.5), 0.038 * kk, kk);
+  }
+  // les plaques : cinq pièces courtes et épaisses, arrachées le long de la taille
+  if (L >= 3) {
+    for (int i = 0; i < 5; i++) {
+      if (uFew > 0.5 && (i == 1 || i == 3)) continue;
+      float fi = float(i);
+      float life = (s - 0.012 * fi) / 0.42;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float side = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0;
+      vec2 v = vec2(side * (0.28 + 0.32 * hash11(fi + 3.0)), 0.55 + 0.3 * hash11(fi + 9.0));
+      vec2 at = mix(from, to, 0.2 + 0.15 * fi) + v * life * 0.75 + vec2(0.0, -0.95) * life * life;
+      if (at.y < uGround + 0.03) continue;
+      float ang = (fi * 1.3 + life * 5.0) * side;
+      vec2 d = vec2(cos(ang), sin(ang));
+      float wp = 0.052 * (1.0 - 0.5 * life);
+      shine(lens(p, at - d * 0.11, at + d * 0.11, wp), wp, 1.0 - life * life);
+    }
+  }
+  // les éclats fins du fer
+  if (L >= 5) {
+    for (int i = 0; i < 6; i++) {
+      if (uFew > 0.5 && mod(float(i), 2.0) > 0.5) continue;
+      float fi = float(i);
+      float life = (s - 0.02 - 0.01 * fi) / 0.3;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float a = 0.4 + 1.05 * fi;
+      vec2 d = vec2(cos(a), sin(a));
+      vec2 at = hit + d * (0.12 + 0.5 * easeOut(life, 2.0)) + vec2(0.0, -0.3) * life * life;
+      float ws = 0.022 * (1.0 - life);
+      shine(blade(p, at - d * 0.08, at, ws), ws, 1.0 - life * life);
+    }
+  }
+}
+`;
+
+/** le Souffle coupé : une lame droite qui entre dans le ventre, trois croissants d'air qui partent derrière le coup, des traits à plat et des bouffées qui montent */
+const HALETANT = /* glsl */ `
+void drawFx(vec2 p, float t, int L, float px) {
+  begin(t, p, px);
+  float sec = L >= 2 ? t * 0.7 : 0.18;
+  vec2 hit = vec2(0.04, -0.06);
+  float head = L >= 2 ? easeOut(sec / 0.045, 2.4) : 1.0;
+  // le coup : droit, à hauteur du ventre
+  float k = 1.0 - sat((sec - 0.1) / 0.2);
+  if (k > 0.0) {
+    float w = 0.105 * k;
+    shine(blade(p, vec2(-0.88, hit.y), vec2(mix(-0.88, hit.x, head), hit.y), w), w, k);
+  }
+  float s = sec - 0.04;
+  if (s <= 0.0) return;
+  // les croissants d'air : ils partent du coup, vers l'arrière de la cible, de plus en plus larges
+  for (int i = 0; i < 3; i++) {
+    if (L < 2 + i) continue;
+    float fi = float(i);
+    float life = (s - 0.05 * fi) / 0.44;
+    if (life <= 0.0 || life >= 1.0) continue;
+    float r = 0.16 + 0.62 * easeOut(life, 1.8);
+    float w = 0.052 * (1.0 - life);
+    shine(bow(p, hit, vec2(r * 0.85, r), 0.0, 1.35 - 0.2 * fi, w), w, (1.0 - life * life) * (1.0 - 0.2 * fi));
+  }
+  // des traits à plat, emportés vers l'arrière
+  if (L >= 4) {
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i) - 1.5;
+      float life = (s - 0.03 - 0.012 * float(i)) / 0.34;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float x0 = 0.24 + 0.55 * easeOut(life, 1.8), len = 0.42 * (1.0 - 0.5 * life);
+      float y = hit.y + fi * 0.15;
+      float w = 0.024 * (1.0 - life);
+      shine(blade(p, vec2(x0 - len, y), vec2(x0, y), w), w, 1.0 - life);
+    }
+  }
+  // le souffle qui sort : des bouffées qui montent et reculent
+  if (L >= 5) {
+    for (int i = 0; i < 4; i++) {
+      if (uFew > 0.5 && (i == 1 || i == 3)) continue;
+      float fi = float(i);
+      float life = (s - 0.1 - 0.05 * fi) / 0.36;
+      if (life <= 0.0 || life >= 1.0) continue;
+      vec2 at = vec2(-0.05 - 0.22 * life + 0.06 * fi, 0.16 + 0.5 * life + 0.05 * fi);
+      float w = 0.040 * (1.0 - life);
+      shine(arcBlade(p, at, vec2(0.12, 0.09), 0.3, 5.6, w), w, 0.8 * (1.0 - life));
+    }
+  }
+}
+`;
+
+/** le Jarret tranché : une lame au ras du sol qui traverse les jambes de part en part, deux coudes qui cèdent, et les éclats qui tombent à terre */
+const JARRET = /* glsl */ `
+void drawFx(vec2 p, float t, int L, float px) {
+  begin(t, p, px);
+  float sec = L >= 2 ? t * 0.66 : 0.2;
+  float fl = uGround + 0.24;
+  float head = L >= 2 ? easeOut(sec / 0.05, 2.6) : 1.0;
+  // le fil, long, à hauteur des jarrets
+  float k = 1.0 - sat((sec - 0.18) / 0.3);
+  if (k > 0.0) {
+    float w = 0.062 * k;
+    shine(blade(p, vec2(-0.92, fl - 0.04), vec2(mix(-0.92, 0.92, head), fl + 0.02), w), w, k);
+    if (L >= 3) shine(lens(p, vec2(-0.55, fl + 0.10), vec2(mix(-0.55, 0.62, head), fl + 0.13), 0.026 * k), 0.026 * k, 0.8 * k);
+  }
+  float s = sec - 0.045;
+  if (s <= 0.0) return;
+  // les jarrets qui cèdent : deux petits coudes qui se brisent de part et d'autre du corps
+  if (L >= 3 && s < 0.3) {
+    float kk = 1.0 - sat((s - 0.06) / 0.2), open = easeOut(s / 0.12, 2.2);
+    for (int j = 0; j < 2; j++) {
+      float side = j == 0 ? -1.0 : 1.0;
+      vec2 knee = vec2(side * 0.13, fl + 0.02);
+      float w = 0.034 * kk;
+      shine(lens(p, knee, knee + vec2(side * 0.2 * open, 0.26 * open), w), w, kk);
+      shine(lens(p, knee, knee + vec2(-side * 0.04 * open, -0.18 * open), w), w, 0.8 * kk);
+    }
+  }
+  // des éclats qui jaillissent du fil et retombent sur le sol
+  if (L >= 4) {
+    for (int i = 0; i < 6; i++) {
+      if (uFew > 0.5 && mod(float(i), 2.0) > 0.5) continue;
+      float fi = float(i);
+      float life = (s - 0.02 - 0.012 * fi) / 0.36;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float side = mod(fi, 2.0) < 0.5 ? -1.0 : 1.0;
+      vec2 at = vec2(side * (0.1 + 0.07 * fi) * (0.4 + life), fl + 0.5 * life - 0.95 * life * life);
+      if (at.y < uGround + 0.02) continue;
+      float w = 0.024 * (1.0 - 0.5 * life);
+      shine(lens(p, at - vec2(0.0, 0.07), at + vec2(0.0, 0.07), w), w, 1.0 - life * life);
+    }
+  }
+  // la poussière à plat, des deux côtés
+  if (L >= 5 && s > 0.08 && s < 0.4) {
+    float kk = 1.0 - sat((s - 0.08) / 0.3), grow = easeOut((s - 0.08) / 0.2, 2.0);
+    for (int j = 0; j < 2; j++) {
+      float side = j == 0 ? -1.0 : 1.0;
+      float w = 0.026 * kk;
+      shine(blade(p, vec2(side * 0.1, uGround + 0.05), vec2(side * (0.2 + 0.5 * grow), uGround + 0.05), w), w, 0.7 * kk);
+    }
+  }
+}
+`;
+
+/** le Brise-garde : la garde dressée devant la cible, un coup d'en haut qui la fend, et ses éclats qui partent de tous côtés */
+const BRISEGARDE = /* glsl */ `
+void drawFx(vec2 p, float t, int L, float px) {
+  begin(t, p, px);
+  float sec = L >= 2 ? t * 0.74 : 0.2;
+  vec2 c = vec2(0.02, 0.04);
+  // la garde : un arc large, dressé devant la cible, qui tient avant le coup puis se défait
+  float kg = (1.0 - sat((sec - 0.12) / 0.14)) * (L >= 2 ? sat(sec / 0.05) : 1.0);
+  if (kg > 0.0) {
+    float w = 0.06 * kg;
+    shine(bow(p, c - vec2(0.12, 0.0), vec2(0.36, 0.62), 0.0, 1.35, w), w, 0.9 * kg);
+    if (L >= 3) shine(bow(p, c - vec2(0.12, 0.0), vec2(0.24, 0.44), 0.0, 1.2, w * 0.5), w * 0.5, 0.7 * kg);
+  }
+  // le coup d'en haut : une lame droite qui tombe sur l'arc
+  float fall = L >= 2 ? easeOut((sec - 0.08) / 0.05, 2.4) : 1.0;
+  float kb = 1.0 - sat((sec - 0.18) / 0.22);
+  if (kb > 0.0 && sec > 0.08) {
+    float w = 0.085 * kb;
+    shine(blade(p, vec2(-0.02, 0.98), vec2(-0.02, mix(0.98, -0.52, fall)), w), w, kb);
+  }
+  float s = sec - 0.14;
+  if (s <= 0.0) return;
+  // la fente et la croix de lumière
+  if (s < 0.14) {
+    float kk = 1.0 - s / 0.14;
+    shine(glint(p, c, 0.34 * kk, 0.040 * kk, 0.0), 0.040 * kk, kk);
+  }
+  // les éclats de la garde : sept morceaux d'arc qui s'en vont
+  if (L >= 3) {
+    for (int i = 0; i < 7; i++) {
+      if (uFew > 0.5 && (i == 1 || i == 4)) continue;
+      float fi = float(i) - 3.0;
+      float life = (s - 0.012 * abs(fi)) / 0.4;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float a = fi * 0.34;
+      vec2 d = vec2(cos(a), sin(a));
+      vec2 at = c + d * vec2(0.3 + 0.7 * easeOut(life, 2.0), 0.55 + 0.4 * easeOut(life, 2.0)) * 0.9 + vec2(0.0, -0.7) * life * life;
+      if (at.y < uGround + 0.03) continue;
+      float w = 0.040 * (1.0 - life);
+      vec2 t2 = vec2(-d.y, d.x);
+      shine(lens(p, at - t2 * 0.09, at + t2 * 0.09, w), w, 1.0 - life * life);
+    }
+  }
+  // des étincelles fines
+  if (L >= 5) {
+    for (int i = 0; i < 6; i++) {
+      if (uFew > 0.5 && mod(float(i), 2.0) > 0.5) continue;
+      float fi = float(i);
+      float life = (s - 0.01 * fi) / 0.26;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float a = 0.5 + 1.0 * fi;
+      vec2 d = vec2(cos(a), sin(a));
+      vec2 at = c + d * (0.1 + 0.5 * easeOut(life, 2.0));
+      float ws = 0.020 * (1.0 - life);
+      shine(blade(p, at - d * 0.07, at, ws), ws, 1.0 - life * life);
+    }
+  }
+}
+`;
+
+/** l'Assommoir : un coup court à hauteur de la tête, des anneaux de choc qui s'élargissent autour d'elle, puis des étoiles qui tournent longtemps */
+const ASSOMME = /* glsl */ `
+void drawFx(vec2 p, float t, int L, float px) {
+  begin(t, p, px);
+  float sec = L >= 2 ? t * 1.0 : 0.3;
+  vec2 head = vec2(0.02, 0.62);
+  float come = L >= 2 ? easeOut(sec / 0.045, 2.4) : 1.0;
+  // le coup : court, du pommeau
+  float k = 1.0 - sat((sec - 0.08) / 0.16);
+  if (k > 0.0) {
+    float w = 0.10 * k;
+    shine(blade(p, vec2(-0.78, head.y - 0.04), vec2(mix(-0.78, head.x - 0.06, come), head.y), w), w, k);
+  }
+  float s = sec - 0.045;
+  if (s <= 0.0) return;
+  // le choc
+  if (s < 0.12) {
+    float kk = 1.0 - s / 0.12;
+    shine(glint(p, head, 0.28 * kk, 0.040 * kk, 0.0), 0.040 * kk, kk);
+  }
+  // deux anneaux qui s'élargissent autour de la tête
+  if (L >= 2) {
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float life = (s - 0.07 * fi) / 0.36;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float r = 0.12 + 0.42 * easeOut(life, 1.8);
+      float w = 0.036 * (1.0 - life);
+      shine(arcBlade(p, head, vec2(r, r * 0.8), 0.0, 6.2, w), w, 1.0 - life * life);
+    }
+  }
+  // les étoiles : quatre éclats qui tournent autour de la tête, longtemps, et s'éteignent à la fin
+  if (L >= 3) {
+    float kk = sat((s - 0.1) / 0.1) * (1.0 - sat((s - 0.62) / 0.28));
+    if (kk > 0.0) {
+      for (int i = 0; i < 4; i++) {
+        if (uFew > 0.5 && (i == 1 || i == 3)) continue;
+        float a = 6.2832 * float(i) / 4.0 + s * 7.0;
+        vec2 at = head + vec2(cos(a) * 0.34, sin(a) * 0.13 + 0.22);
+        float w = 0.028 * kk;
+        shine(glint(p, at, 0.10 * kk, w, a), w, kk);
+      }
+    }
+  }
+  // les points de lumière qui retombent du coup
+  if (L >= 5) {
+    for (int i = 0; i < 5; i++) {
+      if (uFew > 0.5 && (i == 1 || i == 3)) continue;
+      float fi = float(i);
+      float life = (s - 0.02 - 0.012 * fi) / 0.34;
+      if (life <= 0.0 || life >= 1.0) continue;
+      float a = 0.6 + 1.2 * fi;
+      vec2 d = vec2(cos(a), sin(a));
+      vec2 at = head + d * (0.1 + 0.45 * easeOut(life, 2.0)) + vec2(0.0, -0.3) * life * life;
+      float ws = 0.020 * (1.0 - life);
+      shine(blade(p, at - d * 0.07, at, ws), ws, 1.0 - life * life);
+    }
+  }
+}
+`;
+
+export type SkillShape = 'fendarmure' | 'haletant' | 'jarret' | 'brisegarde' | 'assomme' | 'breche' | 'feinte' | 'grace' | 'desarme' | 'poignet' | 'sursaut' | 'contre' | 'bascule' | 'tout' | 'detonation' | 'foulee' | 'bouclier' | 'sang';
 
 export const SKILL_SHAPES: Readonly<Record<SkillShape, EclatDef>> = {
   breche: { duration: 0.62, size: 4.8, y: 1.35, flash: [[0.05, 0.14]], light: { element: 'earth', at: 0.05, intensity: 18, duration: 0.45 }, colours: { hot: 0xfff2d0, vif: 0xe09a30, vif2: 0xf0bc50, deep: 0x5a2806 }, glsl: BRECHE },
@@ -669,5 +955,11 @@ export const SKILL_SHAPES: Readonly<Record<SkillShape, EclatDef>> = {
   detonation: { duration: 0.8, size: 5.4, y: 1.35, flash: [[0.12, 0.26]], light: { element: 'fire', at: 0.12, intensity: 28, duration: 0.55 }, colours: { hot: 0xfff9dc, vif: 0xff941c, vif2: 0xffdc3c, deep: 0x761600 }, glsl: DETONATION },
   foulee: { duration: 0.68, size: 5.2, y: 1.3, flash: [[0.02, 0.07], [0.1, 0.15], [0.22, 0.32]], light: { element: 'sky', at: 0.22, intensity: 18, duration: 0.4 }, colours: { hot: 0xecffff, vif: 0x14d4e8, vif2: 0x3c98ff, deep: 0x033a60 }, glsl: FOULEE },
   bouclier: { duration: 0.58, size: 4.8, y: 1.35, flash: [[0.06, 0.15]], light: { element: 'sky', at: 0.06, intensity: 19, duration: 0.35 }, colours: { hot: 0xeef6ff, vif: 0x4c88ff, vif2: 0x84ccff, deep: 0x0a1a58 }, glsl: BOUCLIER },
+  // the five supers of journal Passe SU2 (the operator's « d'autres super », 13/12/2026)
+  fendarmure: { duration: 0.78, size: 5.4, y: 1.4, flash: [[0.05, 0.14], [0.18, 0.26]], light: { element: 'steel', at: 0.05, intensity: 20, duration: 0.5 }, colours: { hot: 0xfff4e0, vif: 0xe0a040, vif2: 0xb8c4d0, deep: 0x3a2410 }, glsl: FENDARMURE },
+  haletant: { duration: 0.78, size: 5.2, y: 1.3, flash: [[0.04, 0.12]], light: { element: 'wind', at: 0.04, intensity: 17, duration: 0.45 }, colours: { hot: 0xf0ffff, vif: 0x70d8ff, vif2: 0xb0f0d8, deep: 0x0a3a50 }, glsl: HALETANT },
+  jarret: { duration: 0.72, size: 5.2, y: 1.2, flash: [[0.05, 0.13]], light: { element: 'earth', at: 0.05, intensity: 17, duration: 0.45 }, colours: { hot: 0xfff0d8, vif: 0xd0602a, vif2: 0xf0a050, deep: 0x3a1004 }, glsl: JARRET },
+  brisegarde: { duration: 0.8, size: 5.4, y: 1.4, flash: [[0.14, 0.24]], light: { element: 'gold', at: 0.14, intensity: 22, duration: 0.5 }, colours: { hot: 0xfffbe8, vif: 0xffd23c, vif2: 0xff9a2c, deep: 0x5a3400 }, glsl: BRISEGARDE },
+  assomme: { duration: 1, size: 5, y: 1.55, flash: [[0.045, 0.12]], light: { element: 'arcane', at: 0.05, intensity: 18, duration: 0.6 }, colours: { hot: 0xfffbe0, vif: 0xffe14a, vif2: 0xb06cff, deep: 0x2a1060 }, glsl: ASSOMME },
   sang: { duration: 0.8, size: 4.8, y: 1.45, flash: [[0.02, 0.08], [0.18, 0.28]], light: { element: 'blood', at: 0.18, intensity: 15, duration: 0.5 }, colours: { hot: 0xffe8ec, vif: 0xff1c4c, vif2: 0xd80c38, deep: 0x48000e }, glsl: SANG },
 };

@@ -204,6 +204,10 @@ export const OWN_RECIPES: Record<string, FxRecipe> = Object.fromEntries([
   attack('c_chain', 'foulee', [jolt(0.22, 0.8)], 0.22),
   attack('c_bash', 'bouclier', [jolt(0.06, 1)]),
   attack('c_first', 'sang', [jolt(0.02, 0.5)]),
+  // the five supers (journal Passe SU2): a heavier jolt than a technique's, they are breakers
+  attack('b_rend', 'fendarmure', [push(0.05, 0.9), jolt(0.05, 1.2)], 0.05), attack('b_wind', 'haletant', [push(0.045, 1), jolt(0.045, 1.1)], 0.045),
+  attack('b_hobble', 'jarret', [jolt(0.05, 0.9)], 0.05), attack('b_crack', 'brisegarde', [push(0.14, 0.8), jolt(0.14, 1.3)], 0.14),
+  attack('b_daze', 'assomme', [push(0.045, 0.7), jolt(0.045, 1.1)], 0.045),
   GUARD('n_sidestep', 'ice', 'ecart'), GUARD('q_thorns', 'nature', 'ronces'),
   SUPPORT('n_wind', 'wind', 'souffle'), SUPPORT('q_remedy', 'nature', 'remede'), SUPPORT('q_fury', 'blood', 'furie'), SUPPORT('q_rally', 'gold', 'ralliement'), SUPPORT('q_flurry', 'lightning', 'rafale'), SUPPORT('c_brink', 'sky', 'repit'),
 ].map((r) => [r.id, r]));

@@ -46,7 +46,7 @@ const blows = (r, who, act = 'light') => r.log.filter((e) => e.who === who && e.
 const within = (e, t0, len) => e.t > t0 + 1e-9 && e.t < t0 + len - 1e-9;
 
 test('NK-1 / NK-11 / NK-12: thirty-three skills and the heavy blow (forty-one since the eight of journal Passe SC2); the nine, each its family, its rank by its role (the Last Stand an ultimate), its role, who gives it, the effects it borrows', () => {
-  assert.equal(Object.keys(SB.SKILL_BOOK).filter((id) => !id.startsWith('c_')).length, 34, 'thirty-three skills and the heavy attack');
+  assert.equal(Object.keys(SB.SKILL_BOOK).filter((id) => !id.startsWith('c_') && !id.startsWith('b_')).length, 34, 'thirty-three skills and the heavy attack');
   for (const [id, [family, rank, role, how, looks]] of Object.entries(NINE)) {
     const info = SB.SKILL_BOOK[id];
     assert.deepEqual([info.family, AD.skillRank(id), AD.AUTO_ROLES[id].role, SB.looksOf(id)], [family, rank, role, looks], id);
@@ -55,7 +55,7 @@ test('NK-1 / NK-11 / NK-12: thirty-three skills and the heavy blow (forty-one si
     else { assert.deepEqual([info.source, info.teacher], ['challenge', how]); assert.equal(SB.taughtBy(how), id, `${how} teaches ${id}`); }
   }
   // NK-12: an ultimate, so the kit's rule counts it (one ultimate at most); the rank follows the role
-  assert.deepEqual(AD.RANK_OF_ROLE, { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super' });
+  assert.deepEqual(AD.RANK_OF_ROLE, { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super', rend: 'super', winded: 'super', hobble: 'super', crack: 'super', daze: 'super' });
   assert.equal(AD.kitRankFault(['t1', 't4', 'q_last', 'd1']), 'ultimate'); assert.equal(AD.kitRankFault(['t1', 'n_grace', 'q_last', 'd1']), 'ultimate');
   assert.equal(AD.kitRankFault(['t1', 'q_last', 'q_dust', 'q_remedy']), null);
   // the hexes and Remedy are supports, Thorn Guard a defence: a family each (the skills page's filters)

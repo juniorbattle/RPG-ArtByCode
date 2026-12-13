@@ -89,7 +89,9 @@ const RIVALS_OF = { m_ironfall: 'chute', m_smite: 'temple', m_wild: 'sauvage', m
 const BASE_IDS = ['parade', 'rupture', 'ko', 'lueur', 'charge', 'attente', 'signe', 'etat', 'coupe', 'poussiere'];
 const ECLAT_OF = { light: 'simple', m_slash: 'simple', heavy: 'lourd', m_heavy: 'lourd', t1: 'taille', t2: 'fente', t3: 'tourbillon', t4: 'estoc', ...RIVALS_OF };
 // the attack skills that wore another's shape have their own (journal Passe VX25)
-const SKILLS_OF = { k_sunder: 'breche', k_feint: 'feinte', n_grace: 'grace', n_disarm: 'desarme', n_wrist: 'poignet', q_last: 'sursaut', c_counter: 'contre', c_topple: 'bascule', c_allin: 'tout', c_burst: 'detonation', c_chain: 'foulee', c_bash: 'bouclier', c_first: 'sang' };
+const SKILLS_OF = { k_sunder: 'breche', k_feint: 'feinte', n_grace: 'grace', n_disarm: 'desarme', n_wrist: 'poignet', q_last: 'sursaut', c_counter: 'contre', c_topple: 'bascule', c_allin: 'tout', c_burst: 'detonation', c_chain: 'foulee', c_bash: 'bouclier', c_first: 'sang',
+  // the five supers of journal Passe SU2
+  b_rend: 'fendarmure', b_wind: 'haletant', b_hobble: 'jarret', b_crack: 'brisegarde', b_daze: 'assomme' };
 
 test('the plain blows of both sides and every attack skill are « L\'éclat »: one drawing on the blow, a shape per attack, nothing else drawn beside it', () => {
   const every = { ...ECLAT_OF, ...SKILLS_OF }, all = { ...R.RECIPES, ...R.OWN_RECIPES };
@@ -105,8 +107,8 @@ test('the plain blows of both sides and every attack skill are « L\'éclat »: 
     assert.equal(steps.filter((s) => s.kind === 'light').length, 1, id);
     assert.ok(all[id].duration >= E.ECLAT_SHAPES[shape].duration, `${id}: the recipe outlasts its drawing`);
   }
-  // twenty-six attacks, twenty-six shapes: no skill wears another's
-  assert.equal(new Set(Object.values(every)).size, 26);
+  // thirty-one attacks, thirty-one shapes: no skill wears another's
+  assert.equal(new Set(Object.values(every)).size, 31);
   assert.deepEqual(Object.keys(E.ECLAT_SHAPES).filter((k) => !BASE_IDS.includes(k)).sort(), [...new Set(Object.values(every))].sort());
   for (const [id, shape] of Object.entries(SKILLS_OF)) assert.equal(R.blowRecipe(id, 'skill', 'ren').steps[0].p.shape, shape, id);
 });
@@ -125,7 +127,7 @@ test('every skill of the duel has a drawing of its own: attack, ward, support or
 });
 
 test('the skills\' own attacks: those that wind up before they land announce it, the shake on their contact', () => {
-  const OWN_LEADS = { k_feint: 0.14, n_grace: 0.07, n_disarm: 0.07, q_last: 0.33, c_counter: 0.15, c_topple: 0.15, c_allin: 0.27, c_burst: 0.12, c_chain: 0.22 };
+  const OWN_LEADS = { k_feint: 0.14, n_grace: 0.07, n_disarm: 0.07, q_last: 0.33, c_counter: 0.15, c_topple: 0.15, c_allin: 0.27, c_burst: 0.12, c_chain: 0.22, b_rend: 0.05, b_wind: 0.045, b_hobble: 0.05, b_crack: 0.14, b_daze: 0.045 };
   const all = { ...R.RECIPES, ...R.OWN_RECIPES };
   for (const id of Object.keys(SKILLS_OF)) {
     const r = all[id], shake = r.steps.filter((x) => x.kind === 'shake');
@@ -137,7 +139,7 @@ test('the skills\' own attacks: those that wind up before they land announce it,
 
 test('« L\'éclat »: each shape its own gesture, a second at most, drawn in strands of light over the scene\'s mask, the same each time', () => {
   const defs = Object.entries(E.ECLAT_SHAPES);
-  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 26 + BASE_IDS.length);
+  assert.equal(new Set(defs.map(([, d]) => d.glsl)).size, 31 + BASE_IDS.length);
   for (const [id, d] of defs) {
     // (the K.O.'s, the one drawing played in slow motion, lasts a second and a half: the duel is over)
     assert.ok(d.duration > 0 && d.duration <= (id === 'ko' ? 1.5 : 1) && d.size <= (id === 'ko' ? 6.5 : 6) && d.y > 0, id);
@@ -304,7 +306,7 @@ function installed(skills) {
 // a cinematic plays its skill by name (src/arena/cineDirector.ts): the Finishing Blow and the Last Stand, which borrow the Estoc's drawing, drew nothing on
 // their blow until journal Passe VX21
 test('a cinematic\'s blow draws its skill, borrowed or not: every ultimate and every super', () => {
-  const CINE = ['t3', 't4', 'm_ironfall', 'm_smite', 'm_wild', 'm_cleave', 'n_grace', 'q_last'];
+  const CINE = ['t3', 't4', 'm_ironfall', 'm_smite', 'm_wild', 'm_cleave', 'n_grace', 'q_last', 'b_rend', 'b_wind', 'b_hobble', 'b_crack', 'b_daze'];
   assert.deepEqual([...new Set([...Object.keys(K.SKILL_BOOK), 't1', 't2', 't3', 't4'])].filter((id) => ['ultimate', 'super'].includes(AD.skillRank(id))).sort(), [...CINE].sort(), 'those that can play one');
   const { fx, drawings, done } = installed(CINE);
   try {

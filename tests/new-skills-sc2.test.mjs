@@ -51,7 +51,7 @@ const plain = (id, o = {}) => A({ id, kind: 'skill', charge: 0.5, power: 1, uses
 const hitsOf = (r, who, act) => r.log.filter((e) => e.who === who && e.act === act && e.ev === 'hit');
 
 test('CS-1 to CS-9, CS-11, CS-12: forty-one skills and the heavy blow; the eight, each its family, a technique, its role, its price at Master Corvin\'s, the effects it borrows and the charge it was measured with', () => {
-  assert.equal(Object.keys(SB.SKILL_BOOK).length, 42, 'forty-one skills and the heavy attack');
+  assert.equal(Object.keys(SB.SKILL_BOOK).length, 47, 'forty-six skills and the heavy attack (forty-one before the five supers of journal Passe SU2)');
   for (const [id, [family, role, price, looks, base]] of Object.entries(EIGHT)) {
     const info = SB.SKILL_BOOK[id];
     assert.deepEqual([info.family, AD.skillRank(id), AD.AUTO_ROLES[id].role, SB.looksOf(id), info.source, info.price], [family, 'technique', role, looks, 'buy', price], id);

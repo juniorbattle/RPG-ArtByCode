@@ -45,6 +45,10 @@ export const NEW_SKILLS: Record<string, DynActionDef> = {
   c_allin: ren({ id: 'c_allin', name: 'All In', family: 'offensive', apCost: 2 }), c_burst: ren({ id: 'c_burst', name: 'Detonation', family: 'offensive', apCost: 2 }),
   c_chain: ren({ id: 'c_chain', name: 'Follow-through', family: 'offensive', apCost: 2 }), c_bash: ren({ id: 'c_bash', name: 'Shield Bash', family: 'offensive', apCost: 2 }),
   c_first: ren({ id: 'c_first', name: 'First Blood', family: 'offensive', apCost: 2 }), c_brink: ren({ id: 'c_brink', name: 'Reprieve', family: 'support', apCost: 3 }),
+  // the five supers (journal Passes SU1 / SU2; their numbers are the duel played by the computer's, src/combat/autoData.ts)
+  b_rend: ren({ id: 'b_rend', name: 'Rend Armour', family: 'offensive', apCost: 3 }), b_wind: ren({ id: 'b_wind', name: 'Winding Blow', family: 'offensive', apCost: 3 }),
+  b_hobble: ren({ id: 'b_hobble', name: 'Hamstring', family: 'offensive', apCost: 3 }), b_crack: ren({ id: 'b_crack', name: 'Guardbreaker', family: 'offensive', apCost: 3 }),
+  b_daze: ren({ id: 'b_daze', name: 'Concussion', family: 'offensive', apCost: 4 }),
 };
 
 /** every skill of the catalogue: the heavy attack (journal Passe CH1), today's six and the six new ones (thirteen: the brief's « une douzaine au
@@ -95,6 +99,11 @@ export const SKILL_BOOK: Record<string, SkillInfo> = {
   c_counter: { id: 'c_counter', family: 'offensive', source: 'buy', price: 40, looks: 'm_riposte' }, c_topple: { id: 'c_topple', family: 'offensive', source: 'buy', price: 45, looks: 'm_shoulder' },
   c_allin: { id: 'c_allin', family: 'offensive', source: 'buy', price: 45, looks: 'm_wild' }, c_burst: { id: 'c_burst', family: 'offensive', source: 'buy', price: 40, looks: 'k_sunder' },
   c_chain: { id: 'c_chain', family: 'offensive', source: 'buy', price: 35, looks: 't1' }, c_brink: { id: 'c_brink', family: 'support', source: 'buy', price: 40, looks: 's1' },
+  // the five supers (the operator's SU-2 « A · Les cinq » and SU-8 « A · Maître Corvin les vend toutes (55 / 55 / 60 / 60 / 70) », his sheet https://claude.ai/artifact/Pk33qpvmnjrHSKEefZ2E2U, journal
+  // Passes SU1 / SU2; his note on SU-8, a second way by the challenges won, is « à déterminer »: not built); each borrows another skill's sound
+  b_rend: { id: 'b_rend', family: 'offensive', source: 'buy', price: 55, looks: 'm_ironfall' }, b_wind: { id: 'b_wind', family: 'offensive', source: 'buy', price: 55, looks: 'm_wild' },
+  b_hobble: { id: 'b_hobble', family: 'offensive', source: 'buy', price: 60, looks: 'm_lunge' }, b_crack: { id: 'b_crack', family: 'offensive', source: 'buy', price: 60, looks: 'k_sunder' },
+  b_daze: { id: 'b_daze', family: 'offensive', source: 'buy', price: 70, looks: 'm_shoulder' },
   c_bash: { id: 'c_bash', family: 'offensive', source: 'buy', price: 35, looks: 't2' }, c_first: { id: 'c_first', family: 'offensive', source: 'buy', price: 30, looks: 't2' },
 };
 /** the skill whose recipe and sound an action plays (its own, or the one it borrows: NC-10) */

@@ -39,7 +39,8 @@ test('NC-1 / NC-9 / NC-12: twenty-four skills; the five of the town fighters, ea
     assert.deepEqual([info.family, AD.skillRank(id), AD.AUTO_ROLES[id].role, info.source, info.teacher, SB.looksOf(id)], [family, rank, role, 'challenge', teacher, looks], id);
     assert.equal(SB.taughtBy(teacher), id, `${teacher} teaches ${id}`);
   }
-  assert.deepEqual(AD.RANK_OF_ROLE, { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super' });
+  // (the five roles of the supers of journal Passe SU2 are supers too: tests/new-skills-su2.test.mjs)
+  assert.deepEqual(AD.RANK_OF_ROLE, { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super', rend: 'super', winded: 'super', hobble: 'super', crack: 'super', daze: 'super' });
   // the kit's rule counts the Finishing Blow as an ultimate
   assert.equal(AD.kitRankFault(['t1', 't4', 'n_grace', 'd1']), 'ultimate');
   assert.equal(AD.kitRankFault(['t1', 'n_grace', 'n_sidestep', 'n_wind']), null);

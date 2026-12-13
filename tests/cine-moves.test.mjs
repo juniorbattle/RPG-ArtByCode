@@ -26,7 +26,7 @@ function timesOf(move, tier) {
 }
 
 test('each skill that plays a cinematic has its own choreography, and no two move alike', () => {
-  assert.equal(SKILLS.length, 8, 'five ultimates, three supers');
+  assert.equal(SKILLS.length, 13, 'five ultimates, eight supers');
   assert.deepEqual(Object.keys(M.MOVE_OF).sort(), [...SKILLS].sort());
   assert.equal(new Set(Object.values(M.MOVE_OF)).size, SKILLS.length);
   assert.deepEqual(Object.values(M.MOVE_OF).sort(), Object.keys(M.MOVES).sort());

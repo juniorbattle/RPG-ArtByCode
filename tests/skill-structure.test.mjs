@@ -26,14 +26,14 @@ const SHEET = 'https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX';
 
 test('SK-1 / SK-12: nineteen skills, twenty-four since the town fighters\' five (NC-1, journal Passe SK4), each its family, its rank by its role, its role; forty-one since the eight conditional skills of journal Passe SC2, every one a technique; four ultimates and three supers, a defence and a support always a technique', () => {
   const ids = Object.keys(SB.SKILL_BOOK).filter((id) => id !== 'heavy');
-  assert.equal(ids.length, 41);
+  assert.equal(ids.length, 46);
   const by = (r) => ids.filter((id) => AD.skillRank(id) === r).sort();
   assert.deepEqual(by('ultimate'), ['m_ironfall', 'm_smite', 'n_grace', 'q_last', 't4']);
-  assert.deepEqual(by('super'), ['m_cleave', 'm_wild', 't3']);
+  assert.deepEqual(by('super'), ['b_crack', 'b_daze', 'b_hobble', 'b_rend', 'b_wind', 'm_cleave', 'm_wild', 't3']);
   for (const id of ids) {
     const role = AD.AUTO_ROLES[id].role;
     // (NC-9 « Garder la règle »: « finir » donne une ultime)
-    assert.equal(AD.skillRank(id), role === 'exploit' || role === 'finisher' || role === 'laststand' ? 'ultimate' : role === 'breaker' ? 'super' : 'technique', id);
+    assert.equal(AD.skillRank(id), role === 'exploit' || role === 'finisher' || role === 'laststand' ? 'ultimate' : ['breaker', 'rend', 'winded', 'hobble', 'crack', 'daze'].includes(role) ? 'super' : 'technique', id);
     if (SB.SKILL_BOOK[id].family !== 'offensive') assert.equal(AD.skillRank(id), 'technique', `${id}: a defence or a support never strikes`);
   }
   // the decisions quoted word for word where the rank is decided
@@ -105,7 +105,8 @@ test('SK-6 / SK-10: an ultimate at full strength at least; Breach, Orla\'s shoul
   const plain = 2;
   for (const id of Object.keys(SB.SKILL_BOOK).filter((x) => x !== 'heavy')) {
     const a = AD.autoSkill(id, 1); if (!a.gauge) continue;
-    if (a.role === 'breaker') assert.ok(a.gauge > plain, `${id}: a breaker weighs more`); else assert.equal(a.gauge, plain, `${id}: an ordinary weight`);
+    // (the four supers that put a rider on the target weigh 1.3 on the gauge, the operator's SU-1 note of 13/12/2026: « des points de cassage pour preparer l'ultime »; the Concussion freezes instead and weighs what a skill does)
+    if (['breaker', 'rend', 'winded', 'hobble', 'crack'].includes(a.role)) assert.ok(a.gauge > plain, `${id}: a breaker weighs more`); else assert.equal(a.gauge, plain, `${id}: an ordinary weight`);
   }
   for (const foe of RIVALS) for (const a of AD.autoFoeActions(foe, 0).skills) if (a.gauge) { if (a.role === 'breaker') assert.ok(a.gauge > plain, a.id); else assert.equal(a.gauge, plain, `${foe}'s ${a.id}`); }
   assert.deepEqual([EN['skill.k_sunder'], FR['skill.k_sunder']], ['Breach', 'Brèche']);
@@ -119,7 +120,7 @@ test('SK-11: the ranks and the signatures by their names, in English and in Fren
   for (const [id, [en, fr]] of Object.entries(names)) { assert.equal(T.skillName(id), en); assert.equal(inFrench(() => T.skillName(id)), fr); }
   // the guide says the structure, its day the game's
   const prep = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: SB.SIGNATURE_DAY, lday: S.LESSON.day, pnext: S.lessonPrice(4), plast: S.lessonPrice(5) });
-  assert.match(prep, /an exploitation or a finishing blow is an ultimate, a breaker a super, every other skill a technique\. Among your four, one ultimate and one super at most\. Before day 6, .*; from day 6, beating a rival out of the title, or one of those three, teaches you their signature attack\./);
+  assert.match(prep, /an exploitation or a finishing blow is an ultimate, a breaker \(or a blow that breaks the armour, the wind, the legs, the guard or the head\) a super, every other skill a technique\. Among your four, one ultimate and one super at most\. Before day 6, .*; from day 6, beating a rival out of the title, or one of those three, teaches you their signature attack\./);
 });
 
 test('the operator\'s note on SK-6: a failed ultimate plays no cinematic, its use spent; said over its striker, and the notebook\'s advice', () => {

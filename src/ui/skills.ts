@@ -34,6 +34,7 @@ const ROLE: Record<AutoRole, TextKey> = {
   ward: 'ui.role.ward', parry: 'ui.role.parry', haste: 'ui.role.haste', slow: 'ui.role.slow', load: 'ui.role.load',
   finisher: 'ui.role.finisher', strip: 'ui.role.strip', evade: 'ui.role.evade', recover: 'ui.role.recover', sap: 'ui.role.sap',
   hex: 'ui.role.hex', mend: 'ui.role.mend', thorns: 'ui.role.thorns', frenzy: 'ui.role.frenzy', rally: 'ui.role.rally', flurry: 'ui.role.flurry', laststand: 'ui.role.laststand',
+  rend: 'ui.role.rend', winded: 'ui.role.winded', hobble: 'ui.role.hobble', crack: 'ui.role.crack', daze: 'ui.role.daze',
   counter: 'ui.role.counter', topple: 'ui.role.topple', allin: 'ui.role.allin', burst: 'ui.role.burst', chain: 'ui.role.chain', bash: 'ui.role.bash', first: 'ui.role.first', reprieve: 'ui.role.reprieve',
 };
 /** a skill's role in the duel, in words (PB-1: « un rôle par compétence ») */
@@ -44,6 +45,18 @@ const FAMILY = { offensive: 'v2.family.offensive', defensive: 'v2.family.defensi
 const RANK = { technique: 'ui.rank.technique', super: 'ui.rank.super', ultimate: 'ui.rank.ultimate' } as const;
 export const rankName = (id: string): string => tx(RANK[skillRank(id)]);
 const pct = (k: number): number => Math.round(Math.abs(k - 1) * 100);
+/** what a super breaks besides the gauge (journal Passes SU1 / SU2), from the duel's own numbers (AUTO_RULES.supers) */
+function riderLine(role: AutoRole | undefined): string {
+  const S = AUTO_RULES.supers;
+  switch (role) {
+    case 'rend': return ` ${tx('ui.skill.rend', { dur: S.rend.dur, pct: Math.round(S.rend.k * 100) })}`;
+    case 'winded': return ` ${tx('ui.skill.winded', { dur: S.winded.dur, pct: Math.round(S.winded.k * 100) })}`;
+    case 'hobble': return ` ${tx('ui.skill.hobble', { dur: S.hobble.dur })}`;
+    case 'crack': return ` ${tx('ui.skill.crack', { dur: S.crack.dur })}`;
+    case 'daze': return ` ${tx('ui.skill.daze', { freeze: num(S.daze.freeze) })}`;
+    default: return '';
+  }
+}
 const cap = (t: string): string => t[0].toUpperCase() + t.slice(1);
 
 /** what the skill does, in a sentence made of its numbers (the skills page, and Master Corvin's goods since journal Passe SC2) */
@@ -66,7 +79,7 @@ export function doesWhat(f: SkillFigures): string {
   if (f.ward) return `${tx('ui.skill.ward', { dur: f.dur, what: both(f.ward.damage !== 1 ? tx('ui.skill.lessHit', { pct: pct(f.ward.damage) }) : '', f.ward.resist !== 1 ? tx('ui.skill.lessGauge', { pct: pct(f.ward.resist) }) : '') })}${f.role === 'thorns' ? ` ${tx('ui.skill.thornsBack', { pct: Math.round(AUTO_RULES.thorns.reflect * 100) })}` : ''}`;
   if (f.boost) return tx('ui.skill.boost', { dur: f.dur, what: both(f.boost.damage !== 1 ? tx('ui.skill.moreHit', { pct: pct(f.boost.damage) }) : '', f.boost.resist !== 1 ? tx('ui.skill.moreGauge', { pct: pct(f.boost.resist) }) : '') });
   // a skill that strikes several blows says so, their damage added up as the duel adds it (journal Passe CO2)
-  return `${f.hits > 1 ? tx('ui.skill.strikes', { n: f.hits, damage: f.damage, gauge: f.gauge }) : tx('ui.skill.strike', { damage: f.damage, gauge: f.gauge })}${f.pierce ? ` ${tx('ui.skill.pierce')}` : ''}${f.role === 'laststand' ? ` ${tx('ui.skill.lastStand', { k: num(AUTO_RULES.laststand.hi), pct: Math.round(AUTO_RULES.laststand.below * 100) })}` : ''}${whenLine(f.role)}`;
+  return `${f.hits > 1 ? tx('ui.skill.strikes', { n: f.hits, damage: f.damage, gauge: f.gauge }) : tx('ui.skill.strike', { damage: f.damage, gauge: f.gauge })}${f.pierce ? ` ${tx('ui.skill.pierce')}` : ''}${riderLine(f.role)}${f.role === 'laststand' ? ` ${tx('ui.skill.lastStand', { k: num(AUTO_RULES.laststand.hi), pct: Math.round(AUTO_RULES.laststand.below * 100) })}` : ''}${whenLine(f.role)}`;
 }
 
 /** when a conditional blow counts more, with the duel's numbers (CS-1 « Elles se lancent quand je veux, plus fortes dans la condition », journal Passe SC2) */
@@ -107,6 +120,7 @@ const AUTO_TEXT: Record<AutoRole, TextKey> = {
   ward: 'ui.skill.autoWard', parry: 'ui.skill.autoParry', haste: 'ui.skill.autoHaste', slow: 'ui.skill.autoSlow', load: 'ui.skill.autoLoad',
   finisher: 'ui.skill.autoFinisher', strip: 'ui.skill.autoStrip', evade: 'ui.skill.autoEvade', recover: 'ui.skill.autoRecover', sap: 'ui.skill.autoOff',
   hex: 'ui.skill.autoHex', mend: 'ui.skill.autoMend', thorns: 'ui.skill.autoThorns', frenzy: 'ui.skill.autoFrenzy', rally: 'ui.skill.autoRally', flurry: 'ui.skill.autoFlurry', laststand: 'ui.skill.autoLastStand',
+  rend: 'ui.skill.autoRider', winded: 'ui.skill.autoRider', hobble: 'ui.skill.autoRider', crack: 'ui.skill.autoRider', daze: 'ui.skill.autoDaze',
   counter: 'ui.skill.autoCounter', topple: 'ui.skill.autoTopple', allin: 'ui.skill.autoAllin', burst: 'ui.skill.autoBurst', chain: 'ui.skill.autoChain', bash: 'ui.skill.autoBash', first: 'ui.skill.autoFirst', reprieve: 'ui.skill.autoReprieve',
 };
 /** when a skill leaves, said in a sentence: its condition, the automatic's own rule spelt out for its role */

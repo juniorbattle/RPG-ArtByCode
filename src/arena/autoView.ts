@@ -1,4 +1,4 @@
-import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoRoleAny, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
 import { autoFoe, autoRaceSheet, autoRen } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
@@ -91,7 +91,7 @@ interface State {
   sts: Partial<Record<AutoStateId, { until: number; dose: number; since: number }>>;
   /** what a conditional skill reads (journal Passe SC2, as the duel keeps it): when this fighter last dodged, guarded or parried, when one of its skills last struck and
    *  which; and its charges' quickening and slowing (the mark reads the condition when the blow would arrive) */
-  defAt?: number; skillAt?: number; skillRole?: AutoRoleAny; disarmedUntil?: number; hasteUntil: number; slowUntil: number;
+  defAt?: number; skillAt?: number; skillRole?: AutoRole; disarmedUntil?: number; hasteUntil: number; slowUntil: number;
 }
 
 /** the HUD's reading of one fighter */
@@ -358,6 +358,11 @@ export class AutoReplay {
         o.hasteUntil = Math.min(o.hasteUntil, e.t);
         o.disarmedUntil = e.t + AUTO_RULES.when.burst.disarmed;
         if (tell) this.emit({ type: 'strip', who: other, by: seat, action: e.act });
+        break;
+      }
+      // what a super breaks besides the gauge (journal Passes SU1 / SU2): the armour, the wind, the legs or the guard of the target, told for its length (the word over it)
+      case 'mark': {
+        if (tell) this.emit({ type: 'mark', who: other, by: seat, role: e.mark, action: e.act, dur: e.len ?? 0 });
         break;
       }
       case 'sap': {
@@ -631,7 +636,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
     // blocks it
     if (e.ev === 'interrupt') { charge[other] = null; continue; }
     // a harmful state taking hold or ticking (GE-8): nothing drawn (its blow is the line before it)
-    if (e.ev === 'afflict' || e.ev === 'tick' || e.ev === 'freeze') continue;
+    if (e.ev === 'afflict' || e.ev === 'tick' || e.ev === 'freeze' || e.ev === 'mark') continue;
     if (e.ev === 'parry') {
       const x = e.act ? acts[other].get(e.act) : undefined, c = charge[other];
       if (x && c) { const free = e.t - stunEnd[other], w = Math.min(kindOf(x) === 'heavy' ? WIND.heavy : WIND.skill, 0.6 * Math.max(0, c.leave - c.start)), lead = free > 0 ? Math.min(Math.max(0.04, w), free) : Math.max(0.04, w); wins[other].push({ name: animOf(x), t0: e.t - lead, impactAt: lead, dur: lead + WIND.follow, id: x.id, kind: kindOf(x), family: familyOf(x) ?? 'offensive' }); prevHit[other] = e.t; }

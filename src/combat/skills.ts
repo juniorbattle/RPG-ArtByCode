@@ -71,12 +71,17 @@ export const WHEN_CHARGE: Record<string, Times> = {
   c_counter: trimmed(BASE_CHARGE.t1), c_burst: trimmed(BASE_CHARGE.t1), c_chain: trimmed(BASE_CHARGE.t1),
   c_topple: trimmed(BASE_CHARGE.t2), c_bash: trimmed(BASE_CHARGE.t2), c_first: trimmed(BASE_CHARGE.t2), c_allin: trimmed(BASE_CHARGE.t2), c_brink: EXTRA_CHARGE.q_remedy,
 };
+/** the five supers of journal Passes SU1 / SU2: their charge by level (the level 1 time measured at AC-12's test, ×0.93, ×0.86, ×0.8, ×0.74 to 0.05 s, the pattern of the other skills) */
+export const SUPER_CHARGE: Record<string, Times> = {
+  b_rend: [4.6, 4.3, 3.95, 3.7, 3.4], b_wind: [4.2, 3.9, 3.6, 3.35, 3.1], b_hobble: [4.0, 3.7, 3.45, 3.2, 2.95], b_crack: [4.4, 4.1, 3.8, 3.5, 3.25], b_daze: [6.6, 6.15, 5.7, 5.3, 4.9],
+};
 export const SKILLS: Record<string, SkillDef> = {
   ...Object.fromEntries(Object.entries(BASE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: trimmed(t), source: SOURCE[id] }])),
   ...Object.fromEntries(Object.entries(SIGNATURE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'challenge' as const }])),
   ...Object.fromEntries(Object.entries(TOWN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'challenge' as const }])),
   ...Object.fromEntries(Object.entries(EXTRA_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
   ...Object.fromEntries(Object.entries(WHEN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
+  ...Object.fromEntries(Object.entries(SUPER_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
 };
 
 export const clampLevel = (n: number): number => Math.max(1, Math.min(MAX_LEVEL, Math.round(n)));

@@ -105,6 +105,12 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   // moment multiplies (AUTO_RULES.when: with a base of ×1.2, pressing blindly did as well as waiting); the reprieve a support whose effect is its role's
   c_counter: { family: 'offensive', powerK: 0.6 }, c_topple: { family: 'offensive', powerK: 0.6 }, c_allin: { family: 'offensive', powerK: 0.6 }, c_burst: { family: 'offensive', powerK: 0.6 },
   c_chain: { family: 'offensive', powerK: 0.6 }, c_bash: { family: 'offensive', powerK: 0.6 }, c_first: { family: 'offensive', powerK: 0.6 }, c_brink: { family: 'support', boost: { dur: 1, dmg: 1, gauge: 1 } },
+  // the five supers of journal Passes SU1 / SU2 (the operator's « je pense qu'il faudra ajouter d'autres super ( avec choregraphie genere ) », 13/12/2026, his sheet https://claude.ai/artifact/Pk33qpvmnjrHSKEefZ2E2U, SU-1 to SU-10;
+  // SU-1 « A · Cinq rôles nouveaux, tous au rang « super » (le rang suit le rôle) », his note word for word « il faut que tu rentres plus en details car oui les super sont fait piur que ce soit des attaques
+  // mi-fortes mais surtout des points de cassage pour preparer l'ultime lors que l'adversaire est brise »): a super is a mid-strong blow that weighs on the gauge (×1.3 on the gauge, between the Tourbillon's three blows and the Wild blow's 1.6) and breaks one thing more for a time (AUTO_RULES.supers): the armour (×1.3 power), the wind, the legs
+  // (the blow cannot be dodged), the guard (the blow goes through it), the head (a freeze of 5.5 s, SU-7 « Construire à ces nombres (2,5 s) », his note « plutot 5-6 secondes »: a slow charge, a lighter blow, a long gap)
+  b_rend: { family: 'offensive', powerK: 1.3, gaugeK: 1.3 }, b_wind: { family: 'offensive', gaugeK: 1.3 }, b_hobble: { family: 'offensive', gaugeK: 1.3 },
+  b_crack: { family: 'offensive', gaugeK: 1.3, pierce: true }, b_daze: { family: 'offensive', powerK: 0.8, gaugeK: 1 },
 };
 /** DB5-3 « 5 × le temps de charge » (A3): the heavy blow comes back this many times its charge time at level 1 after its charge begins (SY-02); the skills since
  *  PB-1 their gap between two uses (AUTO_BRUTE.gap) */
@@ -165,6 +171,7 @@ export const AUTO_ROLES: Record<string, { role: AutoRole; gap: keyof typeof AUTO
   // the conditional skills (journal Passe SC2): a role each, every one a technique (SK-1)
   c_counter: { role: 'counter', gap: 'R' }, c_topple: { role: 'topple', gap: 'M' }, c_allin: { role: 'allin', gap: 'M' }, c_burst: { role: 'burst', gap: 'R' },
   c_chain: { role: 'chain', gap: 'R' }, c_bash: { role: 'bash', gap: 'M' }, c_first: { role: 'first', gap: 'M' }, c_brink: { role: 'reprieve', gap: 'L' },
+  b_rend: { role: 'rend', gap: 'M' }, b_wind: { role: 'winded', gap: 'M' }, b_hobble: { role: 'hobble', gap: 'M', undodge: true }, b_crack: { role: 'crack', gap: 'M', pierce: true }, b_daze: { role: 'daze', gap: 'L' },
 };
 /** a skill's rank (the operator's SK-1 « Adopter ces trois étiquettes », the sheet https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX, journal Passe SK2): its role decides it, without exception: an exploit an ultimate, a breaker a
  *  super, every other skill a technique (a ward and a support never strike: techniques). Its family (offensive, defensive, support) says what it does, its role when
@@ -172,7 +179,7 @@ export const AUTO_ROLES: Record<string, { role: AutoRole; gap: keyof typeof AUTO
 export type SkillRank = 'technique' | 'super' | 'ultimate';
 /** the roles that give a rank above a technique (SK-1: an exploit an ultimate, a breaker a super; the operator's NC-9 « Garder la règle », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4: the finisher an
  *  ultimate too, « « finir » donne une ultime, une défense ou un soutien reste une technique ») */
-export const RANK_OF_ROLE: Partial<Record<AutoRole, SkillRank>> = { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super' };
+export const RANK_OF_ROLE: Partial<Record<AutoRole, SkillRank>> = { exploit: 'ultimate', finisher: 'ultimate', laststand: 'ultimate', breaker: 'super', rend: 'super', winded: 'super', hobble: 'super', crack: 'super', daze: 'super' };
 export const rankOfRole = (role: AutoRole): SkillRank => RANK_OF_ROLE[role] ?? 'technique';
 export const skillRank = (id: string): SkillRank => { const r = AUTO_ROLES[id]?.role; return r ? rankOfRole(r) : 'technique'; };
 /** the four brought (SK-2 « Quatre places : une ultime au plus, une super au plus »): at most this many of a rank; two ultimates won 73 % of the planner's finals
@@ -515,6 +522,8 @@ export const AUTO_CONDS_BY_ROLE: Record<AutoRole, readonly AutoCond[]> = {
   // the conditional skills (journal Passe SC2): 'auto' waits for their moment; the others as any skill's
   counter: ['auto', 'ready', 'finish', 'never'], topple: ['auto', 'ready', 'foeGauge', 'finish', 'never'], allin: ['auto', 'ready', 'finish', 'never'], burst: ['auto', 'ready', 'finish', 'never'],
   chain: ['auto', 'ready', 'finish', 'never'], bash: ['auto', 'ready', 'finish', 'never'], first: ['auto', 'ready', 'start', 'never'], reprieve: ['auto', 'hurt', 'ready', 'never'],
+  // the supers of journal Passes SU1 / SU2, as measured: the automatic's first, then as soon as ready, in an opening, at the start
+  rend: ['auto', 'ready', 'open', 'start'], winded: ['auto', 'ready', 'open', 'start'], hobble: ['auto', 'ready', 'open', 'start'], crack: ['auto', 'ready', 'open', 'start'], daze: ['auto', 'ready', 'open', 'start'],
 };
 /** the conditions the plan's page offers for a skill: its role's (a skill without one: its family's) */
 export function autoCondsFor(id: string): readonly AutoCond[] {
