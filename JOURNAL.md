@@ -596,7 +596,7 @@ Aucune décision A3 (SK-7 reste : la signature s'apprend toujours au défi ordin
 
 ### Non fait [?]
 - Le coup d'œil de l'opérateur : la voie jouée en vrai, un dernier défi livré dans l'arène (la fiche, le duel, la page des résultats avec ses trois cartes) ; je n'ai vu en navigateur que la ligne, la question et la fiche avant le sable, pas un duel de bout en bout.
-- La lecture de SR-4 (trois cartes de stats et leçon du sable aussi au dernier défi gagné) à lui confirmer ; si elle lui paraît trop généreuse, la retirer coûte une condition dans `applyChallenge`.
+- ~~La lecture de SR-4 (trois cartes de stats et leçon du sable aussi au dernier défi gagné) à lui confirmer~~ : **confirmée par l'opérateur le 13/12/2026, mot pour mot « Oui, garder »** (la question lui a été posée à la fin de la passe : « Ma lecture de SR-4 (trois cartes de stats et leçon du sable aussi au dernier défi gagné) te convient ? »). Rien à changer dans le code.
 - Les planches et le film des cinq supers (SU-10) : toujours pas faits.
 
 ## À reprendre (par priorité)
@@ -615,7 +615,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
-- **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (SU-8) est construite** (Passe SU4 : un dernier défi, une fois par rival sorti du titre, qui enseigne sa super ; sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT lue six sur six) : son essai en jeu, et **ma lecture de SR-4 « Comme tout défi »** (un dernier défi gagné donne aussi les trois cartes de stats et la leçon du sable ; perdu, il est quand même consommé) à lui confirmer ; rien de joué à l'œil en arène (pas de planches ni de film).
+- **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (SU-8) est construite** (Passe SU4 : un dernier défi, une fois par rival sorti du titre, qui enseigne sa super ; sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT lue six sur six) : son essai en jeu ; sa lecture de SR-4 « Comme tout défi » (un dernier défi gagné donne aussi les trois cartes de stats et la leçon du sable ; perdu, il est quand même consommé) est **confirmée** (« Oui, garder », 13/12/2026) ; rien de joué à l'œil en arène (pas de planches ni de film).
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
   duel (NK-25, « je juge à mon essai »), les conditions et les combinaisons (SC2, SC4), les rangs, les signatures et les compétences de la
   ville (SK2, SK4), les cinématiques (CI2), la préparation « La Brute » (BL3).
