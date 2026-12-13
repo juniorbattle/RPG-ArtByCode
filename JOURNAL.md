@@ -599,6 +599,33 @@ Aucune décision A3 (SK-7 reste : la signature s'apprend toujours au défi ordin
 - ~~La lecture de SR-4 (trois cartes de stats et leçon du sable aussi au dernier défi gagné) à lui confirmer~~ : **confirmée par l'opérateur le 13/12/2026, mot pour mot « Oui, garder »** (la question lui a été posée à la fin de la passe : « Ma lecture de SR-4 (trois cartes de stats et leçon du sable aussi au dernier défi gagné) te convient ? »). Rien à changer dans le code.
 - Les planches et le film des cinq supers (SU-10) : toujours pas faits.
 
+## Passe VX30 — Les cinq supers vus dans l'arène : planche, film et duels entiers (2026-12-13)
+
+Demande de la séance de coordination, relayant l'opérateur (« Oui, dessiner ») : faire dessiner les cinq supers de la Passe SU2 en « L'éclat », sans emprunter le dessin d'une autre compétence, et lui remettre la planche et le film (SU-10) avant toute fusion. Branche à part `vx30-supers-dessins`, **rien fusionné dans `main`**.
+
+### Constat d'abord : les dessins existaient déjà [OK]
+- Je les avais crus empruntés (je l'avais dit à l'opérateur) : **c'était faux**. Mon `grep` cherchait les ids des compétences dans `skillShapes.ts` au lieu des noms de formes. Depuis la Passe SU2 chaque super a **son dessin** (`fendarmure`, `haletant`, `jarret`, `brisegarde`, `assomme`, `src/arena/fx/skillShapes.ts`) et sa recette (`attack(...)` dans `fxRecipes.ts`), et sa chorégraphie (`fendre`, `souffle`, `faucher`, `briser`, `assommer`, `src/arena/cineMoves.ts`). Seuls le son et la charge sont empruntés (`looksOf`), comme la règle le veut. **Aucun fichier de `src/` n'a donc changé dans cette passe.** Rectification à porter à la séance de coordination : sa demande de « dessiner » reposait sur mon erreur.
+
+### Ce qui est fait [OK]
+- **La planche** : chacun des cinq effets à quatre instants, joué sur la cible (Marek) dans l'arène de la page (`__fx.play`), de nuit, de midi et sous le mouvement réduit : 20 captures par passe, 60 en tout. Lues une à une : les cinq se distinguent (Fend-armure une coupe dorée en diagonale puis des éclats blancs ; Souffle coupé un souffle bleu-blanc à hauteur de ventre puis des arcs concentriques ; Jarret tranché des traînées rouges et or au ras des jambes ; Brise-garde un faisceau doré vertical et des arcs qui se fendent ; Assommoir un halo et des étoiles au-dessus de la tête). Mesure sur chaque capture : 0,000 % de noir pur, 0,00 % de blanc écrêté, aucune erreur de page ni de shader.
+- **Les duels entiers** : un par super, de nuit et de midi (dix), l'`update` et le `render` de l'arène pas à pas à 1/60 s jusqu'au K.O., cinématiques allumées ; Ren porte le super (kit `t1`, le super, `d1`, `s1`) face au rival qui l'enseigne, sur la première graine de 1 à 400 dont le script joue la cinématique du super (la graine 1 pour tous). Tous vont au K.O., **0 erreur de page ou de shader, 0 image vide** (l'écran échantillonné toutes les 20 images hors cinématique : luminance moyenne au plus bas 44 de nuit et 92 de midi, jamais proche de 0) :
+  - Fend-armure contre Marek : 101,3 s, 4 usages (3 touches, 1 gardé), 4 cinématiques (11,1 s) ;
+  - Souffle coupé contre Tobin : 108,9 s, 5 usages (5 touches), 3 cinématiques ;
+  - Jarret tranché contre Vessa : 143,1 s, 6 usages (5 touches, 1 gardé), 3 cinématiques ;
+  - Brise-garde contre Rhosk : 197,2 s, 8 usages (8 touches), 4 cinématiques (10,2 s) ;
+  - Assommoir contre Orla : 133,6 s, 5 usages (4 touches, 1 gardé), 4 cinématiques (10,5 s).
+  Ren perd les dix duels (la page de l'arène met le Ren d'une partie neuve contre le rival de la poule) : sans rapport avec l'effet. Le plus long cadre mesuré : 7,6 à 18,9 ms, dans un Chrome muet sans cadence imposée (pas une mesure de budget : celle-ci est de la Passe VX28).
+- **Le film** : dix segments de 9,7 s à 30 images par seconde (de 1,2 s avant la première cinématique du super jusqu'à 6,5 s après), nuit puis midi pour chacun des cinq, une légende par segment ; l'image est celle du canevas de l'arène, **sans le HUD**. Planches, trois images de cinématique par super et film remis à l'opérateur par la séance de coordination.
+- **Validations** : `tsc --noEmit` propre, `npm run art:validate` 0 erreur, `npm test` 1107 sur 1107, `npm run build` réussi (l'arbre est celui de `main`).
+
+### Un incident de capture, pas du jeu [?]
+Au premier jeu de captures de nuit, **une image** (Jarret tranché à 0,12 s) est sortie uniforme (1,4 Ko). Un pixel NaN peut noircir toute l'image par le bloom (`AGENTS.md`), je l'ai donc cherché : le même effet rejoué **26 fois** (20 pas de 0,04 s, 6 fois la séquence même de la capture fautive en pages neuves) donne des images **identiques à l'octet** et jamais vides ; refait entier, il n'a pas reparu. J'en conclus une image vide de la capture par `clip` de Chrome, pas du dessin. Le script reprend maintenant toute image uniforme et les compte (0 reprise aux passes finales). Mon premier test ne comptait que le noir pur (0, 0, 0) et ne l'avait pas vue : il mesure désormais aussi la luminance moyenne.
+
+### Non fait [?]
+- **Le regard de l'opérateur** sur la planche et le film, avant toute fusion de ce qu'il voudrait retoucher (rien à fusionner tant qu'il n'a pas demandé de retouche : `main` a déjà les dessins).
+- Les duels entiers n'ont pas été joués **sous le mouvement réduit** (seules les captures des effets le sont) ; ni les variantes des cinq (elles n'en ont pas).
+- Le dernier défi (SU4) n'a pas été joué de bout en bout dans cette passe ; **ma lecture de SR-4** (un dernier défi gagné donne aussi les trois cartes de stats, la leçon du sable et le plan adapté ; perdu, il est quand même consommé) reste à lui faire confirmer.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -615,7 +642,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
-- **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (SU-8) est construite** (Passe SU4 : un dernier défi, une fois par rival sorti du titre, qui enseigne sa super ; sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT lue six sur six) : son essai en jeu ; sa lecture de SR-4 « Comme tout défi » (un dernier défi gagné donne aussi les trois cartes de stats et la leçon du sable ; perdu, il est quand même consommé) est **confirmée** (« Oui, garder », 13/12/2026) ; rien de joué à l'œil en arène (pas de planches ni de film).
+- **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (SU-8) est construite** (Passe SU4 : un dernier défi, une fois par rival sorti du titre, qui enseigne sa super ; sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT lue six sur six) : son essai en jeu ; sa lecture de SR-4 « Comme tout défi » (un dernier défi gagné donne aussi les trois cartes de stats et la leçon du sable ; perdu, il est quand même consommé) est **confirmée** (« Oui, garder », 13/12/2026) ; **vus dans l'arène à la Passe VX30** (planche de nuit et de midi, dix duels entiers sans erreur, film des cinq) : à son regard ; les dessins existaient déjà (SU2).
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
   duel (NK-25, « je juge à mon essai »), les conditions et les combinaisons (SC2, SC4), les rangs, les signatures et les compétences de la
   ville (SK2, SK4), les cinématiques (CI2), la préparation « La Brute » (BL3).
