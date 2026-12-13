@@ -416,6 +416,21 @@ L'opérateur, sur le défaut relevé en Passe AU6 : « Oui, corrige-les ».
 - **Reste — [?].** À 390 × 844 (téléphone debout), la phrase de quelques personnages est plus large que l'écran (quatre en français, un en anglais sur la place de la halle). C'était déjà le cas avant ; non traité.
 - **Pensée** : deux éléments fixés chacun à son coin finissent par se rencontrer dès qu'une langue ou un jour allonge l'un d'eux ; la mesure doit porter sur le texte lu, pas sur les boîtes, dont la marge ne porte que le voile.
 
+## Passe VX27 — Vérification des effets de compétences, avant l'essai (2026-12-12)
+
+La question de l'opérateur, avant la page d'essai : « je veux m'assurer que tous nos effets/competences sont pret et etabli ? » Vérification seule, sur `main` à `6e82866` :
+aucun changement dans le jeu.
+
+- **[OK] Inventaire** (`recipeOf`, `SPELL_OF`, le catalogue de sons, `MOVE_OF`) : 52 entrées, les 41 compétences du catalogue, le coup puissant et les compétences propres aux rivaux. Chacune a un dessin
+  propre (25 attaques, 9 protections, 15 soutiens, 3 sorts), aucun dessin en double, un son (l'emprunté, `looksOf`), 0 sans effet, 0 sans son ; 8 jouent une cinématique chorégraphiée (VX24).
+- **[OK] Automatique** : typecheck, `art:validate` (0 erreur), tests 1086 sur 1086, build.
+- **[OK] Duels entiers dans l'arène** (navigateur, Chrome muet) : le catalogue en 11 kits de quatre contre les sept rivaux, de nuit puis de jour ; les 22 duels vont au K.O.,
+  sans erreur de page ni de shader. Seul message : l'avertissement de compilation X3595 déjà consigné (Passe VX25), une fois au chargement.
+- **[OK] Une image par effet** (la page de l'arène, chaque recette jouée et avancée) : les 51 dessins et leurs trois sorts rendus ; planche remise à l'opérateur.
+- **[?] Non couvert** : le jugement de l'œil en mouvement et à la main (son essai) ; quelques protections et soutiens sont discrets sur une seule image (Taille éclair, Feinte, Peau de fer,
+  Garde de riposte, Arc-boutement, Concentration, Sursis) : à juger en jeu, aucun retouché ici. Le crochet `__fx.play` ne voit pas les effets lancés par le duel lui-même : le nombre de
+  recettes réellement jouées n'est pas compté.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
