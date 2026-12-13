@@ -572,6 +572,15 @@ Rien dans le jeu n'est modifié : `git status` propre avant ce journal, aucun fi
 ### Pensée
 Une voie de plus pour une même compétence ne pèse que sur le joueur qui la prend ; ici seul le curieux du laboratoire défie, et il gagnerait dix points de titres si la super était gratuite. La mesure dit surtout que le coût de la voie (un créneau de plus pour un dernier défi) est ce qui la garde à sa place, tardive, à côté de l'achat de Maître Corvin.
 
+## Passe SU4 — La seconde voie des supers : ses réponses, puis sa construction (2026-12-13)
+
+Suite de la Passe SU3. L'opérateur a rempli la fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT (« Fiche remplie », six sur six, aucune note, tous à la recommandation). Ses réponses, mot pour mot (collection `decisions`) :
+- **SR-1** « A · Les rivaux sortis du titre, encore en ville, seuls ».
+- **SR-2** « A · Par le coup emprunté : Marek Fend-armure, Tobin Souffle coupé, Vessa Jarret tranché, Rhosk Brise-garde, Orla Assommoir ; Cassius et Ilse aucune ».
+- **SR-3** « A · Un dernier défi à part, une fois par rival sorti du titre : après le défi ordinaire (qui enseigne toujours la signature), le même rival en propose un dernier qui enseigne la super (un créneau, même lieu et même heure) ».
+- **SR-4** « A · Comme tout défi : 10 pièces ou 5 de renom ». **SR-5** « A · Garder ses prix et sa boutique telle quelle ». **SR-6** « A · Reçu : la course reste, remesurée à la construction ».
+Aucune décision A3 (SK-7 reste : la signature s'apprend toujours au défi ordinaire).
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
