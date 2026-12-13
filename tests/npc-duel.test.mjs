@@ -263,7 +263,8 @@ test('GP-13 on the townsfolk\'s fights (the rebase on chantier 2, journal Passe 
   // the band's fight opens the sheet, no straight way to the arena
   assert.match(U, /if \(o\.action\.type === 'fightCatch' && this\.st\.v2\?\.challenge\) this\.openChallengeSheet\(\);/);
   // its stake by kind, no skill to learn and no word of a challenge's vigour
-  assert.match(U, /const teach = ch\.reprisal \|\| ch\.kind \? null : challengeSkill\(s, who\);/);
+  // (since journal Passe SU4 a last challenge teaches the rival's super: `ch.last ? lastSkill(s, who) : challengeSkill(s, who)`)
+  assert.match(U, /const teach = ch\.reprisal \|\| ch\.kind \? null : ch\.last \? lastSkill\(s, who\) : challengeSkill\(s, who\);/);
   assert.match(U, /ch\.kind === 'caught' && ch\.caught \? tx\('prep\.challenge\.caught', \{ item: itemName\(ch\.caught\.item\), fine: CAUGHT_LOST \* ch\.caught\.fine \}\)/);
   assert.match(U, /ch\.kind === 'seize' \? tx\('prep\.challenge\.seize', \{ item: itemName\(PASSERS\[who\]\?\.item \?\? ''\), name: masterName\(who\), n: SEIZE\.coinsLost \}\)/);
   for (const k of ['prep.challenge.caught', 'prep.challenge.seize']) { assert.ok(EN[k], k); assert.ok(FR[k], `${k} in French`); }

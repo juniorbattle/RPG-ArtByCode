@@ -8,7 +8,7 @@ import { RIVALS } from '../narrative/roster';
 import { num, skillName, tx, type TextKey } from '../narrative/text';
 import { PEOPLE } from '../narrative/people';
 import { GENERICS } from '../narrative/generics';
-import { SKILL_BOOK } from '../combat/skillbook';
+import { SIGNATURE_DAY, SKILL_BOOK } from '../combat/skillbook';
 import { AUTO_ROLES, autoCondOf, autoCondsFor, autoKitFor, kitRankFault, skillRank } from '../combat/autoData';
 import { AUTO_RULES, type AutoCond, type AutoRole } from '../combat/auto';
 import { COND_TEXT } from '../simulation/v2skills';
@@ -304,9 +304,11 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     // a rival's signature says whom it was learnt from (SK-4), and a skill a fighter of the town teaches its teacher (NC-10: « Apprise de Lucan Rook »)
     const from = k?.signature ? RIVALS[k.signature]?.name ?? k.signature : k?.teacher ? PEOPLE[k.teacher]?.name ?? GENERICS[k.teacher]?.name ?? k.teacher : null;
     const sig = from ? tx('ui.skill.signature', { name: from }) : '';
+    // a super a rival gives in a last challenge, beside Master Corvin's shop (journal Passe SU4: the operator's SR-2)
+    const lastLine = k?.lastBy ? tx('ui.skill.lastBy', { name: RIVALS[k.lastBy]?.name ?? k.lastBy, day: SIGNATURE_DAY }) : '';
     const when = placeOf(id) >= 0 ? `<p class="ab pm-when">${esc(manual() ? tx('ui.sk.handDetail') : whenText(st, id, foe))}</p>` : '';
     const role = roleName(id);
-    detail.innerHTML = `<p class="nm">${esc(skillName(id))}</p>${why ? `<p class="ab sk-why">${esc(why)}</p>` : ''}<p class="what">${esc(cap(tx(FAMILY[k?.family ?? 'offensive'])))} · ${esc(rankName(id))}${role ? ` · ${esc(tx('ui.skill.role', { role }))}` : ''} · ${tx('v2.skills.level', { level: lv })}</p><p class="ab">${esc(doesWhat(f))}</p>${when}${cmpHtml(f, up ? skillFigures(st, id, up.level, vs) : null, up?.level ?? lv)}${vsLine ? `<p class="what">${esc(vsLine)}</p>` : ''}<p class="what">${esc(next)}</p>${sig ? `<p class="what">${esc(sig)}</p>` : ''}`;
+    detail.innerHTML = `<p class="nm">${esc(skillName(id))}</p>${why ? `<p class="ab sk-why">${esc(why)}</p>` : ''}<p class="what">${esc(cap(tx(FAMILY[k?.family ?? 'offensive'])))} · ${esc(rankName(id))}${role ? ` · ${esc(tx('ui.skill.role', { role }))}` : ''} · ${tx('v2.skills.level', { level: lv })}</p><p class="ab">${esc(doesWhat(f))}</p>${when}${cmpHtml(f, up ? skillFigures(st, id, up.level, vs) : null, up?.level ?? lv)}${vsLine ? `<p class="what">${esc(vsLine)}</p>` : ''}<p class="what">${esc(next)}</p>${sig ? `<p class="what">${esc(sig)}</p>` : ''}${lastLine ? `<p class="what">${esc(lastLine)}</p>` : ''}`;
     fit();
   };
   const slotOf = (fk: string): number => (/^slot:\d$/.test(fk) ? +fk.slice(5) : -1);

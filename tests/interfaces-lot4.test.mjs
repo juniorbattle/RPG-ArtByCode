@@ -176,7 +176,8 @@ test('IA-09, C-18, C-16, C-11: a refusal says what it costs, Corra says what is 
   assert.match(line, new RegExp(`Mara sent me: you took what was theirs\\. Pay me ${L.LAW.payOff} coins`));
   assert.match(inFrench(() => DL.linesOf(r, 'corra')[0]), new RegExp(`Mara m’envoie : tu as pris ce qui lui appartenait\\. Paie-moi ${L.LAW.payOff} pièces`));
   // a challenge's offer says it is once a phase (the refusal's words stay)
-  assert.match(TOWN, /tag && o\.ok && o\.action\.type === 'challenge' \? `<span class="cost">\$\{esc\(tx\('ui\.oncePhase'\)\)\}<\/span>`/);
+  // (since journal Passe SU4 the tag of a last challenge says « once a rival »: the same span, the key by the action's `last`)
+  assert.match(TOWN, /tag && o\.ok && o\.action\.type === 'challenge' \? `<span class="cost">\$\{esc\(tx\(\(o\.action as \{ last\?: boolean \}\)\.last \? 'ui\.onceRival' : 'ui\.oncePhase'\)\)\}<\/span>`/);
   assert.equal(EN['ui.oncePhase'], 'once a phase'); assert.equal(FR['ui.oncePhase'], 'une fois par phase');
 });
 

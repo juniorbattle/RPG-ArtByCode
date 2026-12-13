@@ -13,7 +13,7 @@ import { DYNAMIC_DATA } from './dynamic';
 
 export type SkillSource = 'start' | 'buy' | 'train' | 'challenge';
 /** `looks`: the skill whose effects' recipe and sound it borrows (no new art: the operator's NC-10 « Ainsi », journal Passe SK4) */
-export interface SkillInfo { id: DynActionId; family: 'offensive' | 'defensive' | 'support'; source: SkillSource; price?: number; teacher?: string; signature?: string; looks?: string }
+export interface SkillInfo { id: DynActionId; family: 'offensive' | 'defensive' | 'support'; source: SkillSource; price?: number; teacher?: string; signature?: string; lastBy?: string; looks?: string }
 
 const ren = (o: Partial<DynActionDef> & Pick<DynActionDef, 'id' | 'name' | 'family'>): DynActionDef => ({
   owner: 'ren', kind: 'skill', prep: 0.35, impactAt: 0.16, follow: 0.26, recover: 0.12, damage: 0, resist: 0, anim: o.family === 'offensive' ? 'skillOff' : o.family === 'defensive' ? 'skillDef' : 'skillSup', ...o,
@@ -100,10 +100,11 @@ export const SKILL_BOOK: Record<string, SkillInfo> = {
   c_allin: { id: 'c_allin', family: 'offensive', source: 'buy', price: 45, looks: 'm_wild' }, c_burst: { id: 'c_burst', family: 'offensive', source: 'buy', price: 40, looks: 'k_sunder' },
   c_chain: { id: 'c_chain', family: 'offensive', source: 'buy', price: 35, looks: 't1' }, c_brink: { id: 'c_brink', family: 'support', source: 'buy', price: 40, looks: 's1' },
   // the five supers (the operator's SU-2 « A · Les cinq » and SU-8 « A · Maître Corvin les vend toutes (55 / 55 / 60 / 60 / 70) », his sheet https://claude.ai/artifact/Pk33qpvmnjrHSKEefZ2E2U, journal
-  // Passes SU1 / SU2; his note on SU-8, a second way by the challenges won, is « à déterminer »: not built); each borrows another skill's sound
-  b_rend: { id: 'b_rend', family: 'offensive', source: 'buy', price: 55, looks: 'm_ironfall' }, b_wind: { id: 'b_wind', family: 'offensive', source: 'buy', price: 55, looks: 'm_wild' },
-  b_hobble: { id: 'b_hobble', family: 'offensive', source: 'buy', price: 60, looks: 'm_lunge' }, b_crack: { id: 'b_crack', family: 'offensive', source: 'buy', price: 60, looks: 'k_sunder' },
-  b_daze: { id: 'b_daze', family: 'offensive', source: 'buy', price: 70, looks: 'm_shoulder' },
+  // Passes SU1 / SU2; his note on SU-8, a second way by the challenges won, answered on the sheet https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT, journal Passes SU3 / SU4: SR-1 « A · Les rivaux sortis du titre, encore en ville, seuls »,
+  // SR-2 « A · Par le coup emprunté : Marek Fend-armure, Tobin Souffle coupé, Vessa Jarret tranché, Rhosk Brise-garde, Orla Assommoir ; Cassius et Ilse aucune » (`lastBy`: the rival who gives it in a last challenge)); each borrows another skill's sound
+  b_rend: { id: 'b_rend', family: 'offensive', source: 'buy', price: 55, lastBy: 'marek', looks: 'm_ironfall' }, b_wind: { id: 'b_wind', family: 'offensive', source: 'buy', price: 55, lastBy: 'tobin', looks: 'm_wild' },
+  b_hobble: { id: 'b_hobble', family: 'offensive', source: 'buy', price: 60, lastBy: 'vessa', looks: 'm_lunge' }, b_crack: { id: 'b_crack', family: 'offensive', source: 'buy', price: 60, lastBy: 'rhosk', looks: 'k_sunder' },
+  b_daze: { id: 'b_daze', family: 'offensive', source: 'buy', price: 70, lastBy: 'orla', looks: 'm_shoulder' },
   c_bash: { id: 'c_bash', family: 'offensive', source: 'buy', price: 35, looks: 't2' }, c_first: { id: 'c_first', family: 'offensive', source: 'buy', price: 30, looks: 't2' },
 };
 /** the skill whose recipe and sound an action plays (its own, or the one it borrows: NC-10) */
@@ -124,6 +125,9 @@ export function skillAction(id: string): DynActionDef {
 export const SIGNATURE_DAY = 6;
 /** each rival's signature attack (SK-7) */
 export const SIGNATURES: Record<string, string> = Object.fromEntries(Object.values(SKILL_BOOK).filter((k) => k.signature).map((k) => [k.signature!, k.id]));
+
+/** the super each rival gives in a last challenge (the operator's SR-2, journal Passe SU4): Cassius and Ilse give none */
+export const LAST_SKILL: Record<string, string> = Object.fromEntries(Object.values(SKILL_BOOK).filter((k) => k.lastBy).map((k) => [k.lastBy!, k.id]));
 
 /** the skill a fighter teaches by a challenge won (null: none) */
 export function taughtBy(fighter: string): string | null {

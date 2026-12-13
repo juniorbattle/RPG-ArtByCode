@@ -36,6 +36,7 @@ try {
   if (!policy) throw new Error(`no policy "${pn}" (known: ${[...Object.keys(L.POLICIES), ...Object.keys(L.SCRIPTS)].join(', ')})`);
   const out = arg('json'), named = arg('rules'), rules = named ?? 'v2';
   // the winner's card (journal Passe CV1): how the laboratory's players take it, and how many are offered and taken
+  if (arg('last')) L.LAB_LAST.on = arg('last') !== '0';
   { const C = await server.ssrLoadModule('/src/simulation/v2cards.ts'); if (arg('pick')) L.LAB_CARDS.pick = arg('pick'); if (arg('cards')) C.CARD_RULES.offered = +arg('cards'); if (arg('picks')) C.CARD_RULES.picks = +arg('picks'); }
   if (!['classic', 'dynamic', 'v2', 'auto'].includes(rules)) throw new Error(`no rules "${rules}" (known: classic, dynamic, v2, auto)`);
   const table = (st) => T.standings(st).map((r, i) => `  ${String(i + 1).padStart(2)}. ${(r.id === 'player' ? st.player.name : RIVALS[r.id].name).padEnd(14)} ${String(r.points).padStart(2)} pts  rep ${String(r.reputation).padStart(3)}${r.id === 'player' ? '' : `  ${st.competitors[r.id].healthState.padEnd(7)} prep ${st.competitors[r.id].preparation}`}`).join('\n');

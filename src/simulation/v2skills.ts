@@ -2,7 +2,7 @@ import { clamp, type GameState, type V2State } from './state';
 import type { Emit } from './advance';
 import type { ActionDef } from './actions';
 import { isV2, v2KitOf } from './v2';
-import { SIGNATURES, SIGNATURE_DAY, SKILL_BOOK, taughtBy } from '../combat/skillbook';
+import { LAST_SKILL, SIGNATURES, SIGNATURE_DAY, SKILL_BOOK, taughtBy } from '../combat/skillbook';
 import { MAX_LEVEL, chargeTime } from '../combat/skills';
 import { joined, skillName, tx, type TextKey } from '../narrative/text';
 import { sandRefusal } from './v2rivals';
@@ -67,9 +67,15 @@ export function challengeSkill(s: GameState, fighter: string): string | null {
   return id && levelOf(s, id) < TRAIN_CAP ? id : null;
 }
 
-/** a challenge won against this fighter (lot V4): its skill learnt, or raised up to the training's cap (GP-16); null when the fighter teaches none, or none more */
-export function learnFromChallenge(s: GameState, fighter: string, emit: Emit): string | null {
-  const id = challengeSkill(s, fighter);
+/** the super a last challenge won against this rival teaches (the operator's SR-3, journal Passe SU4): theirs by SR-2, none for Cassius and Ilse, none either once the player holds it at the training's cap */
+export function lastSkill(s: GameState, fighter: string): string | null {
+  const id = LAST_SKILL[fighter];
+  return id && levelOf(s, id) < TRAIN_CAP ? id : null;
+}
+
+/** a challenge won against this fighter (lot V4): its skill learnt, or raised up to the training's cap (GP-16); null when the fighter teaches none, or none more; a last challenge teaches the rival's super instead (`last`) */
+export function learnFromChallenge(s: GameState, fighter: string, emit: Emit, last = false): string | null {
+  const id = last ? lastSkill(s, fighter) : challengeSkill(s, fighter);
   if (!id) return null;
   const r = learnOrRaise(s, id, TRAIN_CAP);
   emit({ kind: 'action', id: `skill:${r}`, cause: `challenge:${fighter}`, visible: true, text: r === 'learnt' ? tx('v2.skill.learnt', { skill: skillName(id) }) : tx('v2.skill.raised', { skill: skillName(id), level: levelOf(s, id) }) });

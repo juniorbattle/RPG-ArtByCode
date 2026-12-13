@@ -174,7 +174,7 @@ export interface V2State {
   /** a challenge put to a fighter in town, waiting for its bout on the sand (lot V4), and the day each fighter was last challenged; `kind` (journal Passe PN1, the
    *  operator's GP-01 « Les deux : se battre quand on est pris, et prendre de force »): 'caught' the fight of a thief caught (`caught` what is at stake), 'seize' a
    *  passer-by's piece demanded by force, 'encounter' the fight of an event's answer or of Lio's quest (src/simulation/v2encounter.ts) */
-  challenge?: { who: string; day: number; stake?: 'coins' | 'name'; reprisal?: boolean; kind?: 'caught' | 'seize' | 'encounter'; caught?: V2Caught; encounter?: V2EncounterFight };
+  challenge?: { who: string; day: number; stake?: 'coins' | 'name'; last?: boolean; reprisal?: boolean; kind?: 'caught' | 'seize' | 'encounter'; caught?: V2Caught; encounter?: V2EncounterFight };
   /** a thief caught, the fine not yet paid (journal Passe PN1, the operator's GP-03 « Gagné : on s’échappe sans amende (la pièce reste) »): who caught the player (the
    *  keeper by day, Wynn of the watch at night, the passer-by), whom the theft was from, the piece, the fine's cap; settled by paying or by fighting, nothing else in between */
   caught?: V2Caught;
@@ -184,6 +184,8 @@ export interface V2State {
    *  for, and the last day it waits */
   reprisal?: { by: string; until: number };
   challenged?: Record<string, number>;
+  /** the day each rival gave the player a last challenge (the operator's SR-3 « A · Un dernier défi à part, une fois par rival sorti du titre », journal Passe SU4): once a rival, apart from the ordinary challenge's once a phase; absent until one is put */
+  lastChallenged?: Record<string, number>;
   /** the marks in Sergeant Hale's ledger (lot L2a, the operator's EV-2 « Un soupçon qui dure, une sortie par la restitution » and L2-2 « Des marques
    *  (Recommandé) », journal Passes EVL2 / EVL4): one per theft caught or found at dawn, a number apart from the reputation (the name the Cité gives) */
   marks?: number;

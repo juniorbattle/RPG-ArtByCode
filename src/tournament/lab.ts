@@ -165,6 +165,9 @@ function referenceV2(st: GameState): Action {
 /** the laboratory's quests (a measuring switch, never the game's: the quests a policy takes, all by default) */
 /** the curious player's spare purse (a measuring switch of the laboratory, never the game's) */
 export const CURIOUS_SPARE = { coins: 45 };
+/** the curious player takes the last challenges of the rivals out of the title and brings the super one teaches, in place of its support (journal Passe SU4: the operator's SR-3 « A · Un dernier
+ *  défi à part », SR-6 « Reçu : la course reste, remesurée à la construction »); `tournament-lab.mjs --last=0` turns it off, the control of before */
+export const LAB_LAST = { on: true };
 export const LAB_QUESTS: { only: readonly string[] | null } = { only: null };
 /** `spare`: the purse the quests that only cost (the treatise, the sharps paid off) leave untouched: 8 for the planner, who earns by its jobs; the curious player, living on its
  *  winnings that buy its gear, keeps its next piece's price (journal Passe QE2: with the treatise bought from the 8 coins kept, its titles fell from 17.5 to 8.75 % on 400 games) */
@@ -316,6 +319,11 @@ function curiousV2(st: GameState): Action {
     const four = [...kit.loadout] as string[]; four[i] = k.id;
     if (!kitRankFault(four)) return { type: 'setLoadout', skills: four };
   }
+  // a super won in a last challenge takes the place of the support (journal Passe SU4): the start kit holds no super, so NC-12's same-rank rule above never carries one
+  if (LAB_LAST.on) {
+    const sup = Object.values(SKILL_BOOK).find((k) => k.lastBy && (kit.levels[k.id] ?? 0) > 0 && !(kit.loadout as string[]).includes(k.id)), i = (kit.loadout as string[]).findIndex((id) => SKILL_BOOK[id]?.family === 'support');
+    if (sup && i >= 0 && !(kit.loadout as string[]).some((id) => skillRank(id) === 'super')) { const four = [...kit.loadout] as string[]; four[i] = sup.id; if (!kitRankFault(four)) return { type: 'setLoadout', skills: four }; }
+  }
   // a blade received by a bargain's pair waits in the bag since GP-20 (journal Passe PN1): taken in hand from the gear page, as a player does (found at PN1's rebase on GP4)
   if (st.v2?.gear?.weapon !== 'imported-blade' && st.v2?.gear?.bag.includes('imported-blade')) return { type: 'equip', item: 'imported-blade' };
   // the watch wants a word: settle with Sergeant Hale
@@ -392,7 +400,11 @@ function curiousV2(st: GameState): Action {
   const challenge = (): Action | null => {
     const stake = st.player.coins >= 30 ? 'coins' as const : st.player.reputation >= 15 ? 'name' as const : null;
     if (!stake) return null;
-    for (const who of ['orla', 'ilse', 'vessa', 'marek', 'cassius', 'rhosk', 'tobin', 'aldric', 'ambrose', 'lucan', 'piers', 'kell']) { const a = at(PEOPLE[who].v2at?.place ?? PEOPLE[who].place, { type: 'challenge', who, stake }); if (a) return a; }
+    const put = (who: string, last?: true): Action | null => at(PEOPLE[who].v2at?.place ?? PEOPLE[who].place, last ? { type: 'challenge', who, stake, last } : { type: 'challenge', who, stake });
+    for (const who of ['orla', 'ilse', 'vessa', 'marek', 'cassius', 'rhosk', 'tobin']) { const a = put(who); if (a) return a; }
+    // then the last challenge of a rival out of the title it has fought since the cut, before the town's fighters (journal Passe SU4)
+    if (LAB_LAST.on) for (const who of ['marek', 'tobin', 'vessa', 'rhosk', 'orla']) { const a = put(who, true); if (a) return a; }
+    for (const who of ['aldric', 'ambrose', 'lucan', 'piers', 'kell']) { const a = put(who); if (a) return a; }
     return null;
   };
   // watches its next opponent at practice when it can: wherever they train since lot L3 (EV-11 « Observer tout adversaire »)

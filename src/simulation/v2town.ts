@@ -3,7 +3,8 @@ import type { ActionDef } from './actions';
 import type { Emit } from './advance';
 import { drinkDraught } from './v2questData';
 import { isV2 } from './v2';
-import { learnFromChallenge, sandLesson, challengeSkill } from './v2skills';
+import { learnFromChallenge, sandLesson, challengeSkill, lastSkill } from './v2skills';
+import { LAST_SKILL } from '../combat/skillbook';
 import { keepOutcomeNote } from './v2notes';
 import { offerChallengeCards } from './v2cards';
 import { GEAR, SHOPS, soldAt, type ShopId } from './gear';
@@ -66,6 +67,21 @@ export function challengeable(s: GameState, who: string): string | null {
   if (c.phaseStatus !== 'gate' && c.phaseStatus !== 'third') return tx('v2.challenge.crown', { name: p.name });
   return fightsToday(s, who) ? tx('v2.challenge.fights', { name: p.name }) : null;
 }
+/** is this rival out of the title: the cut's four others (`gate`), then the losers of the semi-finals (`third`) */
+const outOfTitle = (s: GameState, who: string): boolean => { const c = s.competitors[who]; return !!c && (c.phaseStatus === 'gate' || c.phaseStatus === 'third'); };
+/** a rival's last challenge (the operator's SR-1 to SR-4, the sheet https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT, journal Passe SU4: « A · Un dernier défi à part, une fois par rival sorti du titre :
+ *  après le défi ordinaire (qui enseigne toujours la signature), le même rival en propose un dernier qui enseigne la super (un créneau, même lieu et même heure) », the stake of any challenge):
+ *  listed with a rival out of the title who has a super (src/combat/skillbook.ts `LAST_SKILL`) and none given yet */
+const lastListed = (s: GameState, who: string): boolean => !!LAST_SKILL[who] && s.day >= RIVALS_CHALLENGE_DAY && outOfTitle(s, who) && s.v2?.lastChallenged?.[who] === undefined;
+/** why a last challenge cannot be put to this rival now (null: it can): none to give, still in the title, already given, the ordinary one of the second half not fought yet */
+export function lastChallengeWhy(s: GameState, who: string): string | null {
+  const name = PEOPLE[who]?.name ?? who;
+  if (!LAST_SKILL[who]) return tx('v2.last.none', { name });
+  if (s.day < RIVALS_CHALLENGE_DAY || !outOfTitle(s, who)) return tx('v2.last.notOut', { name });
+  if (s.v2?.lastChallenged?.[who] !== undefined) return tx('v2.last.done', { name });
+  const o = s.v2?.challenged?.[who];
+  return o === undefined || o < RIVALS_CHALLENGE_DAY ? tx('v2.last.first', { name }) : null;
+}
 /** the fighters a challenge can be offered to at this place: the three, the generic fighters, and from day 6 the rivals in town */
 // (the muscle waiting for a debt offers no sport: lot L2b)
 const candidates = (s: GameState): string[] => Object.values(PEOPLE).filter((p) => placeOf(p, true) === s.place && (CHALLENGERS[p.id] || GENERICS[p.id] || (s.day >= RIVALS_CHALLENGE_DAY && RIVALS[p.id])) && !(p.id === MUSCLE && s.v2?.reprisal)).map((p) => p.id);
@@ -121,7 +137,7 @@ export type V2TownAction =
   | { type: 'payFine' }
   | { type: 'fightCatch' }
   | { type: 'seize'; who: string }
-  | { type: 'challenge'; who: string; stake: Stake }
+  | { type: 'challenge'; who: string; stake: Stake; last?: true }
   | { type: 'challengeResult'; outcome: DuelOutcome }
   | { type: 'cancelChallenge' }
   | { type: 'checkGear' };
@@ -239,9 +255,16 @@ export const V2_TOWN_ACTIONS: { [K in V2TownAction['type']]: ActionDef<Extract<V
   },
   challenge: {
     by: (a) => a.who,
-    list: (s) => (isV2(s) ? candidates(s).flatMap((who) => (['coins', 'name'] as Stake[]).map((stake) => ({ type: 'challenge' as const, who, stake }))) : []),
+    list: (s) => (isV2(s) ? [...candidates(s).flatMap((who) => (['coins', 'name'] as Stake[]).map((stake) => ({ type: 'challenge' as const, who, stake }))),
+      // a rival out of the title adds its last challenge (journal Passe SU4)
+      ...candidates(s).filter((who) => lastListed(s, who)).flatMap((who) => (['coins', 'name'] as Stake[]).map((stake) => ({ type: 'challenge' as const, who, stake, last: true as const })))] : []),
     // the skill a win teaches, by its name (journal Passe SK2: a signature says who teaches it, SK-4)
-    label: (s, a) => { const k = teacherOf(s, a.who); return tx(a.stake === 'coins' ? (k ? 'v2.challenge.labelCoins' : 'v2.challenge.labelCoinsPlain') : k ? 'v2.challenge.labelName' : 'v2.challenge.labelNamePlain', { name: fighterName(a.who), n: STAKE[a.stake], skill: k ? skillName(k) : '' }); },
+    label: (s, a) => {
+      const k = a.last ? lastSkill(s, a.who) : teacherOf(s, a.who), coins = a.stake === 'coins';
+      const key = a.last ? (coins ? (k ? 'v2.challenge.lastCoins' : 'v2.challenge.lastCoinsPlain') : k ? 'v2.challenge.lastName' : 'v2.challenge.lastNamePlain')
+        : coins ? (k ? 'v2.challenge.labelCoins' : 'v2.challenge.labelCoinsPlain') : k ? 'v2.challenge.labelName' : 'v2.challenge.labelNamePlain';
+      return tx(key, { name: fighterName(a.who), n: STAKE[a.stake], skill: k ? skillName(k) : '' });
+    },
     cost: () => 0,
     // the slot is spent at the result (challengeResult); the tag says it now (rule P2, journal Passe EVL1); the coins staked are put on the table at once
     later: () => 1,
@@ -251,19 +274,20 @@ export const V2_TOWN_ACTIONS: { [K in V2TownAction['type']]: ActionDef<Extract<V
       const p = PEOPLE[a.who];
       if (!p || !STAKE[a.stake]) return tx('v2.challenge.who');
       const why = challengeable(s, a.who); if (why) return why;
+      if (a.last) { const lw = lastChallengeWhy(s, a.who); if (lw) return lw; }
       if (placeOf(p, true) !== s.place || !presentAt(p, s.place, s.slot, true) || (p.days && (s.day < p.days[0] || s.day > p.days[1]))) return tx('avail.notNow', { name: p.name });
       if (boutToday(s)) return tx('refuse.boutFirst');
       if (s.v2?.challenge) return tx('v2.challenge.pending');
       if (a.who === MUSCLE && s.v2?.reprisal) return tx('v2.reprisal.notSport', { name: p.name });
       const last = s.v2?.challenged?.[a.who];
-      if (last !== undefined && phaseOf(last) === phaseOf(s.day)) return tx(phaseOf(s.day) === 1 ? 'v2.challenge.oncePool' : 'v2.challenge.onceCup', { name: p.name });
+      if (!a.last && last !== undefined && phaseOf(last) === phaseOf(s.day)) return tx(phaseOf(s.day) === 1 ? 'v2.challenge.oncePool' : 'v2.challenge.onceCup', { name: p.name });
       if (a.stake === 'coins' && s.player.coins < STAKE.coins) return tx('v2.challenge.poor', { n: STAKE.coins });
       return a.stake === 'name' && s.player.reputation < STAKE.name ? tx('v2.challenge.nameless', { n: STAKE.name }) : null;
     },
     apply: (s, a, _r, emit) => {
       if (a.stake === 'coins') s.player.coins -= STAKE.coins;
-      s.v2!.challenge = { who: a.who, day: s.day, stake: a.stake };
-      emit({ kind: 'action', id: 'challenge', cause: 'action:challenge', visible: true, text: tx(a.stake === 'coins' ? 'v2.challenge.logCoins' : 'v2.challenge.logName', { name: fighterName(a.who), n: STAKE[a.stake] }) });
+      s.v2!.challenge = { who: a.who, day: s.day, stake: a.stake, ...(a.last ? { last: true } : {}) };
+      emit({ kind: 'action', id: 'challenge', cause: 'action:challenge', visible: true, text: tx(a.last ? (a.stake === 'coins' ? 'v2.challenge.lastLogCoins' : 'v2.challenge.lastLogName') : a.stake === 'coins' ? 'v2.challenge.logCoins' : 'v2.challenge.logName', { name: fighterName(a.who), n: STAKE[a.stake] }) });
     },
   },
   challengeResult: {
@@ -382,7 +406,8 @@ export function applyChallenge(s: GameState, o: DuelOutcome, emit: Emit): void {
   if (ch.kind === 'caught') { applyCaught(s, ch.caught!, o, emit); return; }
   if (ch.kind === 'seize') { applySeize(s, who, o, emit); return; }
   if (ch.kind === 'encounter') { applyEncounterFight(s, ch, o, emit); return; }
-  (v.challenged ??= {})[who] = s.day;
+  // a last challenge is counted apart from the ordinary one's once a phase (journal Passe SU4)
+  if (ch.last) (v.lastChallenged ??= {})[who] = s.day; else (v.challenged ??= {})[who] = s.day;
   // Master Corvin's note of the challenge (lot 3 of « La Brute »), outside the fingerprint
   keepOutcomeNote(s, o, 'challenge');
   const stake = ch.stake ?? 'name';
@@ -399,7 +424,7 @@ export function applyChallenge(s: GameState, o: DuelOutcome, emit: Emit): void {
       s.flags['sand-cleared'] = true;
       if (s.flags[`sand:${s.day}`] || s.flags[`sand:${s.day + 1}`]) emit({ kind: 'consequence', id: 'rhosk:beaten', cause: `challenge:${who}`, visible: true, text: tx('v2.sand.challengeLog') });
     }
-    learnFromChallenge(s, who, emit);
+    learnFromChallenge(s, who, emit, !!ch.last);
     // a rival beaten on the sand changes its plan too (GP-15 « Les rivaux s’adaptent, la rumeur le dit »: « après une défaite contre toi »)
     adaptPlan(s, who, 'beaten');
     // the sand's lesson (BL1-4 « Au lot 3 : la ville nourrit le build »): the first blow of the plan under the cap rises a level

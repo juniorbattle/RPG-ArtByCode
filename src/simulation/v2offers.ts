@@ -52,7 +52,7 @@ export function offerKey(st: Pick<GameState, 'day'> & Partial<Pick<GameState, 'f
   if (type === 'restitute') return `restitute:${st.v2?.thefts?.length ?? 0}:${st.v2?.marks ?? 0}`;
   if (type === 'workDebt') return `workDebt:${st.v2?.debt ?? 0}`;
   if (type === 'faceMuscle' || type === 'payMuscle') return `${type}:${st.v2?.reprisal?.by ?? ''}:${st.v2?.reprisal?.until ?? 0}`;
-  if (type === 'challenge') return `${type}:${String(a.who)}:${phaseOf(st.day)}`;
+  if (type === 'challenge') return `${type}:${String(a.who)}:${phaseOf(st.day)}${a.last ? ':last' : ''}`;
   // the rehearsal by the bout it prepares and what is known of that opponent: new with the next opponent, and again once their plan is seen (GP-16)
   if (type === 'rehearse') { const n = 'tournament' in st ? nextBoutOf(st as GameState) : null; return `rehearse:${n?.foe ?? ''}:${n ? scoutTier(st as GameState, n.foe) : 0}`; }
   return `${type}:${JSON.stringify(rest)}`;

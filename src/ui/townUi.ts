@@ -41,7 +41,7 @@ import { autoBoutOf, autoForms, autoNextBout, autoReactions, handIn, type NextBo
 import { GENERICS } from '../narrative/generics';
 import { CAUGHT_LOST, SEIZE, STAKE, STEAL_REP, forced } from '../simulation/v2town';
 import { PASSERS } from '../simulation/v2barter';
-import { challengeSkill, levelOf } from '../simulation/v2skills';
+import { challengeSkill, lastSkill, levelOf } from '../simulation/v2skills';
 import { AUTO_RULES, type AutoAction, type AutoFighter } from '../combat/auto';
 import { AUTO_STYLES, autoResistsOf, autoStatesOf } from '../combat/autoData';
 import { roleName } from './skills';
@@ -545,7 +545,7 @@ export class TownUi {
    *  answered */
   private optionButton(o: ActionOption, after?: () => void, tag = true, gate?: (go: () => void, line: HTMLButtonElement) => void): HTMLButtonElement {
     // a challenge is once a phase: said on the offer, not only at the refusal (the operator's IA-09, C-11 of journal Passe IA1)
-    const b = el('button', 'pm-btn', `<span>${esc(shortLabel(o))}${o.ok ? '' : `<span class="why">${esc(o.reason ?? '')}</span>`}</span>${tag ? costTag(o) : ''}${tag && o.ok && o.action.type === 'challenge' ? `<span class="cost">${esc(tx('ui.oncePhase'))}</span>` : ''}`);
+    const b = el('button', 'pm-btn', `<span>${esc(shortLabel(o))}${o.ok ? '' : `<span class="why">${esc(o.reason ?? '')}</span>`}</span>${tag ? costTag(o) : ''}${tag && o.ok && o.action.type === 'challenge' ? `<span class="cost">${esc(tx((o.action as { last?: boolean }).last ? 'ui.onceRival' : 'ui.oncePhase'))}</span>` : ''}`);
     b.disabled = !o.ok;
     b.addEventListener('click', () => {
       const go = (): void => { this.run(o.action); after?.(); };
@@ -817,14 +817,14 @@ export class TownUi {
     // what the player knows of their way of fighting: a rival's scouting; a fighter of the town's style once fought (its model's kit)
     const known = r ? scoutLines(s, who) : g && model && hasFought(s, who) ? [styleText(g.profile, name)] : [];
     // a townsperson's fight (journal Passe PN1): what a win and a loss settle, no skill to learn
-    const teach = ch.reprisal || ch.kind ? null : challengeSkill(s, who);
+    const teach = ch.reprisal || ch.kind ? null : ch.last ? lastSkill(s, who) : challengeSkill(s, who);
     const stake = ch.kind === 'caught' && ch.caught ? tx('prep.challenge.caught', { item: itemName(ch.caught.item), fine: CAUGHT_LOST * ch.caught.fine })
       : ch.kind === 'seize' ? tx('prep.challenge.seize', { item: itemName(PASSERS[who]?.item ?? ''), name: masterName(who), n: SEIZE.coinsLost })
       : ch.kind === 'encounter' && ch.encounter ? (ch.encounter.quest ? tx('prep.challenge.sharps', { price: QUEST.sharpsPrice }) : tx('prep.challenge.encounter', { n: ENCOUNTERS[ch.encounter.id].coins }))
       : ch.reprisal ? tx('prep.challenge.reprisal') : ch.stake === 'coins' ? tx('prep.challenge.stakeCoins', { n: STAKE.coins, back: 2 * STAKE.coins }) : tx('prep.challenge.stakeName', { n: STAKE.name });
     const win = teach ? tx(levelOf(s, teach) > 0 ? 'prep.challenge.raise' : 'prep.challenge.teach', { skill: skillName(teach) }) : '';
     const vs = b ? this.autoVsHtml(b.ren, b.foe, autoForms(b), name, known.length > 0 && (!r || scoutTier(s, who) >= 1)) : '';
-    return `<p class="pm-sub">${esc(tx(ch.kind === 'caught' ? 'v2.caught.title' : ch.kind === 'seize' ? 'v2.seize.title' : ch.kind === 'encounter' ? 'v2.encounter.fightTitle' : ch.reprisal ? 'v2.challenge.reprisal' : 'v2.challenge.title'))} · ${esc(tx('ui.dayN', { day: s.day }))}</p><div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(title)}</p></div></div>`
+    return `<p class="pm-sub">${esc(tx(ch.kind === 'caught' ? 'v2.caught.title' : ch.kind === 'seize' ? 'v2.seize.title' : ch.kind === 'encounter' ? 'v2.encounter.fightTitle' : ch.reprisal ? 'v2.challenge.reprisal' : ch.last ? 'v2.challenge.lastTitle' : 'v2.challenge.title'))} · ${esc(tx('ui.dayN', { day: s.day }))}</p><div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(name)}</h2><p class="pm-sub">${esc(title)}</p></div></div>`
       // what is at stake and what a win gives come first, before the table and what is known (C-12 of journal Passe IA1: the stake was the last thing the column held, under its fade)
       + (like ? `<p class="pm-sub">${esc(like)}</p>` : '')
       + this.trainReminder(s) + `<p class="pm-sub">${esc(stake)}</p>${win ? `<p class="pm-sub">${esc(win)}</p>` : ''}${ch.reprisal || ch.kind ? '' : `<p class="pm-sub">${esc(tx('prep.challenge.cards', { n: CARD_RULES.challengeOffered }))}</p><p class="pm-sub">${esc(tx('v2.result.noVigour'))}</p>`}`
