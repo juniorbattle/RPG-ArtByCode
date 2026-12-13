@@ -404,7 +404,7 @@ void drawFx(vec2 p, float t, int L, float px) {
   } else if (k == 4) {
     // trois fils en zigzag qui bouclent le corps, figés puis qui se brisent
     float snap = sat(sec / 0.10), fade = 1.0 - sat((sec - 0.30) / 0.30);
-    float flick = sec < 0.14 ? floor(sec * 34.0) : 0.0;
+    float flick = sec < 0.14 && uFew < 0.5 ? floor(sec * 34.0) : 0.0;
     if (fade > 0.0) {
       float w = 0.020 * fade;
       for (int j = 0; j < 3; j++) {

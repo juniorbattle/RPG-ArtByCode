@@ -473,6 +473,25 @@ un effet changé, c'est une retouche d'un effet, dans `baseShapes.ts`.
 Une vérification par l'inventaire des recettes (« un dessin par compétence ») disait le travail fait alors que onze effets, les plus vus, ne passaient pas par le style : le test à écrire d'abord
 est « quels pas de recette sont encore des premières primitives ».
 
+## Passe VX29 — Dernier contrôle des effets communs par la méthode du skill (2026-12-13)
+
+Après la fusion de la Passe VX28, l'opérateur : « un dernier check pour t'assurer que touts les effets sont conformes et finaliser correctement par notre skill » ; et, sur les supers : « sinon oui je pense qu'il faudra ajouter d'autres super ( avec choregraphie genere ) ».
+
+### Contrôles faits (README §§ 7 et 8) [OK]
+- **Banc** (`tools/vfx-lab.mjs bench`, les dix modules `socle-*`) : planches `couches`, `temps`, `controle` (gris, gros plan ×2,6) ; 41 instants chacun : **aucun pixel noir pur** (pas de NaN), blanc écrêté au plus 2,42 % (le K.O., la croix) et 1,07 % (la rupture), les huit autres sous 0,4 %.
+- **Dans l'arène, tous les instants de chaque effet, toutes variantes** (garde, garde lourde, rupture, K.O., lâcher, lueur, charges 1 à 3, attentes 1 à 3, signes, six états, coupes, poussière) : de nuit, de jour et **sous le mouvement réduit** : 0,000 % de noir pur, aucun programme refusé, aucune erreur de page.
+- Gardes de GLSL : ni `atan`, ni `pow` d'un négatif (les puissances prennent `sat(...)`), ni bruit par pixel, ni division par une valeur qui peut s'annuler.
+- Son : une recette, un son (les ids n'ont pas bougé ; `tests/audio-sfx` passe). Coût et chargement : mesurés à la Passe VX28.
+
+### Trouvé et corrigé [OK]
+- La paralysie (`etat`, `uKind` 4) faisait « tressauter » ses verrous pendant les 0,14 premières secondes même sous le **mouvement réduit** : la règle RG-5 veut que rien ne tressaute. Corrigé (`uFew`), plus un test qui le garde.
+
+### Limite connue [?]
+Le banc ne montre que la variante 0 d'une forme ; les variantes (paliers, états, coupes) se jugent dans l'arène, ce qui est fait ici par captures image par image, pas encore à l'essai de l'opérateur.
+
+### Les supers
+Décidé par l'opérateur : en ajouter d'autres, avec chorégraphie. Le rang suit le rôle (un super est un « casseur ») ; un kit n'en porte qu'un (SK-2). C'est une tâche de conception à part : fiche de décisions d'abord (quels supers, qui les enseigne, leurs nombres mesurés), puis chorégraphies dans `src/arena/cineMoves.ts`.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en

@@ -386,6 +386,10 @@ test('the effects every duel shares are « L\'éclat » too: a blow stopped, a g
   assert.equal(R.FORM_RECIPES.formUp.element, 'gold'); assert.equal(R.FORM_RECIPES.formUpFoe.element, 'fire');
   // the bench reads the game's shapes, never a copy
   for (const id of BASE_IDS) assert.match(fs.readFileSync(path.join(ROOT, `art-lab/vfx/socle-${id}.mjs`), 'utf8'), new RegExp(`BASE_SHAPES\\.${id};`), id);
+  // under the reduced motion nothing jerks: the paralysis's locks stop flickering, the slivers are thinned (the setting's rule, RG-5)
+  assert.match(E.ECLAT_SHAPES.etat.glsl, /float flick = sec < 0\.14 && uFew < 0\.5/);
+  assert.ok(BASE_IDS.filter((id) => /uFew > 0\.5/.test(E.ECLAT_SHAPES[id].glsl)).length >= 4, 'the shapes with many slivers thin them');
+  assert.ok(!BASE_IDS.some((id) => /\bnoise\(|Math\.random|atan\(/.test(E.ECLAT_SHAPES[id].glsl)), 'no atan, no per-pixel noise: no NaN, no compile cost');
   // the variant reaches the shader
   assert.equal(T.eclatMaterial('charge', 'gold', false, { value: 1 }, false, 3).uniforms.uKind.value, 3);
   const { engine, calls } = recorder(); new D.FxDirector(engine).play(R.RECIPES.charge2, { source: unit(-2), target: unit(2) });
