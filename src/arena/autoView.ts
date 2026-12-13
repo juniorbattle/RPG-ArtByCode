@@ -1,4 +1,4 @@
-import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoRoleAny, type AutoStateId } from '../combat/auto';
 import { autoFoe, autoRaceSheet, autoRen } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
@@ -91,7 +91,7 @@ interface State {
   sts: Partial<Record<AutoStateId, { until: number; dose: number; since: number }>>;
   /** what a conditional skill reads (journal Passe SC2, as the duel keeps it): when this fighter last dodged, guarded or parried, when one of its skills last struck and
    *  which; and its charges' quickening and slowing (the mark reads the condition when the blow would arrive) */
-  defAt?: number; skillAt?: number; skillRole?: AutoRole; disarmedUntil?: number; hasteUntil: number; slowUntil: number;
+  defAt?: number; skillAt?: number; skillRole?: AutoRoleAny; disarmedUntil?: number; hasteUntil: number; slowUntil: number;
 }
 
 /** the HUD's reading of one fighter */

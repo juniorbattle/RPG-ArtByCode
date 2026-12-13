@@ -492,6 +492,26 @@ Le banc ne montre que la variante 0 d'une forme ; les variantes (paliers, états
 ### Les supers
 Décidé par l'opérateur : en ajouter d'autres, avec chorégraphie. Le rang suit le rôle (un super est un « casseur ») ; un kit n'en porte qu'un (SK-2). C'est une tâche de conception à part : fiche de décisions d'abord (quels supers, qui les enseigne, leurs nombres mesurés), puis chorégraphies dans `src/arena/cineMoves.ts`.
 
+## Passe SU1 — D'autres supers : la fiche de décisions, rien de construit (2026-12-13)
+
+Suite de la Passe VX29 (l'opérateur, 13/12/2026 : « je pense qu'il faudra ajouter d'autres super ( avec choregraphie genere ) », après « Nous n'avons que 3 supers ? 5 ultimes ? cela parait peu surtout pour les super »). Séance lancée par la séance de coordination ; consigne : proposer d'abord sur une fiche, ne rien construire avant sa lecture.
+
+### Ce qui est fait [OK]
+- **Cinq candidats conçus et mesurés**, chacun sur un levier du duel que rien ne touche, chacun un **rôle neuf rangé « super »** (le rang suit le rôle, comme « finir » → ultime, NC-9) : `rend` (la Défense du rival −50 % pendant 12 s, coup ×1,3), `winded` (son Endurance −40 % pendant 12 s : la jauge monte presque 1,7 fois plus vite), `hobble` (plus d'esquive pendant 14 s), `crack` (plus de garde pendant 14 s, le coup perce), `daze` (figé 2,5 s, sans garde ni esquive, donc « exposé »). Écartés : un plancher de jauge (même levier que Tourbillon), la vidange des usages (recoupe Sap).
+- **Mécaniques neutres dans le jeu** (`src/combat/auto.ts`) : types `AutoRoleSup` / `AutoRoleAny`, `AUTO_RULES.supers`, les marques (`rendUntil`, `windedUntil`, `hobbleUntil`, `crackUntil`) lues par la défense, l'endurance, l'esquive et la garde, le gel de `daze`, `AUTO_BIG_TRIAL` (la liste des rôles d'essai, vide dans le jeu : `AUTO_BIG_ROLES` garde ses quatre, que `tests/combos-sc4.test.mjs` fige). Aucune compétence du jeu ne porte ces rôles : rien ne change tant qu'une compétence ne les prend pas. Les candidats ne sont posés que par le laboratoire (`src/lab/supers.ts`, `tools/auto-supers.mjs`, `duelsOf` de `tools/auto-lab.mjs` reçoit un rappel `each`).
+- **Mesures** (test d'AC-12, `--equal`, 120 graines, moyenne des sept rivaux, poule / tableau / finale ; chaque candidat prend la place du soutien du kit de départ) : départ 85 / 66 / 51 ; Tourbillon 79 / 61 / 46 ; Coup sauvage 86 / 63 / 58 ; Fente du Nord 86 / 71 / 65 ; **Fend-armure 81 / 63 / 59** (k 0,5, ×1,3) ; **Souffle coupé 80 / 59 / 59** (k 0,4) ; **Jarret tranché 83 / 63 / 52** (14 s) ; **Brise-garde 80 / 60 / 51** (14 s) ; **Assommoir 85 / 70 / 61** (2,5 s). Sans leur effet (même coup, même charge) : 75 / 52 / 47, 77 / 52 / 47, 79 / 60 / 47, 76 / 52 / 39, 66 / 41 / 32 : c'est l'effet qui paie. Aucun ne domine (la Fente du Nord reste première à la finale), aucun n'est mort. Par duel : 5 à 7 lancers, environ 4 coups pleins ; la marque couvre 36 à 46 % d'un duel (9 % pour l'Assommoir), sous les 60 % de NK-21.
+- **Réglages trouvés** : la première passe (k 0,3, durées 10 s) laissait Fend-armure à 71 / 51 / 46 et Jarret / Brise-garde à 52 en finale ; remontés à k 0,5 avec ×1,3 et durées 14 s (le choix reste à l'opérateur, une note de la fiche).
+- **La fiche** https://claude.ai/artifact/Pk33qpvmnjrHSKEefZ2E2U (`fiche-arbitrages`, privée, `db` déclarée, SU-1 à SU-10) : le principe (SU-1 un rôle de plus rangé super, SU-2 combien), les cinq supers (SU-3 à SU-7, chiffres, chorégraphie en une phrase), la source (SU-8 Maître Corvin les vend 55 / 55 / 60 / 60 / 70 sans créneau), la course (SU-9), la construction (SU-10 planches et film avant la fusion).
+
+### Vérifié [OK]
+`npx tsc --noEmit` propre ; `npm test` : 1086 réussis, 1 échec (`combos-sc4`, la liste figée de `AUTO_BIG_ROLES`) corrigé en sortant les rôles d'essai dans `AUTO_BIG_TRIAL`, le fichier repasse (8 / 8). Le build et `art:validate` passent après la correction (0 erreur) ; la suite complète est relancée juste avant le commit.
+
+### Non fait [?]
+Les parties entières de la course (200 parties tenues à l'écart) ne sont pas remesurées : les joueurs du laboratoire n'achètent aucun de ces supers, la course est attendue inchangée (comme SK5, NK-14), à confirmer à la construction. Aucune donnée de jeu, aucun mot, aucun son, aucune chorégraphie, aucun dessin n'est ajouté : tout cela attend la lecture de la fiche. Cette branche n'est pas fusionnée.
+
+### Pensée
+Un super « différent » ne se fait pas en variant les nombres du casseur : les trois existants cassent tous la jauge. Il faut un levier de plus (Défense, Endurance, esquive, garde, arrêt). Le test d'AC-12 le dit net : l'effet seul vaut 5 à 30 points de victoires de Ren aux étapes tardives.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
