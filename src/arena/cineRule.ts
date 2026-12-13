@@ -32,3 +32,17 @@ export const CINE_RULE: CineRule = {
   tiers: [{ tier: 'ultra', roles: ['exploit', 'finisher', 'laststand'], land: 'hit', free: true }, { tier: 'super', roles: ['breaker', 'rend', 'winded', 'hobble', 'crack', 'daze'], land: 'hit' }],
   side: 'both', max: 3, gap: 20, ko: true,
 };
+
+/** How much later than a moment's last blow the replay may date that blow (journal Passe VX31). A moment's times come from the duel's log, rounded to the hundredth;
+ *  the replay stamps an event with its own clock, the step (1/120 s) at which it reaches the line, so the same blow arrives up to half a hundredth plus a step after
+ *  the moment's `end`. With a margin of 1e-6 it arrived about 0.003 s late in most cinematics and was told twice: once by the cinematic, once by the arena's catch-up
+ *  that plays the duel on under it. */
+export const CINE_TOLD_SLACK = 0.015;
+
+/** an event the cinematic of `q` has already told, so the arena's catch-up stays silent on it: the blows of its action and the release that sent it (`until` the
+ *  moment's `end`). Pure, so the tests hold it against the replay's own events. */
+export function toldByCine(e: { type: string; from?: unknown; who?: unknown; action?: unknown; t?: number }, q: { who: string; action: string; until: number } | null): boolean {
+  if (!q) return false;
+  const late = (e.t ?? 0) <= q.until + CINE_TOLD_SLACK;
+  return late && ((e.type === 'impact' && e.from === q.who && e.action === q.action) || (e.type === 'chargeRelease' && e.who === q.who));
+}

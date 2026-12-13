@@ -7,7 +7,7 @@ import { AutoReplay, type ReplayEvent, type Seat } from './autoView';
  *  (`tools/auto-lab.mjs cinematics`) and the tests run it in Node; the arena plays a cinematic at each moment it returns (src/arena/cineDirector.ts).
  *  Presentation only: the duel, its script and its result never change. */
 
-export { CINE_RULE, type CineLand, type CineRule, type CineTier, type CineTierRule } from './cineRule';
+export { CINE_RULE, CINE_TOLD_SLACK, toldByCine, type CineLand, type CineRule, type CineTier, type CineTierRule } from './cineRule';
 import { CINE_RULE as RULE, type CineRule, type CineTier } from './cineRule';
 
 export interface CineMoment {

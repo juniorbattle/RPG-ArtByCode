@@ -37,6 +37,7 @@ import type { ChargedDuel, ChargeTier } from '../combat/charge';
 import type { CombatFx } from './fx/combatFx';
 import type { PieceId } from '../audio/plan';
 import type { CineMoment } from './cine';
+import { toldByCine } from './cineRule';
 import type { CineBackdrop, CineRun } from './cineDirector';
 import { bindCap } from '../input/caps';
 
@@ -689,7 +690,7 @@ export class ArenaApp {
    *  told; their sounds and effects not: the cinematic told them); a lesson the duel reaches holds it there */
   private cineCatchUp(m: CineMoment): void {
     const a = this.auto; if (!a) return;
-    this.cineQuiet = { who: m.who, action: m.action, until: m.end + 1e-6 };
+    this.cineQuiet = { who: m.who, action: m.action, until: m.end };
     const step = a.D.dt, until = m.end + 0.18;
     while (!a.over && !this.paused && a.t < until - 1e-9) { a.step(step); this.onEvents(a.drain()); }
     this.acc = 0;
@@ -697,8 +698,7 @@ export class ArenaApp {
   }
   /** an event a cinematic already told (its action's blows and release) */
   private quietOf(e: ReplayEvent): boolean {
-    const q = this.cineQuiet; if (!q) return false;
-    return (e.type === 'impact' && e.from === q.who && e.action === q.action && (e.t ?? 0) <= q.until) || (e.type === 'chargeRelease' && e.who === q.who && (e.t ?? 0) <= q.until);
+    return toldByCine(e, this.cineQuiet);
   }
   /** how far a fighter's offensive skill lunges toward the other (presentFighters' own reach: its strike frame's reach on its sheet) */
   private lungeOf(seat: FighterId): number {

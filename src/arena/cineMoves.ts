@@ -154,11 +154,11 @@ export const MOVES: Record<MoveId, Move> = {
     beats: { gather: 0.52, dash: 0.34, stop: 0.1, follow: 0.8, slow: 0.66 },
     a: {
       keys: [{ k: 0, at: S() }, { k: 0.6, at: S(-0.35), ex: 'out' }, { k: 1, at: S(-0.35) }, { k: 1.3, at: C(-1.8), y: 2.9, z: 0.5, ex: 'lin' }, { k: 1.7, at: C(-0.8), y: 2.4, z: 0.2, ex: 'lin' }, { k: 2, at: C(), ex: 'in' }, { k: 3, at: C() }, { k: 4, at: C() }],
-      cels: [{ k: 0, f: 'charge.0' }, { k: 0.6, f: 'chargeHi.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 1.45, f: 'heavy.1', trail: true }, { k: 2, f: 'heavy.2' }, { k: 2.7, f: 'heavy.3' }, { k: 3.5, f: 'recover.0' }, { k: 3.8, f: 'ready.0' }],
+      cels: [{ k: 0, f: 'charge.0' }, { k: 0.6, f: 'chargeHi.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 1.45, f: 'heavy.1', trail: true }, { k: 2, f: 'heavy.2' }, { k: 2.7, f: 'heavy.3' }, { k: 3.5, f: 'ready.0' }],
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 2, at: T() }, { k: 2.2, at: T(0.15), y: 0.2, ex: 'out' }, { k: 2.5, at: T(0.35), y: 0.55, ex: 'lin' }, { k: 3, at: T(0.5), ex: 'in' }, { k: 3.5, at: T(0.6), ex: 'lin' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 1.2, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 2.3, f: 'hit.1' }, { k: 3.6, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.2, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 2.3, f: 'hit.1' }, { k: 3.6, f: 'recover.0' }, { k: 3.9, f: 'ready.0' }],
     },
     cues: [{ k: 0.6, do: 'glint', on: 'A' }, { k: 1, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2.12, do: 'cut', on: 'B' }, { k: 2, do: 'quake', on: 'B' }, { k: 3, do: 'dust', on: 'B' }],
   },
@@ -167,11 +167,11 @@ export const MOVES: Record<MoveId, Move> = {
     beats: { gather: 0.45, dash: 0.3, stop: 0.1, follow: 0.85, slow: 0.66 },
     a: {
       keys: [{ k: 0, at: S() }, { k: 0.5, at: S(-0.2), ex: 'out' }, { k: 1, at: S(-0.2) }, { k: 1.6, at: C(-0.9), ex: 'in' }, { k: 2, at: C(0.1), ex: 'lin' }, { k: 2.6, at: C(0.1) }, { k: 3.2, at: C(-0.2), ex: 'out' }, { k: 4, at: C() }],
-      cels: [{ k: 0, f: 'skillOff.0' }, { k: 0.5, f: 'skillOff.1', trail: true }, { k: 1, f: 'heavy.0', trail: true }, { k: 1.6, f: 'strike.1', trail: true }, { k: 2, f: 'strike.2' }, { k: 2.6, f: 'skillOff.3' }, { k: 3.5, f: 'recover.0' }, { k: 3.8, f: 'ready.0' }],
+      cels: [{ k: 0, f: 'skillOff.0' }, { k: 0.5, f: 'skillOff.1', trail: true }, { k: 1, f: 'heavy.0', trail: true }, { k: 1.6, f: 'strike.1', trail: true }, { k: 2, f: 'strike.2' }, { k: 2.6, f: 'skillOff.3' }, { k: 3.5, f: 'ready.0' }],
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 1.7, at: T() }, { k: 2, at: T(0.05), ex: 'out' }, { k: 2.5, at: T(0.3), y: 0.4, ex: 'lin' }, { k: 3, at: T(0.5), ex: 'in' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.6, f: 'hit.0' }, { k: 3.6, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.6, f: 'hit.0' }, { k: 3.6, f: 'recover.0' }, { k: 3.9, f: 'ready.0' }],
     },
     cues: [{ k: 0.5, do: 'glint', on: 'A' }, { k: 1, do: 'dust', on: 'A' }, { k: 2, do: 'quake', on: 'B' }, { k: 2.5, do: 'dust', on: 'B' }],
   },
@@ -180,11 +180,11 @@ export const MOVES: Record<MoveId, Move> = {
     beats: { gather: 0.5, dash: 0.32, stop: 0.08, follow: 0.85, slow: 0.66 },
     a: {
       keys: [{ k: 0, at: S() }, { k: 0.7, at: S(-0.4), ex: 'out' }, { k: 1, at: S(-0.4) }, { k: 1.5, at: C(-1.2), ex: 'in' }, { k: 2, at: T(0.6), ex: 'lin' }, { k: 2.5, at: T(1.0), ex: 'out' }, { k: 3.2, at: T(1.0) }, { k: 3.6, at: C(0.4), ex: 'io' }, { k: 4, at: C() }],
-      cels: [{ k: 0, f: 'skillOff.0' }, { k: 0.7, f: 'skillOff.1', trail: true }, { k: 1.5, f: 'skillOff.2', trail: true }, { k: 1.85, f: 'heavy.1', trail: true }, { k: 2, f: 'skillOff.3', back: true }, { k: 3.2, f: 'recover.0', back: true }, { k: 3.6, f: 'ready.0' }],
+      cels: [{ k: 0, f: 'skillOff.0' }, { k: 0.7, f: 'skillOff.1', trail: true }, { k: 1.5, f: 'skillOff.2', trail: true }, { k: 1.85, f: 'heavy.1', trail: true }, { k: 2, f: 'skillOff.3', back: true }, { k: 3.2, f: 'ready.0' }],
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 2, at: T() }, { k: 2.15, at: T(0.15), y: 0.45, ex: 'out' }, { k: 2.6, at: T(0.3), ex: 'in' }, { k: 3, at: T(0.3) }, { k: 3.5, at: T(0.55), ex: 'lin' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 2.15, f: 'hit.1' }, { k: 2.5, f: 'ko.1' }, { k: 3.4, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 2.15, f: 'hit.1' }, { k: 2.5, f: 'ko.1' }, { k: 3.4, f: 'recover.0' }, { k: 3.7, f: 'ready.0' }],
     },
     cues: [{ k: 0.7, do: 'glint', on: 'A' }, { k: 1.5, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2.6, do: 'dust', on: 'B' }, { k: 2.6, do: 'quake', on: 'B' }],
   },
@@ -197,7 +197,7 @@ export const MOVES: Record<MoveId, Move> = {
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 1.9, at: T() }, { k: 2, at: T(0.1), ex: 'out' }, { k: 2.12, at: T(-0.05), ex: 'lin' }, { k: 2.25, at: T(0.1), ex: 'lin' }, { k: 2.5, at: T(0.4), y: 0.5, ex: 'lin' }, { k: 3.2, at: T(0.55), ex: 'in' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 0.8, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.6, f: 'hit.0' }, { k: 3.7, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 0.8, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.6, f: 'hit.0' }, { k: 3.7, f: 'recover.0' }, { k: 3.95, f: 'ready.0' }],
     },
     cues: [{ k: 0.6, do: 'glint', on: 'A' }, { k: 0.35, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2.1, do: 'cut', on: 'B' }, { k: 2, do: 'quake', on: 'B' }, { k: 2.6, do: 'dust', on: 'B' }],
   },
@@ -210,7 +210,7 @@ export const MOVES: Record<MoveId, Move> = {
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 2, at: T() }, { k: 2.1, at: T(0.12), ex: 'out' }, { k: 2.5, at: T(-0.1), ex: 'io' }, { k: 2.9, at: T(0.1), ex: 'io' }, { k: 3.3, at: T(0.35), y: 0.4, ex: 'lin' }, { k: 3.6, at: T(0.55), ex: 'in' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.5, f: 'hit.0' }, { k: 2.9, f: 'hit.1' }, { k: 3.2, f: 'hit.0' }, { k: 3.7, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.1' }, { k: 2.5, f: 'hit.0' }, { k: 2.9, f: 'hit.1' }, { k: 3.2, f: 'hit.0' }, { k: 3.7, f: 'recover.0' }, { k: 3.95, f: 'ready.0' }],
     },
     cues: [{ k: 0.5, do: 'glint', on: 'A' }, { k: 1, do: 'dust', on: 'A' }, { k: 2, do: 'cut', on: 'B' }, { k: 2, do: 'quake', on: 'B' }, { k: 2.6, do: 'glint', on: 'B' }, { k: 3.4, do: 'dust', on: 'B' }],
   },
