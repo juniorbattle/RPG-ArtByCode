@@ -552,6 +552,26 @@ Aucune décision A3 (`AGENTS.md` : ces cinq supers n'en touchent aucune).
 ### Pensée
 Le gel de 2,5 s de la fiche était trop court pour se lire dans la cinématique et pour valoir une place de super ; l'opérateur l'a dit en deux mots (« plutot 5-6 secondes »). Mais l'allonger seul cassait le test : un gel de 5,5 s à puissance entière faisait de l'Assommoir le seul super qu'on emporterait. Quand on lui donne plus de durée, il faut lui retirer de la puissance et de la cadence ; le test d'AC-12 le montre en une ligne.
 
+## Passe SU3 — La seconde voie des supers : la fiche de décisions, rien de construit (2026-12-13)
+
+Suite de la Passe SU2 (« Non fait »). L'opérateur avait noté sur SU-8 : « mais il faudrait que'elles soient aussi gagne lors de Defi ( peut etre pas les combattants de la ville ) ou les rivaux elimines qui sont encore en ville pour un dernier defi ... a determiner ». Séance lancée depuis la séance de coordination ; consigne : proposer sur une courte fiche, ne rien construire avant sa lecture.
+
+### Ce qui est fait [OK]
+- **Ce que le code dit** (relu, rien changé) : un défi enseigne une compétence (`challengeSkill`, `src/simulation/v2skills.ts`) : Orla, Ilse et Vessa leur soutien ou défense, tous leur signature dès le jour 6 (SK-7), les combattants de la ville les leurs ; un combattant se défie une fois par phase (`phaseOf`) ; les rivaux sortis du titre se défient dès le jour 6 (`challengeable` : statut `gate` après la coupure du soir du jour 5, `third` après les demi-finales du jour 6). Les cinq supers empruntent le son et la forme du coup d'un rival (`looksOf`) : Fend-armure Marek, Souffle coupé Tobin, Jarret tranché Vessa, Brise-garde Rhosk (la Brèche), Assommoir Orla ; Cassius et Ilse n'ont pas de super.
+- **Mesure de disponibilité** (200 parties, graines 101 à 300, joueur curieux) : 5 ou 6 rivaux sortent du titre à chaque partie (5 dans 45 parties, 6 dans 155) ; sortis à un moment de la partie : Tobin 98 %, Orla 94 %, Cassius 93 %, Ilse 87 %, Rhosk 74 %, Marek 72 %, Vessa 62 %. Une super gagnée ainsi arrive au plus tôt le jour 6.
+- **Mesure de la course, sur un modèle de laboratoire provisoire** (quelques lignes dans `v2town.ts`, `v2skills.ts` et `lab.ts`, **retirées** après la mesure, l'arbre est revenu propre ; le joueur curieux porte la super gagnée à la place de son soutien) : sans la voie 46,5 % de titres (finalistes 77,5 %, 6,7 défis par partie) ; **une super gratuite à chaque défi gagné chez les cinq rivaux, borne haute d'un « dernier défi » à part : 57 %** (finalistes 78,5 %, parties finies à la première place 114 sur 200 contre 93) ; **à la place de la signature : 48 %** (finalistes 76 %), dans le bruit de 200 parties. Le curieux gagne trois à quatre supers par partie dans le modèle. Le planificateur (25 %) et la référence (21 %) ne défient pas : leur course ne bouge pas par construction. Un dernier défi réel coûte un créneau et une mise : le chiffre se tiendra entre 46,5 et 57 %.
+- **La fiche** https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT (`fiche-arbitrages`, privée, `db` déclarée, vérifiée vide au départ, SR-1 à SR-6) : qui enseigne (SR-1 : les rivaux sortis du titre seuls, tout rival, ou aussi les combattants de la ville), quelle super chez quel rival (SR-2 : par le coup emprunté, une super chacun, ou la première qu'on n'a pas), la forme (SR-3 : un dernier défi à part, au choix, ou à la place de la signature, avec les chiffres ci-dessus), la mise (SR-4), la boutique de Maître Corvin (SR-5), la course (SR-6). Recommandation : A partout, un dernier défi à part, une super par rival, sans toucher à SK-7.
+
+### Vérifié [OK]
+Rien dans le jeu n'est modifié : `git status` propre avant ce journal, aucun fichier de `src/` ni de `tests/` dans le commit. Les modèles de laboratoire n'ont pas été conservés (les chiffres ci-dessus sont ceux de la mesure).
+
+### Non fait [?]
+- **Tout** : les réponses de l'opérateur, puis la construction (l'enseignement, la fiche avant le sable, les textes anglais et français, les tests, la course remesurée sur les 200 parties tenues à l'écart, le journal, `AGENTS.md`, la fusion). Le modèle de laboratoire était une borne haute : le coût réel d'un créneau et d'une mise reste à mesurer sur la voie construite.
+- Le joueur curieux du laboratoire porte aujourd'hui une compétence apprise à la place d'une de départ de même famille et de même rang (NC-12) ; il n'a aucune super de départ, il n'en porterait donc aucune sans une règle de plus (le modèle l'a mise à la place du soutien) : à décider à la construction si la voie est retenue.
+
+### Pensée
+Une voie de plus pour une même compétence ne pèse que sur le joueur qui la prend ; ici seul le curieux du laboratoire défie, et il gagnerait dix points de titres si la super était gratuite. La mesure dit surtout que le coût de la voie (un créneau de plus pour un dernier défi) est ce qui la garde à sa place, tardive, à côté de l'achat de Maître Corvin.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -568,7 +588,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
-- **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (un défi gagné, ou un rival éliminé encore en ville) est « à déterminer » (SU-8), à lui proposer sur une courte fiche** : voir la Passe SU2, « Non fait ».
+- **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (un défi gagné, ou un rival éliminé encore en ville) est « à déterminer » (SU-8) : sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT (SR-1 à SR-6) attend ses réponses, rien n'est construit** : voir les Passes SU2, « Non fait », et SU3.
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
   duel (NK-25, « je juge à mon essai »), les conditions et les combinaisons (SC2, SC4), les rangs, les signatures et les compétences de la
   ville (SK2, SK4), les cinématiques (CI2), la préparation « La Brute » (BL3).
