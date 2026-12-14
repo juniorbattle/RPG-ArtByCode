@@ -673,6 +673,12 @@ Suite de la Passe VX31, sur l'accord de l'opérateur (« go avec les points 2 et
 - **Duels entiers dans l'arène**, un par compétence (treize), seuls les kits changent : de nuit, de midi (en deux séries : le navigateur s'est fermé au septième duel quand la machine s'est mise en veille, les sept derniers ont été refaits) et sous le mouvement réduit (le réglage du jeu) : tous au K.O., 0 erreur de page ou de shader, 0 image vide (luminance moyenne mini ≈ 44 de nuit, ≈ 92 de midi), 36 cinématiques jouées chaque fois (calmes sous le réglage : 1,72 s un super, 2,55 s un ultime).
 - Planches image par image (Taille du Nord en normal, Jarret tranché en calme) : les deux combattants en garde avant la reprise, le coup suivant du duel (charges bleue et rouge) arrive après, ce n'est pas un doublon.
 
+### La planche et le film pour sa revue [OK]
+- Sur sa réponse « Oui, préparer » : les **huit** supers (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir, Tourbillon, Taille du Nord, Coup sauvage) dans un duel entier de l'arène, la graine 1, chacun la nuit, à midi puis sous le mouvement réduit (le réglage du jeu, de nuit). Chaque segment va de 0,8 s avant le coup à 3,5 s de duel après lui, à 30 images par seconde, l'image du canevas **sans le HUD**.
+- **Le film** `supers32.mp4` (24 segments de 4 à 6,5 s, 960 × 540, 31,6 Mo, une légende par segment) et **trois planches** (`planche-night`, `planche-midday`, `planche-calm` : une ligne par super, quatre images de la cinématique, sa dernière image, puis le duel rendu à +0,1 s, +0,3 s, +0,6 s et +1,0 s), remis à l'opérateur. Scripts du bureau de travail (hors dépôt) : `film32.mjs` (capture, métadonnées par image), `assemble32.mjs` (planches et film).
+- Capture : 24 captures (8 supers × 3 réglages), toutes avec leur cinématique (74 à 79 images de cinématique en normal, 52 en calme ; le Tourbillon, plus court, 145 images en tout), **0 erreur de page ou de shader**. Sur les planches : à la dernière image de chaque cinématique, lanceur et rival sont déjà en garde, et ce qu'on voit à +0,1 s et au-delà est la charge de l'action suivante.
+- Pas fait : **la fusion dans `main`**, qui attend son « fusionne » après qu'il a regardé la planche et le film.
+
 ### Non fait [?]
 - **Un temps de souffle entre le super et la charge suivante de Ren** : la charge suivante a commencé au moment du coup, on la voit tout de suite à la reprise (`chargeHi`). Réglage de présentation à part, non demandé.
 - **Les ultimes** : leur fin (rival `ko.1`, lanceur debout) est cachée par le noir ; non touchée.
