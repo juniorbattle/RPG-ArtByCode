@@ -624,7 +624,7 @@ Au premier jeu de captures de nuit, **une image** (Jarret tranché à 0,12 s) es
 ### Non fait [?]
 - **Le regard de l'opérateur** sur la planche et le film, avant toute fusion de ce qu'il voudrait retoucher (rien à fusionner tant qu'il n'a pas demandé de retouche : `main` a déjà les dessins).
 - Les duels entiers n'ont pas été joués **sous le mouvement réduit** (seules les captures des effets le sont) ; ni les variantes des cinq (elles n'en ont pas).
-- Le dernier défi (SU4) n'a pas été joué de bout en bout dans cette passe ; **ma lecture de SR-4** (un dernier défi gagné donne aussi les trois cartes de stats, la leçon du sable et le plan adapté ; perdu, il est quand même consommé) reste à lui faire confirmer.
+- Le dernier défi (SU4) n'a pas été joué de bout en bout dans cette passe ; **la lecture de SR-4** (un dernier défi gagné donne aussi les trois cartes de stats, la leçon du sable et le plan adapté ; perdu, il est quand même consommé) a été **confirmée par l’opérateur le 13/12/2026 (« Oui, garder »)**, après cette passe.
 
 ## Passe VX31 — La fin des cinématiques : un coup raconté deux fois, et les poses du raccord (2026-12-13)
 
