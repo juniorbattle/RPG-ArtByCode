@@ -50,7 +50,7 @@ export const MOVES: Record<MoveId, Move> = {
     beats: { gather: 0.85, dash: 0.3, stop: 0.24, follow: 0.95, slow: 0.55 },
     a: {
       keys: [{ k: 0, at: S() }, { k: 0.55, at: S(-0.45), ex: 'out' }, { k: 1, at: S(-0.45) }, { k: 1.55, at: C(-0.4), ex: 'in' }, { k: 2, at: T(1.9), ex: 'lin' }, { k: 3, at: T(1.9) }, { k: 3.5, at: T(2.15), ex: 'out' }, { k: 4, at: T(2.15) }],
-      cels: [{ k: 0, f: 'charge.0' }, { k: 0.55, f: 'chargeHi.0' }, { k: 1, f: 'skillOff.0', trail: true }, { k: 1.3, f: 'skillOff.1', trail: true }, { k: 2, f: 'skillOff.2' }, { k: 3, f: 'skillOff.3' }, { k: 3.55, f: 'recover.0' }, { k: 3.75, f: 'ready.0', back: true }],
+      cels: [{ k: 0, f: 'charge.0' }, { k: 0.55, f: 'chargeHi.0' }, { k: 1, f: 'skillOff.0', trail: true }, { k: 1.3, f: 'skillOff.1', trail: true }, { k: 2, f: 'skillOff.2' }, { k: 3, f: 'skillOff.3' }, { k: 3.5, f: 'ready.0', back: true }],
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 3, at: T() }, { k: 3.45, at: T(-0.55), y: 1.9, ex: 'lin' }, { k: 3.85, at: T(-1.0), ex: 'lin' }, { k: 4, at: T(-1.05), ex: 'out' }],
@@ -115,11 +115,11 @@ export const MOVES: Record<MoveId, Move> = {
     beats: { gather: 0.48, dash: 0.28, stop: 0.08, follow: 0.92, slow: 0.68 },
     a: {
       keys: [{ k: 0, at: S() }, { k: 0.5, at: S(-0.3), ex: 'out' }, { k: 1, at: S(-0.3) }, { k: 2, at: C(), ex: 'in' }, { k: 3, at: C() }, { k: 3.2, at: T(), y: 0.35, z: 0.8, ex: 'lin' }, { k: 3.4, at: T(1.2), z: 0.1, ex: 'lin' }, { k: 3.6, at: T(0.2), y: 0.45, z: -0.8, ex: 'lin' }, { k: 3.85, at: C(), ex: 'lin' }, { k: 4, at: C() }],
-      cels: [{ k: 0, f: 'skillOff.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 2, f: 'skillOff.2', trail: true }, { k: 3.1, f: 'strike.1', back: true, trail: true }, { k: 3.22, f: 'skillOff.1', trail: true }, { k: 3.34, f: 'strike.2', back: true, trail: true }, { k: 3.46, f: 'skillOff.2', back: true, trail: true }, { k: 3.58, f: 'strike.1', trail: true }, { k: 3.7, f: 'skillOff.1', back: true, trail: true }, { k: 3.8, f: 'skillOff.2', trail: true }, { k: 3.9, f: 'skillOff.3' }],
+      cels: [{ k: 0, f: 'skillOff.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 2, f: 'skillOff.2', trail: true }, { k: 3.1, f: 'strike.1', back: true, trail: true }, { k: 3.22, f: 'skillOff.1', trail: true }, { k: 3.34, f: 'strike.2', back: true, trail: true }, { k: 3.46, f: 'skillOff.2', back: true, trail: true }, { k: 3.58, f: 'strike.1', trail: true }, { k: 3.7, f: 'skillOff.1', back: true, trail: true }, { k: 3.8, f: 'skillOff.2', trail: true }, { k: 3.9, f: 'ready.0' }],
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 2, at: T() }, { k: 3, at: T(0.15), ex: 'out' }, { k: 3.35, at: T(0.25), y: 0.4, ex: 'lin' }, { k: 3.65, at: T(0.45), ex: 'lin' }, { k: 4, at: T(SUPER_KNOCK), ex: 'out' }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 2, f: 'hit.0' }, { k: 3.2, f: 'hit.1' }, { k: 3.45, f: 'hit.0' }, { k: 3.7, f: 'hit.1' }, { k: 3.92, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 2, f: 'hit.0' }, { k: 3.2, f: 'hit.1' }, { k: 3.45, f: 'hit.0' }, { k: 3.7, f: 'hit.1' }, { k: 3.8, f: 'recover.0' }, { k: 3.94, f: 'ready.0' }],
     },
     cues: [{ k: 1, do: 'dust', on: 'A' }, { k: 3.4, do: 'dust', on: 'B' }],
   },
@@ -128,11 +128,11 @@ export const MOVES: Record<MoveId, Move> = {
     beats: { gather: 0.55, dash: 0.36, stop: 0.12, follow: 0.7, slow: 0.65 },
     a: {
       keys: [{ k: 0, at: S() }, { k: 0.7, at: S(-0.5), ex: 'out' }, { k: 1, at: S(-0.5) }, { k: 1.55, at: C(-1.1), y: 1.8, ex: 'lin' }, { k: 2, at: C(), ex: 'lin' }, { k: 4, at: C() }],
-      cels: [{ k: 0, f: 'recover.0' }, { k: 0.4, f: 'heavy.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 1.6, f: 'heavy.1', trail: true }, { k: 2, f: 'heavy.2' }, { k: 3.15, f: 'heavy.3' }],
+      cels: [{ k: 0, f: 'recover.0' }, { k: 0.4, f: 'heavy.0' }, { k: 1, f: 'skillOff.1', trail: true }, { k: 1.6, f: 'heavy.1', trail: true }, { k: 2, f: 'heavy.2' }, { k: 3.15, f: 'heavy.3' }, { k: 3.6, f: 'ready.0' }],
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 3, at: T() }, { k: 3.35, at: T(0.65), y: 0.55, ex: 'lin' }, { k: 3.65, at: T(1.0), ex: 'lin' }, { k: 4, at: T(SUPER_KNOCK), ex: 'io' }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 3.35, f: 'hit.1' }, { k: 3.8, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.3, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 3.35, f: 'hit.1' }, { k: 3.6, f: 'recover.0' }, { k: 3.9, f: 'ready.0' }],
     },
     cues: [{ k: 1, do: 'dust', on: 'A' }, { k: 2, do: 'dust', on: 'A' }, { k: 2, do: 'quake', on: 'B' }, { k: 3.65, do: 'dust', on: 'B' }],
   },
@@ -141,11 +141,11 @@ export const MOVES: Record<MoveId, Move> = {
     beats: { gather: 0.58, dash: 0.55, stop: 0.08, follow: 0.65, slow: 0.65 },
     a: {
       keys: [{ k: 0, at: S() }, { k: 0.2, at: S(0.1), y: 0.45, ex: 'lin' }, { k: 0.42, at: S(0.15), ex: 'lin' }, { k: 0.68, at: S(-0.3), y: 0.65, ex: 'lin' }, { k: 0.95, at: S(-0.4), ex: 'lin' }, { k: 1.25, at: C(-1.2), y: 1.0, ex: 'lin' }, { k: 1.5, at: C(-1.5), ex: 'lin' }, { k: 1.76, at: C(-0.45), y: 1.25, ex: 'lin' }, { k: 2, at: C(), ex: 'lin' }, { k: 3, at: C() }, { k: 3.28, at: C(-0.5), y: 0.5, ex: 'lin' }, { k: 3.55, at: C(), ex: 'lin' }, { k: 4, at: C() }],
-      cels: [{ k: 0, f: 'strike.0' }, { k: 0.2, f: 'skillOff.1' }, { k: 0.42, f: 'heavy.0' }, { k: 0.68, f: 'skillOff.1', back: true }, { k: 0.95, f: 'heavy.0' }, { k: 1.05, f: 'strike.0', trail: true }, { k: 1.28, f: 'skillOff.0', back: true, trail: true }, { k: 1.5, f: 'heavy.0' }, { k: 1.56, f: 'strike.0', trail: true }, { k: 1.9, f: 'skillOff.2', trail: true }, { k: 2, f: 'skillOff.2' }, { k: 3, f: 'strike.2' }, { k: 3.28, f: 'skillOff.1' }, { k: 3.55, f: 'skillOff.3' }],
+      cels: [{ k: 0, f: 'strike.0' }, { k: 0.2, f: 'skillOff.1' }, { k: 0.42, f: 'heavy.0' }, { k: 0.68, f: 'skillOff.1', back: true }, { k: 0.95, f: 'heavy.0' }, { k: 1.05, f: 'strike.0', trail: true }, { k: 1.28, f: 'skillOff.0', back: true, trail: true }, { k: 1.5, f: 'heavy.0' }, { k: 1.56, f: 'strike.0', trail: true }, { k: 1.9, f: 'skillOff.2', trail: true }, { k: 2, f: 'skillOff.2' }, { k: 3, f: 'strike.2' }, { k: 3.28, f: 'skillOff.1' }, { k: 3.55, f: 'skillOff.3' }, { k: 3.8, f: 'ready.0' }],
     },
     b: {
       keys: [{ k: 0, at: T() }, { k: 3, at: T() }, { k: 3.3, at: T(0.5), y: 0.35, ex: 'lin' }, { k: 3.6, at: T(SUPER_KNOCK), ex: 'lin' }, { k: 4, at: T(SUPER_KNOCK) }],
-      cels: [{ k: 0, f: 'ready.0' }, { k: 1.4, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 3.3, f: 'hit.1' }, { k: 3.75, f: 'recover.0' }],
+      cels: [{ k: 0, f: 'ready.0' }, { k: 1.4, f: 'block.0' }, { k: 2, f: 'hit.0' }, { k: 3.3, f: 'hit.1' }, { k: 3.6, f: 'recover.0' }, { k: 3.92, f: 'ready.0' }],
     },
     cues: [{ k: 0.42, do: 'dust', on: 'A' }, { k: 0.95, do: 'dust', on: 'A' }, { k: 1.5, do: 'dust', on: 'A' }, { k: 2, do: 'quake', on: 'B' }],
   },
@@ -227,6 +227,13 @@ export function kOf(t: number, at: Times): number {
 export function tOf(k: number, at: Times): number {
   const span = [at.gather, at.dash, at.stop, at.follow, at.out], i = Math.max(0, Math.min(3, Math.floor(k)));
   return span[i] + (span[i + 1] - span[i]) * Math.max(0, Math.min(1, k - i));
+}
+
+/** the reduced motion's version of a super plays no choreography and has no black to hide the arena's hand-back, so each fighter is on guard (`ready.0`) a little before
+ *  it (journal Passe VX32), as the choreographies end: the striker once its follow-through is over, the one struck once it has recovered (`last`, the time of the action's
+ *  last blow on the cinematic's clock: a flurry's later blows are not cut short) */
+export function calmGuard(t: number, at: Times, last: number): { striker: boolean; struck: boolean } {
+  return { striker: t >= Math.max(at.follow + 0.3, last + 0.2), struck: t >= Math.max(at.out, last + 0.06) };
 }
 
 const eased = (w: number, e: Ease): number => (e === 'in' ? w * w : e === 'out' ? 1 - (1 - w) * (1 - w) : e === 'io' ? w * w * (3 - 2 * w) : w);

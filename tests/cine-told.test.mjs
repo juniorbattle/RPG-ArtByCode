@@ -10,12 +10,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load, ROOT } from './load.mjs';
 
-const C = await load('/src/arena/cine.ts'), V = await load('/src/arena/autoView.ts'), R = await load('/src/arena/cineRule.ts'), M = await load('/src/arena/cineMoves.ts');
+const C = await load('/src/arena/cine.ts'), V = await load('/src/arena/autoView.ts'), R = await load('/src/arena/cineRule.ts'), M = await load('/src/arena/cineMoves.ts'), D = await load('/src/arena/cineDirector.ts');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const RIVALS = ['marek', 'vessa', 'orla', 'cassius', 'ilse', 'rhosk', 'tobin'];
-// an ultimate (the Thrust, the Finishing Blow, the Last Stand) or one of the five supers in each kit, and the start kit
-const KITS = [undefined, ['t1', 't4', 'k_parry', 's1'], ['t1', 'n_grace', 'd1', 's1'], ['t1', 'q_last', 'd1', 's1'], ['t1', 'b_rend', 'd1', 's1'], ['t1', 'b_wind', 'd1', 's1'],
-  ['t1', 'b_hobble', 'd1', 's1'], ['t1', 'b_crack', 'd1', 's1'], ['t1', 'b_daze', 'd1', 's1']];
+// an ultimate (the Thrust, the Finishing Blow, the Last Stand, Iron Fall, Smite) or a super (the five of journal Passe SU2, the Whirlwind, the Northern Cleave, the Wild blow)
+// in each kit, and the start kit
+const KITS = [undefined, ['t1', 't4', 'k_parry', 's1'], ['t1', 'n_grace', 'd1', 's1'], ['t1', 'q_last', 'd1', 's1'], ['t1', 'm_ironfall', 'd1', 's1'], ['t1', 'm_smite', 'd1', 's1'],
+  ['t1', 'b_rend', 'd1', 's1'], ['t1', 'b_wind', 'd1', 's1'], ['t1', 'b_hobble', 'd1', 's1'], ['t1', 'b_crack', 'd1', 's1'], ['t1', 'b_daze', 'd1', 's1'],
+  ['t1', 't3', 'd1', 's1'], ['t1', 'm_cleave', 'd1', 's1'], ['t1', 'm_wild', 'd1', 's1']];
 const DUELS = [];
 for (const foe of RIVALS) for (const seed of [1, 2]) for (const kit of KITS) { const d = V.sceneAutoDuel(foe, seed, { loadout: kit }); DUELS.push({ foe, seed, kit, d, F: { ren: d.ren, marek: d.foe } }); }
 
@@ -74,13 +76,44 @@ test('the arena uses that rule, with the moment’s own end', () => {
   assert.equal(C.toldByCine, R.toldByCine, 'cine.ts gives it too');
 });
 
-test('a super’s two fighters never end its choreography on the broken fighter’s pose: after the blow the striker stands, then both are on guard as the arena gives them back', () => {
-  for (const [id, move] of Object.entries({ fendre: M.MOVES.fendre, souffle: M.MOVES.souffle, faucher: M.MOVES.faucher, briser: M.MOVES.briser, assommer: M.MOVES.assommer })) {
+const SUPERS = ['fendre', 'souffle', 'faucher', 'briser', 'assommer', 'toupie', 'nord', 'bourrade'];
+
+test('a super’s two fighters never end its choreography on the broken fighter’s pose: after the blow the striker stands, then both are on guard as the arena gives them back (the five of SU2 and the three before them)', () => {
+  assert.deepEqual(Object.values(M.MOVE_OF).filter((id) => SUPERS.includes(id)).sort(), [...SUPERS].sort(), 'every super’s choreography is here');
+  for (const [id, move] of SUPERS.map((id) => [id, M.MOVES[id]])) {
     const after = move.a.cels.filter((c) => c.k >= 2);
     assert.ok(after.length >= 1 && !after.some((c) => /^recover\./.test(c.f)), `${id}: the striker after the blow holds ${after.map((c) => c.f).join(', ')}`);
     assert.equal(move.a.cels[move.a.cels.length - 1].f, 'ready.0', `${id}: the last beat is the ready stance the arena gives back`);
     // the one struck ends on the same stance: the replay gives back a fighter on guard (a freeze or a mark changes no pose), not a staggering one
     assert.equal(move.b.cels[move.b.cels.length - 1].f, 'ready.0', `${id}: the struck fighter ends on the ready stance too`);
     assert.ok(move.b.cels[move.b.cels.length - 1].k >= 3.6 && move.b.cels[move.b.cels.length - 1].k <= 4, `${id}: in the cinematic's last beat`);
+    // the one struck recovers first (the pose that reads « struck »), then stands: the broken pose is no longer the last one
+    assert.ok(move.b.cels.some((c) => c.f === 'recover.0'), `${id}: the one struck still recovers before it stands`);
   }
+});
+
+test('the Thrust’s striker, in its void, does not show the broken fighter’s pose either: it stands as soon as its blow is held', () => {
+  const a = M.MOVES.percee.a.cels.filter((c) => c.k >= 3);
+  assert.ok(!a.some((c) => /^recover\./.test(c.f)), `the Thrust’s striker after its blow holds ${a.map((c) => c.f).join(', ')}`);
+  assert.equal(M.MOVES.percee.a.cels[M.MOVES.percee.a.cels.length - 1].f, 'ready.0');
+});
+
+test('under the reduced motion a super ends as the choreographies do: the striker on guard once its follow-through is over, the one struck once it has recovered', () => {
+  const calm = D.CINE_BEATS.superCalm, g = calm.in, d = g + calm.gather, st = d + calm.dash, f = st + calm.stop, o = f + calm.follow, len = o + calm.out + calm.lift;
+  const at = { gather: g, dash: d, stop: st, follow: f, out: o };
+  // one blow, at the blow
+  assert.ok(!M.calmGuard(st + 0.2, at, st).striker && !M.calmGuard(st + 0.2, at, st).struck, 'not while the blow is fresh');
+  assert.ok(M.calmGuard(f + 0.35, at, st).striker, 'the striker has stood by the end of its follow-through');
+  assert.ok(!M.calmGuard(o - 0.05, at, st).struck, 'the one struck is still recovering before the follow-through ends');
+  assert.ok(M.calmGuard(o, at, st).struck && M.calmGuard(len - 0.01, at, st).struck, 'the one struck stands for the cinematic’s last beat');
+  // the recovery is kept: the pose that reads « struck » shows for a while (the director shows hit.0, hit.1 up to 0.55 s after the blow, then recover.0)
+  assert.ok(o - (st + 0.55) >= 0.1, `recover.0 shows for ${(o - st - 0.55).toFixed(2)} s`);
+  // a flurry’s late blow is not cut short: nobody is put on guard before its blow and its first moments
+  const late = len - 0.14;
+  assert.ok(!M.calmGuard(late - 0.01, at, late).struck && !M.calmGuard(late, at, late).striker, 'no guard until the last blow has landed');
+  assert.ok(M.calmGuard(len, at, late).struck, 'the one struck stands before the arena takes them back');
+  // the director asks it for a super’s calm version only (an ultimate’s hand-back is under its black)
+  const src = read('src/arena/cineDirector.ts');
+  assert.ok(/const guard = this\.ultra \? null : calmGuard\(t, at, this\.hits\[this\.hits\.length - 1\]\);/.test(src), 'a super only');
+  assert.ok(/guard\?\.striker \? 'ready\.0' : 'skillOff\.3'/.test(src) && /guard\?\.struck \? 'ready\.0' : 'recover\.0'/.test(src), 'the two stances');
 });

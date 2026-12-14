@@ -5,7 +5,7 @@ import { applyPose, type CamPose } from '../app/CameraRig';
 import { LAYER_NOREFLECT } from '../atmosphere/ShadowAndReflection';
 import type { CineMoment, CineTier } from './cine';
 import type { Seat } from './autoView';
-import { MOVE_OF, MOVES, bodyAt, frameFor, frameMove, kOf, type Body, type Marks, type Move } from './cineMoves';
+import { MOVE_OF, MOVES, bodyAt, calmGuard, frameFor, frameMove, kOf, type Body, type Marks, type Move } from './cineMoves';
 
 /** The cinematic of a skill that lands in full (journal Passes CI1 / CI2; src/arena/cine.ts says when, the operator's sheet https://claude.ai/artifact/2Ut19phdR8vySTVzAU1a98
  *  says how). An `ultra` (an exploitation in an opening or a break): the arena goes under the black, the two fighters fight on in a void of their own (« un décor
@@ -390,9 +390,11 @@ export class CineRun {
     const { at, m, host } = this, t = this.t;
     const hit = this.hits.findIndex((h, i) => t >= h && (i === this.hits.length - 1 || t < this.hits[i + 1]));
     const sinceHit = hit >= 0 ? t - this.hits[hit] : -1;
-    const fA = t < at.dash ? (m.who === 'ren' ? `chargeHi.${Math.floor(t * 3.4) % 2}` : 'skillOff.0') : t < at.stop ? 'skillOff.1' : sinceHit >= 0 && sinceHit < 0.2 ? (hit % 2 ? 'skillOff.1' : 'skillOff.2') : 'skillOff.3';
+    // a super has no black over the arena's hand-back: both are on guard before it, as the choreographies end (journal Passe VX32)
+    const guard = this.ultra ? null : calmGuard(t, at, this.hits[this.hits.length - 1]);
+    const fA = t < at.dash ? (m.who === 'ren' ? `chargeHi.${Math.floor(t * 3.4) % 2}` : 'skillOff.0') : t < at.stop ? 'skillOff.1' : sinceHit >= 0 && sinceHit < 0.2 ? (hit % 2 ? 'skillOff.1' : 'skillOff.2') : guard?.striker ? 'ready.0' : 'skillOff.3';
     const since = t - at.stop;
-    const fB = t < at.stop ? `ready.${Math.floor(t * 1.4) % 2}` : m.ko ? `ko.${since < 0.3 ? 0 : since < 0.75 ? 1 : 2}` : since < 0.18 ? 'hit.0' : since < 0.55 ? 'hit.1' : 'recover.0';
+    const fB = t < at.stop ? `ready.${Math.floor(t * 1.4) % 2}` : m.ko ? `ko.${since < 0.3 ? 0 : since < 0.75 ? 1 : 2}` : since < 0.18 ? 'hit.0' : since < 0.55 ? 'hit.1' : guard?.struck ? 'ready.0' : 'recover.0';
     for (const [a, seat, x, fr] of [[A, m.who, xA, fA], [B, m.to, xB, fB]] as const) {
       // an ultra's void has no torch: the fighters a little lifted, the one thrown out of the blow's light more so
       const lift = this.ultra ? (seat === m.who ? 1.12 : 1.12 + 0.3 * Math.min(1, thrown)) : 1;
