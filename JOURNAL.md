@@ -948,11 +948,16 @@ Sans pause ni stock d'usages : **Coup au poignet** (les compétences adverses at
 - **Ma formule trompait** : « charger comme une compétence ordinaire » disait un temps de 3,2 à 4,6 s, alors que le candidat retirait la remise de 40 % des exploits (l'Estoc de 5,0 s à 8,3 s, plus long que toute compétence ordinaire). Un essai de plus (× 0,8, l'Estoc à 6,6 s : marges +9 à +11 points) ; le tableau complet est au § 17.7.
 - **Points restants** (§ 17.8) : RC-3 reposée, RC-5, quinze propositions du registre à confirmer, quatre mesures à la construction.
 
+### RC-3 tranchée et la fiche 5 publiée [OK] (§ 17.9 et § 17.10 de la spécification)
+- **RC-3 reposée en secondes de la barre**, sa réponse mot pour mot : « 5,0 s, comme aujourd'hui ». Décidé : les exploits et le coup de grâce gardent leur remise de 40 % (`AUTO_BRUTE.roleCharge` × 0,6) ; aucune limite par kit (SK-2 reste remplacée) ; ferme U-66. Mesuré : avec la main à l'heure le kit de trois ultimes et une défense est le meilleur du jour 10 (46 % contre 27 % au kit de départ) ; avec la main du plan quatre ultimes perdent 4 points : l'ultime récompense qui ouvre ses failles. **À surveiller** au banc de L1 (T3), à rouvrir sur une fiche si un kit domine à son prix.
+- **Sa réponse sur la suite** : « Les quinze propositions du registre (Recommended) » (plutôt que lancer L1). **Fiche 5 publiée** : https://claude.ai/artifact/BNzDBq67PegSN9i7htdbPC (`briefs/fiche-combat-consolide-5.html`, base vide), dix-sept cartes PQ-1 à PQ-17 : les quinze propositions du registre, les anciennes décisions remplacées (PQ-16) et le texte du § 6.1 du contrat du projet (PQ-17). Rien de construit.
+
 ### Non fait [?] (CC9)
-- La fiche de réception (la chaîne, la blessure, le prix d'un kit d'ultimes, le lancement de L1) et L1 à L6 ; rien ne se fusionne. T11 et T12 : sans écran. Les nombres de la course, du catalogue et des armes (le sabre) sont à reprendre à la construction.
+- La lecture de la fiche 5 (dix-sept cartes) et sa consignation, le lancement de L1 (RC-5 : « je relis d'abord ») et L1 à L6 ; rien ne se fusionne. T11 et T12 : sans écran. Les nombres de la course, du catalogue et des armes (le sabre) sont à reprendre à la construction.
 
 ### Pensée
 - **Une carte sans choix est une réponse** : deux cartes sont restées sans choix avec une note ; la note dit que la question posée n'est pas la bonne (BN-4 : le coup qui finit n'explique pas la blessure) ou que l'option proposée est trop dure (BN-5 : une limite, quand il veut un prix dans le duel). Se demander à quoi la note répond avant de reformuler.
+- **Une option se pose en secondes, pas en mots** : « charger comme une compétence ordinaire » (RC-3) se lisait 3,2 à 4,6 s alors que c'était 8,3 s ; reposée avec les secondes de la barre, il a répondu en une ligne.
 - **Une note peut défaire le calcul de la carte** : BN-3 posait un revenu par arme ; sa note supprime l'arme de l'équation. Le calcul de la carte est à refaire, pas à défendre.
 
 ## À reprendre (par priorité)
