@@ -1,9 +1,9 @@
 # Le combat consolidé : une monnaie, une horloge, un état
 
-Spécification v0, passe CC1 (14/12/2026), **ajustée le 15/12/2026 sur sa fiche 2 (passe CC2, § 0 bis), puis sur ses trois corrections (passe CC3, § 0 ter) et leur suite (passes CC4 à CC7, §§ 0 quater à 0 septies)**. **Rien n'est construit** : ce document est le plan de bout en bout que l'opérateur a demandé (« je veux vraiment un projet
+Spécification v0, passe CC1 (14/12/2026), **ajustée le 15/12/2026 sur sa fiche 2 (passe CC2, § 0 bis), puis sur ses trois corrections (passe CC3, § 0 ter) et leur suite (passes CC4 à CC7, §§ 0 quater à 0 septies), puis mesurée sur le vrai duel au banc d'essai le 15/12/2026 (passe CC8, § 16)**. **Rien n'est construit dans le jeu** (le banc est dans `tools/auto-pa/`) : ce document est le plan de bout en bout que l'opérateur a demandé (« je veux vraiment un projet
 complet et structuré de bout en bout afin de maîtriser chaque recoin du gameplay », « finaliser définitivement ce qui est nécessaire afin de boucher enfin toutes
 les inconnues »). Sa fiche 2 (https://claude.ai/artifact/GesmvUiyxY1cRUM9c89d2z, `briefs/fiche-combat-consolide-2.html`) est **lue** (15/12/2026, § 0 bis) ; ce document ne change aucune règle du jeu tant que
-le banc d'essai n'a pas rendu sa fiche courte et que les décisions A3 qu'il liste ne sont pas citées mot pour mot.
+la fiche courte de résultats du banc (§ 16.9) n'est pas lue et que les décisions A3 qu'il liste ne sont pas citées mot pour mot.
 
 Sources : sa fiche du 14/12 (https://claude.ai/artifact/He7yxn69kvJLd87sdUrv5c, `briefs/fiche-combat-consolide.html`, dix-sept cartes, citée ci-dessous « F1-xx »), ses messages de la même séance (cités mot pour mot dans le journal), les mesures de
 cette passe (`tools/auto-pa-economy.mjs`, `tools/auto-pa-catalogue.mjs`, 84 duels de la poule), `briefs/combat-auto.md` §§ 27 à 50, `src/combat/auto.ts`,
@@ -82,6 +82,12 @@ Ses réponses aux trois points laissés ouverts par la passe CC3, mot pour mot.
 |---|---|
 | « on devrait viser 1-1.5s » (à propos de : « l'attaque simple garde sa charge d'aujourd'hui (2,16 s) ») | la charge de l'attaque simple **vise 1 à 1,5 s** (2,16 s aujourd'hui) ; valeur de travail **1,25 s** ; **le coup garde sa valeur par seconde** (le poids de chaque coup et sa jauge baissent du facteur du cycle : § 4.2 ter, U-58) ; l'essai T4 mesure 1,0 / 1,25 / 1,5 s |
 
+## 0 octies. Son feu vert au banc (15/12/2026, passe CC8)
+
+| Sa phrase (mot pour mot) | Ce qui en découle |
+|---|---|
+| « Oui, lance le banc » (à : « Lance-t-on le banc d'essai, en commençant par T4 ? ») | le banc L0 est **construit et lancé** (`tools/auto-pa/`, § 16) ; la règle E1 « rien ne se lance » est levée pour `tools/` seulement, **rien dans `src/`** ; ses résultats corrigent le modèle (§ 16.1) et mettent sept décisions à la fiche 3 (§ 16.9) |
+
 ## 1. Les principes
 
 1. **Une monnaie** : le point d'action (PA). Tout ce qui est plus qu'une attaque simple se paie en PA : compétences et réactions.
@@ -125,7 +131,7 @@ Ses réponses aux trois points laissés ouverts par la passe CC3, mot pour mot.
   donne la fenêtre aux réactions). Le « lancer tout de suite » qu'il évoquait est une **réaction** (instantanée), pas une compétence.
 - **Pas de pause par compétence** (la pause de 8 / 16 / 28 s et le stock d'usages disparaissent : § 13) : le seul frein est le prix en PA. Une compétence ne peut
   pas être relancée tant que sa propre charge n'est pas finie (règle naturelle) ; l'écart avec « la même deux fois de suite » se règle par les PA.
-- **Vitesse de l'attaque simple : 1 à 1,5 s de charge** (sa réponse du 15/12 : « on devrait viser 1-1.5s » ; 2,16 s aujourd'hui ; **valeur de travail 1,25 s**, T4 mesure 1,0 / 1,25 / 1,5 s). A2 (« 20 % plus rapide pour tous », ×0,8 = 1,73 s) avait été retirée ; sa cible est plus ambitieuse. **Le coup garde sa valeur par seconde** : son poids de base et sa jauge baissent du facteur du cycle, sinon le plancher des compétences casse (§ 4.2 ter) ; ce qui change est la **texture** (plus de coups, plus petits, plus de PA par minute), pas l'équilibre. Mêmes règles pour les rivaux.
+- **Vitesse de l'attaque simple : 1 à 1,5 s de charge** (sa réponse du 15/12 : « on devrait viser 1-1.5s » ; 2,16 s aujourd'hui ; **valeur de travail 1,25 s**, T4 mesure 1,0 / 1,25 / 1,5 s). A2 (« 20 % plus rapide pour tous », ×0,8 = 1,73 s) avait été retirée ; sa cible est plus ambitieuse. **Le coup garde sa valeur par seconde** : son poids de base et sa jauge baissent du facteur du cycle, sinon le plancher des compétences casse (§ 4.2 ter) ; ce qui change est la **texture** (plus de coups, plus petits, plus de PA par minute), pas l'équilibre. Mêmes règles pour les rivaux. **Correction du banc (passe CC8, § 16.1)** : la charge d'aujourd'hui est **2,92 s réelles à Vivacité 10** (2,16 s est la valeur de la table avant `lightCharge` ×1,35) ; la cible « 1-1.5s » se lit en secondes de la barre et le facteur du poids neutre est le rapport des cycles réels (0,57 à 1,25 s).
 - **Le prix d'une compétence se paie à sa sortie, pas à sa charge** (sa correction du 15/12, § 4.3).
 
 ### 3 bis. La boucle du combattant et ses cas limites (U-54)
@@ -229,6 +235,8 @@ Lectures :
 6. **Une attaque qui touche une cible en charge, ouverte ou rompue touche toujours** (elle ne peut ni garder ni esquiver) : c'est là que les PA arrivent le plus vite, donc **punir fait le plein** et la boucle ouvrir, punir, refaire le plein se ferme sans règle de plus (le modèle ne l'inclut pas : T4 le mesure).
 
 ### 4.2 ter La charge de l'attaque simple à 1 à 1,5 s (passe CC7)
+
+> **Corrigé par le banc (passe CC8, § 16.1)** : les durées de cette section partent de 2,16 s de charge et 3,5 s de cycle, valeurs de la table ; le duel les porte à 2,92 s à Vivacité 10 et à 3,9 à 4,5 s de cycle. Le principe (garder la valeur par seconde) tient, ses facteurs (0,74 à 1,25 s) sont ceux du modèle : le banc applique le rapport des cycles réels (0,57), et les tables ci-dessous sont à lire comme une illustration.
 
 Sa phrase : « on devrait viser 1-1.5s ». Deux mesures : le **plancher** des compétences (`node tools/auto-pa-catalogue.mjs --lightF=<charge / 2,16>`) et l'**économie** (`node tools/auto-pa-economy.mjs --runs=500 --set=vite`, la lame à deux coups, un PA par coup réussi, patient).
 
@@ -587,6 +595,8 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, comp
 
 ## 13 quater. Un extrait de duel (illustration écrite à la main avec les règles de ce document : **ce n'est pas une mesure**)
 
+> Ses durées sont celles du modèle (§ 16.1) : à refaire quand le prix, le plafond et la charge en secondes réelles seront décidés (§ 16.9, décisions 1 et 2).
+
 Ren (lame importée : deux coups, **charge de l'attaque simple 1,25 s**, coups à +1,25 s et +1,57 s, cycle de 2,59 s) contre Marek ; Ren a 2 PA, Marek 2 ; plafond 4.
 
 | Temps | Ren | PA de Ren | Marek | PA de Marek |
@@ -606,7 +616,7 @@ Ren (lame importée : deux coups, **charge de l'attaque simple 1,25 s**, coups �
 
 Ce que l'extrait montre
 
-## 14. Le registre des inconnues (58)
+## 14. Le registre des inconnues (68)
 
 États : **F1** fermée par sa fiche 1 ; **F2** fermée par sa fiche 2 (15/12/2026) ; **F3** fermée par sa réponse dans la conversation (15/12/2026) ; **M** fermée par une mesure de cette passe ; **P** fermée sur proposition, à confirmer ; **T** à mesurer, avec son essai.
 
@@ -713,7 +723,24 @@ Ce que l'extrait montre
 |---|---|---|---|
 | U-58 | La charge de l'attaque simple (« on devrait viser 1-1.5s ») et sa neutralité | F3 / T | cible 1 à 1,5 s, valeur de travail 1,25 s ; le poids de chaque coup et sa jauge baissent du facteur du cycle (0,74 à 1,25 s) pour garder sa valeur par seconde ; **T4** mesure 1,0 / 1,25 / 1,5 s : valeur moyenne à ±3 %, coups par minute (≤ 55), rupture au même rythme, PA perdus ≤ 20 % ; repli plafond 6 et prix 2/3/4 |
 
+### 14.4 septies Nées du banc d'essai (passe CC8)
+
+| Id | Question | État | Décision ou essai |
+|---|---|---|---|
+| U-59 | Le revenu de PA par arme (un PA par coup réussi : 9,1 / 15,0 / 21,8 PA par minute pour une arme à un, deux et trois coups) | T → P | mesuré (§ 16.2) ; proposé un revenu égal par cycle, ou « un PA par coup » gardé mot pour mot et l'arme à trois coups rendue chère ; **à décider** |
+| U-60 | La charge de l'attaque simple en secondes de la barre : 2,16 s dans ce document, 2,92 s réelles à Vivacité 10 (environ 3,6 s pour Ren au jour 4) | M | corrigée (§ 16.1) ; « 1-1.5s » à confirmer en secondes réelles ; le banc règle `lightSec` en secondes réelles |
+| U-61 | La blessure (U-50 rouverte) : le critique ne finit que 3 à 5 % des défaites de Ren, l'attaque puissante en finissait 17 à 19 % | M → P | proposé : un K.O. par un ultime blesse (+8 à +13 %) ; critique ou ultime donne +23 à +36 % (§ 16.3) |
+| U-62 | Les prix et les valeurs mesurés par T3 : Coup au poignet, Feinte (1 → 2 PA), Concussion (2 → 3 PA) ; Brèche, Remède, Tout pour le tout, la Détonation, Maléfice à reprendre | M → P | § 16.5 |
+| U-63 | Le plafond et les prix (A1 et A3 de la fiche 2) : à plafond 4 et prix 1 / 2 / 3, 29 % des PA perdus et la poule à 1 min 09 | M → P | proposé : plafond 4, prix 2 / 3 / 4 ; alternatives plafond 6 et prix 2 / 3 / 4, ou plafond 5 et prix 1 / 2 / 3 (§ 16.2) ; **à décider** |
+| U-64 | Le revenu des rivaux : à prix 1 / 2 / 3 Vessa +102 %, Cassius +42 %, Orla +41 % ; à prix 2 / 3 / 4 cinq sur sept à ±15 % | M | § 16.6 ; ajuster Tobin (−26 %) et Vessa (+17 %) à la construction |
+| U-65 | Le compte des combats à la main hors duels du laboratoire (vols attrapés, coups de force, représailles, événements) | T | à relever dans un navigateur (T13) |
+| U-66 | La limite d'ultimes (C3) : le plafond de PA ne la tient pas (trois ultimes et une défense : +7 / +16 points sur le kit de départ) | M → P | proposé : rétablir SK-2 (§ 16.6) ; **à décider** |
+| U-67 | Le joueur curieux sous les prix 2 / 3 / 4 : 17 % de titres contre 47 % aujourd'hui (49 % à prix 1 / 2 / 3) ; la référence au-dessus du planner (28 à 30 % contre 21 %) | T | § 16.7 ; à examiner avant de fixer les prix (ses défis, ses compétences achetées, la blessure) |
+| U-68 | Le fit de la poule rejoue la banque et surestime les parties entières (90 % rejoués contre 80 % en parties sur les mêmes combats du jour 2) | T | `tools/auto-pa/probe-pool.mjs` ; à reprendre à L4 avec la course |
+
 ### 14.5 Les essais
+
+**Résultats du banc : § 16.8** (passe CC8).
 
 | Essai | Protocole | Acceptation | Repli |
 |---|---|---|---|
@@ -736,7 +763,7 @@ Ce que l'extrait montre
 
 | Lot | Contenu | Prouvé par |
 |---|---|---|
-| **L0** | le banc : T1 à T12 dans `tools/` (rien dans `src/`), ce que le modèle indique confirmé sur le vrai duel | les tableaux d'essais ci-dessus, la fiche 3 de résultats |
+| **L0** | le banc : T1 à T12 dans `tools/` (rien dans `src/`), ce que le modèle indique confirmé sur le vrai duel — **fait (passe CC8, § 16)** : T1 à T10, T13 (partiel) et T14 ; T11 et T12 après L2 et L5 | les tableaux d'essais ci-dessus, la fiche 3 de résultats |
 | **L1** | les PA dans `src/combat/auto.ts` : revenu **par coup réussi**, plafond, prix **vérifié à l'appui et payé à la sortie**, refus, le plan patient ; la pause par compétence et le stock d'usages retirés | `tests/combat-pa.test.mjs`, les tests d'identité du laboratoire |
 | **L1 bis** | la main seule : le mode automatique du joueur et l'écran de réglage de plan retirés (U-47), l'attaque puissante retirée et le **coup critique construit à sa place** (U-49, § 4.4, U-52), la blessure relue (U-50), « Passer » retiré et la répétition adaptée (U-48), les quatre compétences réécrites (U-53) | tests contre un oracle écrit de ses trois corrections, les tests d'identité du laboratoire refaits |
 | **L2** | les réactions : l'appui, la fenêtre, l'annulation sans perte de PA, la riposte en tempo, le fond choisi par T1 | tests contre un oracle écrit de la décision |
@@ -746,3 +773,117 @@ Ce que l'extrait montre
 | **L6** | la fiche de réception et l'essai de l'opérateur | sa fiche |
 
 Un lot après l'autre, un seul branche de travail, fusion après la preuve du lot (règles du projet) ; **rien ne se fusionne avant son accord**.
+
+## 16. Ce que le banc d'essai a mesuré (passe CC8, lot L0)
+
+**Le banc est construit** (`tools/auto-pa/`, rien dans `src/`) : le vrai duel (`src/combat/auto.ts`), chargé par le laboratoire (`tools/auto-lab.mjs` en bibliothèque), avec les règles de ce document posées par une transformation du texte de la source au chargement (`pa-plugin.mjs` ; `node tools/auto-pa/bench.mjs <commande>`). Toute règle est derrière `globalThis.__PA` : sans lui, le duel est celui du jeu. **Preuves** : l'identité (`identity` : 1 120 duels, 0 différent, événement pour événement, contre le duel chargé sans transformation) ; les invariants (`check` : quatre réglages × trois jours × 20 graines, 140 duels chacun : jamais un PA sous un prix payé, les PA gagnés = les coups simples qui touchent, les PA perdus ≤ les gagnés, des appuis, parades, annulations et critiques là où il en faut). Ce que le banc joue : **un PA par coup de l'attaque simple qui touche**, plafond et départ réglables, prix vérifié au choix et payé à la sortie, aucune pause ni stock d'usages sur les compétences, l'attaque puissante désactivée pour tous (§ 8.2), les réactions comme des appuis planifiés (payés, annulant la charge propre, tenus jusqu'à l'impact, la garde dans les 0,4 dernières secondes = parade avec 6 s d'ouverture, l'esquive, la riposte = tempo ×0,5), le critique (poids neutre, § 4.4), les quatre compétences réécrites du § 7.6, le plan patient (garde 3 PA pour un ultime) et glouton (les rivaux de style « brute »), trois mains modélisées (parfaite : voit tout, appui à 0,2 s de l'impact ; à l'heure : voit 85 %, appui à 0,05 à 0,75 s ; tardive : voit 70 %, appui à 0,3 à 1,2 s) et le tableau des taux de réaction des rivaux (§ 9). Commandes : `identity`, `check`, `t1`, `t1games`, `t2`, `t3`, `t4`, `t5`, `t6`, `t7`, `t8`, `t9`, `t13`, `t14`, `ko`. **Limites** : Node seul (T11 et T12 demandent l'écran et les touches : ils ne se mesurent qu'avec les lots L2 et L5) ; les mains sont des modèles, jamais un joueur ; les rivaux réagissent par un tableau, pas par un jugement.
+
+### 16.1 Une correction du modèle : la charge réelle de l'attaque simple
+
+Ce document (§ 3, § 4.2 ter, § 13 quater, la formule du poids neutre) comptait **2,16 s de charge** et **3,5 s de cycle** pour l'attaque simple d'aujourd'hui : ce sont les valeurs de la table (`AUTO_CADENCE`, 1,8 × 1,2). Le duel les multiplie par `AUTO_RULES.lightCharge` (1,35) et les divise par la Vivacité : **la charge réelle est 2,92 s à Vivacité 10 (environ 3,6 s pour Ren au jour 4, sa Vivacité étant plus basse), et le cycle de la lame à deux coups 3,9 à 4,5 s** (la charge et le temps mort de 0,96 s entre les deux coups ; le sabre à trois coups 0,66 s). `T2` le relève sur les duels d'aujourd'hui (jours 4, 6 et 10, 40 graines × sept rivaux, plus de 30 000 actions) : temps mort médian de l'attaque simple de Ren 0,96 s (celle d'un rival 1,98 s), de la compétence `t1` (deux coups) 0,75 s, d'une défense, d'un support ou d'un ultime 0 s ; le catalogue en supposait 1,34 s pour toutes. **Conséquence** : la cible de l'opérateur (« 1-1.5s ») se lit sur la barre qu'il voit : **en secondes réelles à Vivacité 10, 1,25 s est 2,3 fois plus rapide qu'aujourd'hui (2,92 s), pas 1,7 fois** ; le banc la règle en secondes réelles (`lightSec`). Les poids neutres du § 4.2 ter (facteur du cycle 0,74 à 1,25 s) sont donc faux dans leur valeur (le facteur réel est le rapport des cycles réels : 0,57 à 1,25 s pour la lame à deux coups, (1,25 + 0,96) / (2,92 + 0,96)) mais justes dans leur principe ; **le banc applique le facteur réel**, et c'est lui qui fait foi. Les nombres du § 13 quater (un extrait écrit à la main) sont à refaire quand le prix et le plafond seront décidés.
+
+### 16.2 T4, le rythme (réf. : le jeu d'aujourd'hui, § 14.5 ; 40 graines × sept rivaux, plan patient, sans réaction ; jours 4 / 6 / 10)
+
+Le jeu d'aujourd'hui, mesuré de la même manière : **6,1 / 6,4 / 7,4 compétences par minute, 0,91 / 0,76 / 0,69 ultime par minute, 33 à 36 coups par minute**, la poule en 1 min 30, un tableau en 2 min 42, la finale en 2 min 44 (la référence gagne 100 / 42 / 9 % de ces duels).
+
+| Charge de l'attaque simple (réelle, plafond 4, prix 1 / 2 / 3, lame à deux coups) | comp./min (j6) | ultimes/min (j6) | coups/min (j6) | PA perdus | au plafond | à 0 PA | poule (j4) |
+|---|---|---|---|---|---|---|---|
+| 2,92 s (aujourd'hui) | 5,4 | 1,03 | 34 | 26 % | 40 % | 5 % | 1 min 29 |
+| 2,0 s | 6,4 | 1,20 | 40 | 27 % | 47 % | 3 % | 1 min 15 |
+| 1,5 s | 6,9 | 1,27 | 43 | 28 % | 51 % | 2 % | 1 min 15 |
+| **1,25 s** | **7,3** | **1,29** | **45** | **29 %** | **55 %** | **2 %** | **1 min 09** |
+| 1,0 s | 7,7 | 1,36 | 48 | 29 % | 58 % | 2 % | 1 min 07 |
+
+Lectures : **(1)** la charge de l'attaque simple règle **le nombre de coups, pas le nombre de compétences** (de 34 à 48 coups par minute, de 5,4 à 7,7 compétences) ; aucune de ces vitesses ne casse le duel ; le critère du nombre de coups (≤ 55) tient partout. **(2)** Le **gaspillage est le même à toutes les vitesses (26 à 33 %)** : il ne vient pas de la vitesse mais du couple plafond 4 / prix 1 / 2 / 3 avec le plan patient (il garde 3 PA pour l'ultime, donc il flotte au plafond 40 à 58 % du temps). **T4 échoue donc sur deux critères pour la configuration décidée** (PA perdus ≤ 20 % : 26 à 33 % ; poule ≥ 1 min 21 : 1 min 09 à 1,25 s) ; il tient sur les autres (≥ 5 compétences et ≥ 0,4 ultime par minute, ≤ 10 % du temps à 0 PA). **(3)** La dépense : le plan glouton (lance dès que le prix est payé) fait 9,4 à 10 compétences par minute, **aucun ultime**, et reste 22 à 25 % du temps à 0 PA (sans PA pour réagir) ; le patient fait 1,3 ultime par minute : la tension entre les deux est le cœur de l'économie et elle existe.
+
+| Plafond / prix (technique, longue, super, ultime) à 1,25 s | comp./min (j6) | ultimes/min (j6) | PA perdus | au plafond | poule (j4) | réactions/min, main à l'heure (j6) | victoires, main à l'heure (j6 / j10) |
+|---|---|---|---|---|---|---|---|
+| 4 / 1-2-2-3 (fiche 2 : A1, A3) | 7,3 | 1,29 | 29 % | 55 % | 1 min 09 | 1,65 | 53 / 33 % |
+| 5 / 1-2-2-3 | 8,3 | 1,52 | 0 % | 24 % | 1 min 05 | — | — |
+| **4 / 2-3-3-4** | **6,4** | **0,80** | **8 %** | 48 % | **1 min 29** | **0,98** | **53 / 20 %** |
+| 5 / 2-3-3-4 | 6,4 | 0,97 | 5 % | 38 % | 1 min 26 | 0,91 | 50 / 21 % |
+| 6 / 2-3-3-4 (le repli de U-58) | 6,6 | 0,95 | 0 % | 13 % | 1 min 21 | 0,99 | 57 / 29 % |
+
+**Le plafond 5 à prix 1 / 2 / 3 donne de 22 à 41 % de compétences de plus qu'aujourd'hui** (8,3 contre 6,4 au jour 6, 8,6 contre 6,1 au jour 4) : il règle le gaspillage en laissant filer le rythme. **Les prix 2 / 3 / 4 règlent le gaspillage en gardant le rythme d'aujourd'hui** (6,4 compétences, 0,8 ultime par minute), mais la main à l'heure n'a plus que **un appui par minute** (contre 1,65), faute de PA. Les **trois derniers réglages (prix 2 / 3 / 4) passent tous les critères de T4** ; ils ne diffèrent que par le nombre d'appuis et le temps passé au plafond ; le plafond 5 à prix 1 / 2 / 3 règle le gaspillage mais pas la poule (1 min 05). **Les armes** (plafond 4, 1,25 s) : le PA suit les coups, donc l'arme : à prix 1 / 2 / 3 (jour 4), **un coup** gagne 9,1 PA par minute (aucun perdu, 7,2 compétences), **deux coups** 15,0 (32 % perdus, 7,4 compétences), **trois coups** 21,8 (51 % perdus, 8,3 compétences) ; à prix 2 / 3 / 4, l'arme à un coup n'a que 5,0 compétences et 0,4 à 0,8 ultime par minute et ses duels durent **3 min 41 au jour 6 et 4 min 34 au jour 10** (le haut du cadre de 2 à 5 minutes de l'opérateur) ; le sabre perd 26 %. **Un PA par coup donne à l'arme à trois coups 2,4 fois le revenu de l'arme à un coup** : c'est une décision de l'opérateur (U-59, § 16.9).
+
+### 16.3 T14, le critique (60 graines × sept rivaux, 1,25 s)
+
+- **Le poids neutre tient** : les dégâts de l'attaque simple par minute sont **277 / 237 / 239 (jours 4 / 6 / 10) sans critique et 271 à 282 / 235 à 241 / 234 à 240 avec toute chance de 10 à 20 % et tout multiplicateur de 2 à 3** (±3 % : ✓). **Le contrôle négatif (poids non compensé) donne 624 / 500 / 484, soit +103 à +125 %** et des duels de 1 min 02 : sans la règle du § 4.4, le critique double l'attaque simple.
+- **La durée des duels** reste à ±5 % du témoin (1 min 08 à 1 min 10 au jour 4 pour 1 min 09 ; 2 min 18 à 2 min 22 au jour 10 pour 2 min 18) ✓. **Le plus gros coup vaut 40,0 %** de la vie dans toutes les lignes : le plafond de CO-5 tient ✓. La part de critiques parmi les coups qui touchent : 10 à 22 % pour une chance demandée de 10 à 20 %.
+- **La blessure échoue** : **le critique ne finit que 3 à 5 % des défaites de Ren** (jour 6 : 4 % ; jour 10 : 3 %) alors que **l'attaque puissante d'aujourd'hui en finit 19 % (jour 6) et 17 % (jour 10)** (`node tools/auto-pa/bench.mjs ko`, jours 2 / 4 / 6 / 10, 60 graines) : un critique ne tombe que rarement sur le dernier coup. Ce qui finit les défaites du banc : une compétence (45 à 51 %), un ultime (19 à 20 %), une super (10 à 18 %), l'attaque simple (14 à 16 %). **Un K.O. par ultime seul donne 53 / 70 blessures pour 60 graines × sept rivaux aux jours 6 / 10, contre 47 / 65 aujourd'hui : +13 % et +8 %, dans le ±30 % ; « critique ou ultime » : 64 / 80, +36 % et +23 %** (le jour 6 dépasse la limite). U-50 est rouverte (U-61, § 16.9).
+
+### 16.4 T1, T5, T6, T10 : la main, le fond, la fenêtre (40 graines × sept rivaux, plafond 4, prix 1 / 2 / 3, 1,25 s, critique 15 % × 2,5)
+
+| Fond V0 | victoires j4 / j6 / j10 | réactions/min | parades | dégâts chargés subis (j6) | dégâts chargés infligés (j6) |
+|---|---|---|---|---|---|
+| plan (aucun appui) | 88 / 30 / 13 % | 0 | — | 1 081 | 2 049 |
+| main parfaite | 98 / 58 / 47 % | 1,7 à 1,9 | 100 % | 820 | 2 537 |
+| main à l'heure | 94 / 53 / 33 % | 1,6 à 1,7 | 49 à 51 % | 939 | 2 407 |
+| main tardive | 93 / 40 / 19 % | 1,3 à 1,5 | 13 à 17 % | 1 034 | 2 217 |
+
+- **La main compte beaucoup** : à l'heure, elle ajoute **23 points de victoires au jour 6 et 20 au jour 10** par rapport au plan ; la parfaite, 28 et 34. La tardive en perd 13 et 14 par rapport à l'heure. **Ce n'est pas par les dégâts évités** (la main à l'heure subit 9 % de dégâts chargés de moins que la tardive : le critère « −25 % » de T1 est **raté**) mais **par les ouvertures** : une parade coupe la charge du frappeur et ouvre 6 s, le joueur inflige 9 % de plus (à l'heure) et 14 % de plus (parfaite) que la tardive. La valeur d'une réaction est dans la parade, pas dans la garde ni l'esquive.
+- **Le fond ne change presque rien** : V1, V2 et V3 sont à moins de 6 points de V0 sur toutes les mains et tous les jours, dans le bruit de la mesure (280 duels par case, environ 3 points ; jour 6, main à l'heure : 53 / 56 / 53 / 54 % ; la main parfaite, la plus écartée : 58 / 64 / 61 / 59 %). **Recommandation : V0**, la règle la plus simple (§ 5.5).
+- **T6, la fenêtre de la parade** (jours 6 et 10) : à **0,3 s** la main à l'heure pare **35 %** et la tardive 3 % ; à **0,4 s** 48 % et 13 % ; à **0,5 s** 64 % et 24 %. **0,4 s tient le critère** (la main à l'heure à environ 50 %, la tardive à 15 % au plus) ✓ ; 0,5 s le dépasse pour la tardive.
+- **T5, la cadence des rivaux** (×1 et ×0,8, c'est-à-dire leur charge 1,25 fois plus longue) : la main à l'heure fait **1,6 à 1,75 réaction par minute à ×1** (≥ 1 ✓) et 1,4 à 1,6 à ×0,8 ; ralentir les rivaux les rend seulement plus faibles (le plan, au jour 6 : 32 → 43 %). **Garder ×1.**
+- **T1 sur des parties entières** (200 graines tenues à part, 101 à 300, fond V0, la course d'aujourd'hui **non refaite**) : aujourd'hui, le planner gagne **25 %** des titres et la référence **21 %** ; au banc, le plan seul **7 % et 7 %**, la main à l'heure **12 % et 17 %**, la tardive **10 % et 14 %**, la parfaite **19 % et 21 %** ; le jour 2 (la poule) est gagné à 52 % par le plan, 86 % à l'heure, 78 % tardive, 99 % parfaite (100 % aujourd'hui) ; durées de la poule, d'un tableau et de la finale à l'heure : 62 / 151 / 176 s (81 / 180 / 210 s aujourd'hui). La course d'aujourd'hui, réglée sur d'autres règles, donne un banc plus dur que le jeu : c'est ce que T9 corrige (§ 16.7).
+- **T1, critère « +10 points de titres pour la main à l'heure contre le plan »** : la main à l'heure gagne **+5 points de titres sur le plan pour le planner (12 contre 7 %) et +10 pour la référence (17 contre 7 %)** : tenu pour la référence, raté pour le planner ; la tardive perd 2 et 3 points sur l'heure (≤ 8 : ✓). Mesuré avant le refit de la course : la comparaison utile est celle de T9.
+
+### 16.5 T2 et T3 : le plancher et le prix par PA
+
+- **T2** : avec les temps morts réels (une attaque simple 2,92 s de charge + 0,96 s, une compétence ses écarts entre coups : 0 à 0,75 s) **les 14 contrats d'Ouvrir (≥ ×1,2) et les 15 de Punir (≥ ×1,6) tiennent** ; avec les valeurs supposées du catalogue (2,16 s, 1,34 s), trois compétences sous le contrat (`t2` 1,51, Brèche 0,95, Riposte dorée 1,46). **Le catalogue était prudent** : les retouches de Brèche, de la Riposte dorée et de la Fente ne sont pas demandées par le banc ; elles restent à confirmer quand l'attaque simple sera à 1,25 s (le poids neutre garde le rapport).
+- **T3** (jour 6, 80 graines × sept rivaux, chaque compétence à la place de celle du kit de départ de sa famille, la main plan ; le kit de départ gagne 29 %) : à 1 PA, **Coup au poignet (+25,9 points) et Feinte (+20,7) sont à plus du double de la médiane** (+2,5 points par PA), suivis de la Contre-attaque `c_counter` (+9,3), du Premier sang `c_first` (+8,2), du Désarmement `n_disarm` (+5,7) et du Point de bascule `c_topple` (+5,5) ; **Brèche `k_sunder` (−17,5), Tout pour le tout `c_allin` et la Détonation `c_burst` (−10,2), Maléfice `q_hex` (−8,0) sont sous la moitié** ; à 2 PA **Concussion `b_daze` (+23,9) tient le premier rang** devant Ralliement `q_rally` (+6,4), et le **Remède `q_remedy` (−23,9)** le dernier ; à 3 PA le Coup de grâce `n_grace` (+9,3) et la Dernière résistance `q_last` (−5,9). Le jour 4 est au plafond (le kit de départ gagne 87 %). **La mesure est grossière** (la main plan, un seul emplacement, 560 duels par compétence : ±2 points) mais elle désigne **Coup au poignet et Feinte (1 → 2 PA) et Concussion (2 → 3 PA) comme les trois à repricer**, et Brèche, Remède, Tout pour le tout, la Détonation et Maléfice comme ceux à retoucher ou à reprendre (U-62) ; la règle « plus du double de la médiane de son palier » est mal définie quand la médiane est négative (palier de 2 et de 3 PA) : la mesure sert à désigner, pas à trancher.
+
+### 16.6 T7, T8, T13 : les kits d'ultimes, les rivaux, le compte des combats
+
+- **T7, la limite d'ultimes** (la décision C3 « Retirer la limite : le plafond de PA la tient », fiche 2) : à prix 1 / 2 / 3 le kit de quatre ultimes lance 2,6 ultimes par minute (un toutes les 23 s ; ≤ 1 par 12 s ✓) mais **perd 62 % de ses PA, ne fait que 2,6 compétences par minute et gagne autant que le kit de départ** (53 / 36 % contre 53 / 33 %) ; **le kit de trois ultimes et d'une défense gagne 60 / 49 % (+7 / +16 points : ✗)** et celui de deux ultimes et deux techniques 59 / 40 % (+6 / +7). À prix 2 / 3 / 4 l'écart grandit (trois ultimes et une défense : 67 / 38 % contre 53 / 20 %). **Le plafond de PA ne tient pas les ultimes : la prémisse de C3 est démentie par son propre essai** ; le repli du § 14.5 (« palier 3 à 4 PA ») ne la rétablit pas (U-66, § 16.9).
+- **T8, la parité des rivaux** (grosses actions par minute : compétences et, aujourd'hui, attaques puissantes ; jour 6, 40 graines) : à plafond 4 et prix 1 / 2 / 3 les rivaux font **7,7 grosses actions par minute contre 5,8 aujourd'hui (+33 %)** : Vessa 16,2 contre 8,0 (+102 %), Cassius 7,7 contre 5,5 (+42 %) et Orla 9,1 contre 6,5 (+41 %) sortent de la limite de ±15 % (des rivaux à techniques légères d'un PA, qui ne perdent rien), Cassius +42 % le dépasse aussi, et Ilse et Marek perdent 54 et 61 % de leur revenu. **À plafond 4 et prix 2 / 3 / 4 la moyenne est 5,7 contre 5,8 (−2 %)** avec Cassius (0 %), Ilse (−4 %), Marek (+6 %), Orla (+8 %), Vessa (+17 %), Rhosk (−14 %), Tobin (−26 %) : cinq rivaux sur sept à ±15 % ; à plafond 6 la moyenne est 5,9 et cinq sur sept encore (Vessa +25 %, Tobin −26 %). **Les prix 2 / 3 / 4 rendent la parité aux rivaux ; les prix 1 / 2 / 3 donnent aux rivaux à technique légère un rythme au-dessus de celui d'aujourd'hui** (bonus ou malus de revenu par rival : U-64).
+- **T13, les combats à la main par partie** (60 parties, graines 101 à 160, à prix 1 / 2 / 3, la main à l'heure) : le planner et la référence font **5,0 combats du tournoi et 8,6 à 8,9 minutes à la main** ; le joueur curieux **5,0 combats et 7,8 défis par partie (95 % gagnés), 17,9 minutes**. Les vols attrapés, les coups de force, les représailles et les combats d'événement ne sont pas des duels du laboratoire (la ville les règle sans duel) : **leur compte reste à relever dans un navigateur** (U-65).
+
+### 16.7 T9, la course (PB-3) refaite sous les règles du banc
+
+Le banc refait la course (PB-3, `fitRace` du laboratoire) sur le planner (graines 1 à 100 et 301 à 400 ; la main à l'heure, le critique 15 % × 2,5, 1,25 s), pour deux réglages, puis lit des parties tenues à part (graines 101 à 300). **Les facteurs sont imprimés, jamais écrits dans `src/`.**
+
+| | plafond 4, prix 1 / 2 / 3 | plafond 4, prix 2 / 3 / 4 | le jeu d'aujourd'hui |
+|---|---|---|---|
+| facteurs de la poule (Vessa, Tobin, Cassius, Orla, Ilse, Marek, Rhosk) | 1,122 · 1,327 · 1,081 · 0,945 · 0,819 · 0,816 · 1,256 | 1,140 · 1,367 · 1,122 · 0,958 · 0,904 · 0,843 · 1,281 | 1,047 · 1,182 · 1,039 · 0,824 · 0,808 · 0,723 · 1,112 |
+| tableau / finale | ×1,515 / ×1,88 | ×1,642 / ×1,969 | ×1,623 / ×2,281 |
+| titres : planner / référence / curieux | 29 / 28 / 49 % | 22 / 30 / 17 % | 25 / 21 / 47 % |
+| durées du planner : poule / tableau / finale | 70 / 138 / 152 s | 108 / 213 / 227 s | 81 / 180 / 210 s |
+| jour 2 gagné par le planner | 76 % | 69 % | 100 % |
+
+- **La course se refait près de celle d'aujourd'hui** : les facteurs de la poule montent de 1 à 16 % (Ilse +1 %, Marek +13 à +17 %), le tableau change de −7 à +1 %, la finale baisse de 14 à 18 %. Rien de démesuré : le critère de refit (« refit des facteurs ») est tenu.
+- **Les durées départagent les deux réglages** : à prix 1 / 2 / 3 les duels sont trop courts (poule 1 min 10 pour 1 min 21 demandée, finale 2 min 32 pour 3 à 4 minutes : ✗) ; **à prix 2 / 3 / 4 elles tombent dans le cadre** (poule 1 min 48, tableau 3 min 33, finale 3 min 47 : ✓), plus longues qu'aujourd'hui.
+- **Les titres** : le planner à 22 % à prix 2 / 3 / 4 (25 ± 3 : ✓) et 29 % à prix 1 / 2 / 3 (✗ d'un point) ; **la référence est à 28 et 30 % (21 ± 3 : ✗ aux deux)**, elle dépasse le planner alors qu'elle lui est inférieure aujourd'hui (21 contre 25 %) ; **le joueur curieux s'effondre à prix 2 / 3 / 4 (17 % contre 47 % aujourd'hui, 49 % à prix 1 / 2 / 3)** : à examiner (U-67).
+- **Le jour 2 n'est pas à 95 %** (76 % et 69 % au lieu de 100 % aujourd'hui) : le « fit de la poule » rejoue la banque des combats du jour 2 par un duel direct, et ce rejeu surestime les parties entières (60 combats du jour 2, graines 101 à 160, facteurs du premier réglage : **90 % gagnés au rejeu, 80 % dans les parties, sur les mêmes combats** : `tools/auto-pa/probe-pool.mjs`) ; cause non trouvée (U-68), à reprendre quand la course sera fixée à L4.
+
+### 16.8 Où en sont les essais
+
+| Essai | Résultat |
+|---|---|
+| T1 le fond | V0 ; la main à l'heure +23 / +20 points (j6 / j10) sur le plan ; le critère sur les dégâts chargés (−25 %) **raté** (−9 %) : la valeur est dans les ouvertures ; critère de titres de titres : +5 (planner) / +10 (référence) pour la main à l'heure, la tardive −2 / −3 : mi-tenu, mi-raté ; le jour 2 est gagné à 86 % seulement (la course non refaite) |
+| T2 le plancher | ✓ avec les temps morts réels ; le catalogue supposé en avait 3 sous le contrat |
+| T3 AC-12 par PA | **raté** : trois compétences à plus du double (Coup au poignet, Feinte, Concussion), quatre sous la moitié (U-62) |
+| T4 le rythme | ✓ sur le nombre de compétences, d'ultimes, de coups et de temps à 0 PA ; **raté** sur les PA perdus (29 %) et la poule (1 min 09) à plafond 4 et prix 1 / 2 / 3 ; ✓ à plafond 4, 5 ou 6 avec les prix 2 / 3 / 4 |
+| T5 la cadence des rivaux | ✓ garder ×1 |
+| T6 la fenêtre | ✓ 0,4 s |
+| T7 les kits d'ultimes | **raté** : le plafond ne tient pas les ultimes (C3 démentie) |
+| T8 la parité des rivaux | ✓ à prix 2 / 3 / 4 (cinq sur sept à ±15 %) ; ✗ à prix 1 / 2 / 3 |
+| T9 la course | refit fait (§ 16.7) : à prix 2 / 3 / 4 durées 1 min 48 / 3 min 33 / 3 min 47 ✓, planner 22 % ✓, référence 30 % ✗, curieux 17 % ✗ ; à prix 1 / 2 / 3 duels trop courts (1 min 10 / 2 min 18 / 2 min 32) ✗, planner 29 % |
+| T10 la main et le plan | lu avec T1 |
+| T11 la lisibilité, T12 la latence | **non mesurables sans écran** : après L2 et L5 |
+| T13 le compte des combats | partiel : duels du tournoi et défis ; le reste dans un navigateur |
+| T14 le critique | ✓ poids neutre, durée, plafond ; **raté** sur la blessure (3 à 5 % contre 17 à 19 %) |
+
+### 16.9 Ce que le banc met à la décision de l'opérateur (la fiche 3)
+
+Quatre décisions changent une règle déjà décidée (elles se citent mot pour mot comme A3 quand il y répond) ; les autres ajustent des nombres.
+
+1. **(U-60) La charge de l'attaque simple en secondes de la barre.** Recommandation : **1,25 s réelles à Vivacité 10** (2,3 fois plus vite qu'aujourd'hui, 2,92 s) ; à confirmer : lit-il « 1-1.5s » sur la barre du duel, ou comme le 2,16 s que ce document lui donnait ? Alternative : le même rapport que 2,16 → 1,25 (×0,58), soit environ 1,7 s réelles.
+2. **(U-63 ; A1, A3 de la fiche 2) Le plafond et les prix.** Recommandation : **plafond 4 (A1 gardé), prix 2 / 3 / 4 (A3 révisé : 2 PA une technique, 3 PA une technique longue ou une super, 4 PA un ultime ; la garde 1 PA et l'esquive 2 PA restent)** : 8 % des PA perdus, 6,4 compétences et 0,8 ultime par minute (le rythme d'aujourd'hui), la poule à 1 min 29, les rivaux à parité ; contre-partie : un appui par minute à l'heure, et le joueur curieux tombe à 17 % de titres après le refit (47 % aujourd'hui : U-67). **Le refit (T9) donne à ces prix des durées dans le cadre** (poule 1 min 48, tableau 3 min 33, finale 3 min 47) ; à prix 1 / 2 / 3 les duels sont trop courts (1 min 10 / 2 min 18 / 2 min 32). Alternatives : plafond 6 et prix 2 / 3 / 4 (aucun PA perdu, la poule à 1 min 21, un appui par minute) ; ou plafond 5 et prix 1 / 2 / 3 (aucun PA perdu, 8,3 compétences par minute au jour 6 : 30 % de plus qu'aujourd'hui, la poule à 1 min 05).
+3. **(U-61 ; V2B1-1) La blessure.** Recommandation : **un K.O. par un ultime blesse** (+8 à +13 % de blessures par partie, dans le ±30 %) ; le critique ne blesse pas seul (3 à 5 % des défaites contre 17 à 19 %). Alternative : critique ou ultime (+24 à +36 %).
+4. **(U-66 ; C3) La limite d'ultimes.** Recommandation : **rétablir SK-2** (au plus un ultime et une super par kit) : le plafond de PA ne tient pas les ultimes (trois ultimes et une défense : +7 / +16 points). Alternative : garder C3 et accepter qu'un kit d'ultimes soit le meilleur.
+5. **(U-59) Le revenu par arme.** Un PA par coup : 9,1 / 15,0 / 21,8 PA par minute pour une arme à un, deux et trois coups. Recommandation : **un revenu égal par cycle** (l'arme à un coup donne 2 PA par coup, celle à trois coups un PA aux deux premiers coups) pour que l'arme se choisisse par son geste et pas par sa monnaie ; alternative : garder « un PA par coup réussi » mot pour mot et rendre l'arme à trois coups chère (plafond, prix).
+6. **(U-62) Les prix** : Coup au poignet et Feinte à 2 PA, Concussion à 3 PA ; Brèche, Remède, Tout pour le tout, la Détonation et Maléfice à reprendre (leurs valeurs au banc T3).
+7. **(U-64) Le revenu des rivaux** : à prix 2 / 3 / 4 la parité tient sans bonus ; ajuster Tobin (−26 %) et Vessa (+17 %) à la construction.
+
+Les décisions A3 que la fiche 3 devra citer mot pour mot sont celles du § 13 ; le banc y ajoute SK-2 (décision 4) et V2B1-1 (décision 3), et il demande la révision de A1 ou de A3 de la fiche 2 (décision 2).
