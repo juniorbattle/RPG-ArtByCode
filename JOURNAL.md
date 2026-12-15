@@ -943,6 +943,11 @@ Sans pause ni stock d'usages : **Coup au poignet** (les compétences adverses at
 - **Fiche de réception** (https://claude.ai/artifact/RpHomgcGwyCK6jXUGNgNuT, `briefs/fiche-combat-consolide-4.html`, la base `decisions` vide) : RC-1 la chaîne (la statistique, la chance), RC-2 la blessure reformulée, RC-3 le prix d'un kit d'ultimes (la charge des exploits × 1,0), RC-4 la réception des essais, RC-5 le lancement de L1. À relire quand il dit l'avoir remplie, puis consigner (le nombre de coups, V2B1-1, la charge des exploits ou SK-2 : mot pour mot) avant de construire.
 - Un essai de plus, hors des six : la chaîne tirée de l'Attaque (18,7 PA par minute pour Ren, 20,1 pour les rivaux) ou de l'Endurance (17,5 et 19,1) au lieu de la Vivacité (16,3 et 16,5) ; l'avantage du sabre (+23 à +29 %) reste quelle que soit la statistique.
 
+### La fiche 4 lue [OK] (§ 17.7 et § 17.8 de la spécification)
+- **Sa phrase** (15/12/2026) : « fiche remplie. il reste encore quelque point a finaliser ». **Décidé** : RC-1 « Vivacité, 6 % par point, au plus trois coups » (le nombre de coups quitte l'arme, ferme U-59) ; RC-2 « Un K.O. par un ultime blesse » (remplace V2B1-1, le critique ne blesse pas seul, ferme U-50 et U-61) ; RC-4 « Reçu ». **Non tranché** : RC-3 « Autre prix (je précise en note) » avec la question « je ne comprends pas totalement ton point qu'entends tu par charge comme une competence ordinaire ? » ; **remis** : RC-5 « Pas encore : je relis d'abord » (L1 non lancé).
+- **Ma formule trompait** : « charger comme une compétence ordinaire » disait un temps de 3,2 à 4,6 s, alors que le candidat retirait la remise de 40 % des exploits (l'Estoc de 5,0 s à 8,3 s, plus long que toute compétence ordinaire). Un essai de plus (× 0,8, l'Estoc à 6,6 s : marges +9 à +11 points) ; le tableau complet est au § 17.7.
+- **Points restants** (§ 17.8) : RC-3 reposée, RC-5, quinze propositions du registre à confirmer, quatre mesures à la construction.
+
 ### Non fait [?] (CC9)
 - La fiche de réception (la chaîne, la blessure, le prix d'un kit d'ultimes, le lancement de L1) et L1 à L6 ; rien ne se fusionne. T11 et T12 : sans écran. Les nombres de la course, du catalogue et des armes (le sabre) sont à reprendre à la construction.
 

@@ -989,3 +989,40 @@ Lectures. **(1)** **Les durées entrent dans le cadre de 2 à 5 minutes** (« un
 ### 17.6 La fiche 4, la réception (publiée le 15/12/2026)
 
 https://claude.ai/artifact/RpHomgcGwyCK6jXUGNgNuT (`briefs/fiche-combat-consolide-4.html`, la base `decisions` vide à la publication) : cinq cartes. **RC-1** (sa note sur BN-3) la statistique et la chance de la chaîne (recommandé : Vivacité, 6 % par point, au plus trois coups ; autres : 5 %, l'Attaque ou l'Endurance, le nombre de coups de l'arme) ; **RC-2** (sa note sur BN-4) combien de défaites blessent et lesquelles (recommandé : un K.O. par un ultime ; autres : ultime ou critique, une défaite sur six quel que soit le coup, toute défaite avec une blessure plus légère à concevoir) ; **RC-3** (sa note sur BN-5) le prix d'un kit d'ultimes (recommandé : les exploits et le coup de grâce chargent comme une compétence ordinaire, × 1,0 ; autres : ne rien changer, rétablir SK-2) ; **RC-4** la réception des essais E4 à E6 ; **RC-5** le lancement du lot L1. À sa réponse : relire la collection, consigner mot pour mot ce qui change une règle (le nombre de coups, V2B1-1, la charge des exploits ou SK-2), puis seulement construire L1 sur la branche.
+
+### 17.7 La fiche 4 lue (15/12/2026) : ses réponses
+
+Sa phrase : « fiche remplie. il reste encore quelque point a finaliser ». Cinq cartes (https://claude.ai/artifact/RpHomgcGwyCK6jXUGNgNuT) : trois décidées, une non tranchée avec une question, une remise.
+
+| Carte | Son choix | Sa note |
+|---|---|---|
+| RC-1 La chaîne de coups | « Vivacité, 6 % par point, au plus trois coups » | — |
+| RC-2 La blessure | « Un K.O. par un ultime blesse » | — |
+| RC-3 Le prix d'un kit d'ultimes | « Autre prix (je précise en note) » | « je ne comprends pas totalement ton point qu'entends tu par charge comme une competence ordinaire ? » |
+| RC-4 La réception des essais | « Reçu » | — |
+| RC-5 Le lot L1 | « Pas encore : je relis d'abord (je précise en note) » | *(vide)* |
+
+**Décidé (A3, citées mot pour mot).**
+- **RC-1** : « Vivacité, 6 % par point, au plus trois coups ». Règle : à chaque attaque simple le premier coup est acquis ; chaque coup de plus a une chance de 6 % × la Vivacité du combattant (au plus 90 %), jusqu'à trois coups ; **le nombre de coups n'est plus une donnée de l'arme** (§ 4 « Équipement », § 8.3 à réécrire à L1) ; chaque coup qui touche rapporte 1 PA ; le poids de chaque coup est divisé par le nombre moyen de coups pour que la valeur d'une attaque reste celle d'aujourd'hui (§ 4.4) ; la même règle pour Ren et les rivaux. **Ferme U-59.** Restent à la construction : le sabre (+23 à +29 % de PA) et le catalogue d'armes à rééquilibrer ; le coût de 12 % de compétences par minute (§ 17.5, E1).
+- **RC-2** : « Un K.O. par un ultime blesse ». **Remplace V2B1-1** (« K.O. par un coup puissant », l'attaque puissante étant retirée) : la fréquence est celle d'aujourd'hui (10 % et 15 % des duels du Ren de référence aux jours 6 et 10) ; **le critique ne blesse pas seul** (la ligne du § 4.4 « un K.O. par un coup critique blesse » est retirée). **Ferme U-50 et U-61.**
+- **RC-4** : « Reçu ». Les mesures E4 à E6 sont reçues ; les facteurs de course, des rivaux, des armes et du catalogue se refont à la construction (L3, L4).
+
+**Non tranché : RC-3.** Sa question est légitime : mon texte disait « charger comme une compétence ordinaire », ce qui laisse croire à un temps de compétence ordinaire (3,2 à 4,6 s à Vivacité 10). **Ce que le candidat faisait réellement** : retirer la remise de 40 % que les exploits et le coup de grâce ont sur leur charge (`AUTO_BRUTE.roleCharge`, × 0,6, BE1) : l'Estoc et le Coup de grâce passeraient de 5,0 s à **8,3 s** sur la barre (comme le Dernier rempart), soit 1,67 fois plus long, **plus long que n'importe quelle compétence ordinaire**. Mesuré au banc (main à l'heure ; victoires aux jours 6 / 10 ; marge sur le kit de départ) :
+
+| Charge de l'Estoc et du Coup de grâce | Kit de départ | 4 ultimes | 3 ultimes + une défense | 2 ultimes + 2 techniques |
+|---|---|---|---|---|
+| 5,0 s (aujourd'hui, × 0,6) | 51 / 27 | 65 / 38 (+14 / +11) | 67 / 46 (+16 / +19) | 61 / 42 (+10 / +15) |
+| 6,6 s (× 0,8) | 49 / 25 | 60 / 35 (+11 / +10) | 60 / 34 (+11 / +9) | 60 / 35 (+11 / +10) |
+| 8,3 s (× 1,0, le candidat) | 48 / 23 | 52 / 24 (+4 / +1) | 51 / 31 (+3 / +8) | 51 / 37 (+3 / +14) |
+| 11,6 s (× 1,4) | 45 / 22 | 36 / 12 (−9 / −10) | 39 / 19 (−6 / −3) | 42 / 28 (−3 / +6) |
+
+Pour comparaison, à Vivacité 10 : une compétence ordinaire charge 3,2 à 4,6 s, une super 4,2 à 7,1 s, le Dernier rempart 8,3 s (inchangé, sa charge est la sienne), l'attaque simple 1,25 s. La carte est reposée (§ 17.8).
+
+**Remise : RC-5.** « Pas encore : je relis d'abord », sans note : L1 n'est pas lancé ; rien n'est construit.
+
+### 17.8 Les points encore à finaliser (état au 15/12/2026)
+
+1. **RC-3** : le prix d'un kit d'ultimes, reposé avec les secondes de la barre (tableau ci-dessus).
+2. **RC-5** : le lancement de L1, quand il aura relu.
+3. **Les propositions encore à confirmer** (registre § 14, état « P » ou « P / T », quinze et trois) : U-09 équipement et PA, U-17 empilement des états, U-18 attaque qui ne s'esquive pas, U-20 réaction en enchaînement, U-21 réaction étourdi ou figé, U-22 appui trop tôt, U-33 anti-spam, U-36 assistance à la réaction, U-44 garde-parade contre une attaque qui ne se pare pas, U-45 la compétence Garde de riposte, U-47 le réglage de plan du joueur, U-54 la boucle par défaut, U-55 le contrat technique, U-57 les autres systèmes touchés, U-52 le critique, U-53 les compétences qui lisaient les pauses, U-56 le profil des rivaux.
+4. **À mesurer à la construction** : U-65 le compte des combats à la main, U-67 le joueur curieux (30 % de titres, 47 % aujourd'hui), U-68 le calage de la poule, la lisibilité (T11) et la latence (T12).
