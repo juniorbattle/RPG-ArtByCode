@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche d'arbitrages — Cité du Tournoi : le combat consolidé, le lancement du lot L1 (fiche 6)</title>
+<meta name="claude:search" content="Fiche de décisions interactive pour un jeu de combat : lancer la construction du premier lot (points d'action, chaîne de coups, coup critique), quand fusionner, un essai intermédiaire, et la durée de la posture de riposte mesurée en secondes. Les choix sont enregistrés. Aussi appelée fiche 6.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); white-space: pre-line; }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; white-space: pre-line; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+.after ul { margin: 0; padding-left: 20px; max-width: 68ch; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 15/12/2026 · fiche 6</span>
+    <h1>Fiche d'arbitrages — le combat consolidé, le lancement du lot L1</h1>
+    <p class="lede">Toutes les règles du combat sont décidées (fiches 3, 4 et 5) et le § 6.1 du contrat est amendé. Il reste à te demander de lancer la construction, et quatre choses que seul toi tranches : le lancement, la fusion, un essai intermédiaire et la durée de la Garde de riposte, que j'ai mesurée au banc pour ta note. Rien n'est construit. Une note est facultative.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je consigne tes choix mot pour mot dans la spécification et le journal. Si tu as répondu « Oui » à la première carte, je lance L1 sur la branche <code>combat-atb-pa</code>, lot après lot, avec un compte rendu à chaque lot ; rien ne se fusionne sans ton accord. La durée de la Garde de riposte que tu choisis est la valeur de départ du catalogue (L3).</p>
+    <p class="src">Sources : <code>briefs/combat-atb-pa.md</code> §§ 15, 17.9 à 17.11 ; <code>tools/auto-pa/bench.mjs</code> (commande <code>posture</code>, rien dans <code>src/</code>) ; <code>JOURNAL.md</code>, Passe CC9 ; branche <code>combat-atb-pa</code>.</p>
+  </section>
+</div>
+
+<script>
+// Un groupe par famille de décisions, une entrée par décision. Les textes sont des gabarits à backticks (les apostrophes droites y sont sans danger).
+const GROUPS = [
+  { id: 'lancer', title: 'Lancer la construction', sub: 'Quoi, dans quel ordre, et ce que tu verras.', fam: 'var(--voile)', items: [
+    { id: 'LP-1', tag: 'RC-5', title: `Lancer les deux premiers lots, L1 puis L1 bis ?`,
+      ctx: `L1 met les points d'action dans le duel du jeu (src/combat/auto.ts) : un PA par coup qui touche, plafond 4, un au départ, le prix 2 / 3 / 4 vérifié à l'appui et payé à la sortie, un refus qui ne coûte rien ; les pauses et le stock d'usages sortent. Le nombre de coups d'une attaque simple se tire de la Vivacité (6 % par point, trois coups au plus) et sa charge est de 1,25 s.
+L1 bis rend la main seule : plus de mode automatique pour le joueur ni d'écran de plan, plus d'attaque puissante, le coup critique à sa place (1,5 % par point de Vivacité, × 2,5), la blessure par un K.O. d'ultime, « Passer » retiré, la répétition de maître Corvin devenue une estimation, les quatre compétences qui lisaient les pauses réécrites.
+Ordre complet : L1, L1 bis, L2 (les réactions), L3 (le catalogue), L4 (les rivaux et la course), L5 (la lisibilité : barres, tutoriel, sons, manette), L6 (ta fiche de réception et ton essai). Preuves : des tests contre un oracle écrit de tes décisions, l'identité du laboratoire refaite, le banc de la branche.
+Ce que tu verras : presque rien à l'écran avant L2. Sans réaction ni barre de PA, le duel de l'arène n'est pas encore jouable comme prévu : c'est la raison de la carte suivante.`,
+      rec: `Oui, L1 puis L1 bis, l'un après l'autre, avec un compte rendu à chaque lot.`,
+      opts: [`Oui : L1 puis L1 bis, l'un après l'autre, un compte rendu à chaque lot`, `L1 seul d'abord, une fiche avant L1 bis`, `Pas encore : je relis d'abord (je précise en note)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 15, § 17.9, § 17.11` },
+
+    { id: 'LP-2', tag: 'branche', title: `Quand fusionner dans main ?`,
+      ctx: `Entre deux lots le jeu est à moitié refait : après L1 il n'a plus d'usages, mais pas encore de réaction ni de barre de PA. Fusionner un lot dans main changerait donc le jeu par défaut (celui que tu lances à l'adresse nue) en un jeu qu'on ne peut pas bien jouer. Le travail se fait sur la branche combat-atb-pa, chaque lot poussé dès qu'il est prouvé.`,
+      rec: `Rien dans main avant ton essai (L6) : tu dis quand.`,
+      opts: [`Rien dans main avant ton essai : chaque lot est poussé sur la branche, tu dis quand fusionner`, `Fusionner chaque lot prouvé dans main (le jeu par défaut est à moitié refait entre deux lots)`], recIdx: 0,
+      src: `AGENTS.md (flux git) ; briefs/combat-atb-pa.md § 15` },
+
+    { id: 'LP-3', tag: 'essai', title: `Un essai à la main dès L2, avant le catalogue ?`,
+      ctx: `La règle la plus risquée du nouveau combat est la parade : une fenêtre de 0,4 s à la fin de l'attaque reçue, tenue jusqu'à l'impact. Le banc ne peut pas dire si elle se joue bien à la manette ou au clavier : sa latence (T12) et sa lisibilité (T11) ne se mesurent que sur un écran. Proposé : après L2, une page d'essai (?scene=arena) avec une barre de PA et une barre de fenêtre minimales, sans soin, pour que tu juges la sensation avant de bâtir le catalogue (L3), les rivaux (L4) et la lisibilité complète (L5), qui la remplaceront. Coût : un petit travail jetable ; gain : savoir tôt si la fenêtre de 0,4 s te va.`,
+      rec: `Oui : un essai à la main après L2, avec une barre minimale.`,
+      opts: [`Oui : un essai à la main après L2, avec une barre de PA et une barre de fenêtre minimales`, `Non : attendre L5 et sa lisibilité complète`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 5.2, § 15 (T11, T12)` },
+  ]},
+  { id: 'riposte', title: 'La Garde de riposte', sub: 'Ta note sur PQ-4, mesurée au banc.', fam: 'var(--ronce)', items: [
+    { id: 'LP-4', tag: 'PQ-4', title: `Combien de secondes dure la Garde de riposte, et pare-t-elle les attaques simples ?`,
+      ctx: `Ta note : « mais peut etre augmenter la duree afin qu'elle riposte a toutes les attaques surtout les attaques simples ». Aujourd'hui la posture dure 3 s sur la barre, coûte 2 PA, se charge 2,6 s et ne pare que les gros coups (compétences, ultimes), jamais l'attaque simple. Une parade coupe la charge de l'attaquant et l'ouvre 6 s (ni garde ni esquive, coups × 1,25).
+Mesuré (40 graines × 7 rivaux, main à l'heure, le kit de départ avec la Riposte à la place du Rempart ; une main modélisée qui la lance dès qu'elle est prête, sans finesse : les chiffres comparent les durées entre elles). Victoires aux jours 6 / 10 :
+  le Rempart du kit de départ : 51 / 27 %
+  la Riposte d'aujourd'hui (3 s, gros coups seuls) : 58 / 34 %
+  3 s, simples comprises : 16 / 8 % (21 lancers pour 14 parades : trop de PA pour trop peu de parades)
+  4 s, simples comprises : 49 / 30 % (comme le Rempart)
+  4,5 s : 66 / 45 % (comme le meilleur kit d'ultimes, 67 / 46)
+  5 s : 74 / 60 %
+  8 s : 91 / 91 %
+  5 s à 3 PA : 53 / 30 % ; 6 s à 3 PA : 75 / 69 % ; 8 s à 4 PA : 85 / 82 %
+  5 s, mais elle s'arrête après deux parades : 66 / 47 %
+Donc chaque seconde de plus rend la posture beaucoup plus forte dès qu'elle pare les attaques simples : le rival en lance une toutes les quelques secondes. Le chiffre final se recale au lot L3 par le test « aucune compétence ne domine à son prix » ; on décide ici du principe et de la valeur de départ.`,
+      rec: `4 s, elle pare aussi les attaques simples, 2 PA : au niveau du Rempart, elle coûte autant qu'elle rend.`,
+      opts: [`4 s, elle pare aussi les attaques simples, 2 PA (au niveau du Rempart, 49 / 30 %)`, `4,5 s, simples comprises, 2 PA (66 / 45 % : la meilleure défense mesurée)`, `5 s, simples comprises, elle s'arrête après deux parades (66 / 47 %)`, `Garder 3 s et les gros coups seuls, comme aujourd'hui (58 / 34 %)`, `Autre durée ou autre règle (je précise en note)`], recIdx: 0,
+      src: `tools/auto-pa/bench.mjs posture ; briefs/combat-atb-pa.md § 17.11` },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages (combat consolidé, lancement du lot L1, fiche 6) — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>
+</body>
+</html>

@@ -68,6 +68,7 @@ export function setPA(cfg) {
     chainE(x) { const p = this.chainP(x), max = C.chain?.max ?? 3; let e = 1, q = 1; for (let n = 1; n < max; n++) { q *= p; e += q; } return e; },
     /** the fighter as the bench plays it: its simple attack's charge in seconds at Speed 10, its hits, its weight (§ 4.2 ter, § 4.4: the value of a second kept) */
     prepare(x) {
+      if (x.brain === 'player') { const sp = x.skills.find((s) => s.id === 'k_parry'); if (sp) globalThis.__postureSeen = { dur: sp.ward?.dur, charge: sp.charge }; }
       const L = x.light, n0 = L.hits.length, sum0 = L.hits.reduce((a, b) => a + b, 0);
       const hitsN = C.chain ? this.chainE(x) : (C.hitsN ?? n0), hits = Array.from({ length: C.chain ? (C.chain.max ?? 3) : hitsN }, () => sum0 / hitsN);
       const ch0 = L.charge, ch1 = (C.lightSec != null ? C.lightSec / RLC : ch0) * (x.brain === 'player' ? 1 : C.foeSlow ?? 1);
@@ -128,7 +129,7 @@ export function figures(r) {
     crit: pa ? pa.crit / min : 0, critShare: pa && pa.lightHit ? pa.crit / pa.lightHit : 0, lightHit: pa ? pa.lightHit / min : 0, hits: (n.hits + foe.hits) / min, renDmg: n.dmg, foeDmg: foe.dmg,
     foeSkills: foe.skills / min, foeBig: (foe.skills + foe.heavies) / min, foeReact: pb ? (pb.rx.guard + pb.rx.dodge + pb.rx.parry) / min : 0, foeEarned: pb ? pb.earned / min : 0, foeLostShare: pb && pb.earned ? pb.lost / pb.earned : 0,
     renBreaks: n.breaks, foeBreaks: foe.breaks, ko: r.winner !== null ? 1 : 0, heavyKo: r.finisher === 'heavy' && AU.autoWinner(r) === 1 ? 1 : 0, under: (pa?.under ?? 0) + (pb?.under ?? 0), critKo: pa?.critKo ?? 0,
-    parried: n.parried, opened: n.opened,
+    parried: n.parried, opened: n.opened, foeLights: foe.lights, casts: r.log.filter((e) => e.who === 'ren' && e.ev === 'ward' && e.act === 'k_parry').length,
   };
 }
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
@@ -521,6 +522,47 @@ commands_extra.ko2 = () => {
   const T = runDuels(null, { days: [2, 4, 6, 10], seeds: range(arg('seeds', '1..60')) });
   console.log('\n== E3 — le jeu d’aujourd’hui (usages, l’attaque puissante)');
   for (const { day, F } of T) { const L = F.filter((x) => x.renLoss), h = L.filter((x) => x.heavyKo).length; console.log(('j' + day).padEnd(8) + String(F.length).padStart(7) + String(L.length).padStart(10) + '   blessent (puissante) : ' + h + ' (' + pc(h / F.length) + ' % des duels)'); }
+};
+
+/** E7 (§ 17.11, his note on PQ-4): the Riposte stance longer, and parrying the simple attacks too: Ren's start kit with the stance in the place of the Rampart, the stance's length, its cover and its price
+ *  in what it opens; wins at the days 6 and 10 against the seven rivals, the parries a duel, the share of the rival's simple attacks parried, the length of a duel. */
+commands_extra.posture = () => {
+  const PR = { technique: 2, longTechnique: 3, super: 3, ultimate: 4 }, PRID = { n_wrist: 3, k_feint: 3, b_daze: 4 };
+  const start = ['t1', 't4', 'd1', 's1'], withP = ['t1', 't4', 'k_parry', 's1'];
+  const V = [
+    ['kit de départ (le Rempart)', start, {}],
+    ['la Riposte telle qu’elle est (gros coups, lancée à l’approche d’un gros coup)', withP, {}],
+    ['… lancée dès qu’elle est prête', withP, { postureAlways: true }],
+    ['… et elle pare aussi les attaques simples, durée d’aujourd’hui', withP, { postureAlways: true, postureLight: true }],
+    ['… 3 s', withP, { postureAlways: true, postureLight: true, postureDur: 3 }],
+    ['… 5 s', withP, { postureAlways: true, postureLight: true, postureDur: 5 }],
+    ['… 8 s', withP, { postureAlways: true, postureLight: true, postureDur: 8 }],
+    ['… 8 s, deux parades au plus', withP, { postureAlways: true, postureLight: true, postureDur: 8, postureMax: 2 }],
+    ['… 8 s, la parade d’une simple ouvre 3 s', withP, { postureAlways: true, postureLight: true, postureDur: 8, postureOpenLight: 3 }],
+    ['… 8 s, deux parades au plus, la simple ouvre 3 s', withP, { postureAlways: true, postureLight: true, postureDur: 8, postureMax: 2, postureOpenLight: 3 }],
+  ];
+  if (arg('list', '1') === '2') {
+    const P3 = { ...PRID, k_parry: 3 }, P4 = { ...PRID, k_parry: 4 }, L = { postureAlways: true, postureLight: true };
+    V.length = 0;
+    V.push(['kit de départ (le Rempart)', start, {}], ['la Riposte telle qu’elle est (3 s, gros coups)', withP, {}],
+      ['simples comprises, 4 s, 2 PA', withP, { ...L, postureDur: 4 }], ['simples comprises, 4,5 s, 2 PA', withP, { ...L, postureDur: 4.5 }], ['simples comprises, 5 s, 2 PA', withP, { ...L, postureDur: 5 }],
+      ['simples comprises, 5 s, 3 PA', withP, { ...L, postureDur: 5, priceId: P3 }], ['simples comprises, 6 s, 3 PA', withP, { ...L, postureDur: 6, priceId: P3 }], ['simples comprises, 8 s, 3 PA', withP, { ...L, postureDur: 8, priceId: P3 }],
+      ['simples comprises, 8 s, 4 PA', withP, { ...L, postureDur: 8, priceId: P4 }], ['simples comprises, 5 s, deux parades au plus, 2 PA', withP, { ...L, postureDur: 5, postureMax: 2 }],
+      ['simples comprises, 8 s, deux parades au plus, 3 PA', withP, { ...L, postureDur: 8, postureMax: 2, priceId: P3 }]);
+  }
+  const hands = arg('hand', 'ontime').split(',');
+  for (const hand of hands) {
+    console.log('\n== E7 — la Garde de riposte ; main « ' + hand + ' » ; ' + SEEDS.length + ' graines × 7 rivaux ; prix 2 / 3 / 4 ; la Riposte coûte ' + PR.technique + ' PA');
+    for (const [name, loadout, extra] of V) {
+      const out = [];
+      for (const { day, F } of runDuels({ rivals: 'table', ...SW(1.25), crit: { perViv: 0.015, m: 2.5 }, hand, chainPerViv: 0.06, price: PR, priceId: PRID, ...extra, ...CFG }, { days: [6, 10], seeds: SEEDS, loadout })) {
+        const atk = sum(F, 'foeLights');
+        out.push(`j${day} ${pc(sum(F, 'win')).padStart(3)} %  ${f2(sum(F, 'casts')).padStart(5)} lancers  ${f2(sum(F, 'parried')).padStart(5)} parades  ${pc(atk ? sum(F, 'parried') / atk : 0).padStart(3)} % des simples  ${mmss(med(F.map((x) => x.t)))}`);
+      }
+      console.log(name.padEnd(76) + ' | ' + out.join('  |  '));
+    }
+    if (globalThis.__postureSeen) console.log('  (la Riposte de Ren : durée de la posture ' + globalThis.__postureSeen.dur + ' s sur la barre, charge ' + (globalThis.__postureSeen.charge ?? 0).toFixed?.(2) + ')');
+  }
 };
 const commands = { identity, check, t4, ...commands_extra };
 export { commands, CFG, SEEDS, DAYS, f1, f2, pc, sum, mean, mmss };

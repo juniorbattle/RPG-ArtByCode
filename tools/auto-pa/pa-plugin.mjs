@@ -108,6 +108,14 @@ export const paPlugin = {
       "    if (g.hp <= 0) { over = true; winner = f === F[0] ? 0 : 1; finisher = P && crit ? 'heavy' : a.kind; if (P && crit) (f as any).pas.critKo++; return; }");
     swap("(f.gfx.gauge ?? 1) * (wh ? wh.gauge : 1));", "(f.gfx.gauge ?? 1) * (wh ? wh.gauge : 1) * (crit ? 2 : 1));");
 
+    // --- the riposte stance (§ 17.11, his note on PQ-4: a longer stance that parries every attack, the simple ones first; bench only, nothing in src/)
+    //     postureLight: the stance parries the first hit of a light attack too; postureOpenLight: what such a parry opens (s); postureMax: the stance ends after that many parries;
+    //     postureDur: its length in seconds on the bar; postureAlways: the plan casts it as soon as it is ready and affordable
+    swap("    if (wardOn && g.ward!.parry && a.kind !== 'light' && c.i === 1 && !a.unparry) {\n      f.openUntil = Math.max(f.openUntil, t + R.parry.open); c.i = c.hits.length; g.n.parried++; g.n.opened++; g.defAt = t;",
+      "    if (wardOn && g.ward!.parry && (a.kind !== 'light' || (P && P.postureLight)) && c.i === 1 && !a.unparry) {\n      f.openUntil = Math.max(f.openUntil, t + (P && a.kind === 'light' && P.postureOpenLight != null ? P.postureOpenLight : R.parry.open)); c.i = c.hits.length; g.n.parried++; g.n.opened++; g.defAt = t;\n      if (P && P.postureMax) { (g.ward as any).n = ((g.ward as any).n ?? 0) + 1; if ((g.ward as any).n >= P.postureMax) g.ward = null; }");
+    swap("    if (a.ward) { f.ward = { until: t + a.ward.dur, dmg:", "    if (a.ward) { f.ward = { until: t + (P && P.postureDur != null && a.role === 'parry' ? P.postureDur : a.ward.dur), dmg:");
+    swap("    case 'parry': return condHolds('incoming', v, x, s);", "    case 'parry': return (globalThis as any).__PA?.postureAlways ? true : condHolds('incoming', v, x, s);");
+
     // --- the skills that read pauses and uses (§ 7.6)
     swap("else if (a.role === 'rally') { for (const s of", "else if (a.role === 'rally' && P) { (f as any).free = true; f.hasteUntil = Math.max(f.hasteUntil, t + R.rally.haste); }\n      else if (a.role === 'rally') { for (const s of");
     swap("      for (const s of [...g.x.skills, g.x.heavy]) g.cd[s.id] = Math.max(g.cd[s.id] ?? 0, t + R.sap.delay);",

@@ -1078,3 +1078,30 @@ Sa phrase : « Fiche remplie ». Dix-sept cartes répondues, **toutes à la reco
 **Sa note sur PQ-4** : « mais peut etre augmenter la duree afin qu'elle riposte a toutes les attaques surtout les attaques simples ». Lecture : la posture dure aujourd'hui 3 s et le rival envoie une attaque simple environ toutes les 2,6 s, donc la posture n'en rencontre qu'une ou deux ; il veut qu'elle dure assez pour parer plusieurs attaques, **les simples d'abord**. **Non décidée comme nombre** : une parade ouvre l'attaquant 6 s et coupe sa charge, donc une posture longue sur des attaques simples le tiendrait ouvert presque tout le temps, pour 2 PA. À mesurer au banc de L1 (T3) : la durée à 3, 5 et 8 s, et ce qu'ouvre la parade d'une attaque simple (6 s, ou moins) ; **proposée sur la fiche de lancement de L1, en secondes, jamais retouchée par un agent**.
 
 **Points restants** : **RC-5** (le lancement de L1 : « Pas encore : je relis d'abord ») ; la durée de la Garde de riposte (sa note) ; à surveiller au banc de L1 le kit de trois ultimes et une défense (§ 17.9) ; à mesurer à la construction : U-65, U-67, U-68, T11 et T12 ; à rééquilibrer à L3 et L4 : le sabre et le catalogue d'armes, la course, Vessa, Rhosk et Tobin. **Plus aucune proposition du registre n'est ouverte.**
+
+### 17.12 La Garde de riposte mesurée et la fiche 6, le lancement de L1 (publiée le 15/12/2026)
+
+**Un fait corrigé d'abord** : la posture dure bien 3 s sur la barre (le banc le lit sur le vrai duel) et **ne pare aujourd'hui que les gros coups** (`a.kind !== 'light'` dans `src/combat/auto.ts`), jamais l'attaque simple. Le § 5.1 et U-45 disaient « toute attaque reçue » : c'est ce que sa note demande de rendre vrai, pas ce que le jeu fait.
+
+**E7, la mesure de sa note sur PQ-4** (`tools/auto-pa/bench.mjs posture`, rien dans `src/` ; le plugin gagne cinq réglages du banc : la posture pare aussi l'attaque simple, ce que cette parade ouvre, un nombre de parades au plus, sa durée, son lancer dès qu'elle est prête ; identité 840 duels, 0 différent ; 40 graines × 7 rivaux, main à l'heure, prix 2 / 3 / 4, le kit de départ avec la Riposte à la place du Rempart ; **la main modélisée la lance dès qu'elle est prête, sans finesse : les chiffres comparent les durées entre elles, ils ne disent pas ce qu'un joueur fin en tirerait**). Victoires aux jours 6 / 10 :
+
+| Posture | Victoires j6 / j10 | Lancers par duel (j6) | Parades par duel (j6) |
+|---|---|---|---|
+| le Rempart du kit de départ | 51 / 27 % | — | 1,5 |
+| la Riposte d'aujourd'hui (3 s, gros coups seuls, lancée à l'approche d'un gros coup) | 58 / 34 % | 2,7 | 2,3 |
+| 3 s, simples comprises, lancée dès qu'elle est prête | 16 / 8 % | 21,5 | 14,2 |
+| 4 s, simples comprises, 2 PA | 49 / 30 % | 15,8 | 14,7 |
+| 4,5 s, 2 PA | 66 / 45 % | 14,1 | 16,3 |
+| 5 s, 2 PA | 74 / 60 % | 13,0 | 17,2 |
+| 8 s, 2 PA | 91 / 91 % | 10,9 | 26,2 |
+| 5 s, 3 PA | 53 / 30 % | 20,8 | 24,2 |
+| 6 s, 3 PA | 75 / 69 % | 17,6 | 26,7 |
+| 8 s, 3 PA | 90 / 87 % | 12,9 | 29,5 |
+| 8 s, 4 PA | 85 / 82 % | 12,3 | 27,1 |
+| 5 s, deux parades au plus, 2 PA | 66 / 47 % | 15,9 | 18,0 |
+| 8 s, deux parades au plus, 3 PA | 85 / 79 % | 17,9 | 27,9 |
+| 8 s, la parade d'une simple ouvre 3 s au lieu de 6 | 89 / 85 % | 12,7 | 30,6 |
+
+**Ce que cela dit** : dès que la posture pare les attaques simples, chaque seconde de plus la rend beaucoup plus forte (de 4 s à 5 s, + 25 et + 30 points de victoires) ; à 3 s elle coûte plus de PA qu'elle n'en rend (21 lancers, 14 parades) ; limiter les parades ou raccourcir l'ouverture d'une parade de simple ne suffit pas à 8 s. À 4 s elle est au niveau du Rempart, à 4,5 s au niveau du meilleur kit d'ultimes mesuré (67 / 46). Le résumé est la carte **LP-4** de la fiche 6 ; le chiffre final se recale au lot L3 par le test « aucune compétence ne domine à son prix ».
+
+**La fiche 6** (`briefs/fiche-combat-consolide-6.html`, https://claude.ai/artifact/29GXu6ATaCUWg1Y8dACNj2, la base `decisions` vide à la publication) : **LP-1** (RC-5) lancer L1 puis L1 bis, l'un après l'autre, avec un compte rendu à chaque lot (l'ordre complet L1, L1 bis, L2 à L6 et ce qu'il verra : presque rien à l'écran avant L2) ; **LP-2** quand fusionner (rien dans `main` avant son essai L6, ou chaque lot prouvé : entre deux lots le jeu par défaut serait à moitié refait) ; **LP-3** un essai à la main dès L2 avec une barre de PA et une barre de fenêtre minimales, sur la page d'essai de l'arène (sa latence et sa lisibilité, T11 et T12, ne se mesurent que sur un écran) ; **LP-4** la Garde de riposte : 4 s et simples comprises (recommandé), 4,5 s, 5 s et deux parades au plus, 3 s et gros coups seuls comme aujourd'hui, ou autre.
