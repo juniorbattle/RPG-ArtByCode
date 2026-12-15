@@ -70,7 +70,8 @@ function run(cfg, seed) {
 }
 const avg = (cfg) => { const a = {}; for (let i = 0; i < RUNS; i++) { const r = run(cfg, 1000 + i); for (const k of Object.keys(r)) a[k] = (a[k] || 0) + r[k] / RUNS; } return a; };
 
-const base = { cap: 4, income: 'attack', lightF: 0.8, hits: 2, price: { t: 1, s: 2, u: 3 }, pa0: 1, reserve: 1, hold: 3, policy: 'patient', qReact: 0.7, qCancel: 0.4, esquiveShare: 0.5, riposte: true, incoming: 2.8 };
+const base = { cap: 4, income: 'attack', lightF: 1, // A2 (simple ×0,8) retirée par sa réponse du 15/12 : la vitesse d'aujourd'hui
+   hits: 2, price: { t: 1, s: 2, u: 3 }, pa0: 1, reserve: 1, hold: 3, policy: 'patient', qReact: 0.7, qCancel: 0.4, esquiveShare: 0.5, riposte: true, incoming: 2.8 };
 const rows = [];
 const add = (label, over = {}) => rows.push({ label, ...avg({ ...base, ...over, price: { ...base.price, ...(over.price || {}) } }) });
 const SETS = {
@@ -121,6 +122,20 @@ const SETS = {
     add('S6. plafond 4, prix 1/2/3, un coup sur deux seulement rapporte (le premier)', { ...B, income: 'first' });
     add('S7. plafond 6, prix 2/3/4', { ...B, cap: 6, price: { t: 2, s: 3, u: 4 } });
     add('S8. plafond 4, prix 1/2/3, réactions 2 et 3 PA', { ...B, reactPrice: [2, 3] });
+  },
+  final: () => {
+    const B = { hits: 2, income: 'hit' };
+    add('Lame à 2 coups, plafond 4, simple ×1,0 (ses règles, A1, A2 retirée)', B);
+    add('Une arme à 1 coup', { ...B, hits: 1 });
+    add('Le sabre à 3 coups', { ...B, hits: 3 });
+    add('Lame, plafond 5', { ...B, cap: 5 });
+    add('Sabre, plafond 5', { ...B, hits: 3, cap: 5 });
+    add('Lame, plafond 6, prix 2/3/4', { ...B, cap: 6, price: { t: 2, s: 3, u: 4 } });
+    add('Lame, plafond 4, ultime à 4 PA', { ...B, price: { u: 4 } });
+    add('Lame, réactions à 2 et 3 PA', { ...B, reactPrice: [2, 3] });
+    add('Pour mémoire : un PA par attaque dont un coup au moins touche', { ...B, income: 'first' });
+    add('Joueur gourmand (il lance dès que le prix est payé)', { ...B, policy: 'greedy' });
+    add('Pour mémoire : simple ×0,8 (A2 retirée)', { ...B, lightF: 0.8 });
   },
   armes: () => {
     for (const h of [1, 2, 3]) for (const inc of ['attack', 'hit', 'frac']) add(`${h} coup${h > 1 ? 's' : ''}, ${inc === 'hit' ? '+1 par coup réussi' : inc === 'frac' ? 'chaque coup remplit 1/n de PA' : '+1 par attaque qui touche'}, plafond 4, simple ×0,8`, { hits: h, income: inc });
