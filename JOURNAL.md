@@ -862,6 +862,27 @@ Sans pause ni stock d'usages : **Coup au poignet** (les compétences adverses at
 ### Pensée
 - Retirer une décision dont la raison est tombée **simplifie sans rien coûter** : un levier de moins à calibrer, un contrat de moins qui casse.
 
+## Passe CC7 — la charge de l'attaque simple visée à 1 à 1,5 s (étude de conception, rien dans le jeu) (2026-12-15)
+
+**Précision de l'opérateur** (15/12/2026, mot pour mot), à « A2 est retirée : l'attaque simple garde sa charge d'aujourd'hui (2,16 s) » : « on devrait viser 1-1.5s ». Branche `combat-atb-pa`, toujours **non fusionnée** ; le banc n'est pas lancé. Rien dans `src/` ; changent `briefs/combat-atb-pa.md`, `tools/auto-pa-economy.mjs` (jeu de lignes `vite`) et `tools/auto-pa-catalogue.mjs` (option `--lightW`).
+
+### Ce que la cible change [OK, mesuré au modèle]
+- **Sans précaution, elle casse le plancher** (Passe CC6 : l'attaque simple à ×1,0). Si chaque coup garde ses dégâts d'aujourd'hui, l'attaque simple monte de 15,4 à 18,9 (1,5 s), 20,8 (1,25 s) et 23,0 (1,0 s) par seconde occupée ; Ouvrir ne tient plus que 10 / 14 (1,5 s) puis **4 / 14** (1,25 et 1,0 s).
+- **La règle qui le répare** (§ 4.2 ter, U-58) : le poids de chaque coup et sa jauge de rupture baissent du **facteur du cycle** = (charge + 1,34 s) / 3,5 s : 0,81 (1,5 s), **0,74 (1,25 s)**, 0,67 (1,0 s). Mesuré (`node tools/auto-pa-catalogue.mjs --lightF=0.579 --lightW=auto`) : **15,36 par seconde occupée à chaque charge**, 26 compétences d'attaque sur 29 (Ouvrir 13 / 14, Punir 13 / 15) ; avec le critique de la Passe CC4 et son poids divisé par 1,225 : 15,27, mêmes 26 / 29. Le duel garde son équilibre ; la texture change : environ 35 % de coups en plus par minute, chacun plus petit.
+- **L'économie à 1,25 s** (`node tools/auto-pa-economy.mjs --runs=500 --set=vite`, lame à deux coups, un PA par coup réussi, plafond 4, prix 1/2/3, patient) : **7,2 compétences par minute** (6,7 mesurées aujourd'hui, 6,0 à 2,16 s), 0,67 ultime, 1,3 réaction, 12,9 PA gagnés et **3,2 perdus par minute (20 %, la part de 2,16 s)**, 50 % du temps au plafond. À 1,5 s : 6,8 et 3,1 ; à 1,0 s : 7,6 et 3,4. **Rien à rouvrir** (A1, A3) ; repli, seulement si T4 le demande : plafond 6 et prix 2/3/4 (6,9 par minute, rien de perdu, 15 % au plafond).
+- Les réactions ne bougent pas (1,3 par minute) : la vitesse de l'attaque simple règle le revenu de PA, pas le rythme des compétences, que leur charge tient (2,5 à 8,3 s).
+
+### Ce qui est refait [OK]
+- § 0 septies (sa phrase), § 3 (la vitesse : 1 à 1,5 s, valeur de travail 1,25 s, A2 ×0,8 restée retirée), § 4.2 ter (les deux tables), § 5.2 (un PA ≈ 4,7 s de combat), **§ 13 quater refait à 1,25 s** (cycle de 2,59 s, coups à +1,25 s et +1,57 s, riposte en 0,63 s), U-05 (cible 1 à 1,5 s) et **U-58** nouvelle (cinquante-huit inconnues), T4 (charge 1,0 / 1,25 / 1,5 s, poids et jauge neutres, plafonds 4 / 5 / 6).
+
+### Non fait [?]
+- Le banc d'essai (L0) ; T4 doit confirmer sur le vrai duel : valeur moyenne à ±3 %, ≤ 55 coups par minute, rupture au même rythme, PA perdus ≤ 20 %.
+- Le critique à la fenêtre de 1,25 s (la chance par Vivacité) et les armes à 1 / 3 coups : mesurés au modèle seulement (7,1 et 7,4 compétences par minute).
+- Pas de décision de lui en attente ; reste son feu vert au banc.
+
+### Pensée
+- Une cible de vitesse ne se pose jamais seule : elle déplace la valeur par seconde de tout ce qu'elle côtoie, donc le poids de chaque coup doit être recalé **dans la même passe**, sinon le plancher casse sans bruit (13 / 14 → 4 / 14).
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -879,7 +900,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
 - **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (SU-8) est construite** (Passe SU4 : un dernier défi, une fois par rival sorti du titre, qui enseigne sa super ; sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT lue six sur six) : son essai en jeu ; sa lecture de SR-4 « Comme tout défi » (un dernier défi gagné donne aussi les trois cartes de stats et la leçon du sable ; perdu, il est quand même consommé) est **confirmée** (« Oui, garder », 13/12/2026) ; **vus dans l'arène à la Passe VX30** (planche de nuit et de midi, dix duels entiers sans erreur, film des cinq) : à son regard ; les dessins existaient déjà (SU2). Ses retours sur le film (Passe VX31) : un coup raconté deux fois à la fin des cinématiques (défaut ancien, 83 % des cinématiques) et les poses du raccord, corrigés, dont les anciennes chorégraphies de VX24, raccordées à la Passe VX32 avec la fin des cinématiques calmes ; reste à lui montrer le tout avant toute fusion.
-- **Le combat consolidé** (Passes CC1 à CC6, branche `combat-atb-pa`, non fusionnée) : la spécification `briefs/combat-atb-pa.md` (cinquante-sept inconnues) : la main seule (« Passer » retiré), une attaque simple multi-coups à sa vitesse d'aujourd'hui (**A2 retirée**) un PA par coup réussi, le prix payé à la sortie, le coup critique héritier de la puissante retirée (neutre en moyenne), les quatre compétences qui lisaient les pauses réécrites (U-53), la boucle et les cas limites, le contrat technique, les autres systèmes touchés, le profil des rivaux. **Plus de décision en attente de lui** ; reste son feu vert au banc d'essai T1 à T14 (ordre proposé : T4, T14, T1 ; E1 « rien ne se lance »), la fiche courte de résultats où se citent les A3, puis les lots L1 à L6. Rien de construit.
+- **Le combat consolidé** (Passes CC1 à CC7, branche `combat-atb-pa`, non fusionnée) : la spécification `briefs/combat-atb-pa.md` (cinquante-huit inconnues) : la main seule (« Passer » retiré), une attaque simple multi-coups **à 1 à 1,5 s de charge** (valeur de travail 1,25 s, poids des coups recalé au facteur du cycle ; A2 ×0,8 retirée) un PA par coup réussi, le prix payé à la sortie, le coup critique héritier de la puissante retirée (neutre en moyenne), les quatre compétences qui lisaient les pauses réécrites (U-53), la boucle et les cas limites, le contrat technique, les autres systèmes touchés, le profil des rivaux. **Plus de décision en attente de lui** ; reste son feu vert au banc d'essai T1 à T14 (ordre proposé : T4, T14, T1 ; E1 « rien ne se lance »), la fiche courte de résultats où se citent les A3, puis les lots L1 à L6. Rien de construit.
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
   duel (NK-25, « je juge à mon essai »), les conditions et les combinaisons (SC2, SC4), les rangs, les signatures et les compétences de la
   ville (SK2, SK4), les cinématiques (CI2), la préparation « La Brute » (BL3).

@@ -137,6 +137,17 @@ const SETS = {
     add('Joueur gourmand (il lance dès que le prix est payé)', { ...B, policy: 'greedy' });
     add('Pour mémoire : simple ×0,8 (A2 retirée)', { ...B, lightF: 0.8 });
   },
+  vite: () => {
+    // sa réponse du 15/12 : « on devrait viser 1-1.5s » pour la charge de l'attaque simple (2,16 s aujourd'hui) ; le coup garde sa valeur par seconde (le poids baisse du facteur du cycle)
+    const B = { hits: 2, income: 'hit' };
+    for (const c of [2.16, 1.5, 1.25, 1.0]) add(`charge ${c} s, plafond 4, prix 1/2/3`, { ...B, lightF: c / 2.16 });
+    for (const c of [1.5, 1.25, 1.0]) add(`charge ${c} s, plafond 5, prix 1/2/3`, { ...B, lightF: c / 2.16, cap: 5 });
+    for (const c of [1.5, 1.25, 1.0]) add(`charge ${c} s, plafond 6, prix 2/3/4`, { ...B, lightF: c / 2.16, cap: 6, price: { t: 2, s: 3, u: 4 } });
+    for (const c of [1.5, 1.25, 1.0]) add(`charge ${c} s, plafond 4, prix 2/3/4`, { ...B, lightF: c / 2.16, price: { t: 2, s: 3, u: 4 } });
+    for (const h of [1, 3]) add(`charge 1.25 s, ${h} coup${h > 1 ? 's' : ''}, plafond 4, prix 1/2/3`, { ...B, hits: h, lightF: 1.25 / 2.16 });
+    add('charge 1.25 s, un PA par attaque dont un coup touche (la règle de la fiche 1), plafond 4', { ...B, income: 'first', lightF: 1.25 / 2.16 });
+    add('charge 1.25 s, gourmand, plafond 4', { ...B, lightF: 1.25 / 2.16, policy: 'greedy' });
+  },
   armes: () => {
     for (const h of [1, 2, 3]) for (const inc of ['attack', 'hit', 'frac']) add(`${h} coup${h > 1 ? 's' : ''}, ${inc === 'hit' ? '+1 par coup réussi' : inc === 'frac' ? 'chaque coup remplit 1/n de PA' : '+1 par attaque qui touche'}, plafond 4, simple ×0,8`, { hits: h, income: inc });
   },

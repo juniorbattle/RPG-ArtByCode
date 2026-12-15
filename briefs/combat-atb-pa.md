@@ -1,6 +1,6 @@
 # Le combat consolidé : une monnaie, une horloge, un état
 
-Spécification v0, passe CC1 (14/12/2026), **ajustée le 15/12/2026 sur sa fiche 2 (passe CC2, § 0 bis), puis sur ses trois corrections (passe CC3, § 0 ter) et leur suite (passes CC4 à CC6, §§ 0 quater à 0 sexies)**. **Rien n'est construit** : ce document est le plan de bout en bout que l'opérateur a demandé (« je veux vraiment un projet
+Spécification v0, passe CC1 (14/12/2026), **ajustée le 15/12/2026 sur sa fiche 2 (passe CC2, § 0 bis), puis sur ses trois corrections (passe CC3, § 0 ter) et leur suite (passes CC4 à CC7, §§ 0 quater à 0 septies)**. **Rien n'est construit** : ce document est le plan de bout en bout que l'opérateur a demandé (« je veux vraiment un projet
 complet et structuré de bout en bout afin de maîtriser chaque recoin du gameplay », « finaliser définitivement ce qui est nécessaire afin de boucher enfin toutes
 les inconnues »). Sa fiche 2 (https://claude.ai/artifact/GesmvUiyxY1cRUM9c89d2z, `briefs/fiche-combat-consolide-2.html`) est **lue** (15/12/2026, § 0 bis) ; ce document ne change aucune règle du jeu tant que
 le banc d'essai n'a pas rendu sa fiche courte et que les décisions A3 qu'il liste ne sont pas citées mot pour mot.
@@ -25,7 +25,7 @@ Quinze cartes, quinze réponses ; `decisions/A1` à `E1` de l'artefact. Ses choi
 | Carte | Son choix (mot pour mot) | Ce qui en découle |
 |---|---|---|
 | A1 Plafond et départ | « Plafond 4, départ 1 PA » | tel quel (U-02, U-08) |
-| A2 Le rythme | « Attaque simple 20 % plus rapide pour tous » | **retirée** (sa réponse du 15/12 : « Oui, la retirer », § 0 sexies) : l'attaque simple garde la vitesse d'aujourd'hui (charge 2,16 s) ; sa raison (cinq compétences par minute) est tombée avec « un PA par coup réussi » et à ×0,8 elle faisait passer deux compétences d'Ouvrir sous leur plancher (U-05) |
+| A2 Le rythme | « Attaque simple 20 % plus rapide pour tous » | **retirée** (sa réponse du 15/12 : « Oui, la retirer », § 0 sexies) : l'attaque simple ne prend pas ×0,8 (**mais sa cible est 1 à 1,5 s, § 0 septies**) ; sa raison (cinq compétences par minute) est tombée avec « un PA par coup réussi » et à ×0,8 elle faisait passer deux compétences d'Ouvrir sous leur plancher (U-05) |
 | A3 Les prix | « Compétences 25 à 1 PA, 16 à 2, 5 à 3 ; garde 1, esquive 2, parade 2 » | **la parade à 2 PA n'existe plus** : voir B1, B2 (U-03) |
 | B1 Quelles réactions | « Garde et Esquive seulement ; la parade reste une compétence » ; sa note : « garde devient parade a 1 AP et 100% si dans les 0,4s dernières secondes seulement, ouvre l’attaquant 6 s et coupe sa charge » | deux réactions, la garde à 1 PA devient une parade dans les 0,4 dernières secondes (§ 5.1) ; le Renvoi n'est pas une réaction ; la compétence Garde de riposte reste (U-14) |
 | B2 La parade | « Pas de bouton : la garde prise dans les 0,4 s est une parade » | pas de bouton de parade (§ 5.1) ; **le remboursement de précision de la fiche 1 est retiré** (sa réponse du 15/12 : « Oui, le retirer », U-42) |
@@ -76,6 +76,12 @@ Ses réponses aux trois points laissés ouverts par la passe CC3, mot pour mot.
 |---|---|---|
 | Retire-t-on la vitesse ×0,8 de l'attaque simple (A2) ? | « Oui, la retirer » | **A2 retirée** (U-05 F3) : l'attaque simple garde sa charge d'aujourd'hui (2,16 s) ; le modèle (§ 4.2 bis), le plancher des compétences (§ 7.3) et les essais (T4) sont refaits à cette vitesse. Aucune règle de vitesse de l'attaque simple n'est plus à écrire : un changement de moins. |
 
+## 0 septies. Sa précision sur la vitesse de l'attaque simple (15/12/2026, passe CC7)
+
+| Sa phrase (mot pour mot) | Ce qui en découle |
+|---|---|
+| « on devrait viser 1-1.5s » (à propos de : « l'attaque simple garde sa charge d'aujourd'hui (2,16 s) ») | la charge de l'attaque simple **vise 1 à 1,5 s** (2,16 s aujourd'hui) ; valeur de travail **1,25 s** ; **le coup garde sa valeur par seconde** (le poids de chaque coup et sa jauge baissent du facteur du cycle : § 4.2 ter, U-58) ; l'essai T4 mesure 1,0 / 1,25 / 1,5 s |
+
 ## 1. Les principes
 
 1. **Une monnaie** : le point d'action (PA). Tout ce qui est plus qu'une attaque simple se paie en PA : compétences et réactions.
@@ -119,7 +125,7 @@ Ses réponses aux trois points laissés ouverts par la passe CC3, mot pour mot.
   donne la fenêtre aux réactions). Le « lancer tout de suite » qu'il évoquait est une **réaction** (instantanée), pas une compétence.
 - **Pas de pause par compétence** (la pause de 8 / 16 / 28 s et le stock d'usages disparaissent : § 13) : le seul frein est le prix en PA. Une compétence ne peut
   pas être relancée tant que sa propre charge n'est pas finie (règle naturelle) ; l'écart avec « la même deux fois de suite » se règle par les PA.
-- **Vitesse de l'attaque simple : celle d'aujourd'hui** (charge 2,16 s). A2 (« Attaque simple 20 % plus rapide pour tous ») est **retirée** (sa réponse du 15/12 : « Oui, la retirer ») : sa raison (atteindre cinq compétences par minute) est tombée avec « un PA par coup réussi » (6,0 à la vitesse d'aujourd'hui), et à ×0,8 elle faisait passer deux compétences d'Ouvrir de plus sous leur plancher (§ 7.3). Le levier de rythme qui reste est le plafond (§ 4.2 bis).
+- **Vitesse de l'attaque simple : 1 à 1,5 s de charge** (sa réponse du 15/12 : « on devrait viser 1-1.5s » ; 2,16 s aujourd'hui ; **valeur de travail 1,25 s**, T4 mesure 1,0 / 1,25 / 1,5 s). A2 (« 20 % plus rapide pour tous », ×0,8 = 1,73 s) avait été retirée ; sa cible est plus ambitieuse. **Le coup garde sa valeur par seconde** : son poids de base et sa jauge baissent du facteur du cycle, sinon le plancher des compétences casse (§ 4.2 ter) ; ce qui change est la **texture** (plus de coups, plus petits, plus de PA par minute), pas l'équilibre. Mêmes règles pour les rivaux.
 - **Le prix d'une compétence se paie à sa sortie, pas à sa charge** (sa correction du 15/12, § 4.3).
 
 ### 3 bis. La boucle du combattant et ses cas limites (U-54)
@@ -222,6 +228,39 @@ Lectures :
 5. **Les réactions** : 1,3 par minute pour 2,8 attaques chargées reçues, 0,9 pour 2,0 (sans l'attaque puissante du rival, U-49) ; elles sont limitées par ce qui arrive, pas par la bourse. Le critère « au moins deux réactions par minute » était le mien, pas le sien : il est remplacé (§ 12).
 6. **Une attaque qui touche une cible en charge, ouverte ou rompue touche toujours** (elle ne peut ni garder ni esquiver) : c'est là que les PA arrivent le plus vite, donc **punir fait le plein** et la boucle ouvrir, punir, refaire le plein se ferme sans règle de plus (le modèle ne l'inclut pas : T4 le mesure).
 
+### 4.2 ter La charge de l'attaque simple à 1 à 1,5 s (passe CC7)
+
+Sa phrase : « on devrait viser 1-1.5s ». Deux mesures : le **plancher** des compétences (`node tools/auto-pa-catalogue.mjs --lightF=<charge / 2,16>`) et l'**économie** (`node tools/auto-pa-economy.mjs --runs=500 --set=vite`, la lame à deux coups, un PA par coup réussi, patient).
+
+**Le plancher, si chaque coup garde ses dégâts d'aujourd'hui** (le cycle de l'attaque simple raccourcit, sa valeur par seconde monte : **sans la règle ci-dessous, la charge de 1,25 s casse le plancher**) :
+
+| Charge | Valeur de l'attaque simple par seconde occupée | Ouvrir ≥ ×1,2 tenu | Punir ≥ ×1,6 tenu |
+|---|---|---|---|
+| 2,16 s (aujourd'hui) | 15,4 | 13 / 14 | 13 / 15 |
+| 1,5 s | 18,9 | 10 / 14 | 13 / 15 |
+| 1,25 s | 20,8 | **4 / 14** | 13 / 15 |
+| 1,0 s | 23,0 | **4 / 14** | 13 / 15 |
+
+**Règle** : le poids de base de chaque coup de l'attaque simple baisse du **facteur du cycle** = (charge + 1,34 s) / 3,5 s (0,81 à 1,5 s, **0,74 à 1,25 s**, 0,67 à 1,0 s), et sa jauge de rupture du même facteur (sinon la rupture arrive 35 % plus vite à 1,25 s). Avec le facteur du critique (§ 4.4) : **1,75 × 0,74 ÷ 1,225 ≈ 1,06** à 1,25 s. L'attaque simple vaut alors **la même chose par seconde qu'aujourd'hui, mesuré** (`node tools/auto-pa-catalogue.mjs --lightF=0.579 --lightW=auto` : 15,36 par seconde occupée à 1,5 s, 1,25 s et 1,0 s ; avec le critique `--critp=0.15 --critm=2.5` et le poids divisé par 1,225 : 15,27) : le plancher reste celui du § 7.3 (**26 / 29 à chaque charge** : Ouvrir 13 / 14, Punir 13 / 15), le duel garde son équilibre ; rien ne change que la texture (environ 35 % de coups en plus par minute, chacun plus petit : à surveiller, T4 compte les coups par minute).
+
+**L'économie** (le revenu de PA monte avec le nombre de coups) :
+
+| Configuration (lame à 2 coups, patient) | Comp./min | Ultimes/min | Réactions/min | PA gagnés/min | PA perdus/min | % au plafond |
+|---|---|---|---|---|---|---|
+| 2,16 s, plafond 4, prix 1/2/3 | 6,0 | 0,60 | 1,3 | 11,2 | 2,6 | 41 |
+| 1,5 s, plafond 4, prix 1/2/3 | 6,8 | 0,64 | 1,3 | 12,2 | 3,1 | 47 |
+| **1,25 s, plafond 4, prix 1/2/3** | **7,2** | 0,67 | 1,3 | 12,9 | **3,2** | 50 |
+| 1,0 s, plafond 4, prix 1/2/3 | 7,6 | 0,66 | 1,2 | 13,2 | 3,4 | 52 |
+| 1,25 s, plafond 5, prix 1/2/3 | 9,1 | 0,74 | 1,2 | 13,7 | 0 | 25 |
+| 1,25 s, plafond 6, prix 2/3/4 | 6,9 | 0,60 | 1,4 | 18,3 | 0 | 15 |
+| 1,25 s, plafond 4, prix 2/3/4 | 6,1 | 0,46 | 1,3 | 17,0 | 2,0 | 44 |
+| 1,25 s, une arme à 1 coup | 7,1 | 0,65 | 1,3 | 12,7 | 0 | 48 |
+| 1,25 s, le sabre à 3 coups | 7,4 | 0,68 | 1,3 | 13,1 | 7,2 | 51 |
+| 1,25 s, un PA par attaque dont un coup touche (fiche 1) | 6,3 | 0,60 | 1,3 | 11,6 | 0 | 43 |
+| 1,25 s, gourmand | 9,7 | 0,31 | 0,8 | 12,7 | 0 | 0 |
+
+Lectures : **(1)** à 1,25 s la configuration décidée (plafond 4, prix 1/2/3) donne **7,2 compétences par minute** (6,7 mesurées aujourd'hui, +8 %) et perd 3,2 PA par minute (20 % de ce qu'elle produit, la même part qu'à 2,16 s) : **rien à rouvrir** (A1, A3) ; le rythme monte un peu. **(2)** Si l'essai la trouve trop généreuse, le repli est **plafond 6 et prix 2/3/4** (6,9 compétences par minute, rien de perdu, 15 % au plafond : les PA redeviennent rares), qui rouvre A1 et A3 et **n'est proposé que si T4 le demande**. **(3)** Les réactions ne bougent pas (1,3 par minute : limitées par ce qui arrive). **(4)** La vitesse de l'attaque simple règle le revenu, pas le rythme des compétences, qui reste tenu par leur charge (2,5 à 8,3 s : une compétence dure deux attaques simples ou plus).
+
 ### 4.3 Quand le PA se paie : à la sortie (sa correction du 15/12)
 
 Sa phrase : « la consommation de PA se fait au moment de l'execution de l'action et non sa charge ».
@@ -276,13 +315,13 @@ pris ; faute de PA il est refusé (rien n'est dépensé, un signal le dit). **Un
   D2 va dans le même sens : on dépense déjà des PA pour l'action de charge ou d'esquive.
 - **Renvoi** (F1-C1) : fermé par B1 : ce n'est pas une réaction ; il existe comme compétence, la Garde d'épines (15 s, renvoie autant à l'attaquant) (U-14).
 - **Interception** (F1-C1, avec l'équipe) : gardée pour plus tard (§ 11).
-- **Contre quelles attaques ?** **Fermé** (sa réponse du 15/12 : « Oui ») : une réaction payée ne vise que les attaques **chargées** autres que l'attaque simple (les compétences, ultimes compris ; il n'y a plus d'attaque puissante) ; l'attaque simple, à un coup ou à plusieurs, critique ou non, reste au **fond de tirage** : y réagir ferait un appui toutes les 3,5 s pour un coup léger, et une réaction couvre une action entière (U-20, U-43).
+- **Contre quelles attaques ?** **Fermé** (sa réponse du 15/12 : « Oui ») : une réaction payée ne vise que les attaques **chargées** autres que l'attaque simple (les compétences, ultimes compris ; il n'y a plus d'attaque puissante) ; l'attaque simple, à un coup ou à plusieurs, critique ou non, reste au **fond de tirage** : y réagir ferait un appui toutes les 2,6 s pour un coup léger, et une réaction couvre une action entière (U-20, U-43).
 
 ### 5.2 Ce que les réactions font en pratique
 
 Raisonnement sur le prix : **la sûreté se paie en PA, la précision en risque**. L'esquive (2 PA) évite tout coup esquivable sans précision ; la garde (1 PA) évite
-la moitié sans précision, et tout, avec 6 s d'ouverture et la charge coupée en plus, si l'appui tombe dans les 0,4 dernières secondes. Un PA vaut environ 4,2 s de
-combat (le temps de gagner une attaque simple qui touche) : parer un coup qui ôte 10 à 24 % de la vie pour 4 s d'attaques simples est un très bon marché ; une garde
+la moitié sans précision, et tout, avec 6 s d'ouverture et la charge coupée en plus, si l'appui tombe dans les 0,4 dernières secondes. Un PA vaut environ 4,7 s de
+combat (le modèle produit 0,21 PA par seconde à 1,25 s) : parer un coup qui ôte 10 à 24 % de la vie pour 4 s d'attaques simples est un très bon marché ; une garde
 sur un coup qui ôte 7 % est à sa place seulement si le joueur a des PA de reste (le plafond 4 le garantit à 7 % près : « % du temps à 0 PA » ci-dessus).
 
 **Le risque de cette règle est la fenêtre** : à 1 PA, la parade est la réaction la plus forte, donc il n'y a aucune raison de ne pas viser les 0,4 dernières
@@ -548,25 +587,26 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, comp
 
 ## 13 quater. Un extrait de duel (illustration écrite à la main avec les règles de ce document : **ce n'est pas une mesure**)
 
-Ren (lame importée : deux coups, charge de l'attaque simple 2,16 s, coups à +2,16 s et +2,48 s) contre Marek ; Ren a 3 PA, Marek 2 ; plafond 4.
+Ren (lame importée : deux coups, **charge de l'attaque simple 1,25 s**, coups à +1,25 s et +1,57 s, cycle de 2,59 s) contre Marek ; Ren a 2 PA, Marek 2 ; plafond 4.
 
 | Temps | Ren | PA de Ren | Marek | PA de Marek |
 |---|---|---|---|---|
-| 20,0 | charge une attaque simple | 3 | **commence** Chute de fer (2 PA, charge 5,0 s : le prix est vérifié, pas payé) ; fenêtre de réaction 20,0 à 25,0 ; zone de parade 24,6 à 25,0 | 2 |
-| 22,16 | coup 1 touche | 4 | — | 2 |
-| 22,48 | coup 2 touche ; **au plafond le PA gagné est perdu** (le HUD le signale) | 4 | — | 2 |
-| 24,0 | l'attaque simple suivante commence | 4 | charge toujours | 2 |
-| 24,7 | **appuie sur la garde dans les 0,4 dernières secondes** : 1 PA payé à l'appui, l'attaque simple en cours est annulée (0,7 s perdue, aucun PA) | 3 | — | 2 |
+| 20,0 | charge une attaque simple | 2 | **commence** Chute de fer (2 PA, charge 5,0 s : le prix est vérifié, pas payé) ; fenêtre de réaction 20,0 à 25,0 ; zone de parade 24,6 à 25,0 | 2 |
+| 21,25 | coup 1 touche | 3 | — | 2 |
+| 21,57 | coup 2 touche | 4 | — | 2 |
+| 22,59 | l'attaque simple suivante commence | 4 | charge toujours | 2 |
+| 23,84 et 24,16 | ses deux coups touchent ; **au plafond le PA gagné est perdu** (le HUD le signale) | 4 | — | 2 |
+| 24,7 | **appuie sur la garde dans les 0,4 dernières secondes** : 1 PA payé à l'appui, le temps mort de son attaque est écourté (0,5 s, aucun PA) | 3 | — | 2 |
 | 25,0 | tenu jusqu'à l'impact : c'est une **parade** | 3 | **sa charge est coupée** (aucun PA perdu pour lui), il est **ouvert 6 s** (jusqu'à 31,0) | 2 |
-| 25,0 à 26,08 | riposte en tempo : l'attaque simple suivante se charge à moitié (1,08 s) | 3 | ouvert | 2 |
-| 26,08 | coup 1 touche (cible ouverte : ×1,25, aucune garde possible) | 4 | ouvert | 2 |
-| 26,4 | coup 2 touche ; plafond : le PA est perdu | 4 | ouvert | 2 |
-| 26,6 | **appuyé à 26,5, la charge d'un super (2 PA, 4,0 s) commence à la fin de l'attaque en cours** : elle sortira à 30,6, **avant la fin de l'ouverture (31,0)** | 4 | ouvert | 2 |
-| 30,6 | le coup **sort** : le prix est **payé**, le coup touche ×1,25 sur une cible ouverte | 2 | ouvert | 2 |
+| 25,0 | riposte en tempo : l'attaque simple suivante se charge à moitié (0,63 s) | 3 | ouvert | 2 |
+| 25,63 | coup 1 touche (cible ouverte : ×1,25, aucune garde possible) | 4 | ouvert | 2 |
+| 25,95 | coup 2 touche ; plafond : le PA est perdu | 4 | ouvert | 2 |
+| 26,0 | **appuie sur un super (2 PA, charge 3,8 s)** : prix vérifié (4 ≥ 2) ; la charge commence à la fin de l'attaque en cours (26,97) et sortira à 30,77, **avant la fin de l'ouverture (31,0)** | 4 | ouvert | 2 |
+| 30,77 | le coup **sort** : le prix est **payé**, le coup touche ×1,25 sur une cible ouverte | 2 | ouvert | 2 |
 
-Ce que l'extrait montre : le prix vérifié à l'appui et payé à la sortie (Marek ne perd rien à être coupé, Ren ne perd rien à annuler) ; **la parade est la seule réaction gratuite en temps** ; la décision du joueur est de **choisir la compétence dont la charge tient dans l'ouverture** ; le PA perdu au plafond est le seul gaspillage de la scène.
+Ce que l'extrait montre
 
-## 14. Le registre des inconnues (57)
+## 14. Le registre des inconnues (58)
 
 États : **F1** fermée par sa fiche 1 ; **F2** fermée par sa fiche 2 (15/12/2026) ; **F3** fermée par sa réponse dans la conversation (15/12/2026) ; **M** fermée par une mesure de cette passe ; **P** fermée sur proposition, à confirmer ; **T** à mesurer, avec son essai.
 
@@ -578,7 +618,7 @@ Ce que l'extrait montre : le prix vérifié à l'appui et payé à la sortie (Ma
 | U-02 | Le plafond | F2 / M | **4** (A1 « Plafond 4, départ 1 PA » ; § 4.2 : le plafond est structurel, 4 = ultime + garde) |
 | U-03 | Les prix | F2 / M | compétences 1, 2, 3 (25 / 16 / 5) (A3) ; garde 1 (parade au dernier moment), esquive 2 ; contrôle par T3 |
 | U-04 | Le revenu | F3 | **+1 par coup qui touche** de l'attaque simple (sa correction du 15/12 : « qui donne des PA a chaque coup reussi ») ; remplace F1-B2 ; un coup gardé, esquivé, paré ou manqué ne rapporte rien (proposé) ; rien d'autre ne rapporte ; **T4** |
-| U-05 | Le rythme (« au moins 5 compétences par minute ») | F3 | **A2 retirée** (sa réponse du 15/12 : « Oui, la retirer ») : l'attaque simple garde la vitesse d'aujourd'hui ; 6,0 compétences par minute au modèle ; **T4** mesure le plafond 4 / 5 |
+| U-05 | Le rythme (« au moins 5 compétences par minute ») | F3 | **A2 retirée** (sa réponse du 15/12 : « Oui, la retirer ») ; sa cible de charge pour l'attaque simple est **1 à 1,5 s** (U-58) ; 7,2 compétences par minute au modèle à 1,25 s ; **T4** mesure le plafond 4 / 5 |
 | U-06 | PA perdus au plafond | M | sous un PA par coup : **2,6 par minute** (la lame, 19 % de ce qu'elle produit), 6,1 (le sabre, 34 %), 0 (arme à un coup) ; seuil ≤ 20 % du gagné ; repli plafond 5 (**T4**) |
 | U-07 | Temps à 0 PA | M | 3 % (patient, un PA par coup) ; seuil ≤ 10 % |
 | U-08 | PA au départ | F2 | **1** (A1) |
@@ -667,6 +707,12 @@ Ce que l'extrait montre : le prix vérifié à l'appui et payé à la sortie (Ma
 | U-56 | Le profil de réaction et la politique de dépense de chaque rival | P / T | le tableau du § 9 (taux de départ et patient / glouton) ; **T8** les cale |
 | U-57 | Les autres systèmes touchés | P | le registre de travail du § 13 ter : chaque système a son traitement ; rien n'est laissé implicite |
 
+### 14.4 sexies Née de sa précision du 15/12 (passe CC7)
+
+| Id | Question | État | Décision ou essai |
+|---|---|---|---|
+| U-58 | La charge de l'attaque simple (« on devrait viser 1-1.5s ») et sa neutralité | F3 / T | cible 1 à 1,5 s, valeur de travail 1,25 s ; le poids de chaque coup et sa jauge baissent du facteur du cycle (0,74 à 1,25 s) pour garder sa valeur par seconde ; **T4** mesure 1,0 / 1,25 / 1,5 s : valeur moyenne à ±3 %, coups par minute (≤ 55), rupture au même rythme, PA perdus ≤ 20 % ; repli plafond 6 et prix 2/3/4 |
+
 ### 14.5 Les essais
 
 | Essai | Protocole | Acceptation | Repli |
@@ -674,7 +720,7 @@ Ce que l'extrait montre : le prix vérifié à l'appui et payé à la sortie (Ma
 | **T1** Le fond | V0 à V3 (§ 5.5) ; mains parfaite / à l'heure / tardive ; planner, référence, curieux ; 200 parties | la main à l'heure gagne au moins +10 points de titres sur le plan ; la tardive perd au plus 8 ; les dégâts chargés encaissés par la main à l'heure baissent d'au moins 25 % par rapport à la tardive | V1, sinon V2 |
 | **T2** Le plancher mesuré | cycle réel d'une compétence relevé sur les 84 duels (charge + temps mort) à la place des 1,34 s supposées | les contrats Ouvrir ≥ ×1,2 et Punir ≥ ×1,6 tiennent à ±5 % ; sinon retouches par verbe (Brèche, Riposte dorée, Fente) | retouches de dégâts, ou charge raccourcie |
 | **T3** AC-12 par PA | chaque compétence remplace la compétence de même verbe du kit de départ ; gain de victoire par PA, sept rivaux, trois étapes | aucune compétence au-dessus du double ni sous la moitié de la médiane de son palier | monter / descendre d'un palier |
-| **T4** Le rythme | attaque simple ×1,0 (A2 retirée) ; plafond 4 / 5 ; **un PA par coup réussi** ; armes à 1, 2 et 3 coups ; plan patient et gourmand ; prix payé à la sortie ; sur le vrai duel avec PA | ≥ 5 compétences et ≥ 0,4 ultime par minute ; PA perdus ≤ 20 % des PA gagnés pour l'arme de départ ; temps à 0 PA ≤ 10 % ; poule ≥ 1 min 21 | plafond 5 ; prix 1/1/2 |
+| **T4** Le rythme | **charge de l'attaque simple 1,0 / 1,25 / 1,5 s** (poids et jauge neutres, § 4.2 ter) ; plafond 4 / 5 / 6 ; **un PA par coup réussi** ; armes à 1, 2 et 3 coups ; plan patient et gourmand ; prix payé à la sortie ; sur le vrai duel avec PA | ≥ 5 compétences et ≥ 0,4 ultime par minute ; PA perdus ≤ 20 % des PA gagnés pour l'arme de départ ; temps à 0 PA ≤ 10 % ; poule ≥ 1 min 21 | plafond 5 ; prix 1/1/2 |
 | **T5** Le rythme des rivaux | cadence des rivaux ×1 / ×0,8 ; mêmes règles de PA pour eux | ≥ 1 réaction par minute pour la main à l'heure sans que la main tardive passe sous −8 | la cadence ×0,8 reste |
 | **T6** La fenêtre de la garde-parade | 0,3 / 0,4 / 0,5 s contre trois mains | la main à l'heure pare 50 %, la tardive au plus 15 % | 0,5 s |
 | **T7** Kits d'ultimes | un kit de quatre palier 3 contre un kit mêlé | ≤ 1 ultime par 12 s ; le kit d'ultimes ne gagne pas plus de 5 points | palier 3 à 4 PA |
