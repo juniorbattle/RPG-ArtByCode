@@ -28,7 +28,7 @@ Quinze cartes, quinze réponses ; `decisions/A1` à `E1` de l'artefact. Ses choi
 | A2 Le rythme | « Attaque simple 20 % plus rapide pour tous » | charge ×0,8 (2,16 s → 1,73 s), pas ×0,7 : le modèle donne 5,0 compétences par minute, **juste au critère** ; T4 mesure ×0,8 et ×0,7 (U-05) |
 | A3 Les prix | « Compétences 25 à 1 PA, 16 à 2, 5 à 3 ; garde 1, esquive 2, parade 2 » | **la parade à 2 PA n'existe plus** : voir B1, B2 (U-03) |
 | B1 Quelles réactions | « Garde et Esquive seulement ; la parade reste une compétence » ; sa note : « garde devient parade a 1 AP et 100% si dans les 0,4s dernières secondes seulement, ouvre l’attaquant 6 s et coupe sa charge » | deux réactions, la garde à 1 PA devient une parade dans les 0,4 dernières secondes (§ 5.1) ; le Renvoi n'est pas une réaction ; la compétence Garde de riposte reste (U-14) |
-| B2 La parade | « Pas de bouton : la garde prise dans les 0,4 s est une parade » | pas de bouton de parade (§ 5.1) ; **le remboursement de précision de la fiche 1 est en conflit : U-42** |
+| B2 La parade | « Pas de bouton : la garde prise dans les 0,4 s est une parade » | pas de bouton de parade (§ 5.1) ; **le remboursement de précision de la fiche 1 est retiré** (sa réponse du 15/12 : « Oui, le retirer », U-42) |
 | B3 Riposte et coup familier | (case non cochée) sa note : « oui faisons plus simple : après une réaction réussie, ta prochaine attaque simple se charge à moitié (environ 1 s gagnée) et rapporte son PA comme toute attaque qui touche » | lu comme la **première option** (riposte en tempo, sans PA ; le coup familier est l'arme) : U-13, U-15 |
 | B4 Le tirage de fond | « Lancer l'essai T1 (quatre variantes) et décider sur ses chiffres » | T1 reste au banc (U-24) |
 | B5 Qui réagit en automatique | « Le fond de tirage seul : aucune réaction payée en automatique » | tel quel (U-31) |
@@ -160,7 +160,7 @@ pris ; faute de PA il est refusé (rien n'est dépensé, un signal le dit).
   (`unparry`, `pierce`) gardent leur sens (U-44).
 - **Le remboursement de précision** (F1-C4 : 1 PA rendu à une réaction prise dans les 0,4 dernières secondes) **entre en conflit avec ses cartes B1 et B2** : la
   garde-parade à 1 PA serait alors rendue, soit gratuite, avec 100 % de protection, la charge de l'adversaire coupée et 6 s d'ouverture : la réaction la plus forte
-  du jeu sans le moindre coût. **Proposé : le remboursement est retiré** ; la parade est elle-même la récompense de la précision (U-42, à confirmer). Sa note sur
+  du jeu sans le moindre coût. **Retiré** (sa réponse dans la conversation du 15/12/2026, à la question « Retirer le remboursement de précision, la parade étant déjà la récompense ? » : « Oui, le retirer ») ; la parade est elle-même la récompense de la précision (U-42). Sa note sur
   D2 va dans le même sens : on dépense déjà des PA pour l'action de charge ou d'esquive.
 - **Renvoi** (F1-C1) : fermé par B1 : ce n'est pas une réaction ; il existe comme compétence, la Garde d'épines (15 s, renvoie autant à l'attaquant) (U-14).
 - **Interception** (F1-C1, avec l'équipe) : gardée pour plus tard (§ 11).
@@ -365,7 +365,7 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, puis
 
 ## 14. Le registre des inconnues (46)
 
-États : **F1** fermée par sa fiche 1 ; **F2** fermée par sa fiche 2 (15/12/2026) ; **M** fermée par une mesure de cette passe ; **P** fermée sur proposition, à confirmer ; **T** à mesurer, avec son essai.
+États : **F1** fermée par sa fiche 1 ; **F2** fermée par sa fiche 2 (15/12/2026) ; **F3** fermée par sa réponse dans la conversation (15/12/2026) ; **M** fermée par une mesure de cette passe ; **P** fermée sur proposition, à confirmer ; **T** à mesurer, avec son essai.
 
 ### 14.1 Économie
 
@@ -387,7 +387,7 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, puis
 | Id | Question | État | Décision ou essai |
 |---|---|---|---|
 | U-11 | Fenêtre d'une réaction | F1 | toute la charge de l'attaque (F1-C4) |
-| U-12 | Remboursement | P | **retiré** (proposé) : la garde-parade à 1 PA serait gratuite avec le remboursement de la fiche 1 ; la parade est la récompense de la précision (§ 5.1, U-42) |
+| U-12 | Remboursement | F3 | **retiré** (sa réponse du 15/12 : « Oui, le retirer ») : la garde-parade à 1 PA serait gratuite avec le remboursement de la fiche 1 ; la parade est la récompense de la précision (§ 5.1, U-42) |
 | U-13 | Le coup familier | F2 | supprimé comme choix : l'arme porte l'attaque simple (B3 « faisons plus simple », § 8) |
 | U-14 | Renvoi | F2 | pas une réaction (B1) : c'est la Garde d'épines ; pas de bouton d'annulation (D2, U-46) |
 | U-15 | La riposte | F2 | tempo (prochaine attaque simple à moitié de charge), jamais de PA (B3, § 5.4) |
@@ -432,7 +432,7 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, puis
 
 | Id | Question | État | Décision ou essai |
 |---|---|---|---|
-| U-42 | Le remboursement de précision (F1-C4) avec la garde-parade à 1 PA | P | **retiré** : sinon la garde-parade serait gratuite ; à confirmer (il a validé C4, puis B1 / B2) ; si on le garde, la parade coûte 0 net et T6 le chiffre |
+| U-42 | Le remboursement de précision (F1-C4) avec la garde-parade à 1 PA | F3 | **retiré** (sa réponse du 15/12 : « Oui, le retirer ») : sinon la garde-parade serait gratuite ; la parade coûte 1 PA net, sans remboursement, pour toute réaction (l'esquive aussi : 2 PA, sans précision) |
 | U-43 | Contre quelles attaques une réaction payée | P | les attaques chargées autres que l'attaque simple ; l'attaque simple reste au tirage de fond ; à confirmer, mesuré par T5 (réactions par minute) |
 | U-44 | La garde-parade contre une attaque qui ne se pare pas ou qui traverse la garde | P | garde ordinaire (−50 %), pas de parade ; les règles actuelles `unparry` et `pierce` |
 | U-45 | La compétence Garde de riposte (`k_parry`) | P | reste (B1) : posture de 3 s, 1 PA, toute attaque reçue est une parade sans précision ; vaut son prix par T3 |
