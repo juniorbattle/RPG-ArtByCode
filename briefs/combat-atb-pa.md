@@ -876,6 +876,8 @@ Le banc refait la course (PB-3, `fitRace` du laboratoire) sur le planner (graine
 
 ### 16.9 Ce que le banc met à la décision de l'opérateur (la fiche 3)
 
+**La fiche 3 est publiée** : https://claude.ai/artifact/H1QwTPu4GWgpEBic5SDrk6 (`briefs/fiche-combat-consolide-3.html`), cartes BN-1 à BN-8 (les sept décisions ci-dessous dans l'ordre BN-1 charge, BN-2 plafond et prix, BN-3 revenu par arme, BN-4 blessure, BN-5 limite d'ultimes, BN-6 prix des compétences, BN-7 rivaux, et BN-8 la suite).
+
 Quatre décisions changent une règle déjà décidée (elles se citent mot pour mot comme A3 quand il y répond) ; les autres ajustent des nombres.
 
 1. **(U-60) La charge de l'attaque simple en secondes de la barre.** Recommandation : **1,25 s réelles à Vivacité 10** (2,3 fois plus vite qu'aujourd'hui, 2,92 s) ; à confirmer : lit-il « 1-1.5s » sur la barre du duel, ou comme le 2,16 s que ce document lui donnait ? Alternative : le même rapport que 2,16 → 1,25 (×0,58), soit environ 1,7 s réelles.

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche d'arbitrages — Cité du Tournoi : le combat consolidé, résultats du banc</title>
+<meta name="claude:search" content="Fiche de décisions interactive pour un jeu de combat : huit choix à trancher après des mesures sur le vrai duel (vitesse de l'attaque simple, plafond et prix des points d'action, blessure, limite d'ultimes, revenu par arme, prix de compétences, rivaux, suite). Chaque carte donne le contexte chiffré, une recommandation et des options ; les choix sont enregistrés. Aussi appelée fiche 3, fiche de résultats du banc d'essai.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); white-space: pre-line; }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; white-space: pre-line; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+.after ul { margin: 0; padding-left: 20px; max-width: 68ch; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 15/12/2026</span>
+    <h1>Fiche d'arbitrages — le combat consolidé, résultats du banc</h1>
+    <p class="lede">Tu as dit « Oui, lance le banc » : il est fait, sur le vrai duel du jeu (rien n'est construit, rien dans le jeu). Il a corrigé un nombre de mon plan et remis sept décisions entre tes mains, plus la suite. Pour chacune : ce qui a été mesuré, ma recommandation et tes options. Clique ton choix ; une note est facultative. Tes choix sont enregistrés au fur et à mesure, et je les relis directement.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne dans la spécification et le journal du projet (mot pour mot pour celles qui changent une règle déjà décidée), puis j'enchaîne sur la suite que tu auras choisie.</p>
+    <p>Ce que tes réponses changent comme décisions de règle (je les citerai mot pour mot) :</p>
+    <ul>
+      <li>BN-2 : A1 (plafond) et A3 (prix) de ta fiche 2 du 15/12 ;</li>
+      <li>BN-3 : ta règle « un PA par coup réussi » (passe CC3) si tu choisis un revenu égal par cycle ;</li>
+      <li>BN-4 : V2B1-1 (« K.O. par un coup puissant », la blessure) ;</li>
+      <li>BN-5 : C3 (« Retirer la limite : le plafond de PA la tient ») et SK-2 (au plus un ultime et une super par kit).</li>
+    </ul>
+    <p class="src">Sources : <code>briefs/combat-atb-pa.md</code> § 16 (les résultats) et § 14.4 septies (U-59 à U-68) ; <code>JOURNAL.md</code>, Passe CC8 ; le banc : <code>tools/auto-pa/</code> (<code>node tools/auto-pa/bench.mjs t4</code>, <code>t14</code>, <code>t1</code>…), branche <code>combat-atb-pa</code>, commit 2b63762.</p>
+  </section>
+</div>
+
+<script>
+// Un groupe par famille de décisions, une entrée par décision. Les textes sont des gabarits à backticks (les apostrophes droites y sont sans danger).
+const GROUPS = [
+  { id: 'rythme', title: 'Le rythme et la monnaie', sub: 'La vitesse de l’attaque simple, les points d’action, l’arme.', fam: 'var(--voile)', items: [
+    { id: 'BN-1', tag: 'U-60', title: `À quelle vitesse charge l’attaque simple, en secondes de la barre ?`,
+      ctx: `Ta phrase : « on devrait viser 1-1.5s ». Le banc a trouvé que les 2,16 s que je te donnais étaient la valeur de la table du jeu, pas celle du duel : le duel la multiplie par 1,35 et la divise par la Vivacité. Aujourd'hui l'attaque simple charge 2,92 s sur la barre à Vivacité 10 (environ 3,6 s pour Ren au jour 4). Donc 1,25 s lu sur la barre est 2,3 fois plus rapide qu'aujourd'hui, pas 1,7 fois.
+Mesuré (jour 6, plafond 4, prix 1/2/3, le poids de chaque coup ramené à sa valeur par seconde) :
+  2,92 s (aujourd'hui) : 5,4 compétences par minute, 34 coups par minute
+  2,0 s : 6,4 · 40      1,5 s : 6,9 · 43      1,25 s : 7,3 · 45      1,0 s : 7,7 · 48
+Rien ne casse à aucune de ces vitesses (au plus 51 coups par minute pour une limite de 55) ; la vitesse règle le nombre de coups, pas celui des compétences.`,
+      rec: `1,25 s sur la barre, ta valeur de travail, lue comme la barre que tu vois. Si tu pensais au rapport (2,16 → 1,25), c'est environ 1,7 s sur la barre : dis-le en note ou choisis la dernière option.`,
+      opts: [`1,25 s sur la barre`, `1,0 s sur la barre`, `1,5 s sur la barre`, `Environ 1,7 s (le même rapport que 2,16 → 1,25)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 16.1 et § 16.2 ; Passe CC8` },
+
+    { id: 'BN-2', tag: 'U-63', title: `Le plafond et les prix des points d’action (revoir A1 et A3 de la fiche 2)`,
+      ctx: `Ta fiche 2 : plafond 4, prix 1 / 2 / 3 PA (technique, super, ultime). Sur le vrai duel, à 1,25 s, ce couple perd 29 % des PA gagnés (le plan patient flotte au plafond 55 % du temps), la poule dure 1 min 09 et, une fois la course refaite, les duels restent trop courts (1 min 10 / 2 min 18 / 2 min 32).
+Les prix 2 / 3 / 4 (2 PA une technique, 3 PA une technique longue ou une super, 4 PA un ultime ; la garde 1 PA et l'esquive 2 PA ne bougent pas), mesurés au jour 6 :
+  plafond 4, prix 2/3/4 : 6,4 compétences et 0,80 ultime par minute (aujourd'hui 6,4 et 0,76), 8 % des PA perdus, poule 1 min 29 ; après refit : 1 min 48 / 3 min 33 / 3 min 47, planner 22 % des titres
+  plafond 5, prix 2/3/4 : 6,4 · 0,97 · 5 % perdus · poule 1 min 26
+  plafond 6, prix 2/3/4 : 6,6 · 0,95 · 0 % perdu · poule 1 min 21
+  plafond 5, prix 1/2/3 : 8,3 compétences par minute (30 % de plus qu'aujourd'hui), 0 % perdu, poule 1 min 05
+Contre-partie des prix 2/3/4 : la main à l'heure n'a plus qu'une réaction par minute (1,65 à prix 1/2/3), faute de PA ; et le joueur curieux du laboratoire tombe à 17 % de titres après le refit (47 % aujourd'hui), à examiner (U-67).`,
+      rec: `Plafond 4 (ton A1 tient) et prix 2 / 3 / 4 (ton A3 est révisé). C'est le seul réglage qui garde le rythme d'aujourd'hui, ne perd presque rien (8 %), donne des duels dans ton cadre de 2 à 5 minutes et met les rivaux à parité (voir BN-7).`,
+      opts: [`Plafond 4, prix 2/3/4`, `Plafond 6, prix 2/3/4`, `Plafond 5, prix 1/2/3`, `Garder la fiche 2 : plafond 4, prix 1/2/3`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 16.2 et § 16.7 ; U-58 prévoyait ce repli (plafond 6, prix 2/3/4)` },
+
+    { id: 'BN-3', tag: 'U-59', title: `Un PA par coup réussi : le revenu des armes à un, deux et trois coups`,
+      ctx: `Ta règle (passe CC3) : l'attaque simple multi-coups donne un PA par coup qui touche. Conséquence mesurée (1,25 s, plafond 4) : une arme à un coup gagne 9,1 PA par minute, à deux coups 15,0, à trois coups 21,8 : l'arme à trois coups a 2,4 fois le revenu de l'arme à un coup.
+À prix 1/2/3, le sabre à trois coups perd près de la moitié de ses PA (51 % au jour 4) ; à prix 2/3/4 il en perd 26 %. L'arme à un coup, elle, manque de PA : 5,0 compétences par minute et des duels de 3 min 41 (jour 6) à 4 min 34 (jour 10), le haut de ton cadre de 2 à 5 minutes.
+Le choix de l'arme se ferait alors par sa monnaie autant que par son geste.`,
+      rec: `Un revenu égal par cycle : l'arme à un coup donne 2 PA, celle à deux coups 1 + 1, celle à trois coups 1 + 1 + 0. Ça change ta règle « un PA par coup réussi » ; je te la montre ainsi parce que la mesure dit que sa conséquence est lourde. Tu peux la garder mot pour mot (deuxième option) : l'écart devient alors un sujet de catalogue d'armes.`,
+      opts: [`Un revenu égal par cycle (2 / 1+1 / 1+1+0)`, `Garder « un PA par coup réussi » mot pour mot (l'écart se traite dans le catalogue des armes)`, `Garder la règle et donner 2 PA au coup d'une arme à un seul coup (à mesurer)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 16.2 (armes), U-59 ; ta règle : passe CC3` },
+  ]},
+
+  { id: 'regles', title: 'Les règles qui bougent', sub: 'La blessure et la limite d’ultimes.', fam: 'var(--cendre)', items: [
+    { id: 'BN-4', tag: 'U-61', title: `Qu’est-ce qui blesse Ren, maintenant que l’attaque puissante est retirée ?`,
+      ctx: `Aujourd'hui (V2B1-1 « K.O. par un coup puissant ») : un K.O. par l'attaque puissante blesse ; elle finit 17 à 19 % des défaites de Ren (jours 6 et 10). Tu as dit que le critique est l'héritier de l'attaque puissante : sur le banc, le critique ne finit que 3 à 5 % des défaites (un critique tombe rarement sur le dernier coup), soit environ quatre fois moins de blessures.
+Ce qui finit les défaites du banc : une compétence 45 à 51 %, un ultime 19 à 20 %, une super 10 à 18 %, l'attaque simple 14 à 16 %.
+Blessures pour 60 graines contre sept rivaux (aujourd'hui 47 au jour 6 et 65 au jour 10) :
+  K.O. par ultime seul : 53 et 70 (+13 % et +8 %)
+  K.O. par critique ou ultime : 64 et 80 (+36 % et +23 %)
+  K.O. par critique seul : environ 10 à 11 (−75 à −84 %)`,
+      rec: `Un K.O. par un ultime blesse : c'est le coup le plus lourd du duel, et le taux de blessures reste dans ±30 % d'aujourd'hui. Le critique garde son geste d'attaque puissante, sans blesser seul.`,
+      opts: [`Un K.O. par un ultime blesse`, `Un K.O. par un critique ou un ultime blesse`, `Un K.O. par un critique seul blesse (blessures quatre fois plus rares)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 16.3, U-50 rouverte (U-61) ; V2B1-1` },
+
+    { id: 'BN-5', tag: 'U-66', title: `La limite d’ultimes : le plafond de PA la tient-il ?`,
+      ctx: `Ta décision C3 : « Retirer la limite : le plafond de PA la tient (essai T7) ». L'essai T7 existait pour la vérifier ; il la dément. Un kit sans limite, comparé au kit de départ (un ultime), au jour 6 puis 10, à prix 1/2/3 :
+  quatre ultimes : 53 % et 36 % de victoires (le kit de départ : 53 % et 33 %) ; il perd 62 % de ses PA et ne lance que 2,6 compétences par minute
+  trois ultimes et une défense : 60 % et 49 % (+7 et +16 points)
+  deux ultimes et deux techniques : 59 % et 40 % (+6 et +7)
+À prix 2/3/4 l'écart grandit (trois ultimes et une défense : 67 % et 38 % contre 53 % et 20 %). Le repli prévu (ultime à 4 PA) ne rétablit rien. Un ultime reste un joueur dans l'ouverture : ce sont les kits d'ultimes qui deviennent les meilleurs.`,
+      rec: `Rétablir SK-2 : au plus un ultime et une super par kit. C'est la règle d'avant ; elle est simple, mesurée et elle ne coûte rien à la lisibilité. La limite par le plafond de PA ne tient pas.`,
+      opts: [`Rétablir SK-2 (un ultime et une super au plus)`, `Garder C3 (aucune limite) et accepter qu'un kit d'ultimes soit le meilleur`, `Limiter à deux ultimes (à mesurer au prochain banc)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 16.6 (T7) ; décisions C3 (fiche 2) et SK-2 (journal Passe SK2)` },
+  ]},
+
+  { id: 'catalogue', title: 'Le catalogue et les rivaux', sub: 'Les prix de compétences et le revenu des rivaux.', fam: 'var(--ronce)', items: [
+    { id: 'BN-6', tag: 'U-62', title: `Trois compétences trop fortes, cinq trop faibles : on les reprend ?`,
+      ctx: `Mesure par PA (chaque compétence à la place de celle du kit de départ de sa famille, jour 6, 560 duels chacune, main plan : ±2 points ; le kit de départ gagne 29 %) :
+  trop fortes : Coup au poignet +25,9 points à 1 PA, Feinte +20,7 à 1 PA (plus du double de la médiane de leur palier), Concussion +23,9 à 2 PA
+  trop faibles : Brèche −17,5, Remède −23,9, Tout pour le tout −10,2, la Détonation −10,2, Maléfice −8,0
+Les paliers de 2 et 3 PA ont une médiane négative : la règle « le double de la médiane » y est mal définie, la mesure désigne, elle ne tranche pas. Ces mesures sont au jour 6 à prix 1/2/3 : les nombres exacts se remesurent à la construction du catalogue (lot L3).`,
+      rec: `Monter d'un cran Coup au poignet, Feinte et Concussion (à prix 1/2/3 : 2, 2 et 3 PA ; à prix 2/3/4 : 3, 3 et 4 PA) et reprendre les cinq faibles au lot du catalogue.`,
+      opts: [`Un cran de plus pour les trois, reprise des cinq faibles au lot du catalogue`, `Remesurer aux prix que tu auras choisis (BN-2) avant de repricer`, `Ne rien changer`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 16.5 (T3) ; briefs/combat-atb-pa-catalogue.md` },
+
+    { id: 'BN-7', tag: 'U-64', title: `Faut-il donner un revenu de PA propre à chaque rival ?`,
+      ctx: `Les rivaux jouent les mêmes règles que Ren (D1). Mesuré au jour 6 (grosses actions par minute, compétences plus attaques puissantes d'aujourd'hui, aujourd'hui 5,8 en moyenne) :
+  prix 1/2/3 : 7,7 (+33 %) ; Vessa +102 %, Cassius +42 %, Orla +41 % : leurs techniques d'un PA les rendent trop rapides
+  prix 2/3/4, plafond 4 : 5,7 (−2 %) ; cinq rivaux sur sept à ±15 %, Vessa +17 %, Tobin −26 %
+  prix 2/3/4, plafond 6 : 5,9 ; cinq sur sept, Vessa +25 %, Tobin −26 %`,
+      rec: `Aucun bonus ni malus de départ : avec les prix de BN-2 la parité tient d'elle-même. Je règle Tobin et Vessa, les deux hors de ±15 %, à la construction des rivaux (lot L4) en refaisant la course. Si tu gardes les prix 1/2/3, il faudra un malus pour Vessa, Cassius et Orla.`,
+      opts: [`Aucun bonus ni malus ; ajuster Tobin et Vessa à la construction`, `Un bonus ou un malus de revenu par rival, fixé dès maintenant`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 16.6 (T8), § 9` },
+  ]},
+
+  { id: 'suite', title: 'La suite', sub: 'Ce que je fais ensuite.', fam: 'var(--astre)', items: [
+    { id: 'BN-8', tag: 'suite', title: `Après tes réponses : refaire le banc ou construire ?`,
+      ctx: `Le banc a laissé trois sujets ouverts, tous liés à tes choix : le joueur curieux qui s'effondre à prix 2/3/4 (17 % de titres contre 47 %) et la référence qui dépasse le planner (U-67), le fit de la poule qui surestime les parties entières (U-68), et T3 / T7 / T9 à refaire aux réglages choisis. Deux choses ne se mesurent pas sans écran : la lisibilité (T11) et la latence de la parade (T12) ; elles viennent avec les lots de construction.
+Aucun lot n'est construit ; la branche n'est pas fusionnée, et rien ne l'est sans ton accord.`,
+      rec: `Refaire le banc une fois avec tes choix (T3, T7, T9, le joueur curieux, la blessure), puis te rendre une fiche courte de réception, puis le lot L1 (les PA dans le duel). Une passe de plus, mais on évite de construire sur des facteurs de course qui ne tiennent pas.`,
+      opts: [`Refaire le banc avec mes choix, puis la fiche de réception, puis le lot L1`, `Passer directement à la construction (lot L1) et recaler la course à L4`, `Autre : je précise en note`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 15 (le plan de construction), § 16.7 ; U-67, U-68` },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages (combat consolidé, résultats du banc) — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>
+</body>
+</html>
