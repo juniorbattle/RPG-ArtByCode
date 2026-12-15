@@ -1105,3 +1105,23 @@ Sa phrase : « Fiche remplie ». Dix-sept cartes répondues, **toutes à la reco
 **Ce que cela dit** : dès que la posture pare les attaques simples, chaque seconde de plus la rend beaucoup plus forte (de 4 s à 5 s, + 25 et + 30 points de victoires) ; à 3 s elle coûte plus de PA qu'elle n'en rend (21 lancers, 14 parades) ; limiter les parades ou raccourcir l'ouverture d'une parade de simple ne suffit pas à 8 s. À 4 s elle est au niveau du Rempart, à 4,5 s au niveau du meilleur kit d'ultimes mesuré (67 / 46). Le résumé est la carte **LP-4** de la fiche 6 ; le chiffre final se recale au lot L3 par le test « aucune compétence ne domine à son prix ».
 
 **La fiche 6** (`briefs/fiche-combat-consolide-6.html`, https://claude.ai/artifact/29GXu6ATaCUWg1Y8dACNj2, la base `decisions` vide à la publication) : **LP-1** (RC-5) lancer L1 puis L1 bis, l'un après l'autre, avec un compte rendu à chaque lot (l'ordre complet L1, L1 bis, L2 à L6 et ce qu'il verra : presque rien à l'écran avant L2) ; **LP-2** quand fusionner (rien dans `main` avant son essai L6, ou chaque lot prouvé : entre deux lots le jeu par défaut serait à moitié refait) ; **LP-3** un essai à la main dès L2 avec une barre de PA et une barre de fenêtre minimales, sur la page d'essai de l'arène (sa latence et sa lisibilité, T11 et T12, ne se mesurent que sur un écran) ; **LP-4** la Garde de riposte : 4 s et simples comprises (recommandé), 4,5 s, 5 s et deux parades au plus, 3 s et gros coups seuls comme aujourd'hui, ou autre.
+
+### 17.13 La fiche 6 lue (15/12/2026) : le lancement de L1, ses réponses mot pour mot
+
+Sa phrase : « Fiche remplie ». Quatre cartes répondues (https://claude.ai/artifact/29GXu6ATaCUWg1Y8dACNj2).
+
+| Carte | Sa réponse | Sa note |
+|---|---|---|
+| LP-1 Lancer L1 puis L1 bis (RC-5) | « Oui : L1 puis L1 bis, l'un après l'autre, un compte rendu à chaque lot » | |
+| LP-2 Quand fusionner | « Fusionner chaque lot prouvé dans main (le jeu par défaut est à moitié refait entre deux lots) » | |
+| LP-3 Un essai à la main dès L2 | « Non : attendre L5 et sa lisibilité complète » | |
+| LP-4 La Garde de riposte | « 4 s, elle pare aussi les attaques simples, 2 PA (au niveau du Rempart, 49 / 30 %) » | « mais si tu juges que cette competences n'est plus necessaire car, le gameplay globale prend deja en charge suffisamment de chose, on peut passer 'a autre chose et on peut faire de meme pour d'autres competences » |
+
+**Décidé.**
+- **LP-1 : L1 puis L1 bis sont lancés** (ferme RC-5, « je relis d'abord » levé). Un lot après l'autre, un compte rendu à chaque lot, dans la séance de construction.
+- **LP-2, contre ma recommandation (« rien dans main avant ton essai ») : chaque lot prouvé est fusionné dans `main`**, selon le flux git du projet (la validation du lot passée : vérification de types, tests, construction, preuves du lot ; fusion en avance rapide, `main` poussé, la branche fusionnée supprimée, la suivante créée). **Conséquence, dite sur la fiche et choisie** : entre deux lots le jeu par défaut est à moitié refait. **Condition que je pose, pour que ce choix ne casse pas le jeu** : à chaque fusion une nouvelle partie démarre, un combat du tournoi peut être lancé à la main et mené à son terme, les combats hors écran et la partie de dix jours se résolvent (le laboratoire), et le duel montre au minimum les PA du joueur et le prix sur chaque touche de compétence, grisé quand il manque des PA (le lot L1 pose ces pastilles et ces prix sans soin : sans cela la main du joueur n'a plus de repère entre L1 et L5) ; la lisibilité complète reste L5.
+- **LP-3 : pas d'essai intermédiaire** ; l'essai à la main attend L5 (T11 et T12 : la lisibilité et la latence, mesurées sur écran à L5).
+- **LP-4 : la Garde de riposte dure 4 s, pare aussi les attaques simples, coûte 2 PA** (valeur de départ ; au niveau du Rempart à 49 / 30 % de victoires aux jours 6 / 10) ; recalée au lot L3 par le test « aucune compétence ne domine à son prix ».
+- **Sa note sur LP-4, lue** : si le jeu d'ensemble couvre déjà assez de choses, une compétence peut être écartée, et de même pour d'autres. **Lecture** : une autorisation de retirer, au lot L3, une compétence que le banc (AC-12, « aucune n'est morte ») trouve morte ou redondante avec le reste du combat, la Garde de riposte comprise ; **chaque retrait est dit avec ses mesures dans le compte rendu du lot L3, jamais en silence**, et le catalogue garde son compte (le Ralliement est déjà dans ce cas, PQ-11).
+
+**Points restants.** Plus aucune carte ouverte. À mesurer à la construction : U-65, U-67, U-68, T11 et T12 (à L5). À rééquilibrer à L3 et L4 : le sabre et le catalogue d'armes, la course, Vessa, Rhosk et Tobin, la durée de la Garde de riposte. À surveiller : le kit de trois ultimes et une défense (§ 17.9).
