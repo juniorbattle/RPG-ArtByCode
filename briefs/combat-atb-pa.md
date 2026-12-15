@@ -558,7 +558,7 @@ la fenêtre), **tardive** (réagit à 40 %, souvent trop tard). Trois critères 
 | SY-02 (« une attaque de base pour tous, avec sa recharge ») | **remplacée** (« tu peux retirer l'attaque puissante » : U-49) : l'attaque simple seule, multi-coups, critique ; BE-2 perd son terme « puissante ×1,5 » et le poids de base de la simple baisse du facteur du critique |
 | V2B1-1 (« K.O. par un coup puissant » : la blessure) | **relue** : un K.O. par un coup critique blesse (U-50) |
 | MA2 (« Passer » : l'ordinateur finit un combat du tournoi) | **remplacée** (« peut etre plus necessaire » : U-48) : « Passer » est retiré ; « Abandonner » (une défaite) et la pause restent |
-| Contrat du projet, § 6.1 | à amender : « les compétences se paient en points d'action, les réactions sont du joueur » |
+| Contrat du projet, § 6.1 | **amendé le 15/12/2026** (sa réponse PQ-17 « Oui, amender avec ce texte », § 17.11) : « les compétences se paient en points d'action, à l'exécution, et se lancent à la main ; la garde, la parade et l'esquive sont des réactions du joueur » |
 | PB-3 (la course calée sur le planner) | refaite après construction (T9) |
 
 Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, compétences ×0,55 ; la puissante ×1,5 sort avec elle), CO-5 (40 % par action), MS-2 (le tournoi à la main, généralisé), AU-2, SL1-2 / NK-24
@@ -618,7 +618,7 @@ Ce que l'extrait montre
 
 ## 14. Le registre des inconnues (68)
 
-États : **F1** fermée par sa fiche 1 ; **F2** fermée par sa fiche 2 (15/12/2026) ; **F3** fermée par sa réponse dans la conversation (15/12/2026) ; **M** fermée par une mesure de cette passe ; **P** fermée sur proposition, à confirmer ; **T** à mesurer, avec son essai.
+États : **F1** fermée par sa fiche 1 ; **F2** fermée par sa fiche 2 (15/12/2026) ; **F3** fermée par sa réponse dans la conversation (15/12/2026) ; **M** fermée par une mesure de cette passe ; **P** fermée sur proposition, à confirmer ; **T** à mesurer, avec son essai ; **F4** fermée par sa fiche 4 (15/12/2026, § 17.7) ; **F5** fermée par sa fiche 5 (15/12/2026, § 17.11), « F5 / T » avec sa mesure encore à faire.
 
 ### 14.1 Économie
 
@@ -632,7 +632,7 @@ Ce que l'extrait montre
 | U-06 | PA perdus au plafond | M | sous un PA par coup : **2,6 par minute** (la lame, 19 % de ce qu'elle produit), 6,1 (le sabre, 34 %), 0 (arme à un coup) ; seuil ≤ 20 % du gagné ; repli plafond 5 (**T4**) |
 | U-07 | Temps à 0 PA | M | 3 % (patient, un PA par coup) ; seuil ≤ 10 % |
 | U-08 | PA au départ | F2 | **1** (A1) |
-| U-09 | Équipement et PA | P | **aucun modificateur de PA** ; l'équipement joue sur la charge et les statistiques (principe 6) |
+| U-09 | Équipement et PA | F5 | **aucun modificateur de PA** ; l'équipement joue sur la charge et les statistiques (principe 6) |
 | U-10 | Politique du joueur patient | M | l'ultime n'est lancé qu'à moitié par le gourmand (0,28 / min contre 0,59 pour le patient) : le plan par défaut doit imiter le patient (U-29) |
 
 ### 14.2 Réactions
@@ -645,12 +645,12 @@ Ce que l'extrait montre
 | U-14 | Renvoi | F2 | pas une réaction (B1) : c'est la Garde d'épines ; pas de bouton d'annulation (D2, U-46) |
 | U-15 | La riposte | F2 | tempo (prochaine attaque simple à moitié de charge), jamais de PA (B3, § 5.4) |
 | U-16 | Réagir pendant sa charge | F3 | permis en annulant ; **aucun PA perdu** (sa correction du 15/12 : le prix se paie à la sortie) ; remplace F1 « Toujours perdus » |
-| U-17 | Empilement des états | P | la plus longue ouverture l'emporte ; la rupture englobe ; les états subis se cumulent (§ 6) |
-| U-18 | Attaque qui ne s'esquive pas | P | l'esquive est refusée, la garde reste (Tourbillon, Coup sauvage, Taille du Nord, Jarret tranché) |
+| U-17 | Empilement des états | F5 | la plus longue ouverture l'emporte ; la rupture englobe ; les états subis se cumulent (§ 6) |
+| U-18 | Attaque qui ne s'esquive pas | F5 | l'esquive est refusée, la garde reste (Tourbillon, Coup sauvage, Taille du Nord, Jarret tranché) |
 | U-19 | Plancher | F2 / T | par seconde occupée ; **Ouvrir ≥ ×1,2 ; Punir ≥ ×1,6 dans son moment** (C2) ; 26 / 29 le tiennent ; retouches Brèche +26 %, Riposte dorée +10 %, Fente +6 % ; **à valider par T2 et T3 avant toute retouche** (§ 7.3) |
-| U-20 | Réaction en enchaînement | P | **une réaction couvre une action entière** (tous ses coups), pas un coup |
-| U-21 | Réaction étourdi / figé | P | impossible |
-| U-22 | Appui trop tôt, plusieurs appuis | P | un appui par attaque ; un second appui sur la même attaque est ignoré ; l'appui avant le début de la charge ne compte pas |
+| U-20 | Réaction en enchaînement | F5 | **une réaction couvre une action entière** (tous ses coups), pas un coup |
+| U-21 | Réaction étourdi / figé | F5 | impossible |
+| U-22 | Appui trop tôt, plusieurs appuis | F5 | un appui par attaque ; un second appui sur la même attaque est ignoré ; l'appui avant le début de la charge ne compte pas |
 | U-23 | La charge coupée | F3 | ne coûte aucun PA à celui qu'on coupe ; elle lui coûte le temps chargé et l'ouverture de 6 s ; la Feinte vaut par l'ouverture (§ 4.3, § 5.3) |
 | U-24 | Le tirage de fond | F2 / T | **T1** : quatre variantes V0 à V3 (§ 5.5) ; B4 : « Lancer l'essai T1 et décider sur ses chiffres » ; rien ne se lance (E1) |
 | U-25 | Le taux de réaction des rivaux | F2 / T | **T8** : par style, bonus de revenu et taux, compétences par minute à ±15 % de 5,0 (D1) |
@@ -666,7 +666,7 @@ Ce que l'extrait montre
 | U-30 | Un ultime ou un super de plus dans un kit | F2 / T | limite retirée (C3) ; **T7** : quatre ultimes dans un kit, le plafond tient (≤ 1 ultime / 12 s) |
 | U-31 | Qui réagit en mode auto | F3 | **sans objet** : plus de mode automatique pour le joueur (sa correction du 15/12) ; les rivaux réagissent par un taux (U-25) |
 | U-32 | La cinématique | F2 | suit le palier (3 : vide noir ; 2 : arène ; 1 : aucune) (C4) |
-| U-33 | Anti-spam d'une même compétence | P | aucune pause ; le prix et la charge suffisent ; une compétence ne se relance pas pendant sa charge |
+| U-33 | Anti-spam d'une même compétence | F5 | aucune pause ; le prix et la charge suffisent ; une compétence ne se relance pas pendant sa charge |
 | U-34 | Pas de règle par type | F1 | un seul prix, un seul plancher par verbe (sa règle de cohérence globale, NK-20) |
 | U-35 | La valeur des prix | T | **T3** : AC-12 par PA ; règle de décision § 7.4 |
 
@@ -674,7 +674,7 @@ Ce que l'extrait montre
 
 | Id | Question | État | Décision ou essai |
 |---|---|---|---|
-| U-36 | Assistance à la réaction (fenêtre ×1,5, option) | P | à garder pour plus tard, hors cette version ; décision de principe : non |
+| U-36 | Assistance à la réaction (fenêtre ×1,5, option) | F5 | à garder pour plus tard, hors cette version ; décision de principe : non |
 | U-37 | Lisibilité des nombres cachés (AU-04) | T | **T11** : une liste de contrôle à lire sur le premier combat (PA, état, fenêtre, prix visibles) |
 | U-38 | Le rythme des rivaux (critère « au moins 1 réaction par minute ») | T | **T5** : cadence des rivaux ×1 / ×0,8, sans leur attaque puissante (2,0 attaques chargées reçues par minute) ; critère sur la main à l'heure |
 | U-39 | La course après construction | T | **T9** : PB-3 refait |
@@ -687,35 +687,35 @@ Ce que l'extrait montre
 |---|---|---|---|
 | U-42 | Le remboursement de précision (F1-C4) avec la garde-parade à 1 PA | F3 | **retiré** (sa réponse du 15/12 : « Oui, le retirer ») : sinon la garde-parade serait gratuite ; la parade coûte 1 PA net, sans remboursement, pour toute réaction (l'esquive aussi : 2 PA, sans précision) |
 | U-43 | Contre quelles attaques une réaction payée | F3 | les attaques chargées autres que l'attaque simple (multi-coups, critique ou non) ; l'attaque simple reste au tirage de fond (sa réponse du 15/12 : « Oui ») ; sans l'attaque puissante, environ 2,0 attaques chargées reçues par minute (T5) |
-| U-44 | La garde-parade contre une attaque qui ne se pare pas ou qui traverse la garde | P | garde ordinaire (−50 %), pas de parade ; les règles actuelles `unparry` et `pierce` |
-| U-45 | La compétence Garde de riposte (`k_parry`) | P | reste (B1) : posture de 3 s, 1 PA, toute attaque reçue est une parade sans précision ; vaut son prix par T3 |
+| U-44 | La garde-parade contre une attaque qui ne se pare pas ou qui traverse la garde | F5 | garde ordinaire (−50 %), pas de parade ; les règles actuelles `unparry` et `pierce` |
+| U-45 | La compétence Garde de riposte (`k_parry`) | F5 | reste (B1) : posture de 3 s, 1 PA, toute attaque reçue est une parade sans précision ; vaut son prix par T3 ; **confirmée à 2 PA (technique) sur la fiche 5 (PQ-4), avec sa note : durée à augmenter pour qu'elle riposte à toutes les attaques, surtout les simples : à mesurer à L1 (§ 17.11)** |
 | U-46 | Le bouton d'annulation | F2 / P | supprimé (D2) : la réaction annule la charge ; **sa raison (« perdre des AP ») tombe** avec le prix payé à la sortie ; il reste supprimé faute d'usage que la réaction ne remplisse ; X et Y réservés, « Y vraiment optionnel » ; il peut le reprendre |
 
 ### 14.4 ter Nées de ses corrections du 15/12 (passe CC3)
 
 | Id | Question | État | Décision ou essai |
 |---|---|---|---|
-| U-47 | Le réglage de plan du joueur (conditions par compétence, plan par rival) | P | sans mode automatique il n'a plus d'objet ; le plan reste l'intelligence des rivaux, du laboratoire, de la répétition et des combats hors écran ; **l'écran de réglage (BL2) est retiré** ; l'ordre des quatre reste (croix de la manette) ; une partie qui avait confié ses combats à l'ordinateur reprend la main |
+| U-47 | Le réglage de plan du joueur (conditions par compétence, plan par rival) | F5 | sans mode automatique il n'a plus d'objet ; le plan reste l'intelligence des rivaux, du laboratoire, de la répétition et des combats hors écran ; **l'écran de réglage (BL2) est retiré** ; l'ordre des quatre reste (croix de la manette) ; une partie qui avait confié ses combats à l'ordinateur reprend la main |
 | U-48 | « Passer » le combat ; la répétition de maître Corvin | F3 / P | **« Passer » retiré** (sa réponse du 15/12 : « peut etre plus necessaire », lue « plus nécessaire » ; remplace MA2) ; « Abandonner » et la pause restent ; la répétition devient une **estimation** d'un joueur moyen au plan par défaut, dite comme telle (proposé) |
 | U-49 | L'attaque puissante | F3 | **retirée** (sa réponse du 15/12 : « tu peux retirer l'attaque puissante, ce serait plutot un coup critique de l'attaque simple ») ; son geste, son effet et son son jouent sur le coup critique ; les rivaux n'attaquent plus que par leurs compétences (2,0 attaques chargées par minute reçues au lieu de 2,8) ; remplace SY-02 (A3) |
-| U-50 | La blessure | P | V2B1-1 la lisait au « coup puissant » qui achève : proposé, **un K.O. par un coup critique blesse** (l'héritier du coup puissant), ni l'attaque simple ordinaire ni une compétence ; remplace V2B1-1 ; taux de blessures par partie comparé à aujourd'hui (T14) |
+| U-50 | La blessure | F4 | V2B1-1 la lisait au « coup puissant » qui achève : proposé, **un K.O. par un coup critique blesse** (l'héritier du coup puissant), ni l'attaque simple ordinaire ni une compétence ; remplace V2B1-1 ; taux de blessures par partie comparé à aujourd'hui (T14) |
 | U-51 | Combien de combats à la main par partie | T | **T13** : compter, sur les parties du laboratoire, les combats que le joueur devra jouer à la main (tournoi, défis, vols attrapés, coups de force, événements) ; c'est ce qui lui permettra de fixer « les limites pour les combats hors tournoi » (sa phrase du 30/11) |
 
 ### 14.4 quater Nées de sa suite du 15/12 (passe CC4)
 
 | Id | Question | État | Décision ou essai |
 |---|---|---|---|
-| U-52 | Le coup critique : chance, multiplicateur, jauge, garde, statistique | P / T | proposé : 1,5 % par point de Vivacité (15 % au départ), ×2,5, deux coups sur la jauge, la garde l'absorbe, neutre en moyenne par le poids de base de la simple (§ 4.4) ; **T14** : chance 10 / 15 / 20 %, multiplicateur ×2 / ×2,5 / ×3, chance fixe contre Vivacité |
+| U-52 | Le coup critique : chance, multiplicateur, jauge, garde, statistique | F5 / T | proposé : 1,5 % par point de Vivacité (15 % au départ), ×2,5, deux coups sur la jauge, la garde l'absorbe, neutre en moyenne par le poids de base de la simple (§ 4.4) ; **T14** : chance 10 / 15 / 20 %, multiplicateur ×2 / ×2,5 / ×3, chance fixe contre Vivacité |
 
 ### 14.4 quinquies Nées de sa suite du 15/12 (passe CC5)
 
 | Id | Question | État | Décision ou essai |
 |---|---|---|---|
-| U-53 | Les compétences qui lisaient les pauses et les usages | P / T | Coup au poignet : compétences de la cible 50 % plus lentes 15 s ; Tout pour le tout : ×4 quand elle prend ton dernier PA ; Ralliement : hâte 6 s et la prochaine compétence gratuite (repli : le retirer) ; Dans la foulée : après une compétence de 2 ou 3 PA ; le palier de prix devient une donnée (§ 7.6) ; **T3** |
-| U-54 | La boucle par défaut et les cas limites | P | § 3 bis : attente d'une compétence à la fin de l'attaque en cours, réaction immédiate qui annule l'action en cours, **tenue jusqu'à l'impact**, refus sans effet, rupture en pause, une attente à la fois ; **T6 et T12** mesurent ce que la tenue coûte à la main tardive |
-| U-55 | Le contrat technique du duel | P | entrées datées, fonction pure, replay à partir de l'appui, fenêtres publiées d'avance, identité refaite, sauvegardes d'avant lues (§ 13 bis) |
-| U-56 | Le profil de réaction et la politique de dépense de chaque rival | P / T | le tableau du § 9 (taux de départ et patient / glouton) ; **T8** les cale |
-| U-57 | Les autres systèmes touchés | P | le registre de travail du § 13 ter : chaque système a son traitement ; rien n'est laissé implicite |
+| U-53 | Les compétences qui lisaient les pauses et les usages | F5 / T | Coup au poignet : compétences de la cible 50 % plus lentes 15 s ; Tout pour le tout : ×4 quand elle prend ton dernier PA ; Ralliement : hâte 6 s et la prochaine compétence gratuite (repli : le retirer) ; Dans la foulée : après une compétence de 2 ou 3 PA ; le palier de prix devient une donnée (§ 7.6) ; **T3** |
+| U-54 | La boucle par défaut et les cas limites | F5 | § 3 bis : attente d'une compétence à la fin de l'attaque en cours, réaction immédiate qui annule l'action en cours, **tenue jusqu'à l'impact**, refus sans effet, rupture en pause, une attente à la fois ; **T6 et T12** mesurent ce que la tenue coûte à la main tardive |
+| U-55 | Le contrat technique du duel | F5 | entrées datées, fonction pure, replay à partir de l'appui, fenêtres publiées d'avance, identité refaite, sauvegardes d'avant lues (§ 13 bis) |
+| U-56 | Le profil de réaction et la politique de dépense de chaque rival | F5 / T | le tableau du § 9 (taux de départ et patient / glouton) ; **T8** les cale |
+| U-57 | Les autres systèmes touchés | F5 | le registre de travail du § 13 ter : chaque système a son traitement ; rien n'est laissé implicite |
 
 ### 14.4 sexies Née de sa précision du 15/12 (passe CC7)
 
@@ -1020,7 +1020,7 @@ Pour comparaison, à Vivacité 10 : une compétence ordinaire charge 3,2 à 4,6 
 
 **Remise : RC-5.** « Pas encore : je relis d'abord », sans note : L1 n'est pas lancé ; rien n'est construit.
 
-### 17.8 Les points encore à finaliser (état au 15/12/2026)
+### 17.8 Les points encore à finaliser (état au 15/12/2026, avant la fiche 5 : la liste d'après est au § 17.11)
 
 1. ~~**RC-3** : le prix d'un kit d'ultimes~~ **tranchée le 15/12/2026** (§ 17.9).
 2. **RC-5** : le lancement de L1, quand il aura relu.
@@ -1042,3 +1042,39 @@ Question reposée dans la conversation, en secondes de la barre (une compétence
 À la question « lesquels voulais-tu traiter en premier ? » (sa phrase : « il reste encore quelque point a finaliser »), sa réponse, mot pour mot : **« Les quinze propositions du registre (Recommended) »** (l'autre choix était de lancer L1 sans attendre).
 
 https://claude.ai/artifact/BNzDBq67PegSN9i7htdbPC (`briefs/fiche-combat-consolide-5.html`, la base `decisions` vide à la publication) : dix-sept cartes, chacune en mots simples avec une recommandation en première option. **PQ-1** (U-20, U-22) un appui couvre toute l'attaque reçue ; **PQ-2** (U-21) aucune réaction étourdi, figé ou rompu ; **PQ-3** (U-18, U-44) les attaques qui ne s'esquivent pas ou ne se parent pas ; **PQ-4** (U-45) la Garde de riposte reste une compétence, au prix d'une technique (2 PA) ; **PQ-5** (U-33) aucune pause anti-spam ; **PQ-6** (U-36) pas d'aide à la parade dans cette version ; **PQ-7** (U-17) l'empilement des états ; **PQ-8** (U-09) l'équipement ne donne aucun PA ; **PQ-9** (U-47) plus de mode automatique pour le joueur ni d'écran de réglage du plan (change CM-07, AU-1, MS-1) ; **PQ-10** (U-52) le critique, 1,5 % par point de Vivacité et × 2,5 ; **PQ-11** (U-53) les quatre compétences qui lisaient les pauses ; **PQ-12** (U-56) le profil de réaction et la dépense de chaque rival ; **PQ-13** (U-54) la boucle du combattant ; **PQ-14** (U-55) le contrat technique ; **PQ-15** (U-57) les autres systèmes touchés ; **PQ-16** les anciennes décisions que le nouveau combat remplace (PB-1, PB-2, NK-20, SK-2, SK-5, SK-6, SY-02, V2B1-1, MA2), citées pour être confirmées ; **PQ-17** le texte proposé du § 6.1 du contrat du projet. Les réponses seront lues, consignées mot pour mot ici et au journal, et les propositions du registre fermées ; rien n'est construit.
+
+### 17.11 La fiche 5 lue (15/12/2026) : ses réponses, mot pour mot
+
+Sa phrase : « Fiche remplie ». Dix-sept cartes répondues, **toutes à la recommandation**, une seule note (PQ-4).
+
+| Carte | Sa réponse | Sa note |
+|---|---|---|
+| PQ-1 Un appui couvre toute l'attaque reçue (U-20, U-22) | « Oui : un seul appui couvre toute l'attaque » | |
+| PQ-2 Aucune réaction étourdi, figé ou rompu (U-21) | « Non : aucune réaction, l'appui est refusé sans rien coûter » | |
+| PQ-3 Les attaques qui ne s'esquivent pas ou ne se parent pas (U-18, U-44) | « Oui : garder ces règles » | |
+| PQ-4 La Garde de riposte (U-45) | « Oui : elle reste, au prix d'une technique » | « mais peut etre augmenter la duree afin qu'elle riposte a toutes les attaques surtout les attaques simples » |
+| PQ-5 Aucune pause anti-spam (U-33) | « Aucune pause » | |
+| PQ-6 Pas d'aide à la parade dans cette version (U-36) | « Pas dans cette version, à revoir à L5 » | |
+| PQ-7 L'empilement des états (U-17) | « Oui » | |
+| PQ-8 L'équipement ne donne aucun PA (U-09) | « Oui : aucun bonus de PA propre aux objets » | |
+| PQ-9 Plus de mode automatique pour le joueur (U-47) | « Oui, retirer » | |
+| PQ-10 Le critique, 1,5 % par point de Vivacité, × 2,5 (U-52) | « Oui : 1,5 % par point de Vivacité, × 2,5 » | |
+| PQ-11 Les quatre compétences qui lisaient les pauses (U-53) | « Oui, comme proposé (Ralliement retiré si le banc le trouve mort) » | |
+| PQ-12 Le profil de réaction de chaque rival (U-56) | « Oui : ces profils comme point de départ » | |
+| PQ-13 La boucle du combattant (U-54) | « Oui, valider ce texte » | |
+| PQ-14 Le contrat technique du duel (U-55) | « Oui, valider ce texte » | |
+| PQ-15 Les autres systèmes touchés (U-57) | « Oui, valider ce registre » | |
+| PQ-16 Les anciennes décisions remplacées | « Oui : le nouveau combat remplace toutes ces décisions » | |
+| PQ-17 L'article 6.1 du contrat du projet | « Oui, amender avec ce texte » | |
+
+**Décidé (A3, citées mot pour mot).**
+- **PQ-9** : « Oui, retirer ». Plus de mode automatique pour le joueur, ni au tournoi ni hors tournoi ; la case « Laisser l'ordinateur combattre » (AU-1) et l'écran de réglage des conditions et des plans (BL2) sont retirés ; l'ordre des quatre reste ; une partie qui avait confié ses combats à l'ordinateur reprend la main. **Remplace CM-07, AU-1 et MS-1** ; sa correction du 15/12 était « oublions ca car ca perturbe le gameplay ». Ferme U-47.
+- **PQ-16** : « Oui : le nouveau combat remplace toutes ces décisions » : PB-1, PB-2, NK-20, SK-2, SK-5 et SK-6 (la présentation gardée), SY-02, V2B1-1 (relue par RC-2), MA2 ; PB-3 est refaite à la construction. Ferme la table du § 13.
+- **PQ-17** : « Oui, amender avec ce texte ». **Le § 6.1 du contrat du projet est amendé le jour même** (`contracts/PROJECT_MASTER_CONTRACT.md`, la note du 2026-12-15 en en-tête avec le texte d'avant, le texte du corps celui de la carte mot pour mot). Le jeu par défaut garde le duel d'avant jusqu'au lot L1 : **écart consigné au journal (Passe CC9), non résolu par un agent** (règle C3).
+- **PQ-5** : « Aucune pause » : il n'y a plus de pause par compétence ni de stock d'usages (le délai de 5 × le temps de charge de chaque compétence, DB5-3, déjà remplacé par PB-1 puis par les PA) ; une compétence ne se relance pas pendant sa propre charge.
+
+**Confirmées** (le registre passe de « P » à « F5 », § 14) : U-09 (PQ-8, avec le retrait de la remise de pause des objets, `gfx.cd`, et de la ligne « nombre de coups » de la page d'équipement : le nombre de coups vient de la Vivacité, RC-1), U-17 (PQ-7), U-18 et U-44 (PQ-3), U-20 et U-22 (PQ-1), U-21 (PQ-2), U-33 (PQ-5), U-36 (PQ-6, à rouvrir à L5 avec T11 et T12), U-45 (PQ-4), U-47 (PQ-9), U-52 (PQ-10, le critique ne blesse pas seul, RC-2), U-53 (PQ-11 : Coup au poignet, Tout pour le tout, Ralliement, Dans la foulée, le palier de prix en donnée ; le Ralliement retiré si le banc le trouve mort), U-54, U-55, U-56 (PQ-12, les taux de départ du § 9, sans bonus de revenu, BN-7), U-57 ; U-50 est fermée par RC-2 (F4).
+
+**Sa note sur PQ-4** : « mais peut etre augmenter la duree afin qu'elle riposte a toutes les attaques surtout les attaques simples ». Lecture : la posture dure aujourd'hui 3 s et le rival envoie une attaque simple environ toutes les 2,6 s, donc la posture n'en rencontre qu'une ou deux ; il veut qu'elle dure assez pour parer plusieurs attaques, **les simples d'abord**. **Non décidée comme nombre** : une parade ouvre l'attaquant 6 s et coupe sa charge, donc une posture longue sur des attaques simples le tiendrait ouvert presque tout le temps, pour 2 PA. À mesurer au banc de L1 (T3) : la durée à 3, 5 et 8 s, et ce qu'ouvre la parade d'une attaque simple (6 s, ou moins) ; **proposée sur la fiche de lancement de L1, en secondes, jamais retouchée par un agent**.
+
+**Points restants** : **RC-5** (le lancement de L1 : « Pas encore : je relis d'abord ») ; la durée de la Garde de riposte (sa note) ; à surveiller au banc de L1 le kit de trois ultimes et une défense (§ 17.9) ; à mesurer à la construction : U-65, U-67, U-68, T11 et T12 ; à rééquilibrer à L3 et L4 : le sabre et le catalogue d'armes, la course, Vessa, Rhosk et Tobin. **Plus aucune proposition du registre n'est ouverte.**
