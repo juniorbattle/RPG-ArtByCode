@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche d’arbitrages 2 — Le combat consolidé, le plan complet</title>
+<meta name="claude:search" content="Fiche de décisions interactive pour un jeu vidéo de combat au tour par tour actif : dix-sept cartes à choix unique, chacune avec le contexte, une recommandation, des alternatives et une note facultative. Barre de progression, thème clair ou sombre, récapitulatif à copier. Aussi appelée questionnaire d’arbitrages ou formulaire de décisions de conception.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.panel h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.panel p { margin: 0; max-width: 68ch; }
+.panel ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.panel .quote { color: var(--muted); font-style: italic; }
+.loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.phase { border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 6px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.phase h3 { margin: 0; font-size: 17px; color: var(--c); font-family: var(--font-display); font-weight: 400; }
+.phase .what { font-size: 14px; font-weight: 600; }
+.phase .who { font-size: 13px; color: var(--muted); }
+.arrow { color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 14/12/2026 · fiche 2</span>
+    <h1>Fiche d’arbitrages 2 — le combat consolidé, le plan complet</h1>
+    <p class="lede">Tu voulais « qqch de poussé pour finaliser définitivement » et « boucher enfin toutes les inconnues ». Le plan complet est écrit : sa spécification, ses 41 inconnues (chacune fermée par ta fiche, par une mesure, sur proposition ou confiée à l’un de douze essais), le catalogue des 46 compétences avec leur prix, et le modèle d’économie. Il ne reste ici que les quinze points qui demandent ton mot ; pour chacun : le contexte avec les chiffres mesurés, ma recommandation et tes options. Clique ton choix, une note est facultative. Rien n’est construit dans le jeu.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-fait">
+      <h2 id="h-fait">Ce qui est fermé, sans que tu aies à le redire</h2>
+      <ul>
+        <li><b>Le moteur.</b> Les PA sont la base moteur et remplacent le stock d’usages (ton B1) ; +1 par attaque simple qui touche, rien d’autre (B2) ; toute la charge est la fenêtre, 1 PA rendu dans les 0,4 dernières secondes (C4) ; l’état de la cible se lit (A1, A2, A3).</li>
+        <li><b>Ta main.</b> Tu lances les compétences et tu réagis ; l’attaque simple et l’attaque puissante partent seules. Réagir pendant sa charge est permis en l’annulant (« Permis en annulant ») ; un PA d’une charge coupée est perdu (« Toujours perdus »).</li>
+        <li><b>Ce que le modèle a tranché.</b> Le revenu limite, pas le plafond ; le plafond est une règle de structure. Le critère « au moins 2 réactions par minute » n’est pas limité par les PA mais par le nombre d’attaques dangereuses qui arrivent (2,8 par minute) : un essai (T5) règle la cadence des rivaux.</li>
+        <li><b>Plus tard.</b> L’équipe, plusieurs ennemis, le jeu en ligne : « la continuité ». Le plan ne pose que cinq invariants qui laissent la porte ouverte.</li>
+        <li><b>Les décisions A3 que cela remplace</b> (PB-1, PB-2, NK-20, SK-2, SK-5 et SK-6, le § 6.1 du contrat projet, PB-3) : citées mot pour mot sur la fiche courte de résultats, après le banc d’essai, comme tu l’as choisi (« Après le prototype, sur une fiche courte »). Aucune n’est appliquée ici.</li>
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="h-boucle">
+      <h2 id="h-boucle">La boucle, en quatre phases et six verbes</h2>
+      <p>Chaque verbe appartient à une phase ; chaque phase a son contrat. Quarante-six compétences, aucune sans verbe.</p>
+      <div class="loop">
+        <div class="phase" style="--c: var(--ronce)"><h3>Préparer</h3><span class="what">Renforcer 5 · Soigner 3 · Entraver 4</span><span class="who">Ferveur, Rafale, Ralliement, Remède, Second souffle, les maléfices, le Cri.</span></div>
+        <div class="phase" style="--c: var(--voile)"><h3>Ouvrir</h3><span class="what">14 : jauge, faille, protection ôtée</span><span class="who">Tourbillon, Coup sauvage, Brèche, Feinte, Désarmement, les cinq supers. Au moins ×1,0 une attaque simple par seconde, plus un effet.</span></div>
+        <div class="phase" style="--c: var(--cendre)"><h3>Punir</h3><span class="what">15 : encaisser le moment</span><span class="who">Taille éclair, Fente, l’Estoc, Chute de fer, Coup de grâce, les conditionnelles. Au moins ×1,5 dans son moment.</span></div>
+        <div class="phase" style="--c: var(--astre)"><h3>Tenir</h3><span class="what">5 protections + 3 réactions</span><span class="who">Rempart, Peau de fer, Pas de côté, Garde d’épines ; la garde, l’esquive, la parade.</span></div>
+      </div>
+      <p class="arrow">Préparer → Ouvrir → Punir → Tenir, puis on recommence. Une monnaie (les PA), une horloge (la charge), un état (la faille).</p>
+    </section>
+
+    <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l’enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne dans le journal du projet (Passe CC1), puis je lance le banc d’essai du laboratoire si tu l’as demandé à la carte E1. Rien ne se construit dans le jeu, et aucune décision A3 n’est appliquée, avant la fiche courte de résultats. Si l’enregistrement est indisponible ici, copie le récapitulatif ci-dessous dans la conversation.</p>
+    <label class="note-l" for="recap">Ton récapitulatif</label>
+    <textarea id="recap" rows="12" readonly></textarea>
+    <p class="src">Sources : <code>briefs/combat-atb-pa.md</code> et <code>briefs/combat-atb-pa-catalogue.md</code> (branche combat-atb-pa, journal Passe CC1), <code>tools/auto-pa-economy.mjs</code>, <code>tools/auto-pa-catalogue.mjs</code>, <code>briefs/combat-auto.md</code> (§§ 31 à 33, 48 à 50), <code>src/combat/auto.ts</code>.</p>
+  </section>
+</div>
+
+<script>
+// Un groupe par famille de décisions, une entrée par décision. Apostrophes : l’apostrophe typographique ’ seulement.
+const GROUPS = [
+  { id: 'monnaie', title: 'La monnaie : les PA', sub: 'Le revenu limite, pas le plafond : voilà ce que le modèle a montré.', fam: 'var(--cendre)', items: [
+    { id: 'A1', tag: 'PA', title: 'Le plafond et le départ',
+      ctx: 'Ta fiche disait plafond 5, puis tu as écrit « max 3-4 AP cumulable ». Le modèle (500 parties de dix minutes, un joueur qui alterne attaques simples et compétences) donne 5,5 compétences par minute au plafond 3, 5,3 au plafond 4 et 6,5 au plafond 5, avec aucun PA perdu dans les trois cas : le revenu est le limiteur, pas le plafond. Le plafond est donc une règle de structure : à 4, un ultime (3) et une garde (1) tiennent ensemble ; à 3, on ne peut pas garder les deux. Au départ, 1 PA permet une compétence à 1 PA tout de suite, pas un ultime.',
+      rec: 'Plafond 4, départ 1 : c’est celui qui garde « ultime plus garde » sans laisser le joueur empiler. Le plafond 5 n’apporte presque rien en débit.',
+      opts: ['Plafond 4, départ 1 PA', 'Plafond 3, départ 1 PA', 'Plafond 5 (comme ta fiche 1), départ 1 PA'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 4.2 (U-02, U-08) ; tools/auto-pa-economy.mjs' },
+    { id: 'A2', tag: 'PA', title: 'Le rythme : l’attaque simple plus rapide ?',
+      ctx: 'Tu veux « orienter légèrement vers un gameplay de rythme » et au moins cinq compétences par minute (« intéressant »). Le duel actuel en fait 6,7 mais sans PA ; avec PA, un joueur patient en fait 4,5. Rendre l’attaque simple plus rapide pour tous (sa charge de 2,16 s à 1,5 s) donne 5,3 ; à 20 % plus rapide, 5,0 ; le revenu « par coup qui touche » donne 6,0 à 6,5 mais perd 2,6 à 2,8 PA par minute au plafond 4. Toucher à la vitesse de l’attaque simple, c’est toucher à la durée des combats : à recaler (la poule à 1 min 21) au banc d’essai.',
+      rec: 'Attaque simple 30 % plus rapide pour tous, comme point de départ du banc d’essai (5,3 compétences par minute) ; on garde « +1 par attaque simple qui touche » (ton choix B2).',
+      opts: ['Attaque simple 30 % plus rapide pour tous (point de départ du banc)', 'Attaque simple 20 % plus rapide pour tous', 'Garder la vitesse actuelle ; +1 PA par coup qui touche, plafond 5'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 3 et § 4.2 (U-05) ; tools/auto-pa-economy.mjs' },
+    { id: 'A3', tag: 'PA', title: 'Les prix des compétences',
+      ctx: 'Le palier de prix remplace le rang : ultime 3 PA, super 2 PA, technique 1 PA, et une technique à pause longue (Ferveur, Cri de guerre, Concentration, Ralliement, Second souffle, Remède, Sursis, Fureur téméraire) coûte 2. Ce qui donne 25 compétences à 1 PA, 16 à 2, 5 à 3 (prix moyen 1,57). Un ultime vient alors toutes les 105 s environ pour un joueur patient (0,57 par minute). Avec les supers à 1 PA et les ultimes à 2, il en viendrait 0,84 par minute et 6,2 compétences par minute. Le prix règle la fréquence, la charge règle la valeur. Le catalogue complet est dans briefs/combat-atb-pa-catalogue.md.',
+      rec: 'Ce tableau 1 / 2 / 3, qui garde l’échelle que tu as acceptée (« Oui ok ») ; un essai (T3) mesure le gain par PA de chaque compétence et remonte ou descend d’un palier celles qui sortent du rang.',
+      opts: ['Compétences 25 à 1 PA, 16 à 2, 5 à 3 ; garde 1, esquive 2, parade 2', 'Prix 1 / 1 / 2 : les supers à 1 PA, les ultimes à 2', 'Un prix libre par compétence (de 1 à 4)'], recIdx: 0,
+      src: 'briefs/combat-atb-pa-catalogue.md ; briefs/combat-atb-pa.md § 7.2 (U-03)' },
+  ]},
+  { id: 'reactions', title: 'Les réactions', sub: 'Un appui dans la fenêtre, payé en PA ; la riposte et le fond de tirage.', fam: 'var(--ronce)', items: [
+    { id: 'B1', tag: 'réactions', title: 'Quelles réactions ?',
+      ctx: 'Ta fiche disait « Garde, Esquive, Parade, Renvoi ». Le Renvoi existe déjà comme compétence (la Garde d’épines : une protection de 15 s qui renvoie autant à l’attaquant) ; une quatrième réaction qui refait la même chose ajoute un choix sans nouvelle décision. Proposition : trois réactions, Garde (1 PA, environ −50 %), Esquive (2 PA, −100 %, refusée contre une attaque qui ne s’esquive pas, ouvre l’attaquant 2,5 s), Parade (2 PA, −100 %, dans les 0,4 dernières secondes seulement, ouvre l’attaquant 6 s et coupe sa charge) ; le quatrième bouton de la manette annule la charge en cours. L’Interception (l’allié encaisse à ta place) attend l’équipe.',
+      rec: 'Trois réactions et un bouton qui annule : chacune a un rôle net (réduire, annuler, punir) et rien ne double une compétence.',
+      opts: ['Garde 1, Esquive 2, Parade 2 ; le Renvoi reste la Garde d’épines ; le 4e bouton annule', 'Les quatre de ta fiche 1 : le Renvoi devient une réaction à 3 PA', 'Garde et Esquive seulement ; la parade reste une compétence'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 5.1 (U-14, U-18, U-20, U-21)' },
+    { id: 'B2', tag: 'réactions', title: 'La parade : un bouton ou un geste ?',
+      ctx: 'Ta règle C4 rend 1 PA à une réaction prise dans les 0,4 dernières secondes. Si la parade n’est que « la garde prise au dernier moment », elle coûte net 0 PA, avec 100 % de protection et 6 s d’ouverture : plus forte que la garde à tous les coups, et la garde prise tôt n’a plus de raison d’être. Avec un bouton à part, la parade coûte 2 PA, ne marche que dans la fenêtre de 0,4 s (plus tôt, elle échoue et le PA est perdu) : un vrai pari de précision. La fenêtre de 0,4 s se vérifie à la manette et au clavier (essai T12).',
+      rec: 'Un bouton de plus pour garder deux réactions utiles (la garde sûre, la parade risquée) : sinon la précision écrase la garde.',
+      opts: ['Un bouton à part : parade 2 PA, dans les 0,4 s seulement, ouvre 6 s', 'Pas de bouton : la garde prise dans les 0,4 s est une parade', 'Pas de parade pour la main : seulement la compétence Garde de riposte'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 5.1 et § 14.2 (U-26, U-27)' },
+    { id: 'B3', tag: 'réactions', title: 'La riposte et le « coup familier »',
+      ctx: 'Tu as fait remarquer que la riposte automatique est trop rentable si elle rend un PA (la garde à 1 PA devient un échange nul) : « je veux des choix cohérents ». Proposition : après une réaction réussie, ta prochaine attaque simple se charge à moitié (environ 1 s gagnée) et rapporte son PA comme toute attaque qui touche, sans PA en prime : on récompense le rythme, pas la bourse (le modèle : 5,4 compétences par minute au lieu de 5,3). Le « coup familier » que tu évoquais (puissant, multiple, contre bref) devient inutile à choisir : l’arme le porte déjà (la lame importée fait deux coups, le sabre trois, une masse un coup lent).',
+      rec: 'Riposte en tempo, sans PA ; l’arme est le coup familier : un choix en moins à configurer, de la variété par l’équipement.',
+      opts: ['Riposte en tempo, sans PA ; le coup familier est l’arme', 'La riposte rend 1 PA ; le coup familier est l’arme', 'Riposte en tempo ; un coup familier à choisir en plus (puissant, multiple, contre bref)'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 5.4 et § 8 (U-13, U-15)' },
+    { id: 'B4', tag: 'réactions', title: 'Le tirage de fond',
+      ctx: 'Aujourd’hui toute attaque a une chance d’être esquivée (12 %) ou gardée (35 %, le double contre une action qui n’est pas simple) sans que le joueur y soit pour rien. C’est lui qui dilue la réaction : tu paies 2 PA pour une esquive qu’un tirage t’aurait peut-être donnée. Tu avais dit « à tester dans ce cas » : un essai en quatre variantes, V0 le fond actuel, V1 le fond seulement sur les attaques simples, V2 le fond réduit de moitié partout, V3 aucun fond ; dans tous les cas la statistique règle la qualité d’une réaction, jamais sa chance. Seuil : la main à l’heure doit battre le plan de 10 points de titres, la main tardive ne pas le perdre de plus de 8.',
+      rec: 'Lancer l’essai T1 et décider sur ses chiffres ; en attendant, le fond actuel (V0) : rien ne change tant que tu n’as pas vu le résultat.',
+      opts: ['Lancer l’essai T1 (quatre variantes) et décider sur ses chiffres', 'Décider maintenant : le fond sur les attaques simples seulement (V1)', 'Décider maintenant : plus de fond du tout (V3)'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 5.5 (U-24) ; essai T1' },
+    { id: 'B5', tag: 'réactions', title: 'En mode automatique, qui réagit ?',
+      ctx: 'Les combats du tournoi se jouent à la main. Hors tournoi (défis, vols, événements), tu peux laisser l’ordinateur jouer : le plan lance les compétences. Dépense-t-il aussi des PA en réactions ? Le laisser réagir ajoute une condition par réaction au plan (« esquive si PA ≥ 2 et grosse attaque ») : plus de réglages, et un mode auto qui joue mieux que toi. Le fond de tirage lui sert déjà de défense.',
+      rec: 'Le mode automatique ne dépense jamais de PA en réaction : son fond de tirage le défend ; les réactions restent un plaisir de la main.',
+      opts: ['Le fond de tirage seul : aucune réaction payée en automatique', 'Le plan réagit aussi : une condition par réaction'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 8 (U-31)' },
+  ]},
+  { id: 'competences', title: 'Les compétences', sub: 'Trois familles, six verbes, un plancher et un prix.', fam: 'var(--voile)', items: [
+    { id: 'C1', tag: 'catalogue', title: 'Les verbes',
+      ctx: 'Chaque compétence a une famille, un verbe, un prix. Le verbe détermine la famille : Ouvrir (14 : Tourbillon, Coup sauvage, Brèche, Feinte, Désarmement, Coup au poignet, Bascule, les cinq supers), Punir (15 : Taille éclair, Fente, les conditionnelles, l’Estoc, Chute de fer, Châtiment, Coup de grâce, Dernier sursaut), Tenir (5 protections), Renforcer (5), Soigner (3), Entraver (4 : les trois maléfices et le Cri). Les « quatre phases » de la fiche 1 laissaient 17 de 56 rôles sans phase ; les six verbes les rangent tous, dans les quatre phases préparer, ouvrir, punir, tenir.',
+      rec: 'Les six verbes : chacun a un contrat clair (§ 7.1) et une compétence nouvelle doit entrer dans un verbe ou ne pas exister.',
+      opts: ['Trois familles et six verbes (14 / 15 / 5 / 5 / 3 / 4)', 'Garder les quatre phases de la fiche 1 comme seules étiquettes', 'Garder les rôles actuels, sans verbes'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 7.1 ; briefs/combat-atb-pa-catalogue.md (U-28)' },
+    { id: 'C2', tag: 'catalogue', title: 'Le plancher « un minimum plus puissant que l’attaque simple »',
+      ctx: 'Tu as demandé qu’une compétence soit « un minimum plus puissante que l’attaque de base car il y a utilisation de AP et chargement ». Ma première proposition (au moins ×1,5 par seconde, temps de gagner les PA compris) faisait échouer 18 compétences sur 29 : elle comptait deux fois le temps, puisque les attaques simples qui rapportent les PA frappent pendant ce temps. Corrigée : on mesure par seconde occupée (la charge plus le temps mort), avec un contrat par verbe : Ouvrir au moins ×1,0 l’attaque simple avant son effet, Punir au moins ×1,5 dans son moment. 27 compétences sur 29 le tiennent ; Brèche (×0,95) et la Riposte dorée (×1,46) sont à retoucher de 6 % et 3 %.',
+      rec: 'Ce contrat par verbe, avec ces deux retouches au banc : il dit ce que tu demandais sans casser le catalogue ni la course.',
+      opts: ['Par seconde occupée ; Ouvrir ≥ ×1,0, Punir ≥ ×1,5 dans son moment ; deux retouches', 'Au moins ×1,5 pour toutes, temps de gagner les PA compté (18 sur 29 à relever)', 'Aucun plancher écrit : juger au seul test AC-12'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 7.3 (U-19) ; tools/auto-pa-catalogue.mjs' },
+    { id: 'C3', tag: 'catalogue', title: 'Plus de limite « un ultime et un super » par kit',
+      ctx: 'Aujourd’hui un kit ne porte qu’un ultime et un super (SK-2). Avec les PA, le plafond de 4 tient déjà cette limite : un ultime coûte 3 PA, donc au mieux un toutes les 12 s de revenu. Risque : un kit de quatre ultimes, qui ne vaut que dans une faille (×2) mais vaut déjà ×1,4 à ×3,0 une attaque simple par seconde hors faille. Un essai (T7) mesure un kit de quatre ultimes.',
+      rec: 'Retirer la limite par kit et laisser le plafond la tenir ; si T7 montre un kit d’ultimes trop fort, le prix du palier 3 monte à 4 PA.',
+      opts: ['Retirer la limite : le plafond de PA la tient (essai T7)', 'Garder un ultime et un super au plus par kit'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 7.2 et § 14.3 (U-30) ; essai T7' },
+    { id: 'C4', tag: 'catalogue', title: 'La mise en scène suit le prix',
+      ctx: 'Aujourd’hui la cinématique dépend du rang : l’ultime joue dans le vide noir, le super dans l’arène. Le rang disparaît ; la cinématique suivrait le palier : palier 3 vide noir, palier 2 dans l’arène, palier 1 aucune. Les règles de présentation (une cinématique à chaque réussite pleine d’un ultime, trois par combat pour les supers, « Passer » la coupe) ne changent pas. Aucune compétence ne change d’image.',
+      rec: 'La cinématique suit le palier : c’est exactement ce que les rangs donnent aujourd’hui.',
+      opts: ['Palier 3 : vide noir ; palier 2 : arène ; palier 1 : aucune', 'Garder le rang actuel pour la mise en scène seulement'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 7.2 (U-32)' },
+  ]},
+  { id: 'rivaux', title: 'Les rivaux et la manette', sub: 'Mêmes règles, pas trop strictes ; les boutons.', fam: 'var(--astre)', items: [
+    { id: 'D1', tag: 'rivaux', title: 'Les rivaux et leurs PA',
+      ctx: 'Tu as accepté « mêmes règles pour tous » avec « attention à ce que ça ne soit pas trop strict pour les rivaux ». Sous la règle brute (+1 PA par attaque simple qui touche), un rival qui compte sur ses compétences (Rhosk lance 1,9 attaque simple touchante par minute, Tobin 1,5) manquerait de PA et ne jouerait presque plus de compétences. Proposition : les rivaux ont des PA, le même plafond, les mêmes prix, les mêmes réactions ; leur revenu a un bonus de style et chaque rival a un taux de réaction (Orla pare, Ilse riposte, Marek encaisse) au lieu du fond ; l’essai T8 les règle pour que leurs compétences par minute restent à ±15 % de ce qu’elles sont.',
+      rec: 'Mêmes règles, avec un revenu et un taux de réaction par style : c’est le plus simple qui n’étrangle pas les rivaux.',
+      opts: ['Mêmes règles ; revenu et taux de réaction par style, réglés par l’essai T8', 'Seul le joueur paie des PA ; les rivaux gardent leur tirage actuel'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 9 (U-25) ; essai T8' },
+    { id: 'D2', tag: 'manette', title: 'Les boutons',
+      ctx: 'La manette : la croix (haut, bas, gauche, droite) lance les quatre compétences, dans l’ordre que tu as choisi ; A esquive, B garde, X pare, Y annule la charge en cours. Au clavier : 1 à 4 les compétences, les touches de garde et d’esquive actuelles, et une touche de plus pour la parade ; tout reste remappable. Les deux boutons de la parade et de l’annulation n’existent pas aujourd’hui (la parade est une compétence, l’annulation n’existe pas).',
+      rec: 'Cette disposition : chaque bouton a un rôle et la croix, qui sert à choisir, ne sert plus qu’à lancer.',
+      opts: ['Croix : compétences ; A esquive, B garde, X parade, Y annule', 'Autre disposition : je précise en note'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 8 ; src/input/pad.ts' },
+  ]},
+  { id: 'suite', title: 'La suite', sub: 'Ce qui se fait, et dans quel ordre.', fam: 'var(--voile)', items: [
+    { id: 'E1', tag: 'banc', title: 'Le banc d’essai',
+      ctx: 'Rien n’est construit. Le modèle d’économie donne des indications ; il faut les confirmer sur le vrai duel avant de construire. Le banc (lot L0) lance douze essais dans le laboratoire, à tools/, sans toucher à src/ : le fond de tirage (T1), le plancher mesuré (T2), AC-12 par PA (T3), le rythme (T4), le rythme des rivaux (T5), la fenêtre de parade (T6), les kits d’ultimes (T7), la parité des rivaux (T8), la course (T9), la main contre le plan (T10), la lisibilité (T11), la latence (T12). Chacun a son protocole, son seuil et son repli au registre. Résultat : une fiche courte, avec les chiffres, avant toute construction ; les décisions A3 que la construction remplace (PB-1, PB-2, NK-20, SK-2, SK-5 et SK-6, le § 6.1 du contrat, PB-3) ne sont citées qu’à cette fiche, comme tu l’avais choisi (« Après le prototype, sur une fiche courte »).',
+      rec: 'Lancer le banc : il ne coûte qu’un lot de laboratoire et il est la seule façon de boucher les inconnues « à mesurer ».',
+      opts: ['Lancer le banc d’essai (T1 à T12), puis une fiche courte de résultats', 'Construire directement les lots L1 à L6, sans banc', 'D’abord discuter encore : rien ne se lance'], recIdx: 0,
+      src: 'briefs/combat-atb-pa.md § 14.5 et § 15' },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+  document.getElementById('recap').value = summary();
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d’un document
+// en cours d’écriture : repris dans l’état, la boucle d’écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l’enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d’arbitrages 2 (le combat consolidé, le plan complet) — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d’écriture, ou modifié ici il y a moins de 5 s, garde son état local : l’écho du serveur l’écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l’enregistrement perdue : recharge la page.'));
+})();
+</script>
+</body>
+</html>

@@ -2,10 +2,10 @@
 
 Spécification v0, passe CC1 (14/12/2026). **Rien n'est construit** : ce document est le plan de bout en bout que l'opérateur a demandé (« je veux vraiment un projet
 complet et structuré de bout en bout afin de maîtriser chaque recoin du gameplay », « finaliser définitivement ce qui est nécessaire afin de boucher enfin toutes
-les inconnues »). Il ne change aucune règle du jeu tant que les cartes de la fiche 2 (https://claude.ai/artifact/ — voir le journal, Passe CC1) ne sont pas lues
+les inconnues »). Il ne change aucune règle du jeu tant que les cartes de la fiche 2 (https://claude.ai/artifact/GesmvUiyxY1cRUM9c89d2z, `briefs/fiche-combat-consolide-2.html`) ne sont pas lues
 et que les décisions A3 qu'il liste ne sont pas citées mot pour mot.
 
-Sources : sa fiche du 14/12 (dix-sept cartes, citée ci-dessous « F1-xx »), ses messages de la même séance (cités mot pour mot dans le journal), les mesures de
+Sources : sa fiche du 14/12 (https://claude.ai/artifact/He7yxn69kvJLd87sdUrv5c, `briefs/fiche-combat-consolide.html`, dix-sept cartes, citée ci-dessous « F1-xx »), ses messages de la même séance (cités mot pour mot dans le journal), les mesures de
 cette passe (`tools/auto-pa-economy.mjs`, `tools/auto-pa-catalogue.mjs`, 84 duels de la poule), `briefs/combat-auto.md` §§ 27 à 50, `src/combat/auto.ts`,
 `src/combat/autoData.ts`. Le catalogue complet est dans `briefs/combat-atb-pa-catalogue.md`.
 

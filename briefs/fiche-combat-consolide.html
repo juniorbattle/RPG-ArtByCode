@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche d’arbitrages — Le combat consolidé</title>
+<meta name="claude:search" content="Fiche de décisions interactive pour un jeu vidéo de combat au tour par tour actif : dix-sept cartes à choix unique, chacune avec le contexte, une recommandation, des alternatives et une note facultative. Barre de progression, thème clair ou sombre, récapitulatif à copier. Aussi appelée questionnaire d’arbitrages ou formulaire de décisions de conception.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.panel h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.panel p { margin: 0; max-width: 68ch; }
+.panel ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.panel .quote { color: var(--muted); font-style: italic; }
+.loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.phase { border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 6px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.phase h3 { margin: 0; font-size: 17px; color: var(--c); font-family: var(--font-display); font-weight: 400; }
+.phase .what { font-size: 14px; font-weight: 600; }
+.phase .who { font-size: 13px; color: var(--muted); }
+.arrow { color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 14/12/2026</span>
+    <h1>Fiche d’arbitrages — le combat consolidé</h1>
+    <p class="lede">Tu as déjà tranché quatre points dans la conversation, rappelés ci-dessous. Les dix-sept cartes qui suivent sont ce qui reste incertain : l’état de la cible, la monnaie des PA, les réactions, l’équipe et la suite. Pour chacune : le contexte, ma recommandation et tes options. Clique ton choix ; une note est facultative. Tes choix sont enregistrés au fur et à mesure, et je les relis directement. Rien n’est construit dans le jeu.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-fait">
+    <h2 id="h-fait">Déjà décidé dans la conversation</h2>
+    <ul>
+      <li><b>Le moteur.</b> « Écarter, garder la ligne de temps » : le tour par tour classique est écarté ; la ligne de temps où chacun charge ses actions reste la base.</li>
+      <li><b>Ta main.</b> « Compétences + réactions » : l’attaque simple et l’attaque puissante se répètent seules ; tu lances les compétences et tu réagis aux attaques.</li>
+      <li><b>La réaction.</b> « Un appui dans la fenêtre » : tu appuies pendant la charge d’une attaque adverse ; la réaction coûte des PA et se résout aussitôt.</li>
+      <li><b>L’équipe.</b> <span class="quote">« pour l'equipe du joueur, tu peux switcher entre personnages du groupe pour utiliser en main, mais aussi utiliser une competences de soutien d'un personnage qui aide le main ( comme dans un jeu naruto storm exemple ) »</span></li>
+      <li><b>Plus tôt.</b> Le concept de boucle de combat est accepté. Hors faille, une action force « Jauge et dégâts normaux » ; en faille, « Rupture et faille ouverte » (la charge adverse seule n’en est pas une). « Une limite par kit » devient sans objet si les PA remplacent le stock d’usages (carte B1).</li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="h-boucle">
+    <h2 id="h-boucle">La boucle, en quatre phases</h2>
+    <p>Chaque action a une phase, qui suit son rôle comme le rang le suit aujourd’hui. La même boucle se joue seul, à plusieurs contre plusieurs, et en équipe où chaque phase devient un rôle.</p>
+    <div class="loop">
+      <div class="phase" style="--c: var(--ronce)"><h3>Presser</h3><span class="what">Gagner des PA, tenir le rythme</span><span class="who">Ferveur, Tempo, Concentration, frénésie, rafale, ralliement. En équipe : le presseur.</span></div>
+      <div class="phase" style="--c: var(--voile)"><h3>Provoquer</h3><span class="what">Remplir la jauge, ouvrir une faille</span><span class="who">Briseurs, ouvreurs, feinte, désarmement, perce-garde, les cinq supers. En équipe : le briseur.</span></div>
+      <div class="phase" style="--c: var(--cendre)"><h3>Punir</h3><span class="what">Encaisser la faille</span><span class="who">Estoc, Chute de fer, Châtiment, Coup de grâce, Dernier sursaut, Taille éclair, les huit sous condition. En équipe : le finisseur.</span></div>
+      <div class="phase" style="--c: var(--astre)"><h3>Tenir</h3><span class="what">Réagir, protéger, soigner, affaiblir leur attaque</span><span class="who">Garde, esquive, parade, renvoi, protections, Remède, épines, poudre, maléfice, Cri. En équipe : le rempart.</span></div>
+    </div>
+    <p class="arrow">Presser → Provoquer → Punir → Tenir, puis on recommence : une défense réussie reprend du terrain, donc le combat est un tir à la corde, symétrique pour le rival.</p>
+  </section>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l’enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne dans le journal du projet, puis je lance le prototype du laboratoire si tu l’as demandé. Aucune décision A3 n’est appliquée avant ta réponse à la carte F2.</p>
+    <p class="src">Sources : <code>briefs/combat-auto.md</code> (§§ 31 à 33, 48 à 50), <code>briefs/combat-system.md</code>, <code>src/combat/auto.ts</code>, <code>src/combat/autoData.ts</code>, <code>contracts/PROJECT_MASTER_CONTRACT.md</code>, ton projet Unity (<code>PlayerBattleStateMachine.cs</code>).</p>
+  </section>
+</div>
+
+<script>
+// Un groupe par famille de décisions, une entrée par décision. Apostrophes : l’apostrophe typographique ’ seulement.
+const GROUPS = [
+  { id: 'boucle', title: 'La boucle', sub: 'Ce qui lit quoi, et ce qu’est une faille.', fam: 'var(--voile)', items: [
+    { id: 'A1', tag: 'boucle', title: 'Une action se lit selon l’état de sa cible',
+      ctx: 'Aujourd’hui une action forte est un ultime (il punit, avec écran noir) ou un super (il casse, sans noir) : deux rangs séparés. Ta proposition : une seule famille. Hors faille, l’action provoque (dégâts normaux, gros poids sur la jauge) ; en faille, elle punit (multiplicateur, et écran noir pour une action de palier 3). Les rôles gardent leur poids : le Tourbillon reste presque tout en jauge, l’Estoc presque tout en punition.',
+      rec: 'La fusion vient de la lecture, pas de l’effacement des différences : on évite le tout-terrain qui écraserait le catalogue, et le même principe sert l’équipe et le PvP, puisqu’on lit toujours l’état de la cible.',
+      opts: ['Adopter la lecture par l’état de la cible', 'Garder deux rangs séparés (super et ultime)', 'Autre : je précise en note'], recIdx: 0,
+      src: 'SK-2, SK-5, SK-6 (journal, Passe SK2) ; CI-2, CI-3 (briefs/combat-auto.md § 38) ; conversation du 14/12/2026' },
+    { id: 'A2', tag: 'boucle', title: 'Qu’est-ce qu’une faille ?',
+      ctx: 'Tu as retenu « rupture et faille ouverte » : un adversaire qui charge seulement une grosse action n’est plus en faille (au labo, cette clause était vraie environ 80 % du temps, donc elle ne filtrait presque rien). Je propose de définir la faille comme un état : la cible n’a plus ni garde ni esquive à cause d’un effet subi. Sources : la rupture ; une ouverture (Fracas, feinte, parade, gros coup esquivé) ; un gel (Assommoir, paralysie) ; ou deux moitiés qui s’additionnent (Jarret tranché prive d’esquive, Brise-garde de garde).',
+      rec: 'Un seul principe lisible (« ni garde ni esquive ») couvre tout ce qui existe, et la synergie des deux demi-failles vient sans règle de plus : c’est la combinaison « à découvrir » de CO-3.',
+      opts: ['Ni garde ni esquive par un effet subi (deux moitiés comprises)', 'Rupture et ouverture seulement (les deux moitiés ne comptent pas)', 'Comme aujourd’hui : la charge adverse compte aussi'], recIdx: 0,
+      src: 'src/combat/auto.ts (exposed, open, crackUntil) ; ta réponse « Rupture et faille ouverte » du 14/12/2026 ; CO-3' },
+    { id: 'A3', tag: 'boucle', title: 'Le curseur provoquer ↔ punir',
+      ctx: 'Chaque action offensive répartit sa puissance entre la jauge de l’adversaire (provoquer) et sa punition en faille. À puissance égale, ce qu’elle met sur la jauge, elle le retire à sa punition : un super comme le Tourbillon est presque tout en jauge, un ultime comme l’Estoc presque tout en punition, les compétences sous condition entre les deux. Le rang (technique, super, ultime) est remplacé par le palier de coût (carte B3).',
+      rec: 'Un seul budget de puissance par palier et un seul curseur : c’est ce qui empêche une action « bonne dans les deux cas » de dominer, et ça se règle au test AC-12 qui existe déjà.',
+      opts: ['Curseur à puissance constante, le rang remplacé par le palier de coût', 'Deux nombres libres par action, réglés seulement au test AC-12', 'Garder les rangs et leurs rôles actuels tels quels'], recIdx: 0,
+      src: 'src/combat/autoData.ts (les rôles) ; AC-12 (équilibre du catalogue)' },
+  ]},
+  { id: 'monnaie', title: 'La monnaie : les PA', sub: 'Un seul limiteur pour toutes les compétences et les réactions.', fam: 'var(--cendre)', items: [
+    { id: 'B1', tag: 'PA', title: 'Les PA remplacent le stock d’usages',
+      ctx: 'Aujourd’hui chaque compétence a son stock d’usages (2, 2, 3, 3, 4 selon le niveau) qui revient un par un (NK-20). À l’atelier CF1 (13/11), un budget partagé de PA donnait au « moment » son poids : une tactique adaptée au rival passait de 31 à 52 % de titres ; sans lui, chaque compétence a sa propre horloge et « dès qu’elle est prête » est presque toujours le bon choix. Tu veux une règle unique pour toutes les compétences : le PA les paierait toutes, soutiens compris, et les réactions avec.',
+      rec: 'C’est la seule façon de rendre « provoquer ou punir » et « réagir ou lancer » de vraies décisions. Réserve : CF1 a mesuré l’ancien duel ; je remesure au prototype avant de construire.',
+      opts: ['Oui : un PA pour toutes les compétences et les réactions, il remplace le stock', 'Non : garder le stock, les PA seulement pour les réactions', 'Je décide après le prototype'], recIdx: 0,
+      src: 'briefs/combat-auto.md § 31 (CF1) et § 49 (NK-20)' },
+    { id: 'B2', tag: 'PA', title: 'D’où viennent les PA',
+      ctx: 'Avant La Brute : 1 PA au départ, 5 au plus, +1 par attaque simple qui touche. Avec des réactions payées, celui qui subit trop d’attaques sans pouvoir frapper risque de manquer de PA pour se défendre : c’est la spirale. CF1 avait mesuré qu’un PA rendu par garde ou esquive réussie affaiblissait Ren de 16 à 21 points avant recalage.',
+      rec: 'Commencer au plus simple, comme avant ; le prototype dira si un flux lent est nécessaire contre la spirale.',
+      opts: ['+1 par attaque simple qui touche, rien d’autre', '+1 par attaque simple qui touche et +1 par réaction réussie', '+1 par attaque qui touche, plus un flux lent et passif'], recIdx: 0,
+      src: 'briefs/combat-system.md § 3 ; briefs/combat-auto.md § 31.3' },
+    { id: 'B3', tag: 'PA', title: 'Trois paliers de coût',
+      ctx: 'Avant La Brute les compétences coûtaient de 1 à 4 PA ; l’Estoc à 4 PA n’était choisi que dans 2 à 5 % des cas : un prix trop haut tue une action. Je propose trois paliers (1, 2 et 3 PA), le palier 3 étant celui des actions fortes à écran noir, avec un plafond de 5 PA. Les réactions coûtent 1 ou 2 PA.',
+      rec: 'Peu de paliers = lisible. Les prix se règlent au test « aucune ne domine, aucune n’est morte » ; cible : environ 6 à 9 compétences par combat pour Ren, comme mesuré pour La Brute.',
+      opts: ['Trois paliers : 1, 2 et 3 PA, plafond 5', 'Un coût libre par compétence (de 1 à 4)', 'Deux paliers seulement (1 et 3 PA)'], recIdx: 0,
+      src: 'briefs/combat-auto.md § 31.2 (l’Estoc à 4 PA) et § 32.4' },
+  ]},
+  { id: 'reactions', title: 'Les réactions', sub: 'Garde, esquive, parade, renvoi : un appui dans la fenêtre, payé en PA.', fam: 'var(--ronce)', items: [
+    { id: 'C1', tag: 'réactions', title: 'Le catalogue des réactions',
+      ctx: 'Tu as choisi : un appui dans la fenêtre de l’attaque adverse, payé en PA, résolu aussitôt. Quatre réactions existent déjà en partie : la garde, l’esquive, la parade (Garde de riposte) et les épines, qui renvoient comme le Renvoi de ton projet Unity. CB1 avait écarté les gardes spéciales « miroir, regain » pour rester simple : remettre le Renvoi est un revirement à confirmer. L’Interception (l’allié encaisse à ta place) viendrait avec l’équipe.',
+      rec: 'Quatre réactions qui ont chacune un rôle net (réduire, annuler, ouvrir une faille, renvoyer) ; l’Interception s’ajoute plus tard sans changer la règle, une réaction de plus.',
+      opts: ['Garde, Esquive, Parade, Renvoi ; l’Interception avec l’équipe', 'Garde et Esquive seulement ; le reste reste des compétences', 'Les quatre et l’Interception dès la première construction'], recIdx: 0,
+      src: 'ton projet Unity (PlayerBattleStateMachine : isDefending, isReflecting) ; briefs/combat-system.md § 4 (G2)' },
+    { id: 'C2', tag: 'réactions', title: 'Sans appui, que se passe-t-il ?',
+      ctx: 'Aujourd’hui la garde et l’esquive sont un tirage par coup réglé par les stats, sans choix ni coût (src/combat/auto.ts, ligne 511). Si le tirage disparaît, un joueur sans PA ou distrait reçoit tous les coups ; s’il reste, la réaction payée le remplace par une certitude. Le tirage a le défaut de pouvoir décider un combat de PvP par un dé.',
+      rec: 'Garder le tirage comme fond conserve l’équilibre et la course actuels (tu disais le 11/11 que le joueur perd déjà trop face aux experts) ; la réaction devient une amélioration payée. Pour le PvP, on pourra retirer le tirage dans un second temps.',
+      opts: ['Le tirage par les stats reste le fond ; une réaction le remplace par une certitude', 'Plus de tirage : sans réaction, tout coup touche', 'Pas de tirage quand tu joues à la main ; il reste pour le plan et les rivaux'], recIdx: 0,
+      src: 'src/combat/auto.ts ligne 511 ; audit du 11/11/2026 (journal, Passe AU3)' },
+    { id: 'C3', tag: 'réactions', title: 'Les rivaux et les combattants au plan',
+      ctx: 'SY-01 : les mêmes règles pour tous les combattants. Avec des réactions payées, chaque rival (et chaque allié au plan) aurait ses PA et réagirait selon son style : Vessa esquive, Ilse garde, Cassius renvoie. Le plan du joueur gagnerait une condition par réaction (« esquive si PA ≥ 2 et grosse attaque »).',
+      rec: 'Garder SY-01 : une asymétrie casserait la course des rivaux (à recaler sur le joueur moyen, A3 PB-3) et rendrait l’équipe et le PvP incohérents.',
+      opts: ['Mêmes règles pour tous : PA et réactions, jouées par le plan ou l’IA', 'Seul le joueur réagit ; les autres gardent le tirage actuel'], recIdx: 0,
+      src: 'SY-01 (briefs/combat-auto.md § 26) ; PB-3 (§ 33)' },
+    { id: 'C4', tag: 'réactions', title: 'La fenêtre de réaction',
+      ctx: 'La charge d’une attaque adverse dure de 1,8 s (l’attaque simple) à plusieurs secondes. Soit la réaction est armée pendant toute la charge et se résout à l’impact (le choix et le budget sont la décision), soit elle exige un appui dans une fenêtre courte avant l’impact (un réflexe).',
+      rec: 'Toute la charge, avec un seul calcul à l’impact : tolérant à la manette et à la latence en ligne (un PvP en direct n’est possible qu’ainsi), et le talent est de choisir la bonne réaction. Un bonus de timing peut s’ajouter plus tard.',
+      opts: ['Armée pendant toute la charge, résolue à l’impact', 'Fenêtre courte avant l’impact (réflexe, environ 0,5 s)', 'Toute la charge ; 1 PA rendu si appuyée dans les derniers 0,4 s'], recIdx: 0,
+      src: 'briefs/combat-system.md § 4 (fenêtre de réaction) ; l’arène : AutoReplay' },
+  ]},
+  { id: 'equipe', title: 'L’équipe et les plusieurs ennemis', sub: 'Ta réponse : changer de personnage à la main, et l’aide d’un allié sur le personnage en main, comme dans Naruto Storm.', fam: 'var(--astre)', items: [
+    { id: 'D1', tag: 'équipe', title: 'Changer de personnage',
+      ctx: 'Un plan par personnage ; la main sur un seul à la fois ; les autres suivent leur plan (le gambit). Il faut dire ce que coûte de changer, pour éviter un va-et-vient qui contournerait les PA ou les attentes.',
+      rec: 'Libre mais avec une courte attente (environ 3 s) : réactif, sans exploit de bascule.',
+      opts: ['Libre, avec une courte attente (environ 3 s)', 'Libre, sans attente', 'Coûte des PA', 'Seulement quand l’action en cours est partie'], recIdx: 0,
+      src: 'ta réponse du 14/12/2026' },
+    { id: 'D2', tag: 'équipe', title: 'Les PA en équipe',
+      ctx: 'Chaque personnage a ses PA, qu’il gagne en frappant, même quand il est au plan. L’aide d’un allié (carte D3) pourrait se payer avec ses PA à lui, avec des PA communs à l’équipe, ou avec une recharge propre comme dans Storm.',
+      rec: 'PA personnels : une seule monnaie par combattant, la même règle qu’en 1 contre 1, et l’aide d’un allié a un vrai coût, ses PA, que son plan peut réserver.',
+      opts: ['PA personnels ; l’aide d’un allié use ses PA à lui', 'PA communs à toute l’équipe', 'PA personnels, plus une recharge propre à chaque aide'], recIdx: 0,
+      src: 'ta réponse du 14/12/2026' },
+    { id: 'D3', tag: 'équipe', title: 'L’aide d’un allié',
+      ctx: 'Ta demande : utiliser, depuis le personnage en main, une compétence de soutien d’un autre personnage qui l’aide. Je propose que l’aide soit une compétence ou une réaction de l’allié, appelée à la demande et lue sur l’état de la cible comme toute action (il provoque, punit, soigne ou protège selon son rôle). L’Interception en est la forme défensive : l’allié encaisse le coup à ta place.',
+      rec: 'Appel d’une compétence de l’allié et Interception : les deux se rangent dans les quatre phases de la boucle, donc aucune règle nouvelle ; le plan de l’allié peut aussi les lancer seul.',
+      opts: ['Appel à la demande, plus l’Interception', 'Appel à la demande seulement', 'Pas d’appel manuel : les alliés suivent leur plan'], recIdx: 0,
+      src: 'ta réponse du 14/12/2026 (Naruto Storm)' },
+    { id: 'D4', tag: 'équipe', title: 'Plusieurs ennemis',
+      ctx: 'Chaque ennemi a sa jauge de faille et ses PA ; il faut une cible. Une compétence de zone toucherait tous les ennemis. La jauge de 14 coups est réglée pour un seul attaquant : plusieurs alliés la brisent plus vite (à mesurer).',
+      rec: 'Cible verrouillée par le joueur, changeable à tout moment (le plan visant « la plus proche de la rupture ») ; une compétence de zone remplit la moitié de la jauge de chaque cible et coûte un palier de plus.',
+      opts: ['Cible verrouillée ; zone à moitié de jauge et un palier de plus', 'Cible automatique, sans verrouillage', 'Pas d’action de zone : une action, une cible'], recIdx: 0,
+      src: 'src/combat/autoData.ts (la jauge, les rôles)' },
+  ]},
+  { id: 'suite', title: 'Plus tard, et la suite', sub: 'Ce qu’on ne ferme pas, et comment on avance.', fam: 'var(--voile)', items: [
+    { id: 'E1', tag: 'PvP', title: 'La forme du PvP en ligne',
+      ctx: 'Le duel est déjà une fonction pure de la graine, des kits, des plans et des appuis datés (un appui ne change rien avant lui). On peut donc opposer deux kits et deux plans sans latence, comme La Brute, ou jouer en direct, où des charges de plusieurs secondes tolèrent la latence mais où le tirage de la défense (carte C2) peut décider d’un combat. Rien n’est construit maintenant : la question est ce qu’on ne ferme pas.',
+      rec: 'L’asynchrone d’abord, l’état lu sur la cible et l’appui daté gardés dans le moteur : aucun coût en 1 contre 1, et la porte reste ouverte au direct.',
+      opts: ['Asynchrone d’abord (kit et plan contre kit et plan), le direct ensuite', 'Direct 1 contre 1 d’abord', 'Ne pas s’en occuper ; garder seulement le moteur déterministe'], recIdx: 0,
+      src: 'tests/auto-hand.test.mjs ; tests/combat-auto.test.mjs' },
+    { id: 'F1', tag: 'suite', title: 'Prototyper avant de construire',
+      ctx: 'Le laboratoire a une variante PA (PK), mais sur une ancienne copie du duel : il faut brancher un crochet sur le duel actuel. Je mesurerais trois variantes : le duel d’aujourd’hui (témoin), le modèle fusionné avec le stock actuel, le modèle fusionné avec les PA et les réactions. Mesures : attendre rapporte-t-il, ruptures, punitions et écrans noirs par combat, durées (la poule à 1 min 21), dominance au test AC-12, une esquive à la main modélisée, la course à recaler.',
+      rec: 'Rien ne se construit dans le jeu avant que le prototype tienne. Coût : un lot de laboratoire, sans toucher à src/.',
+      opts: ['Prototyper les trois variantes, puis revenir avec une fiche courte', 'Construire directement le 1 contre 1, sans prototype'], recIdx: 0,
+      src: 'tools/auto-final/variants.mjs ; tools/auto-lab.mjs' },
+    { id: 'F2', tag: 'A3', title: 'Les décisions A3 que cela change',
+      ctx: 'La construction remplacerait des décisions A3 citées mot pour mot : PB-1 et PB-2 (les usages), NK-20 (le stock qui revient), SK-2, SK-5 et SK-6 (rangs, règle du kit, écran noir), CM-07 (en main, seules les compétences : la garde et l’esquive deviennent des réactions) et le § 6.1 du contrat projet. Elles sont à toi, citées mot pour mot avant toute construction.',
+      rec: 'Décider après le prototype : ce que tu apportes aujourd’hui est le cadre, pas encore la preuve ; aucun A3 n’est touché avant la construction.',
+      opts: ['Après le prototype, sur une fiche courte', 'Maintenant, sous réserve que le prototype tienne'], recIdx: 0,
+      src: 'AGENTS.md (règles C3 et E11) ; contracts/PROJECT_MASTER_CONTRACT.md § 6.1' },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d’un document
+// en cours d’écriture : repris dans l’état, la boucle d’écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l’enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d’arbitrages (le combat consolidé) — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d’écriture, ou modifié ici il y a moins de 5 s, garde son état local : l’écho du serveur l’écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l’enregistrement perdue : recharge la page.'));
+})();
+</script>
+</body>
+</html>

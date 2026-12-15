@@ -704,7 +704,7 @@ Suite de la Passe VX31, sur l'accord de l'opérateur (« go avec les points 2 et
 
 ### Non fait [?]
 - **Le banc d'essai** (L0, `tools/`) : les essais T1 à T12 ne sont pas lancés ; il manque son feu vert (« D'abord discuter » deux fois).
-- **La fiche 2** : publiée avec cette passe (le lien est dans le message de fin de passe) ; sa collection `decisions` est à lire quand il dit l'avoir remplie ; si elle est vide comme la première, il colle le récapitulatif.
+- **La fiche 2** : publiée avec cette passe, https://claude.ai/artifact/GesmvUiyxY1cRUM9c89d2z (`briefs/fiche-combat-consolide-2.html`, quinze cartes A1 à E1, avec un récapitulatif à copier visible dans la page ; la première est gardée dans `briefs/fiche-combat-consolide.html`) ; sa collection `decisions` est à lire quand il dit l'avoir remplie ; si elle est vide comme la première, il colle le récapitulatif.
 - **Le mouvement de la fenêtre de parade et la manette** (T6, T12) : à mesurer avec un navigateur piloté et une fausse manette ; l'appui précis à 0,4 s n'a pas été essayé.
 - **L'équipe, les plusieurs cibles, le jeu en ligne** : gardés pour plus tard par lui ; la spécification n'en pose que les cinq invariants qui laissent la porte ouverte (§ 11).
 - **Ce que j'ai laissé de côté** : l'option d'assistance à la réaction (une fenêtre ×1,5) : non, hors cette version (U-36).
