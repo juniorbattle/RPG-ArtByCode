@@ -921,6 +921,21 @@ Sans pause ni stock d'usages : **Coup au poignet** (les compétences adverses at
 - **Un nombre de la spécification vaut ce que vaut son mesurage** : la charge « 2,16 s » était la valeur de la table, pas celle du duel, et trois passes de modèle (CC3 à CC7) en ont hérité ; c'est le banc sur le vrai duel, non le modèle, qui l'a trouvé. Avant de fixer une valeur de conception en secondes, la lire sur ce que le joueur voit.
 - **Une décision garde le droit de se tromper** : C3 (retirer la limite d'ultimes) avait son essai prévu (T7) et l'essai la démentit ; les fiches doivent toujours dire quel essai les tiendrait.
 
+## Passe CC9 — la fiche 3 lue : ses réponses et ses trois notes consignées, l'essai refait aux réglages décidés (2026-12-15)
+
+**Demande de l'opérateur** (15/12/2026, mot pour mot) : « fiche quasi remplie avec des points sous ligne et mis en note afin de consolider le gameplay ». Branche `combat-atb-pa`, toujours **non fusionnée** ; rien dans `src/`. La fiche (https://claude.ai/artifact/H1QwTPu4GWgpEBic5SDrk6, `briefs/fiche-combat-consolide-3.html`) lue dans la collection `decisions` : huit documents, traités comme des données.
+
+### Ses réponses [OK]
+- **Choisies, sans note** : BN-1 « 1,25 s sur la barre » ; BN-2 « Plafond 4, prix 2/3/4 » (A1 gardée, **A3 de la fiche 2 révisée**) ; BN-6 « Un cran de plus pour les trois, reprise des cinq faibles au lot du catalogue » ; BN-7 « Aucun bonus ni malus ; ajuster Tobin et Vessa à la construction » ; BN-8 « Refaire le banc avec mes choix, puis la fiche de réception, puis le lot L1 ».
+- **BN-3, choisie avec une note qui en change la portée** : « Garder « un PA par coup réussi » mot pour mot (l'écart se traite dans le catalogue des armes) » et « non je veux surtout que ce soit une aptitude d'attque simple proche a tous. donc selon les stats on calcule le pourcentage d'effectuer plusieurs coups et pour chaque coups reussi on donne un AP en plus... ». Lecture (à confirmer) : le nombre de coups n'est plus une donnée de l'arme mais une aptitude de l'attaque simple commune à tous, tirée des statistiques ; chaque coup réussi rapporte 1 PA.
+- **BN-4, sans choix, une note** : « je ne comprends pas trop cet aspect, un K.O pourrait venir de tout normalemenst si les points de vie sont bas donc attaque simple jusqua la competence ultra puissante.peut amener ce ko ». **Non tranchée** ; V2B1-1 reste la règle du jeu, la blessure par critique reste une proposition non adoptée ; la carte est à reformuler.
+- **BN-5, sans choix, une note** : « j'aimerai conserver la liberte de choisir notre kit de competences comme bon le semble, si on decide de choisir que des ultimes cela se ressentir dans des chargements parfois longs qui consomment la plus part de nos AP et qui inflige des degats mais sans creer de veritable faille ». Lecture : SK-2 n'est pas rétablie ; la liberté du kit est gardée ; un kit d'ultimes doit se payer dans le duel (un ultime profite d'une faille, il n'en crée pas).
+- Tout est au § 17 de `briefs/combat-atb-pa.md` (17.1 ses mots, 17.2 ce qui est décidé, 17.3 ses notes, 17.4 ce que l'essai refait).
+
+### Pensée
+- **Une carte sans choix est une réponse** : deux cartes sont restées sans choix avec une note ; la note dit que la question posée n'est pas la bonne (BN-4 : le coup qui finit n'explique pas la blessure) ou que l'option proposée est trop dure (BN-5 : une limite, quand il veut un prix dans le duel). Se demander à quoi la note répond avant de reformuler.
+- **Une note peut défaire le calcul de la carte** : BN-3 posait un revenu par arme ; sa note supprime l'arme de l'équation. Le calcul de la carte est à refaire, pas à défendre.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en

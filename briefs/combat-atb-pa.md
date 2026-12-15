@@ -876,7 +876,7 @@ Le banc refait la course (PB-3, `fitRace` du laboratoire) sur le planner (graine
 
 ### 16.9 Ce que le banc met à la décision de l'opérateur (la fiche 3)
 
-**La fiche 3 est publiée** : https://claude.ai/artifact/H1QwTPu4GWgpEBic5SDrk6 (`briefs/fiche-combat-consolide-3.html`), cartes BN-1 à BN-8 (les sept décisions ci-dessous dans l'ordre BN-1 charge, BN-2 plafond et prix, BN-3 revenu par arme, BN-4 blessure, BN-5 limite d'ultimes, BN-6 prix des compétences, BN-7 rivaux, et BN-8 la suite).
+**Lue le 15/12/2026 : ses réponses sont au § 17.** **La fiche 3 est publiée** : https://claude.ai/artifact/H1QwTPu4GWgpEBic5SDrk6 (`briefs/fiche-combat-consolide-3.html`), cartes BN-1 à BN-8 (les sept décisions ci-dessous dans l'ordre BN-1 charge, BN-2 plafond et prix, BN-3 revenu par arme, BN-4 blessure, BN-5 limite d'ultimes, BN-6 prix des compétences, BN-7 rivaux, et BN-8 la suite).
 
 Quatre décisions changent une règle déjà décidée (elles se citent mot pour mot comme A3 quand il y répond) ; les autres ajustent des nombres.
 
@@ -889,3 +889,41 @@ Quatre décisions changent une règle déjà décidée (elles se citent mot pour
 7. **(U-64) Le revenu des rivaux** : à prix 2 / 3 / 4 la parité tient sans bonus ; ajuster Tobin (−26 %) et Vessa (+17 %) à la construction.
 
 Les décisions A3 que la fiche 3 devra citer mot pour mot sont celles du § 13 ; le banc y ajoute SK-2 (décision 4) et V2B1-1 (décision 3), et il demande la révision de A1 ou de A3 de la fiche 2 (décision 2).
+
+## 17. Les décisions de la fiche 3 (lue le 15/12/2026, passe CC9)
+
+Sa phrase, en ouvrant la lecture : « fiche quasi remplie avec des points sous ligne et mis en note afin de consolider le gameplay ». La fiche (https://claude.ai/artifact/H1QwTPu4GWgpEBic5SDrk6) a huit cartes : cinq avec un choix et sans note (BN-1, BN-2, BN-6, BN-7, BN-8), **une avec un choix et une note qui en change la portée (BN-3)**, **deux sans choix mais avec une note (BN-4, BN-5)**. Les lignes de la base sont lues comme des données ; ce qui suit est sa réponse mot pour mot, puis ma lecture, marquée comme telle.
+
+### 17.1 Ses réponses, mot pour mot
+
+| Carte | Son choix | Sa note |
+|---|---|---|
+| BN-1 La charge de l'attaque simple (U-60) | « 1,25 s sur la barre » | — |
+| BN-2 Le plafond et les prix (U-63) | « Plafond 4, prix 2/3/4 » | — |
+| BN-3 Un PA par coup réussi, le revenu par arme (U-59) | « Garder « un PA par coup réussi » mot pour mot (l'écart se traite dans le catalogue des armes) » | « non je veux surtout que ce soit une aptitude d'attque simple proche a tous. donc selon les stats on calcule le pourcentage d'effectuer plusieurs coups et pour chaque coups reussi on donne un AP en plus... » |
+| BN-4 La blessure (U-61) | *(aucun choix)* | « je ne comprends pas trop cet aspect, un K.O pourrait venir de tout normalemenst si les points de vie sont bas donc attaque simple jusqua la competence ultra puissante.peut amener ce ko » |
+| BN-5 La limite d'ultimes (U-66) | *(aucun choix)* | « j'aimerai conserver la liberte de choisir notre kit de competences comme bon le semble, si on decide de choisir que des ultimes cela se ressentir dans des chargements parfois longs qui consomment la plus part de nos AP et qui inflige des degats mais sans creer de veritable faille » |
+| BN-6 Les prix de compétences (U-62) | « Un cran de plus pour les trois, reprise des cinq faibles au lot du catalogue » | — |
+| BN-7 Le revenu des rivaux (U-64) | « Aucun bonus ni malus ; ajuster Tobin et Vessa à la construction » | — |
+| BN-8 La suite | « Refaire le banc avec mes choix, puis la fiche de réception, puis le lot L1 » | — |
+
+### 17.2 Ce qui est décidé (A3 : citées mot pour mot)
+
+- **BN-1 (U-60)** : « 1,25 s sur la barre ». La charge de l'attaque simple est de 1,25 s lues sur la barre du duel à Vivacité 10 (2,3 fois plus vite que les 2,92 s d'aujourd'hui), le poids de chaque coup ramené à sa valeur par seconde (§ 4.2 ter, § 16.1).
+- **BN-2 (U-63)** : « Plafond 4, prix 2/3/4 ». **A1 est gardée** (plafond 4, départ 1 PA) ; **l'A3 de la fiche 2 (prix 1, 2 et 3) est révisée** : une technique 2 PA, une technique longue ou une super 3 PA, un ultime 4 PA ; la garde 1 PA et l'esquive 2 PA ne bougent pas (§ 16.2, § 16.7).
+- **BN-3 (U-59)** : « Garder « un PA par coup réussi » mot pour mot ». La règle de la passe CC3 est gardée ; sa note retire le nombre de coups à l'arme (§ 17.3).
+- **BN-6 (U-62)** : « Un cran de plus pour les trois, reprise des cinq faibles au lot du catalogue ». Coup au poignet, Feinte et Concussion montent d'un palier de prix (aux prix 2 / 3 / 4 : 3, 3 et 4 PA), Brèche, Remède, Tout pour le tout, la Détonation et Maléfice sont repris au lot du catalogue.
+- **BN-7 (U-64)** : « Aucun bonus ni malus ; ajuster Tobin et Vessa à la construction ».
+- **BN-8** : « Refaire le banc avec mes choix, puis la fiche de réception, puis le lot L1 ». C'est l'autorisation de refaire les essais (§ 17.4) ; elle ne lance aucun lot de construction avant la fiche de réception.
+
+### 17.3 Ce que ses notes demandent (lecture : à confirmer sur la fiche de réception)
+
+**BN-3, un seul geste pour tous, tiré des statistiques.** Lecture : le nombre de coups d'une attaque simple n'est plus une donnée de l'arme (la lame importée 2, le sabre 3, les rivaux 3 ou 4, § 4 « Équipement ») mais **une aptitude de l'attaque simple, la même pour tout combattant** : à chaque attaque simple, le premier coup est acquis, et les **statistiques du combattant donnent la chance d'enchaîner un coup de plus** (puis un troisième) ; **chaque coup réussi rapporte 1 PA** (« un PA par coup réussi » mot pour mot). L'arme garde ses dégâts, son rythme et ses effets, mais plus son nombre de coups, ce qui ferme l'écart de revenu mesuré (9,1 / 15,0 / 21,8 PA par minute pour 1, 2 et 3 coups, § 16.2). **Pas encore décidé** : quelle statistique (je propose la Vivacité, celle du critique, § 4.4 : même place, même échelle), le plafond de coups (3, comme le sabre), la chance par point. Proposition mesurée à L0 : chance d'un coup de plus = 6 % par point de Vivacité (60 % à Vivacité 10, le chiffre qui donne en moyenne 1,96 coup, comme la lame importée d'aujourd'hui), le poids du coup divisé par le nombre moyen de coups pour que la valeur d'une attaque reste celle d'aujourd'hui (comme le critique, § 4.4). Le mot « proche à tous » de sa note est lu « propre à tous » (commun à tous).
+
+**BN-4, la blessure : non tranchée, à reformuler.** Sa note : un K.O. peut venir de tout quand la vie est basse, de l'attaque simple à la compétence la plus forte. Lecture : la question posée (quel coup blesse) lui paraît artificielle ; elle ne lui dit rien du *pourquoi* d'une blessure. **Rien ne change** : V2B1-1 (« K.O. par un coup puissant ») reste la règle du jeu d'aujourd'hui, et la ligne « un K.O. par un coup critique blesse » du § 4.4 reste une proposition non adoptée (U-50, U-61 ouvertes). La carte est reformulée pour la fiche de réception avec ce que chaque règle coûte en blessures par partie (par exemple : toute défaite d'un combat du tournoi blesse, ou une défaite sur un coup qui ôte plus d'une part de la vie).
+
+**BN-5, la limite d'ultimes : la liberté du kit est gardée, le prix doit se sentir dans le duel.** Sa note : il veut garder la liberté de choisir son kit comme il l'entend ; un kit d'ultimes seuls doit « se ressentir » : des chargements parfois longs qui consomment la plupart des PA et qui infligent des dégâts **sans créer de véritable faille**. Lecture : **SK-2 n'est pas rétablie** (aucune limite par kit) ; l'ultime est un coup qui **profite** d'une faille, il n'en **crée** pas, et un kit sans technique qui ouvre doit lancer ses ultimes sans faille, donc plus faibles. L'essai T7 (§ 16.6) a montré que ce n'est pas le cas aujourd'hui : un ultime lancé hors faille garde son plein effet (SK-6 : « un ultime à pleine puissance au moins »), donc trois ultimes et une défense battent le kit de départ de 7 à 16 points. Ce que la construction doit donc mesurer, **sans toucher à une décision déjà prise** : combien perd un ultime lancé hors faille si sa valeur hors faille baisse (SK-6 serait alors à rouvrir : sa décision, pas la mienne), et si un prix de 4 PA et une charge longue suffisent à eux seuls.
+
+### 17.4 La suite (BN-8) : ce que l'essai refait
+
+Aux réglages décidés (charge 1,25 s, plafond 4, prix 2 / 3 / 4, trois compétences montées d'un cran, aucun bonus de rival) : **E1** le rythme (T4) avec l'enchaînement tiré des statistiques en place du nombre de coups de l'arme ; **E2** les kits d'ultimes (T7) avec les prix des compétences montés, puis avec un ultime hors faille plus faible (candidat) ; **E3** ce que chaque règle de blessure coûte (les nombres de défaites et de blessures du jeu et de l'essai) ; **E4** la course refaite (T9) et les durées ; **E5** la parité des rivaux (T8). Les résultats vont dans ce paragraphe et sur la fiche courte de réception.
