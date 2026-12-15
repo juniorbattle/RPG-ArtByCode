@@ -63,13 +63,13 @@ export function setPA(cfg) {
     critP: (f) => (!C.crit ? 0 : C.crit.fixed ?? Math.min(0.9, C.crit.perViv * f.x.viv)),
     critM: C.crit?.m ?? 1,
     /** § 17.3: the chance of one more hit at each step of the chain, from the fighter's Speed; the number of hits of one attack (the first is certain) */
-    chainP: (viv) => Math.min(C.chain?.pmax ?? 0.9, (C.chain?.perViv ?? 0) * viv),
-    chainN(f, draw) { const p = this.chainP(f.x.viv), max = C.chain?.max ?? 3; let n = 1; while (n < max && draw(n - 1) < p) n++; return n; },
-    chainE(viv) { const p = this.chainP(viv), max = C.chain?.max ?? 3; let e = 1, q = 1; for (let n = 1; n < max; n++) { q *= p; e += q; } return e; },
+    chainP: (x) => Math.min(C.chain?.pmax ?? 0.9, (C.chain?.perViv ?? 0) * x[C.chainStat ?? 'viv']),
+    chainN(f, draw) { const p = this.chainP(f.x), max = C.chain?.max ?? 3; let n = 1; while (n < max && draw(n - 1) < p) n++; return n; },
+    chainE(x) { const p = this.chainP(x), max = C.chain?.max ?? 3; let e = 1, q = 1; for (let n = 1; n < max; n++) { q *= p; e += q; } return e; },
     /** the fighter as the bench plays it: its simple attack's charge in seconds at Speed 10, its hits, its weight (§ 4.2 ter, § 4.4: the value of a second kept) */
     prepare(x) {
       const L = x.light, n0 = L.hits.length, sum0 = L.hits.reduce((a, b) => a + b, 0);
-      const hitsN = C.chain ? this.chainE(x.viv) : (C.hitsN ?? n0), hits = Array.from({ length: C.chain ? (C.chain.max ?? 3) : hitsN }, () => sum0 / hitsN);
+      const hitsN = C.chain ? this.chainE(x) : (C.hitsN ?? n0), hits = Array.from({ length: C.chain ? (C.chain.max ?? 3) : hitsN }, () => sum0 / hitsN);
       const ch0 = L.charge, ch1 = (C.lightSec != null ? C.lightSec / RLC : ch0) * (x.brain === 'player' ? 1 : C.foeSlow ?? 1);
       const cyc0 = ch0 * RLC + (n0 - 1) * L.gap, cyc1 = ch1 * RLC + (hitsN - 1) * L.gap;
       let W = C.neutral ? cyc1 / cyc0 : 1;
@@ -475,6 +475,10 @@ function chain() {
     ['chaîne 6 % par point (1,96 coup à 10, comme la lame)', { ...base, chainPerViv: 0.06 }],
     ['chaîne 7 % par point (2,2 coups à 10)', { ...base, chainPerViv: 0.07 }],
     ['chaîne 6 %, sabre du duelliste (même chaîne, arme différente)', { ...base, chainPerViv: 0.06 }, { weapon: 'duelist-sabre' }],
+    ['chaîne 6 % de l’ATTAQUE, lame', { ...base, chainPerViv: 0.06, chainStat: 'atk' }],
+    ['chaîne 6 % de l’ATTAQUE, sabre', { ...base, chainPerViv: 0.06, chainStat: 'atk' }, { weapon: 'duelist-sabre' }],
+    ['chaîne 6 % de l’ENDURANCE, lame', { ...base, chainPerViv: 0.06, chainStat: 'end' }],
+    ['chaîne 6 % de l’ENDURANCE, sabre', { ...base, chainPerViv: 0.06, chainStat: 'end' }, { weapon: 'duelist-sabre' }],
     ['chaîne 6 %, épée d’entraînement', { ...base, chainPerViv: 0.06 }, { weapon: 'training-sword' }],
   ];
   table('E1 — la chaîne de coups tirée de la Vivacité, charge 1,25 s, plafond 4, prix 2/3/4', rows);

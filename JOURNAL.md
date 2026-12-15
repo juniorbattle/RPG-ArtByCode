@@ -939,6 +939,10 @@ Sans pause ni stock d'usages : **Coup au poignet** (les compétences adverses at
 - **E3, la blessure** : « un K.O. peut venir de tout » est vrai, mais si toute défaite blessait il y aurait six fois plus de blessures qu'aujourd'hui (288 contre 46 au jour 6, 377 contre 65 au jour 10 sur 420 duels) ; un K.O. par un ultime en donne 44 et 61, le niveau d'aujourd'hui. La carte est à reformuler en « combien de défaites blessent ».
 - **E4, la course** (T9) : tableau × 1,476, finale × 1,821, pente de la poule 1 / 1,075 / 1,15 ; **durées 2:07 / 3:50 / 3:59 dans le cadre** ; planner 29 % de titres (au-dessus d'un point), référence 28 % (au-dessus), curieux 30 % (47 % aujourd'hui, U-67) ; jour 2 gagné à 75 % (U-68). **E5, la parité** (T8) : Vessa +21 %, Rhosk −27 %, Tobin −37 %, les quatre autres à ±11 % : la chaîne suit la Vivacité des rivaux (Rhosk 5, Tobin 6, Vessa 10) ; BN-7 : ajustés à L4 par leur taux de réaction et leur kit.
 
+### La fiche 4 publiée [OK]
+- **Fiche de réception** (https://claude.ai/artifact/RpHomgcGwyCK6jXUGNgNuT, `briefs/fiche-combat-consolide-4.html`, la base `decisions` vide) : RC-1 la chaîne (la statistique, la chance), RC-2 la blessure reformulée, RC-3 le prix d'un kit d'ultimes (la charge des exploits × 1,0), RC-4 la réception des essais, RC-5 le lancement de L1. À relire quand il dit l'avoir remplie, puis consigner (le nombre de coups, V2B1-1, la charge des exploits ou SK-2 : mot pour mot) avant de construire.
+- Un essai de plus, hors des six : la chaîne tirée de l'Attaque (18,7 PA par minute pour Ren, 20,1 pour les rivaux) ou de l'Endurance (17,5 et 19,1) au lieu de la Vivacité (16,3 et 16,5) ; l'avantage du sabre (+23 à +29 %) reste quelle que soit la statistique.
+
 ### Non fait [?] (CC9)
 - La fiche de réception (la chaîne, la blessure, le prix d'un kit d'ultimes, le lancement de L1) et L1 à L6 ; rien ne se fusionne. T11 et T12 : sans écran. Les nombres de la course, du catalogue et des armes (le sabre) sont à reprendre à la construction.
 

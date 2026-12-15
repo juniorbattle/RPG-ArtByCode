@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche d'arbitrages — Cité du Tournoi : le combat consolidé, réception de l'essai (fiche 4)</title>
+<meta name="claude:search" content="Fiche de décisions interactive pour un jeu de combat : cinq choix après un essai refait aux réglages décidés (nombre de coups d'une attaque simple tiré des statistiques, règle de blessure, prix d'un kit d'ultimes, réception de la course et des rivaux, lancement de la construction). Chaque carte donne les mesures, une recommandation et des options ; les choix sont enregistrés. Aussi appelée fiche 4, fiche de réception.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); white-space: pre-line; }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; white-space: pre-line; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+.after ul { margin: 0; padding-left: 20px; max-width: 68ch; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 15/12/2026 · fiche 4</span>
+    <h1>Fiche d'arbitrages — le combat consolidé, réception de l'essai</h1>
+    <p class="lede">Tu as rempli la fiche 3 et tes notes ont changé trois choses : le nombre de coups ne vient plus de l'arme, la blessure se pose autrement, un kit d'ultimes doit se payer dans le duel. J'ai refait l'essai aux réglages que tu as décidés (charge 1,25 s, plafond 4, prix 2 / 3 / 4) et mesuré chaque note. Cinq cartes : les trois notes, la réception des essais et le lancement de la construction. Rien n'est construit. Clique ton choix ; une note est facultative.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne dans la spécification et le journal (mot pour mot pour ceux qui changent une règle déjà décidée), puis j'enchaîne sur le lot que tu auras choisi.</p>
+    <p>Ce que tes réponses changent comme décisions de règle (je les citerai mot pour mot) :</p>
+    <ul>
+      <li>RC-1 : ta note sur BN-3 (le nombre de coups ne vient plus de l'arme) ;</li>
+      <li>RC-2 : V2B1-1 (« K.O. par un coup puissant », la blessure) ;</li>
+      <li>RC-3 : la charge des exploits (BE1, NC-3) ou SK-2 (au plus un ultime et une super par kit).</li>
+    </ul>
+    <p class="src">Sources : <code>briefs/combat-atb-pa.md</code> § 17 (tes réponses du 15/12 et les mesures E1 à E6) ; <code>JOURNAL.md</code>, Passe CC9 ; le banc : <code>tools/auto-pa/</code> (<code>node tools/auto-pa/bench.mjs chain | kits | ko2 | t8 | t9</code>), branche <code>combat-atb-pa</code>.</p>
+  </section>
+</div>
+
+<script>
+// Un groupe par famille de décisions, une entrée par décision. Les textes sont des gabarits à backticks (les apostrophes droites y sont sans danger).
+const GROUPS = [
+  { id: 'notes', title: 'Tes trois notes, mesurées', sub: 'Ce que chacune devient dans le duel.', fam: 'var(--voile)', items: [
+    { id: 'RC-1', tag: 'BN-3', title: `Le nombre de coups d'une attaque simple vient des statistiques : laquelle, avec quelle chance ?`,
+      ctx: `Ta note : « une aptitude d'attaque simple propre à tous. donc selon les stats on calcule le pourcentage d'effectuer plusieurs coups et pour chaque coups reussi on donne un AP en plus ». Je l'ai lue ainsi : le premier coup est acquis ; chaque coup de plus a une chance tirée d'une statistique, la même pour tous, jusqu'à trois coups ; chaque coup qui touche rapporte 1 PA ; l'arme ne fixe plus le nombre de coups (elle garde ses dégâts, son rythme et ses effets). Si je t'ai mal lu, dis-le en note.
+Mesuré (charge 1,25 s, plafond 4, prix 2/3/4, jours 4 / 6 / 10, 40 graines contre les sept rivaux) :
+  6 % par point de Vivacité (1,96 coup à Vivacité 10) : 16,3 PA par minute, comme la lame d'aujourd'hui (16,6) ; les rivaux 16,5 : la parité tient ; l'écart de revenu entre armes tombe de 2,4 fois à 1,29 fois
+  5 % par point : 15,4 PA ; 7 % : 16,9 PA
+  la même chance tirée de l'Attaque : 18,7 PA pour Ren et 20,1 pour les rivaux (13 % de plus que la lame d'aujourd'hui) ; de l'Endurance : 17,5 et 19,1
+Ce que ça coûte : les PA arrivent par paquets, le plafond en perd 17 % (8 % avec deux coups fixes) : 5,6 compétences par minute au lieu de 6,4 (−12 %) ; le plafond 5 n'y change rien. Et la Vivacité fait trois choses (la vitesse de charge, la chance de critique, la chaîne) : le sabre gagne 54 % des duels du jour 6 contre 33 % pour la lame ; son avantage (+23 à +29 % de PA) reste quelle que soit la statistique, il vient de son rythme : le catalogue d'armes est à rééquilibrer à la construction.`,
+      rec: `Vivacité, 6 % par point, au plus trois coups : le même revenu qu'aujourd'hui, la parité des rivaux, une seule règle pour tous, sur la même échelle que le critique. Le coût (−12 % de compétences par minute) est connu et se règle à la construction.`,
+      opts: [`Vivacité, 6 % par point, au plus trois coups`, `Vivacité, 5 % par point (un peu moins de PA)`, `Attaque ou Endurance (je précise en note)`, `Revenir au nombre de coups fixé par l'arme`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 17.3 et § 17.5 (E1) ; tools/auto-pa/bench.mjs chain` },
+
+    { id: 'RC-2', tag: 'BN-4', title: `La blessure : combien de défaites doivent blesser, et lesquelles ?`,
+      ctx: `Ta note : « un K.O pourrait venir de tout normalement si les points de vie sont bas donc attaque simple jusqu'a la competence ultra puissante ». C'est vrai : une compétence finit 45 à 51 % des défaites de Ren, un ultime 19 %, une super 10 à 18 %, l'attaque simple 14 à 16 %. Mais le jeu d'aujourd'hui ne blesse que sur un K.O. par l'attaque puissante, soit environ une défaite sur six, pour que la blessure reste rare. L'attaque puissante est retirée : il faut une autre règle.
+Sur 420 duels du Ren de référence (par jour), combien blesseraient :
+  si toute défaite blesse : 288 au jour 6 (69 % des duels), 377 au jour 10 (90 %) : six fois plus qu'aujourd'hui (46 et 65)
+  si un K.O. par un ultime blesse : 44 et 61 (10 % et 15 % des duels) : le niveau d'aujourd'hui
+  un K.O. par un ultime ou un critique : 55 et 81 (13 % et 19 %)
+  un K.O. par un critique seul : 11 et 20 (3 % et 5 %)
+  une défaite sur six, quel que soit le coup : environ 48 et 64 (le niveau d'aujourd'hui, sans lien avec le coup)
+Si toute défaite blessait, il faudrait que la blessure soit beaucoup plus légère que celle d'aujourd'hui : c'est à concevoir.`,
+      rec: `Un K.O. par un ultime blesse : le niveau d'aujourd'hui, une cause lisible (« le coup le plus lourd t'a blessé »). Si ta note veut dire que n'importe quel coup doit pouvoir blesser, la troisième option le fait sans changer le nombre de blessures.`,
+      opts: [`Un K.O. par un ultime blesse`, `Un K.O. par un ultime ou un critique blesse`, `Toute défaite peut blesser, une fois sur six, quel que soit le coup`, `Toute défaite blesse, avec une blessure plus légère (à concevoir)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 17.3 et § 17.5 (E3) ; V2B1-1 ; tools/auto-pa/bench.mjs ko2` },
+
+    { id: 'RC-3', tag: 'BN-5', title: `Le prix d'un kit d'ultimes : comment le faire sentir sans limite ?`,
+      ctx: `Ta note : « conserver la liberte de choisir notre kit […] si on decide de choisir que des ultimes cela se ressentira dans des chargements parfois longs qui consomment la plus part de nos AP et qui inflige des degats mais sans creer de veritable faille ». Mesuré à tes réglages (victoires aux jours 6 / 10, 40 graines × sept rivaux) :
+  sans main, le plan seul (aucune faille créée) : quatre ultimes 28 / 6 % contre 32 / 10 % pour le kit de départ : ta note se vérifie, le kit d'ultimes est plus faible
+  avec la main à l'heure (la parade et la Feinte créent les failles) : quatre ultimes 65 / 38 contre 51 / 27 (+14 / +11), trois ultimes et une défense 67 / 46 (+16 / +19) : le kit d'ultimes gagne ; il perd 70 % de ses PA (ce sont les failles qui le limitent, pas les PA) et ne coûte rien de ressenti
+  un ultime plus faible hors faille ne change rien (deux points au plus)
+  faire charger les exploits et le coup de grâce comme une compétence ordinaire (× 1,0 au lieu de × 0,6 : « des chargements parfois longs ») : à la main, départ 48 / 23, quatre ultimes 52 / 24, trois et une défense 51 / 31, deux et deux 51 / 37 : toutes les marges retombent entre +1 et +14 points, sans rien limiter ; à × 1,4 tous les kits perdent
+Ça change un nombre que tu as décidé (la charge des exploits : BE1, NC-3) : d'où cette carte.`,
+      rec: `Les exploits et le coup de grâce chargent comme une compétence ordinaire (× 1,0) : c'est le chargement long de ta note, la liberté du kit reste entière, aucune limite n'est rétablie.`,
+      opts: [`Les ultimes chargent comme une compétence ordinaire (× 1,0)`, `Ne rien changer : un kit d'ultimes joué à la main gagne, c'est la récompense de qui ouvre ses failles`, `Rétablir SK-2 : un ultime et une super au plus par kit`, `Autre prix (je précise en note)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 17.3 et § 17.5 (E2) ; tools/auto-pa/bench.mjs kits` },
+  ]},
+
+  { id: 'essais', title: 'Les essais refaits', sub: 'La course, les rivaux, le plafond.', fam: 'var(--ronce)', items: [
+    { id: 'RC-4', tag: 'réception', title: `Reçois-tu les mesures de la course, des rivaux et du plafond ?`,
+      ctx: `Aux réglages que tu as décidés (charge 1,25 s, plafond 4, prix 2 / 3 / 4, Coup au poignet et Feinte à 3 PA, Concussion à 4 PA, aucun bonus de rival), la chaîne à 6 % de la Vivacité :
+  durées 2:07 / 3:50 / 3:59 (poule, tableau, finale) : dans ton cadre de 2 à 5 minutes (aujourd'hui 1:21 / 3:00 / 3:30)
+  titres sur 200 parties tenues à part : planner 29 % (25 aujourd'hui), référence 28 % (21), joueur curieux 30 % (47) ; jour 2 gagné à 75 % (100 % aujourd'hui)
+  rivaux, grosses actions par minute au jour 6 : Vessa +21 %, Rhosk −27 %, Tobin −37 %, les quatre autres à ±11 % ; la chaîne suit la Vivacité (Rhosk 5, Tobin 6, Vessa 10) ; ajustés à la construction par leur taux de réaction et leur kit, comme tu l'as décidé (BN-7)
+  plafond 5 : ne rend rien (14 à 15 % de PA perdus, 5,6 compétences par minute)
+Rien n'est écrit dans le jeu : ces facteurs de course sont ceux à refaire à la construction.`,
+      rec: `Reçu : les nombres de course, de rivaux, d'armes et de catalogue se refont à la construction, un lot après l'autre, chacun prouvé avant le suivant.`,
+      opts: [`Reçu`, `Reçu avec une réserve (je la note)`, `Refaire un essai avant de construire (je précise en note)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 17.5 (E4, E5, E6) ; tools/auto-pa/bench.mjs t9, t8, chain` },
+  ]},
+
+  { id: 'suite', title: 'La suite', sub: 'Construire ou attendre.', fam: 'var(--astre)', items: [
+    { id: 'RC-5', tag: 'L1', title: `Lances-tu le lot L1, les PA dans le duel ?`,
+      ctx: `Le lot L1 (spécification § 15) écrit dans \`src/combat/auto.ts\` : le revenu par coup réussi (avec la chaîne que tu retiens en RC-1), le plafond 4, les prix 2 / 3 / 4 vérifiés à l'appui et payés à la sortie, le refus, le plan patient ; la pause par compétence et le stock d'usages sont retirés. Il touche le duel que le jeu joue (le nouveau va dans le jeu par défaut, VD-8) mais sur la branche combat-atb-pa, jamais fusionnée sans ton accord. Jusqu'au lot L4 la course n'est pas refaite : sur la branche les titres bougent. Les tests du duel sont réécrits pour les nouvelles règles. Le lot L1 bis (la main seule, le critique à la place de l'attaque puissante) suit.`,
+      rec: `Lancer L1 sur la branche dès que RC-1 à RC-3 sont répondues, rien ne se fusionne.`,
+      opts: [`Lancer L1`, `Pas encore : je relis d'abord (je précise en note)`], recIdx: 0,
+      src: `briefs/combat-atb-pa.md § 15 (le plan de construction)` },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages (combat consolidé, réception de l\'essai, fiche 4) — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>
+</body>
+</html>
