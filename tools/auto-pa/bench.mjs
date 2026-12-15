@@ -22,7 +22,7 @@ const { AU, AD, ST, range, med, q } = LAB;
  *  plan alone); `rivals`: 'table' the rivals' reaction rates (§ 9), 'none' none; `bg`: the background's variant V0 to V3 (§ 5.5) */
 export const DEF = {
   start: 1, cap: 4, guardPrice: 1, dodgePrice: 2, parryWin: 0.4, riposteK: 0.5, sapK: 1.5,
-  lightSec: null, hitsN: null, neutral: true, crit: null, critRef: 0.15, bg: 'V0',
+  lightSec: null, hitsN: null, neutral: true, chain: null, crit: null, critRef: 0.15, bg: 'V0',
   hand: 'plan', rivals: 'none', reactMin: 0.02, forceMin: 0.12, keep: 0, patient: true, rivalGreedy: 'style',
   price: { technique: 1, longTechnique: 2, super: 2, ultimate: 3 },
 };
@@ -42,14 +42,16 @@ const BG = { V0: () => 1, V1: (a) => (a.kind === 'light' ? 1 : 0), V2: () => 0.5
 /** install `globalThis.__PA` for a settings object; null: the game's own duel */
 export function setPA(cfg) {
   if (!cfg) { globalThis.__PA = null; return null; }
-  const C = { ...DEF, ...cfg }, RLC = AU.AUTO_RULES.lightCharge, priceCache = new Map();
+  const C = { ...DEF, ...cfg };
+  if (C.chainPerViv != null && !C.chain) C.chain = { perViv: C.chainPerViv, max: C.chainMax ?? 3 };
+  const RLC = AU.AUTO_RULES.lightCharge, priceCache = new Map();
   const hand = HANDS[C.hand], critRefP = C.critRef;
   const price = (a) => {
     if (!a || a.kind === 'light' || a.kind === 'heavy') return 0;
     let p = priceCache.get(a.id);
     if (p === undefined) {
       let rank = 'technique'; try { rank = AD.skillRank(a.id) ?? 'technique'; } catch { /* a skill the table does not know */ }
-      p = rank === 'ultimate' ? C.price.ultimate : rank === 'super' ? C.price.super : AD.AUTO_ROLES[a.id]?.gap === 'L' ? C.price.longTechnique : C.price.technique;
+      p = C.priceId?.[a.id] ?? (rank === 'ultimate' ? C.price.ultimate : rank === 'super' ? C.price.super : AD.AUTO_ROLES[a.id]?.gap === 'L' ? C.price.longTechnique : C.price.technique);
       priceCache.set(a.id, p);
     }
     return p;
@@ -60,10 +62,14 @@ export function setPA(cfg) {
     bg: (a, rx) => (rx ? 0 : BG[C.bg](a)),
     critP: (f) => (!C.crit ? 0 : C.crit.fixed ?? Math.min(0.9, C.crit.perViv * f.x.viv)),
     critM: C.crit?.m ?? 1,
+    /** § 17.3: the chance of one more hit at each step of the chain, from the fighter's Speed; the number of hits of one attack (the first is certain) */
+    chainP: (viv) => Math.min(C.chain?.pmax ?? 0.9, (C.chain?.perViv ?? 0) * viv),
+    chainN(f, draw) { const p = this.chainP(f.x.viv), max = C.chain?.max ?? 3; let n = 1; while (n < max && draw(n - 1) < p) n++; return n; },
+    chainE(viv) { const p = this.chainP(viv), max = C.chain?.max ?? 3; let e = 1, q = 1; for (let n = 1; n < max; n++) { q *= p; e += q; } return e; },
     /** the fighter as the bench plays it: its simple attack's charge in seconds at Speed 10, its hits, its weight (§ 4.2 ter, § 4.4: the value of a second kept) */
     prepare(x) {
       const L = x.light, n0 = L.hits.length, sum0 = L.hits.reduce((a, b) => a + b, 0);
-      const hitsN = C.hitsN ?? n0, hits = Array.from({ length: hitsN }, () => sum0 / hitsN);
+      const hitsN = C.chain ? this.chainE(x.viv) : (C.hitsN ?? n0), hits = Array.from({ length: C.chain ? (C.chain.max ?? 3) : hitsN }, () => sum0 / hitsN);
       const ch0 = L.charge, ch1 = (C.lightSec != null ? C.lightSec / RLC : ch0) * (x.brain === 'player' ? 1 : C.foeSlow ?? 1);
       const cyc0 = ch0 * RLC + (n0 - 1) * L.gap, cyc1 = ch1 * RLC + (hitsN - 1) * L.gap;
       let W = C.neutral ? cyc1 / cyc0 : 1;
@@ -150,6 +156,7 @@ const parseCfg = (s) => {
 };
 const CFG = parseCfg(arg('cfg', ''));
 if (arg('prices')) CFG.price = JSON.parse(arg('prices'));
+if (arg('priceid')) CFG.priceId = JSON.parse(arg('priceid'));
 const SEEDS = range(arg('seeds', '1..30'));
 const DAYS = arg('days', '4').split(',').map(Number);
 
@@ -181,6 +188,7 @@ function check() {
     { name: 'PA + simple 1,25 s + critique', c: { lightSec: 1.25, crit: { perViv: 0.015, m: 2.5 }, ...CFG } },
     { name: 'PA + mains + rivaux + critique', c: { lightSec: 1.25, crit: { perViv: 0.015, m: 2.5 }, hand: 'ontime', rivals: 'table', ...CFG } },
     { name: 'sabre à trois coups, plafond 5', c: { hitsN: 3, cap: 5, hand: 'perfect', rivals: 'table', ...CFG } },
+    { name: 'chaîne de coups 6 %, prix 2/3/4', c: { chainPerViv: 0.06, lightSec: 1.25, crit: { perViv: 0.015, m: 2.5 }, hand: 'ontime', rivals: 'table', price: { technique: 2, longTechnique: 3, super: 3, ultimate: 4 }, ...CFG } },
   ];
   let fails = 0;
   for (const { name, c } of cfgs) {
@@ -453,6 +461,63 @@ function t4() {
     ['patient (garde 3 PA pour l’ultime)', { ...base, ...SW(1.25) }], ['gourmand (lance dès que le prix est payé)', { ...base, ...SW(1.25), patient: false }],
   ]);
 }
+/** E1 (§ 17.4, his note on BN-3): the number of hits of a simple attack drawn from the Speed (one more hit with a chance of perViv × Speed, up to three), the same for every weapon and every fighter, one PA a hit that lands;
+ *  against the weapon's own hits (the blade 2, the sabre 3) at his settings (1,25 s, cap 4, prices 2 / 3 / 4); Ren by the plan, no reaction, no crit */
+function chain() {
+  const PR = { technique: 2, longTechnique: 3, super: 3, ultimate: 4 };
+  const base = { hand: 'plan', rivals: 'none', ...SW(1.25), price: PR, ...CFG };
+  const rows = [
+    ['LE JEU D’AUJOURD’HUI (usages, sans PA)', null],
+    ['lame importée, 2 coups (E1 de l’arme)', { ...base }],
+    ['1 coup', { ...base, hitsN: 1 }],
+    ['chaîne 4 % par point de Vivacité (1,56 coup à 10)', { ...base, chainPerViv: 0.04 }],
+    ['chaîne 5 % par point (1,75 coup à 10)', { ...base, chainPerViv: 0.05 }],
+    ['chaîne 6 % par point (1,96 coup à 10, comme la lame)', { ...base, chainPerViv: 0.06 }],
+    ['chaîne 7 % par point (2,2 coups à 10)', { ...base, chainPerViv: 0.07 }],
+    ['chaîne 6 %, sabre du duelliste (même chaîne, arme différente)', { ...base, chainPerViv: 0.06 }, { weapon: 'duelist-sabre' }],
+    ['chaîne 6 %, épée d’entraînement', { ...base, chainPerViv: 0.06 }, { weapon: 'training-sword' }],
+  ];
+  table('E1 — la chaîne de coups tirée de la Vivacité, charge 1,25 s, plafond 4, prix 2/3/4', rows);
+  console.log('\n   (côté rival, les mêmes chiffres :)');
+  for (const [label, cfg, o = {}] of rows.slice(1)) for (const { day, F } of runDuels(cfg, { days: DAYS, seeds: SEEDS, ...o })) console.log(((DAYS.length > 1 ? `[j${day}] ` : '') + label).padEnd(70) + ('PA du rival/min ' + f1(sum(F, 'foeEarned'))).padStart(24) + ('  PA perdus rival ' + pc(sum(F, 'foeLostShare')) + ' %').padStart(26) + ('  PA de Ren/coup lancé ' + f2(sum(F, 'earned') / Math.max(1e-9, sum(F, 'lights')))).padStart(34));
+}
+commands_extra.chain = chain;
+/** E2 (§ 17.4, his note on BN-5): the kits of ultimates at his settings (1,25 s, cap 4, prices 2 / 3 / 4, the chain at 6 %, the three skills a notch dearer), the limit of one ultimate removed (C3); then what an ultimate
+ *  thrown outside an opening is worth if it is made weaker there (R.exploit.lo, SK-6 « ×1 ailleurs » ; 0,6 before SK-6): a CANDIDATE, SK-6 being his decision */
+function kits() {
+  const PR = { technique: 2, longTechnique: 3, super: 3, ultimate: 4 }, PRID = { n_wrist: 3, k_feint: 3, b_daze: 4 };
+  const K = { 'kit de départ (1 ultime)': ['t1', 't4', 'd1', 's1'], '4 ultimes': ['t4', 'm_ironfall', 'm_smite', 'q_last'], '3 ultimes + une défense': ['t4', 'n_grace', 'q_last', 'd1'], '2 ultimes + 2 techniques': ['t1', 't4', 'n_grace', 'd1'] };
+  const lo0 = AU.AUTO_RULES.exploit.lo, rc0 = { ...AD.AUTO_BRUTE.roleCharge };
+  const los = arg('lo', '1,0.6').split(',').map(Number), chs = arg('charge', '0.6').split(',').map(Number), hands = arg('hand', 'ontime').split(',');
+  try {
+    for (const hand of hands) for (const ch of chs) for (const lo of los) {
+      AU.AUTO_RULES.exploit.lo = lo; AD.AUTO_BRUTE.roleCharge.exploit = ch; AD.AUTO_BRUTE.roleCharge.finisher = ch;
+      const base = { rivals: 'table', ...SW(1.25), crit: { perViv: 0.015, m: 2.5 }, hand, chainPerViv: 0.06, price: PR, priceId: PRID, ...CFG };
+      console.log('\n== E2 — kits d’ultimes ; main « ' + hand + ' » ; charge des exploits et du coup de grâce × ' + ch + (ch === rc0.exploit ? ' (aujourd’hui)' : ' (candidat)') + ' ; l’exploit hors faille × ' + lo + (lo === lo0 ? ' (SK-6 : aujourd’hui)' : ' (candidat)') + '  (' + SEEDS.length + ' graines × 7 rivaux)');
+      for (const [name, loadout] of Object.entries(K)) {
+        for (const { day, F } of runDuels({ ...base }, { days: [6, 10], seeds: SEEDS, loadout })) console.log(`[j${day}] ${name.padEnd(30)} ult/min ${f2(sum(F, 'ults'))}  comp/min ${f1(sum(F, 'skills'))}  victoires ${pc(sum(F, 'win'))} %  durée ${mmss(med(F.map((x) => x.t)))}  PA perdus ${pc(sum(F, 'lostShare'))} %  PA à 0 ${pc(sum(F, 'tzero'))} %`);
+      }
+    }
+  } finally { AU.AUTO_RULES.exploit.lo = lo0; Object.assign(AD.AUTO_BRUTE.roleCharge, rc0); }
+}
+commands_extra.kits = kits;
+/** E3 (§ 17.4, his note on BN-4): how Ren's defeats end and what each rule of the wound would wound, at his settings (the blow that finishes, by its kind; defeats and duels counted) */
+commands_extra.ko2 = () => {
+  const PR = { technique: 2, longTechnique: 3, super: 3, ultimate: 4 }, PRID = { n_wrist: 3, k_feint: 3, b_daze: 4 };
+  const base = { rivals: 'table', ...SW(1.25), crit: { perViv: 0.015, m: 2.5 }, chainPerViv: 0.06, price: PR, priceId: PRID, ...CFG };
+  for (const hand of ['plan', 'ontime']) {
+    const days = [2, 4, 6, 10], seeds = range(arg('seeds', '1..60'));
+    console.log('\n== E3 — la fin des défaites de Ren, main « ' + hand + ' » (' + seeds.length + ' graines × 7 rivaux = ' + seeds.length * 7 + ' duels par jour)');
+    console.log('jour'.padEnd(8) + 'duels'.padStart(7) + 'défaites'.padStart(10) + 'blessent si : tout'.padStart(20) + 'ultime'.padStart(10) + 'critique'.padStart(10) + 'ultime ou critique'.padStart(20) + 'puissante d’aujourd’hui'.padStart(26));
+    for (const { day, F } of runDuels({ ...base, hand }, { days, seeds })) {
+      const L = F.filter((x) => x.renLoss), by = (k) => L.filter((x) => x.koBy === k).length;
+      console.log(('j' + day).padEnd(8) + String(F.length).padStart(7) + String(L.length).padStart(10) + String(L.length).padStart(20) + String(by('ultimate')).padStart(10) + String(by('crit')).padStart(10) + String(by('ultimate') + by('crit')).padStart(20));
+    }
+  }
+  const T = runDuels(null, { days: [2, 4, 6, 10], seeds: range(arg('seeds', '1..60')) });
+  console.log('\n== E3 — le jeu d’aujourd’hui (usages, l’attaque puissante)');
+  for (const { day, F } of T) { const L = F.filter((x) => x.renLoss), h = L.filter((x) => x.heavyKo).length; console.log(('j' + day).padEnd(8) + String(F.length).padStart(7) + String(L.length).padStart(10) + '   blessent (puissante) : ' + h + ' (' + pc(h / F.length) + ' % des duels)'); }
+};
 const commands = { identity, check, t4, ...commands_extra };
 export { commands, CFG, SEEDS, DAYS, f1, f2, pc, sum, mean, mmss };
 if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/')}` || process.argv[1]?.endsWith('bench.mjs')) {

@@ -927,3 +927,61 @@ Sa phrase, en ouvrant la lecture : « fiche quasi remplie avec des points sous l
 ### 17.4 La suite (BN-8) : ce que l'essai refait
 
 Aux réglages décidés (charge 1,25 s, plafond 4, prix 2 / 3 / 4, trois compétences montées d'un cran, aucun bonus de rival) : **E1** le rythme (T4) avec l'enchaînement tiré des statistiques en place du nombre de coups de l'arme ; **E2** les kits d'ultimes (T7) avec les prix des compétences montés, puis avec un ultime hors faille plus faible (candidat) ; **E3** ce que chaque règle de blessure coûte (les nombres de défaites et de blessures du jeu et de l'essai) ; **E4** la course refaite (T9) et les durées ; **E5** la parité des rivaux (T8). Les résultats vont dans ce paragraphe et sur la fiche courte de réception.
+
+### 17.5 Ce que l'essai refait a mesuré (passe CC9, aux réglages décidés)
+
+Réglages : charge 1,25 s, plafond 4, départ 1 PA, prix 2 / 3 / 4 (garde 1, esquive 2), Coup au poignet et Feinte à 3 PA, Concussion à 4 PA (BN-6), critique 1,5 % par point × 2,5 à poids neutre, aucun bonus de rival (BN-7). Le banc gagne trois commandes (`chain`, `kits`, `ko2`) et deux réglages (`chainPerViv=`, `--priceid=`) ; `identity` (560 duels, 0 différent) et `check` (quinze réglages dont la chaîne : jamais un PA sous un prix payé, les PA gagnés égaux aux coups réussis) passent. Brut : `node tools/auto-pa/bench.mjs chain --days=4,6,10 --seeds=1..40`, `kits --seeds=1..40 [--lo=] [--charge=] [--hand=]`, `ko2 --seeds=1..60`, `t8`, `t9`.
+
+**E1, la chaîne tirée de la Vivacité** (40 graines × sept rivaux, plan, sans réaction ; chance d'un coup de plus à chaque étape = k × Vivacité, au plus trois coups ; le poids du coup divisé par le nombre moyen de coups) :
+
+| Réglage | Compétences / min (j6) | PA gagnés / min (j6) | PA perdus (j6) | Durée j4 / j6 / j10 | Victoires j4 / j6 / j10 |
+|---|---|---|---|---|---|
+| Le jeu d'aujourd'hui | 6,4 | — | — | 1:30 / 2:42 / 2:44 | 100 / 42 / 9 |
+| Lame importée, 2 coups fixes | 6,4 | 16,6 | 8 % | 1:29 / 2:25 / 2:49 | 96 / 34 / 16 |
+| Une arme à 1 coup | 4,9 | 11,5 | 0 % | 2:06 / 3:41 / 4:34 | 88 / 55 / 24 |
+| Chaîne 4 % par point (1,56 coup à Vivacité 10) | 5,5 | 14,9 | 12 % | 1:54 / 3:05 / 3:37 | 90 / 37 / 14 |
+| Chaîne 5 % (1,75 coup) | 5,5 | 15,4 | 14 % | 1:51 / 3:01 / 3:33 | 93 / 36 / 8 |
+| **Chaîne 6 % (1,96 coup : la lame d'aujourd'hui)** | **5,6** | **16,3** | **17 %** | 1:50 / 2:57 / 3:18 | 92 / 33 / 6 |
+| Chaîne 7 % (2,2 coups) | 5,7 | 16,9 | 19 % | 1:48 / 2:54 / 3:10 | 92 / 29 / 5 |
+| Chaîne 6 %, sabre du duelliste | 7,2 | 21,0 | 19 % | 1:27 / 2:25 / 3:04 | 94 / 54 / 25 |
+| Chaîne 6 %, épée d'entraînement | 5,9 | 17,0 | 16 % | 1:59 / 2:59 / 3:12 | 89 / 21 / 6 |
+
+Lectures. **(1)** À 6 % la chaîne rapporte **autant que la lame d'aujourd'hui** (16,3 contre 16,6 PA par minute) et **les rivaux en gagnent autant que Ren** (16,5 PA par minute au jour 6 : la parité de D1 tient, ils enchaînent selon leur Vivacité). **(2)** L'écart entre armes tombe de **2,4 fois** (9,1 / 15,0 / 21,8) à **1,29 fois** (16,3 / 17,0 / 21,0) ; ce qui reste est le sabre (+2 Vivacité, un rythme plus court) : **la Vivacité fait désormais trois choses** (la vitesse de charge, la chance de critique à 1,5 % le point, la chaîne à 6 % le point) et le sabre gagne 54 % des duels du jour 6 contre 33 % pour la lame : le catalogue d'armes (le test d'AC-12, EQ-2) est à rééquilibrer à la construction ; si la Vivacité pèse trop, c'est le point à rouvrir (une autre statistique, ou la chance rapportée à la Vivacité de l'adversaire). **(3)** **Le tirage coûte** : les PA arrivent par paquets et le plafond de 4 en perd 17 % contre 8 % pour deux coups fixes, d'où 5,6 compétences par minute contre 6,4 (−12 %) à revenu égal ; A1 (plafond 4) est décidé et n'est pas rouvert, mais c'est le prix de la chaîne et c'est dit. **(4)** Les durées s'allongent de 15 à 35 secondes (la course n'est pas refaite, voir E4).
+
+**E2, les kits d'ultimes** (BN-5 ; main à l'heure : la parade ouvre une faille de 6 s ; 40 graines × sept rivaux ; victoires jours 6 / 10) :
+
+| Kit | Main à l'heure | Marge sur le kit de départ | Sans main (le plan seul) | Marge |
+|---|---|---|---|---|
+| Départ (1 ultime) | 51 / 27 | — | 32 / 10 | — |
+| 4 ultimes | 65 / 38 | +14 / +11 | 28 / 6 | −4 / −4 |
+| 3 ultimes + une défense | 67 / 46 | +16 / +19 | 40 / 17 | +8 / +7 |
+| 2 ultimes + 2 techniques | 61 / 42 | +10 / +15 | 44 / 22 | +12 / +12 |
+
+Lectures. **(1)** **Sa note se vérifie sans la main** : un kit de quatre ultimes, sans rien qui ouvre une faille, perd contre le kit de départ (28 contre 32 %, 6 contre 10 %) : il lance 1,3 à 1,4 ultime par minute, perd 76 à 78 % de ses PA (ce ne sont pas les PA qui le limitent, ce sont les failles) et ne frappe pas plus fort hors faille. **(2)** **Avec la main, c'est l'inverse** : la parade, la Feinte et la rupture créent les failles et le kit d'ultimes y frappe à plein : +14 / +11 points (quatre ultimes), +16 / +19 (trois et une défense). Le coût que sa note décrit n'existe pas pour un joueur qui ouvre lui-même. **(3)** **Un ultime hors faille plus faible n'y change rien** : l'exploit hors faille × 0,8, × 0,6 ou × 0,4 (SK-6 : × 1) bouge les victoires de deux points au plus, car l'ultime est lancé en faille presque à chaque fois ; SK-6 n'a donc pas à être rouverte pour cela. **(4)** **Ce qui coûte, c'est la charge** : en faisant charger les exploits et le coup de grâce comme une compétence ordinaire (× 1,0 au lieu de × 0,6 : « des chargements parfois longs »), à la main à l'heure : départ 48 / 23 (−3 / −4 points), quatre ultimes 52 / 24 (+4 / +1), trois et une défense 51 / 31 (+3 / +8), deux et deux 51 / 37 (+3 / +14) : **toutes les marges retombent entre +1 et +14 points**, sans rien limiter, la liberté du kit intacte. À × 1,4, tous les kits perdent (départ 45 / 22, quatre ultimes 36 / 12 : trop). C'est un candidat qui change un nombre décidé (la charge des exploits : BE1, NC-3) : il revient à lui, avec cette mesure, sur la fiche de réception.
+
+**E3, la blessure** (BN-4 ; 60 graines × sept rivaux, soit 420 duels par jour ; combien de duels blesseraient selon la règle) :
+
+| Jour | Défaites de Ren (plan / main à l'heure) | Si toute défaite blesse | Si un K.O. par un ultime blesse | Si un K.O. par un critique blesse | Ultime ou critique | Aujourd'hui (attaque puissante) |
+|---|---|---|---|---|---|---|
+| 2 | 54 / 29 | 54 / 29 | 0 / 0 | 3 / 2 | 3 / 2 | 1 |
+| 4 | 57 / 33 | 57 / 33 | 1 / 1 | 6 / 0 | 7 / 1 | 2 |
+| 6 | 288 / 203 | 288 / 203 | 44 / 35 | 11 / 10 | 55 / 45 | 46 (11 % des duels) |
+| 10 | 377 / 308 | 377 / 308 | 61 / 53 | 20 / 18 | 81 / 71 | 65 (15 % des duels) |
+
+Lecture. **« Un K.O. peut venir de tout » est vrai** (une compétence 45 à 51 % des défaites, un ultime 19 %, une super 10 à 18 %, l'attaque simple 14 à 16 %), mais **si toute défaite blessait, les blessures seraient 6 fois celles d'aujourd'hui** (288 contre 46 au jour 6, 377 contre 65 au jour 10 : sept duels sur dix, puis neuf sur dix, pour le Ren de référence) : la règle actuelle choisit le coup qui blesse justement pour que la blessure reste rare. La question de fond à lui poser est donc **combien de défaites doivent blesser** (aujourd'hui environ une sur six), puis quelle règle donne ce nombre : le coup qui finit (ultime : 10 % et 15 % des duels, soit le niveau d'aujourd'hui), la part de vie ôtée par le dernier coup, ou une chance par défaite. Rien n'est changé en attendant ; V2B1-1 reste la règle.
+
+**E4, la course refaite** (T9 : la chaîne à 6 %, plafond 4, prix 2 / 3 / 4, les trois compétences d'un cran de plus ; le planner à 50 % au tableau et en finale, les normes de la poule à 95 % le jour 2 ; graines de réglage 1 à 100 et 301 à 400, tenues à part 101 à 300). **Facteurs trouvés (jamais écrits dans `src/`)** : normes de la poule Vessa 1,051, Tobin 1,533, Cassius 1,152, Orla 0,981, Ilse 0,900, Marek 0,851, Rhosk 1,319, pente de la poule 1 / 1,075 / 1,15, tableau × 1,476, finale × 1,821 (aujourd'hui : 1,047 / 1,182 / 1,039 / 0,824 / 0,808 / 0,723 / 1,112, × 1,623, × 2,281). Sur les graines tenues à part :
+
+| Joueur | Titres (aujourd'hui) | Jour 2 gagné | Poule / tableau / finale |
+|---|---|---|---|
+| Planner | **29 %** (25 ± 3 : un point au-dessus) | 75 % | **2:07 / 3:50 / 3:59** (aujourd'hui 1:21 / 3:00 / 3:30) |
+| Référence | **28 %** (21 : au-dessus) | 75 % | 2:09 / 4:01 / 4:11 |
+| Curieux | **30 %** (47 : très en dessous) | 52 % | 1:56 / 3:35 / 3:15 |
+
+Lectures. **(1)** **Les durées entrent dans le cadre de 2 à 5 minutes** (« un combat basique dure en 2 et 5 min », DB5) : la poule à 2:07, le tableau à 3:50, la finale à 3:59. **(2)** La référence passe encore devant le planner (28 contre 21 % aujourd'hui) et le joueur curieux, qui défie et vole, perd 17 points de titres (U-67, ouverte) mais moins qu'à prix 2 / 3 / 4 sans chaîne (17 %). **(3)** Le jour 2 est gagné à 75 % (100 % aujourd'hui) : le défaut du calage de la poule déjà noté (U-68, § 16.7) ; la course se refait pour de bon à L4.
+
+**E5, la parité des rivaux** (T8, jour 6, 60 graines : les grosses actions par minute, compétences et attaques puissantes d'aujourd'hui ; aujourd'hui 5,8 en moyenne, le banc 5,3, −9 %) : Vessa **+21 %** (9,6 contre 8,0), Cassius −10 %, Ilse −11 %, Marek +2 %, Orla −2 %, Rhosk **−27 %** (3,8 contre 5,1), Tobin **−37 %** (4,3 contre 6,8) : **quatre rivaux sur sept à ±15 %** (cinq sans la chaîne). Rhosk (Vivacité 5) et Tobin (6) ont la Vivacité la plus basse, Vessa (10) la plus haute : la chaîne, qui suit la Vivacité, prive les deux premiers de PA et en donne à la troisième. Conformément à BN-7 (« Aucun bonus ni malus ; ajuster Tobin et Vessa à la construction ») ils sont ajustés à L4 par leur taux de réaction et leur kit, pas par un revenu de PA ; **Rhosk s'ajoute à Tobin et Vessa**.
+
+**E6, le plafond sous la chaîne** (40 graines, jours 4 / 6 / 10, plafond 5 au lieu de 4, chaîne 6 %) : PA perdus 15 / 14 / 15 % (17 % au plafond 4, 5 % pour deux coups fixes au plafond 5), compétences par minute 5,6 / 5,6 / 6,0 **inchangées** : **le plafond 5 ne rend rien**. Le coût de la chaîne (−12 % de compétences par minute) vient des paquets de PA, pas du plafond ; A1 reste tel que décidé.
+
+**Ce que ces essais laissent à sa décision (fiche de réception)** : la chaîne (statistique, chance par point : ses réserves E1) ; la règle de blessure (E3) ; le prix d'un kit d'ultimes (E2 : la charge des exploits × 1,0) ; le lancement du lot L1.

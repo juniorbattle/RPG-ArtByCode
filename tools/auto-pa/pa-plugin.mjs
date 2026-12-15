@@ -9,6 +9,7 @@
 //    holds until the impact; a guard pressed in the last `parryWin` s is a parry (the charge is cut, the striker open 6 s); a dodge dodges; the next light attack is
 //    quicker (the riposte); a reaction replaces the draw of the background (« le fond », § 5.5) for that blow.
 //  - the critical hit (§ 4.4): a draw per light hit that lands; × the multiplier, two blows on the gauge; a K.O. by one is told 'heavy' (the wound's rule, U-50).
+//  - the chain (§ 17.3, his note on BN-3): the number of hits of a light attack is not the weapon's but drawn from the fighter's Speed, the same for everyone (one hit, then a chance of a second, then of a third);
 //  - the simple attack (§ 4.2 ter): its charge in seconds at Speed 10 (`lightSec`), its weight and its gauge scaled so that it is worth the same a second.
 //  - the skills that read pauses and uses (§ 7.6): sap slows the target's skills, rally brings haste and a free next skill, allin reads « the last PA », chain « a skill of 2 or 3 PA ».
 // The decisions of a hand (what to react to, when to press) and of a rival (a rate) are the harness's (`P.decide`), keyed draws only: the duel stays a pure function.
@@ -89,7 +90,7 @@ export const paPlugin = {
       }
     }
     // the clash (BL1-8): the opponent's blow leaves within w s of this one`);
-    swap("    f.combo = { a, hits: a.hits ?? [1], i: 0, k: f.n.acts, load };", "    f.combo = { a, hits: a.hits ?? [1], i: 0, k: f.n.acts, load, ...(P ? { rx: (f as any).rxNow ?? null } : {}) } as any;");
+    swap("    f.combo = { a, hits: a.hits ?? [1], i: 0, k: f.n.acts, load };", "    f.combo = { a, hits: P && P.chain && a.kind === 'light' ? (a.hits ?? [1]).slice(0, P.chainN(f, (n: number) => autoDraw(s0, f.i, f.n.acts, n, 13))) : (a.hits ?? [1]), i: 0, k: f.n.acts, load, ...(P ? { rx: (f as any).rxNow ?? null } : {}) } as any;");
 
     // --- a hit: the reaction replaces the background's draws; the background's variant; the critical hit; the PA of a light hit that lands
     swap("    const evading = !!g.ward?.evade && g.ward.until > t;",
