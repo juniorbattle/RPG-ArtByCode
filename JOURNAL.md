@@ -786,6 +786,38 @@ Revenu par coup (chaque coup touche à 74 %, mesuré), prix à la sortie, la lam
 - Une règle de monnaie se juge à ce qu'elle laisse **au choix** : quand le revenu devient large (un PA par coup), le débit passe à la charge et la monnaie ne règle plus que l'ordre des décisions ; c'est acceptable tant qu'on le sait et qu'un seul levier (le plafond) le cale.
 - Payer à la sortie plutôt qu'à la charge supprime une classe entière de cas (la charge coupée, la charge sans PA) : la règle la plus simple est souvent celle qu'on énonce en une phrase de lui.
 
+## Passe CC4 — Le coup critique, héritier de l'attaque puissante (étude de conception, rien dans le jeu) (2026-12-15)
+
+**Demande de l'opérateur** (15/12/2026, mot pour mot), en réponse à la Passe CC3 : « bien entendu on integre la possibilite de critique » ; à U-43 : « Oui » ; « tu peux retirer l'attaque puissante, ce serait plutot un coup critique de l'attaque simple comme ca tu peux utiliser l'effet, motion de coup puissant lorsqu'il y a un critique... » ; « On avance continuons ». Branche `combat-atb-pa`, toujours **non fusionnée**. Rien dans `src/`, aucun test ; changent `briefs/combat-atb-pa.md` et l'outil `tools/auto-pa-catalogue.mjs` (trois options : `--lightF`, `--critp`, `--critm`).
+
+### Ses trois réponses, appliquées [OK]
+- **U-43 fermée** (« Oui ») : une réaction payée ne vise que les attaques chargées autres que l'attaque simple ; l'attaque simple reste au tirage de fond.
+- **U-49 fermée** : l'attaque puissante est retirée pour le joueur et pour les rivaux ; **le coup critique de l'attaque simple en est l'héritier** : le geste, l'effet « L'éclat » et le son du coup puissant jouent sur le coup critique (le replay lit le script d'avance, il joue donc le début du geste avant le contact ; présentation seulement).
+- **Le critique, écrit en six champs** (§ 4.4, U-52, proposé, nombres à l'essai T14) : un tirage par coup (clé : frappeur, rang de l'action, rang du coup), sur les coups de l'attaque simple qui touchent seulement (la garde l'absorbe, une compétence n'est jamais critique) ; ×2,5 les dégâts ; deux coups sur la jauge de rupture ; le plafond de 40 % par action tient ; 1 PA comme un autre coup ; chance **1,5 % par point de Vivacité** (15 % au départ) ; mêmes règles pour les rivaux ; la blessure suit le critique (**un K.O. par un coup critique blesse**, U-50 : héritière de V2B1-1).
+
+### Ce que le critique fait au plancher des compétences [OK, mesuré] (`node tools/auto-pa-catalogue.mjs`, 46 compétences)
+Le plancher se mesure par seconde occupée contre l'attaque simple ; si elle devient plus forte, il casse :
+| Attaque simple | Valeur par seconde | Ouvrir ≥ ×1,2 tenu | Punir ≥ ×1,6 tenu |
+|---|---|---|---|
+| Aujourd'hui (×1,0, sans critique) | 15,4 | 13 / 14 | 13 / 15 |
+| ×0,8 (A2) | 17,5 | **11 / 14** (Feinte et Concussion à ×1,18 en plus) | 13 / 15 |
+| ×1,0 avec critique 15 % × 2,5 non compensé | 18,8 | 10 / 14 | 13 / 15 |
+| ×0,8 avec critique 15 % × 2,5 non compensé | 21,5 | **4 / 14** | 13 / 15 |
+- **Conséquence 1** : le critique doit être **neutre en moyenne** : le poids de base de l'attaque simple baisse du facteur 1 + 0,15 × (2,5 − 1) = 1,225 (BE1 « simple ×1,75 » → environ ×1,43 de base). Il rend l'attaque simple irrégulière, pas plus forte. Le plancher reste alors celui d'aujourd'hui.
+- **Conséquence 2** : **A2 (simple ×0,8) coûte deux compétences d'Ouvrir sous leur plancher** (24 / 29 au lieu de 26) ; la Passe CC2 disait 26 sans compter A2 : erreur de ma part, corrigée ici. Avec la raison de A2 tombée en Passe CC3 (6,0 compétences par minute à ×1,0), je **propose de la retirer** (U-05) ; sa décision.
+
+### Dans la spécification
+§ 0 quater, § 2, § 3, § 4 (§ 4.4 le critique), § 5.1 (U-43 fermée), § 7.3, § 8.2 réécrit (l'héritier), § 9, § 10 (la ligne « Critique »), § 13 (SY-02 et V2B1-1), § 14 (cinquante-deux inconnues : U-43 et U-49 fermées, U-05 et U-50 mises à jour, U-52 née), T14 nouveau (chance, multiplicateur, neutralité à ±3 %, durée à ±5 %, taux de blessures à ±30 % de celui d'aujourd'hui), § 15 (L1 bis, L5).
+
+### Non fait [?]
+- Le banc d'essai (L0) : « On avance continuons » est lu comme la suite de la discussion de conception, pas comme le feu vert du banc (E1 « rien ne se lance » n'a pas été levé) ; je lui demande le feu vert, en proposant l'ordre T4, T14, T1.
+- Les décisions A3 à citer sur la fiche courte (s'ajoutent SY-02, V2B1-1, CM-07 / AU-1 / MS-1).
+- À trancher par lui : A2 retirée ou gardée (U-05), « Passer » (U-48).
+
+### Pensée
+- Une règle de hasard ajoutée à l'action de base doit être **neutre en moyenne** sinon elle déplace tout ce qui se mesure contre elle (ici le plancher de quarante-six compétences) ; elle ne doit changer que la variance, qui est l'objet même d'un critique.
+- Mesurer l'effet d'une règle sur le contrat d'une autre avant de la proposer a trouvé l'erreur de la Passe CC2 (A2 non comptée) : refaire la mesure de chaque contrat quand la base bouge.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -803,7 +835,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
 - **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (SU-8) est construite** (Passe SU4 : un dernier défi, une fois par rival sorti du titre, qui enseigne sa super ; sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT lue six sur six) : son essai en jeu ; sa lecture de SR-4 « Comme tout défi » (un dernier défi gagné donne aussi les trois cartes de stats et la leçon du sable ; perdu, il est quand même consommé) est **confirmée** (« Oui, garder », 13/12/2026) ; **vus dans l'arène à la Passe VX30** (planche de nuit et de midi, dix duels entiers sans erreur, film des cinq) : à son regard ; les dessins existaient déjà (SU2). Ses retours sur le film (Passe VX31) : un coup raconté deux fois à la fin des cinématiques (défaut ancien, 83 % des cinématiques) et les poses du raccord, corrigés, dont les anciennes chorégraphies de VX24, raccordées à la Passe VX32 avec la fin des cinématiques calmes ; reste à lui montrer le tout avant toute fusion.
-- **Le combat consolidé** (Passes CC1 à CC3, branche `combat-atb-pa`, non fusionnée) : la spécification `briefs/combat-atb-pa.md` (cinquante et une inconnues) ajustée sur sa **fiche 2 lue le 15/12** puis sur ses **trois corrections du 15/12** (la main seule, une attaque simple multi-coups un PA par coup réussi, le prix payé à la sortie) ; U-42 (le remboursement de précision) est **retiré**. Reste à lui faire confirmer **l'attaque puissante retirée (U-49), « Passer » (U-48) et U-43** (les réactions payées contre les attaques chargées seulement), puis son feu vert au banc d'essai T1 à T13 (L0, E1 « rien ne se lance »), la fiche courte de résultats où se citent les A3, puis les lots L1 à L6. Rien de construit.
+- **Le combat consolidé** (Passes CC1 à CC4, branche `combat-atb-pa`, non fusionnée) : la spécification `briefs/combat-atb-pa.md` (cinquante-deux inconnues) ajustée sur sa fiche 2 (15/12), ses trois corrections (la main seule, une attaque simple multi-coups un PA par coup réussi, le prix payé à la sortie), puis sa suite : **U-43 « Oui », l'attaque puissante retirée et remplacée par le coup critique de l'attaque simple** (neutre en moyenne, geste du coup puissant sur le critique). Reste à lui faire trancher **A2 (la retirer ?)** et **« Passer » (U-48)**, puis son feu vert au banc d'essai T1 à T14 (ordre proposé : T4, T14, T1 ; E1 « rien ne se lance »), la fiche courte de résultats où se citent les A3, puis les lots L1 à L6. Rien de construit.
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
   duel (NK-25, « je juge à mon essai »), les conditions et les combinaisons (SC2, SC4), les rangs, les signatures et les compétences de la
   ville (SK2, SK4), les cinématiques (CI2), la préparation « La Brute » (BL3).

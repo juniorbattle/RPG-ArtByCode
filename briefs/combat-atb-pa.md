@@ -1,6 +1,6 @@
 # Le combat consolidé : une monnaie, une horloge, un état
 
-Spécification v0, passe CC1 (14/12/2026), **ajustée le 15/12/2026 sur sa fiche 2 (passe CC2, § 0 bis), puis sur ses trois corrections (passe CC3, § 0 ter)**. **Rien n'est construit** : ce document est le plan de bout en bout que l'opérateur a demandé (« je veux vraiment un projet
+Spécification v0, passe CC1 (14/12/2026), **ajustée le 15/12/2026 sur sa fiche 2 (passe CC2, § 0 bis), puis sur ses trois corrections (passe CC3, § 0 ter) et leur suite (passe CC4, § 0 quater)**. **Rien n'est construit** : ce document est le plan de bout en bout que l'opérateur a demandé (« je veux vraiment un projet
 complet et structuré de bout en bout afin de maîtriser chaque recoin du gameplay », « finaliser définitivement ce qui est nécessaire afin de boucher enfin toutes
 les inconnues »). Sa fiche 2 (https://claude.ai/artifact/GesmvUiyxY1cRUM9c89d2z, `briefs/fiche-combat-consolide-2.html`) est **lue** (15/12/2026, § 0 bis) ; ce document ne change aucune règle du jeu tant que
 le banc d'essai n'a pas rendu sa fiche courte et que les décisions A3 qu'il liste ne sont pas citées mot pour mot.
@@ -51,6 +51,17 @@ Après le résumé du gameplay (« donc resumons le gameplay de combat ? »), tr
 | « finalement elle perd pas de PA dans la charge ne finit par s'executer car la consommation de PA se fait au moment de l'execution de l'action et non sa charge » (à propos de : « Une charge annulée ou coupée perd son PA ») | **Le prix se vérifie à l'appui et se paie à la sortie** : une charge annulée ou coupée ne coûte aucun PA, seulement le temps déjà chargé (§ 4.3, § 5.3). Cela remplace « Toujours perdus » (F1) : U-16, U-23. |
 | « sa devient de plus en plus structure... continue encore a peaufiner » | le document est resserré en conséquence ; les questions qui restent sont au § 14.4 ter. |
 
+## 0 quater. Sa suite du 15/12/2026 (passe CC4)
+
+Ses réponses aux trois points laissés ouverts par la passe CC3, mot pour mot.
+
+| Sa phrase (mot pour mot) | Ce qui en découle |
+|---|---|
+| « bien entendu on integre la possibilite de critique » (à propos de : « chaque coup qui touche te donne 1 PA ») | un coup de l'attaque simple peut être **critique** (§ 4.4, U-52) ; il rapporte son PA comme un autre coup |
+| « Oui » (à propos de : « les réactions payées visent-elles seulement les attaques chargées autres que l'attaque simple ? ») | **U-43 fermée** (F3) : une réaction payée ne vise que les attaques chargées autres que l'attaque simple, qui reste au tirage de fond (§ 5.1) |
+| « tu peux retirer l'attaque puissante, ce serait plutot un coup critique de l'attaque simple comme ca tu peux utiliser l'effet, motion de coup puissant lorsqu'il y a un critique... » | **U-49 fermée** (F3) : l'attaque puissante est retirée ; **le coup critique en est l'héritier** : le geste, l'effet et le son du coup puissant jouent sur le coup critique (§ 4.4, § 8.2) ; la blessure suit le critique (U-50) |
+| « On avance continuons » | le critique est écrit (§ 4.4) et mesuré là où il touche le reste (le plancher, § 7.3) ; les points qui restent ouverts sont au § 14.4 ter et 14.4 quater |
+
 ## 1. Les principes
 
 1. **Une monnaie** : le point d'action (PA). Tout ce qui est plus qu'une attaque simple se paie en PA : compétences et réactions.
@@ -68,7 +79,7 @@ Après le résumé du gameplay (« donc resumons le gameplay de combat ? »), tr
 | Entité | Ce qu'elle porte | Où c'est déjà dans le code |
 |---|---|---|
 | Combattant | vie, cinq statistiques, jauge de rupture, **PA (nouveau)**, kit de quatre compétences, plan (les rivaux seulement) | `AutoFighter`, `src/combat/stats.ts` |
-| Action de base | **l'attaque simple**, seule action automatique : un ou plusieurs coups selon l'arme, **1 PA par coup qui touche** ; plus d'attaque puissante (proposé, § 8.2) | `autoLight` (`autoHeavy` retirée) |
+| Action de base | **l'attaque simple**, seule action automatique : un ou plusieurs coups selon l'arme, **1 PA par coup qui touche** ; **un coup peut être critique** (§ 4.4) ; plus d'attaque puissante (U-49, § 8.2) | `autoLight` (`autoHeavy` retirée) |
 | Compétence | famille, verbe, prix en PA, charge, effet, moment | `AUTO_SKILLS`, `AUTO_ROLES` |
 | Réaction | garde, esquive, parade ; prix en PA ; fenêtre = la charge de l'attaque reçue | **nouveau** (aujourd'hui un tirage) |
 | État de la cible | normal, en charge, ouvert (faille), rompu (rupture) | `exposed`, `open`, rupture : `src/combat/auto.ts` |
@@ -84,14 +95,14 @@ Après le résumé du gameplay (« donc resumons le gameplay de combat ? »), tr
 - **Pas de pause par compétence** (la pause de 8 / 16 / 28 s et le stock d'usages disparaissent : § 13) : le seul frein est le prix en PA. Une compétence ne peut
   pas être relancée tant que sa propre charge n'est pas finie (règle naturelle) ; l'écart avec « la même deux fois de suite » se règle par les PA.
 - **Vitesse de l'attaque simple** : le modèle (§ 4) montre qu'une attaque simple plus rapide est le levier le plus sûr pour atteindre « au moins cinq
-  compétences par minute » (son critère « intéressant ») sans toucher aux prix. Décidé sur la fiche 2 (A2) : **20 % plus rapide pour tous** (charge ×0,8 : 2,16 s → 1,73 s), 5,0 compétences par minute au modèle, juste au critère ; l'essai T4 mesure ×0,8 et ×0,7. **Depuis sa correction du 15/12 (un PA par coup réussi), cette raison tombe** : la lame à deux coups donne 6,0 compétences par minute à la vitesse d'aujourd'hui et 6,6 à ×0,8 (§ 4.2 bis) ; A2 reste décidée tant qu'il ne la reprend pas, T4 mesure ×1,0 / ×0,8 / ×0,7.
+  compétences par minute » (son critère « intéressant ») sans toucher aux prix. Décidé sur la fiche 2 (A2) : **20 % plus rapide pour tous** (charge ×0,8 : 2,16 s → 1,73 s), 5,0 compétences par minute au modèle, juste au critère ; l'essai T4 mesure ×0,8 et ×0,7. **Depuis sa correction du 15/12 (un PA par coup réussi), cette raison tombe** : la lame à deux coups donne 6,0 compétences par minute à la vitesse d'aujourd'hui et 6,6 à ×0,8 (§ 4.2 bis) ; A2 reste décidée tant qu'il ne la reprend pas, T4 mesure ×1,0 / ×0,8 / ×0,7. **À ×0,8 la valeur par seconde de l'attaque simple monte de 14 % et deux compétences d'Ouvrir de plus passent sous leur contrat (Feinte, Concussion : § 7.3)** : je propose de la retirer (U-05, sa décision).
 - **Le prix d'une compétence se paie à sa sortie, pas à sa charge** (sa correction du 15/12, § 4.3).
 
 ## 4. La monnaie : les PA
 
 | Règle | Valeur | Origine |
 |---|---|---|
-| Revenu | **+1 par coup qui touche** de l'attaque simple (un coup gardé, esquivé, paré ou manqué ne rapporte rien : proposé, U-04) ; rien d'autre ne rapporte | sa correction du 15/12 « qui donne des PA a chaque coup reussi » (remplace F1-B2 « +1 par attaque simple qui touche au moins une fois ») |
+| Revenu | **+1 par coup qui touche** de l'attaque simple (un coup gardé, esquivé, paré ou manqué ne rapporte rien : proposé, U-04 ; un coup critique rapporte comme un autre) ; rien d'autre ne rapporte | sa correction du 15/12 « qui donne des PA a chaque coup reussi » (remplace F1-B2 « +1 par attaque simple qui touche au moins une fois ») |
 | Prix | compétence 1, 2 ou 3 ; réaction 1 (la garde, qui devient parade dans les 0,4 dernières secondes) ou 2 (l'esquive) ; **vérifié à l'appui, payé à la sortie** (§ 4.3) | F1-B3 « 1, 2 et 3 PA », ses « Oui ok » sur les prix, A3 de la fiche 2 |
 | Plafond | **4** (un ultime à 3 et une garde à 1 tiennent ensemble) | A1 « Plafond 4, départ 1 PA » ; avec un PA par coup le plafond est atteint 45 % du temps (§ 4.2 bis) : repli 5 (T4) |
 | Départ | 1 PA au début d'un combat | A1 |
@@ -189,6 +200,24 @@ Sa phrase : « la consommation de PA se fait au moment de l'execution de l'actio
 - **Une réaction se paie à l'appui** : son exécution est l'appui (instantanée, principe 2) ; le prix est le même prise tôt (garde) ou dans les 0,4 dernières secondes (parade).
 - **Ce que cela change** : annuler ne coûte plus que du temps, donc **la Feinte et la parade valent par leur ouverture** et non par un PA de moins pour l'adversaire ; et le bouton d'annulation (retiré par sa note sur D2 : « pourrait te faire perdre des AP ») n'a plus cette raison de l'être (U-46).
 
+### 4.4 Le coup critique (sa phrase du 15/12 : « bien entendu on integre la possibilite de critique »)
+
+Le critique est l'**héritier de l'attaque puissante** : son geste, son effet et son son jouent quand un coup de l'attaque simple est critique (§ 8.2). Fiche de règle :
+
+| Champ | Règle (proposée, U-52 ; les nombres sont ceux de l'essai T14) |
+|---|---|
+| Qui décide | le tirage du duel : **un tirage par coup**, clé le frappeur, le rang de l'action et le rang du coup (comme les autres tirages : le duel reste une fonction pure) |
+| Quand | à chaque coup de **l'attaque simple qui touche** (ni gardé, ni esquivé, ni paré, ni manqué : la garde absorbe un critique, comme elle absorbait la puissante) ; **une compétence n'est jamais critique** (« un coup critique de l'attaque simple ») |
+| Effet | les dégâts du coup ×**2,5** ; le coup compte pour **deux coups** sur la jauge de rupture, comme une compétence (RY-3) ; les états se multiplient (faille ×1,25, rupture ×1,4) ; **le plafond de 40 % de la vie par action tient** (CO-5) ; son PA : 1, comme tout coup qui touche |
+| Coût | aucun |
+| Ce qui le contre | la garde et l'esquive, par le tirage de fond (U-43) : un critique est un coup de l'attaque simple, il n'a pas de réaction payée |
+| Statistique | la chance est de **1,5 % par point de Vivacité** (15 % à Vivacité 10, celle de Ren au départ) ; le multiplicateur ne bouge pas ; aucune statistique de plus, aucun objet de plus (principe 6) |
+| Ce que le joueur voit | le **geste du coup puissant** sur ce coup (son frame de frappe, son effet « L'éclat », son son), « Critique ! » sur le nombre ; le replay lit le script d'avance : le début du geste est joué avant le contact, comme les trois attaques à annonce (`FxRecipe.lead`). Présentation seulement : le script ne change pas |
+
+**Neutre en moyenne** : le critique rend l'attaque simple **irrégulière, pas plus forte**. Le poids de base de l'attaque simple baisse du facteur 1 + 0,15 × (2,5 − 1) = 1,225 (BE1 « simple ×1,75 » devient environ ×1,43 de base) pour que sa valeur moyenne reste celle d'aujourd'hui. Sans cela le plancher des compétences casse : mesuré (`node tools/auto-pa-catalogue.mjs --lightF=0.8 --critp=0.15 --critm=2.5`), la valeur de l'attaque simple passerait de 15,4 à 21,5 par seconde occupée et **4 compétences d'Ouvrir sur 14** tiendraient encore leur contrat de ×1,2 (13 sur 14 sans critique ni A2). Même règle pour les rivaux (leur Vivacité).
+
+**La blessure** (V2B1-1 : « K.O. par un coup puissant ») devient : **un K.O. par un coup critique blesse** ; ni l'attaque simple ordinaire ni une compétence ne blessent (U-50). Le taux de blessures par partie est comparé à celui d'aujourd'hui à l'essai T14.
+
 ## 5. Les réactions
 
 ### 5.1 Deux réactions ; la parade est la garde au bon moment
@@ -214,7 +243,7 @@ pris ; faute de PA il est refusé (rien n'est dépensé, un signal le dit).
   D2 va dans le même sens : on dépense déjà des PA pour l'action de charge ou d'esquive.
 - **Renvoi** (F1-C1) : fermé par B1 : ce n'est pas une réaction ; il existe comme compétence, la Garde d'épines (15 s, renvoie autant à l'attaquant) (U-14).
 - **Interception** (F1-C1, avec l'équipe) : gardée pour plus tard (§ 11).
-- **Contre quelles attaques ?** Proposé : une réaction payée ne vise que les attaques **chargées** autres que l'attaque simple (les compétences, ultimes compris ; il n'y a plus d'attaque puissante, U-49) ; l'attaque simple, à un coup ou à plusieurs, reste au **fond de tirage** : y réagir ferait un appui toutes les 3,5 s pour un coup léger, et une réaction couvre une action entière (U-20, U-43, à confirmer).
+- **Contre quelles attaques ?** **Fermé** (sa réponse du 15/12 : « Oui ») : une réaction payée ne vise que les attaques **chargées** autres que l'attaque simple (les compétences, ultimes compris ; il n'y a plus d'attaque puissante) ; l'attaque simple, à un coup ou à plusieurs, critique ou non, reste au **fond de tirage** : y réagir ferait un appui toutes les 3,5 s pour un coup léger, et une réaction couvre une action entière (U-20, U-43).
 
 ### 5.2 Ce que les réactions font en pratique
 
@@ -309,7 +338,7 @@ Sa demande : « il faut tout de même que ce soit un minimum plus puissant que l
 une correction de ma première proposition : le plancher se mesure **par seconde occupée** (charge de l'action + 1,34 s de temps mort, comme une attaque simple de
 3,5 s), jamais en comptant le temps de gagner les PA, car les attaques simples qui les rapportent frappent pendant ce temps (compter ce temps deux fois faisait
 échouer 18 attaques sur 29). Avec la bonne mesure et ses contrats de la fiche 2 (C2, sa note : « Ouvrir > x1,2 plutôt et punir > x1,6 ... à valider par des tests pour pas briser » : **Ouvrir ≥ ×1,2,
-Punir ≥ ×1,6 dans son moment**), **26 des 29 compétences d'attaque tiennent leur contrat** (`node tools/auto-pa-catalogue.mjs`, qui lit ces deux seuils par défaut ; à
+Punir ≥ ×1,6 dans son moment**), **26 des 29 compétences d'attaque tiennent leur contrat** (à la vitesse d'aujourd'hui de l'attaque simple : à ×0,8, A2, ce sont **24 sur 29**, Feinte et Concussion à ×1,18 passant sous ×1,2 ; le critique, neutre en moyenne, ne change rien : § 4.4 ; la Passe CC2 disait 26 sans compter A2) (`node tools/auto-pa-catalogue.mjs`, qui lit ces deux seuils par défaut ; à
 ×1,0 et ×1,5 : 27 sur 29) :
 
 - **Brèche** (`k_sunder`, Ouvrir) vaut ×0,95 : +26 % de dégâts la mettent à ×1,2 (ou sa charge de 5,1 s ramenée à 4,2 s : à choisir au banc, la charge aide aussi le rythme) ;
@@ -339,9 +368,9 @@ d'usages 2, 2, 3, 3, 4 disparaît, § 13). L'acquisition (départ, achat, entra�
 
 Sa correction du 15/12 (« oublions ca car ca perturbe le gameplay ») : **il n'y a plus de mode automatique pour le joueur**, ni au tournoi (MS-2 : déjà à la main) ni hors tournoi (défis, vols attrapés, coups de force, représailles, événements) : le joueur lance ses compétences et réagit ; **l'attaque simple est la seule action qui part seule**. Il n'y a plus de réglage de plan par le joueur (conditions par compétence, plan par rival : BL2) ; l'**ordre des quatre** reste (c'est l'ordre de la croix de la manette, D2). Une partie qui avait confié ses combats à l'ordinateur (AU-1) reprend la main au chargement (U-47).
 
-### 8.2 L'attaque puissante disparaît (proposé, U-49)
+### 8.2 L'attaque puissante est retirée ; le coup critique en est l'héritier (U-49, fermée)
 
-« On devrait se tenir a une attaque simple » : l'attaque puissante n'est plus une action de base (SY-02, A3 : « une attaque de base pour tous, avec sa recharge »). Proposé : **elle disparaît**, pour le joueur et pour les rivaux ; l'arme porte la variété (le nombre et le poids des coups, § 8.3), les compétences le reste. Pour les rivaux, leurs attaques chargées sont leurs compétences (signature comprise) : les attaques chargées reçues passent de 2,8 à 2,0 par minute (T5, U-38). Ce que cela touche : la blessure (V2B1-1 : « K.O. par un coup puissant », U-50), le poids BE1 « puissante ×1,5 », la cadence « puissante 3,2 », la pause DB5-3 de la puissante, les rôles et conditions « heavy », ses sons et ses gestes.
+Sa phrase du 15/12 : « tu peux retirer l'attaque puissante, ce serait plutot un coup critique de l'attaque simple comme ca tu peux utiliser l'effet, motion de coup puissant lorsqu'il y a un critique ». L'attaque puissante n'est plus une action de base (SY-02, A3 : « une attaque de base pour tous, avec sa recharge »), **pour le joueur et pour les rivaux** ; son geste, son effet et son son passent au **coup critique** de l'attaque simple (§ 4.4). Pour les rivaux, leurs attaques chargées sont leurs compétences (signature comprise) : les attaques chargées reçues passent de 2,8 à 2,0 par minute (T5, U-38). Ce que cela touche : la blessure (V2B1-1, § 4.4), le poids BE1 « puissante ×1,5 » (sort de la course ; le poids de base de la simple baisse du facteur du critique), la cadence « puissante 3,2 », la pause DB5-3 de la puissante, le rôle et les conditions « heavy », l'exposition pendant sa charge (plus de charge de puissante) ; ses sons et ses gestes sont **réutilisés**, pas jetés.
 
 ### 8.3 L'arme, c'est l'attaque simple
 
@@ -363,7 +392,7 @@ Sa correction du 15/12 (« oublions ca car ca perturbe le gameplay ») : **il n'
 
 ## 9. Les rivaux
 
-Mêmes règles, pas trop strictes (F1-C3). Le rival a des PA, le même plafond, les mêmes prix, les mêmes réactions et **le même revenu : un PA par coup qui touche** (ses armes ont leurs coups, `AUTO_FOES`). Un rival qui compte sur ses compétences (Rhosk 1,9 attaques simples touchantes par minute, Tobin 1,5) en gagnerait peu : son style lui donne donc un bonus de revenu réglé par la course (T8 : ses compétences par minute à ±15 % de ce qu'elles sont aujourd'hui, 5,0). **Il n'a plus d'attaque puissante** (§ 8.2).
+Mêmes règles, pas trop strictes (F1-C3). Le rival a des PA, le même plafond, les mêmes prix, les mêmes réactions et **le même revenu : un PA par coup qui touche** (ses armes ont leurs coups, `AUTO_FOES`). Un rival qui compte sur ses compétences (Rhosk 1,9 attaques simples touchantes par minute, Tobin 1,5) en gagnerait peu : son style lui donne donc un bonus de revenu réglé par la course (T8 : ses compétences par minute à ±15 % de ce qu'elles sont aujourd'hui, 5,0). **Il n'a plus d'attaque puissante** (§ 8.2) ; ses coups peuvent être critiques par sa Vivacité (§ 4.4).
 Chaque rival a un **taux de réaction** par style (de combien d'attaques chargées du joueur il pare, esquive ou garde) : Orla parade (4,0 ouvertures par duel
 aujourd'hui), Ilse riposte, Marek encaisse. Ce taux remplace le fond des rivaux. **Fermé en principe, réglé par T8 et T9.**
 
@@ -378,6 +407,7 @@ Aucun chiffre qui décide d'un coup ne doit être caché.
 | L'état de la cible | au-dessus de la carte de l'adversaire | normal, en charge, ouvert, rompu, avec le temps qui reste |
 | La fenêtre de réaction | sous la barre de charge de l'attaque reçue | une barre qui se remplit, une zone de 0,4 s « parade » à la fin, la réaction possible et son prix |
 | « ×n » | touche d'une compétence à moment | déjà là (CS-10), gardé |
+| Critique | sur le coup de l'attaque simple | le geste du coup puissant, « Critique ! », le nombre agrandi ; la jauge compte deux coups |
 | Réaction | à l'impact | « Garde », « Esquive », « Parade ! » (précision) ; aucun PA rendu (U-42) |
 | Tutoriel | première fois | une leçon des PA (un par coup, le prix payé à la sortie), une de la réaction, une de la parade, une de l'état ; le guide gagne un chapitre « Les réactions et les PA » |
 | Son | réactions | la garde et l'esquive actuelles ; une parade a son signe (le son de la parade existante, joué à plein) |
@@ -416,8 +446,8 @@ la fenêtre), **tardive** (réagit à 40 %, souvent trop tard). Trois critères 
 | SK-2 (au plus un ultime et un super par kit) | remplacée par le plafond de 4 PA |
 | SK-5 / SK-6 (cinématique par rang) | la mise en scène suit le palier de prix ; la règle de présentation est gardée |
 | CM-07 (deux modes), AU-1 (la case « Laisser l'ordinateur »), MS-1 (nouvelle partie à la main) | **remplacées** : plus de mode automatique pour le joueur (sa correction du 15/12) ; la main seule pour toute partie ; le réglage de plan (BL2 : conditions par compétence, plan par rival) quitte l'interface du joueur (U-47) |
-| SY-02 (« une attaque de base pour tous, avec sa recharge ») | **remplacée** : l'attaque simple seule, multi-coups ; la puissante disparaît (U-49) ; BE-2 perd son terme « puissante ×1,5 » |
-| V2B1-1 (« K.O. par un coup puissant » : la blessure) | à relire sur le coup qui achève (U-50) |
+| SY-02 (« une attaque de base pour tous, avec sa recharge ») | **remplacée** (« tu peux retirer l'attaque puissante » : U-49) : l'attaque simple seule, multi-coups, critique ; BE-2 perd son terme « puissante ×1,5 » et le poids de base de la simple baisse du facteur du critique |
+| V2B1-1 (« K.O. par un coup puissant » : la blessure) | **relue** : un K.O. par un coup critique blesse (U-50) |
 | MA2 (« Passer » : l'ordinateur finit un combat du tournoi) | gardée en attendant sa réponse (U-48) |
 | Contrat du projet, § 6.1 | à amender : « les compétences se paient en points d'action, les réactions sont du joueur » |
 | PB-3 (la course calée sur le planner) | refaite après construction (T9) |
@@ -425,7 +455,7 @@ la fenêtre), **tardive** (réagit à 40 %, souvent trop tard). Trois critères 
 Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, compétences ×0,55 ; la puissante ×1,5 sort avec elle), CO-5 (40 % par action), MS-2 (le tournoi à la main, généralisé), AU-2, SL1-2 / NK-24
 (durées), NK-25 (les protections se jugent à son essai), la cadence ×3 (RY-1).
 
-## 14. Le registre des inconnues (51)
+## 14. Le registre des inconnues (52)
 
 États : **F1** fermée par sa fiche 1 ; **F2** fermée par sa fiche 2 (15/12/2026) ; **F3** fermée par sa réponse dans la conversation (15/12/2026) ; **M** fermée par une mesure de cette passe ; **P** fermée sur proposition, à confirmer ; **T** à mesurer, avec son essai.
 
@@ -437,7 +467,7 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, comp
 | U-02 | Le plafond | F2 / M | **4** (A1 « Plafond 4, départ 1 PA » ; § 4.2 : le plafond est structurel, 4 = ultime + garde) |
 | U-03 | Les prix | F2 / M | compétences 1, 2, 3 (25 / 16 / 5) (A3) ; garde 1 (parade au dernier moment), esquive 2 ; contrôle par T3 |
 | U-04 | Le revenu | F3 | **+1 par coup qui touche** de l'attaque simple (sa correction du 15/12 : « qui donne des PA a chaque coup reussi ») ; remplace F1-B2 ; un coup gardé, esquivé, paré ou manqué ne rapporte rien (proposé) ; rien d'autre ne rapporte ; **T4** |
-| U-05 | Le rythme (« au moins 5 compétences par minute ») | F2 / T | attaque simple 20 % plus rapide (A2) ; **sous un PA par coup sa raison tombe** : 6,0 / min à ×1,0, 6,6 à ×0,8 ; **T4** mesure ×1,0, ×0,8 et ×0,7 sur le vrai duel |
+| U-05 | Le rythme (« au moins 5 compétences par minute ») | F2 / P | attaque simple 20 % plus rapide (A2) ; **sous un PA par coup sa raison tombe** (6,0 / min à ×1,0, 6,6 à ×0,8) **et elle coûte deux compétences d'Ouvrir sous leur plancher (24 / 29 au lieu de 26)** ; **proposé : la retirer** (vitesse d'aujourd'hui) ; **T4** mesure ×1,0, ×0,8 et ×0,7 sur le vrai duel |
 | U-06 | PA perdus au plafond | M | sous un PA par coup : **2,9 par minute** (la lame, 20 % du gagné), 6,6 (le sabre, 35 %), 0 (arme à un coup) ; seuil ≤ 20 % du gagné ; repli plafond 5 (**T4**) |
 | U-07 | Temps à 0 PA | M | 3 % (patient, un PA par coup) ; seuil ≤ 10 % |
 | U-08 | PA au départ | F2 | **1** (A1) |
@@ -495,7 +525,7 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, comp
 | Id | Question | État | Décision ou essai |
 |---|---|---|---|
 | U-42 | Le remboursement de précision (F1-C4) avec la garde-parade à 1 PA | F3 | **retiré** (sa réponse du 15/12 : « Oui, le retirer ») : sinon la garde-parade serait gratuite ; la parade coûte 1 PA net, sans remboursement, pour toute réaction (l'esquive aussi : 2 PA, sans précision) |
-| U-43 | Contre quelles attaques une réaction payée | P | les attaques chargées autres que l'attaque simple (multi-coups ou non) ; l'attaque simple reste au tirage de fond ; sans l'attaque puissante, environ 2,0 attaques chargées reçues par minute ; **à confirmer par lui**, mesuré par T5 |
+| U-43 | Contre quelles attaques une réaction payée | F3 | les attaques chargées autres que l'attaque simple (multi-coups, critique ou non) ; l'attaque simple reste au tirage de fond (sa réponse du 15/12 : « Oui ») ; sans l'attaque puissante, environ 2,0 attaques chargées reçues par minute (T5) |
 | U-44 | La garde-parade contre une attaque qui ne se pare pas ou qui traverse la garde | P | garde ordinaire (−50 %), pas de parade ; les règles actuelles `unparry` et `pierce` |
 | U-45 | La compétence Garde de riposte (`k_parry`) | P | reste (B1) : posture de 3 s, 1 PA, toute attaque reçue est une parade sans précision ; vaut son prix par T3 |
 | U-46 | Le bouton d'annulation | F2 / P | supprimé (D2) : la réaction annule la charge ; **sa raison (« perdre des AP ») tombe** avec le prix payé à la sortie ; il reste supprimé faute d'usage que la réaction ne remplisse ; X et Y réservés, « Y vraiment optionnel » ; il peut le reprendre |
@@ -506,9 +536,15 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, comp
 |---|---|---|---|
 | U-47 | Le réglage de plan du joueur (conditions par compétence, plan par rival) | P | sans mode automatique il n'a plus d'objet ; le plan reste l'intelligence des rivaux, du laboratoire, de la répétition, des combats hors écran et de « Passer » ; **l'écran de réglage (BL2) est retiré** ; l'ordre des quatre reste (croix de la manette) ; une partie qui avait confié ses combats à l'ordinateur reprend la main |
 | U-48 | « Passer » le combat ; la répétition de maître Corvin | P | « Passer » **gardé** (MA2, sa décision du 04/12) en attendant sa réponse : c'est le dernier endroit où l'ordinateur joue pour lui ; la répétition devient une **estimation** d'un joueur moyen au plan par défaut, dite comme telle |
-| U-49 | L'attaque puissante | P | retirée comme action de base, pour le joueur et pour les rivaux (« se tenir a une attaque simple ») ; les rivaux n'attaquent plus que par leurs compétences (2,0 attaques chargées par minute reçues au lieu de 2,8) ; remplace SY-02 (A3) ; **à confirmer par lui** |
-| U-50 | La blessure | P | V2B1-1 la lisait au « coup puissant » qui achève : proposé, **une attaque chargée qui achève blesse**, l'attaque simple jamais ; remplace V2B1-1 |
+| U-49 | L'attaque puissante | F3 | **retirée** (sa réponse du 15/12 : « tu peux retirer l'attaque puissante, ce serait plutot un coup critique de l'attaque simple ») ; son geste, son effet et son son jouent sur le coup critique ; les rivaux n'attaquent plus que par leurs compétences (2,0 attaques chargées par minute reçues au lieu de 2,8) ; remplace SY-02 (A3) |
+| U-50 | La blessure | P | V2B1-1 la lisait au « coup puissant » qui achève : proposé, **un K.O. par un coup critique blesse** (l'héritier du coup puissant), ni l'attaque simple ordinaire ni une compétence ; remplace V2B1-1 ; taux de blessures par partie comparé à aujourd'hui (T14) |
 | U-51 | Combien de combats à la main par partie | T | **T13** : compter, sur les parties du laboratoire, les combats que le joueur devra jouer à la main (tournoi, défis, vols attrapés, coups de force, événements) ; c'est ce qui lui permettra de fixer « les limites pour les combats hors tournoi » (sa phrase du 30/11) |
+
+### 14.4 quater Nées de sa suite du 15/12 (passe CC4)
+
+| Id | Question | État | Décision ou essai |
+|---|---|---|---|
+| U-52 | Le coup critique : chance, multiplicateur, jauge, garde, statistique | P / T | proposé : 1,5 % par point de Vivacité (15 % au départ), ×2,5, deux coups sur la jauge, la garde l'absorbe, neutre en moyenne par le poids de base de la simple (§ 4.4) ; **T14** : chance 10 / 15 / 20 %, multiplicateur ×2 / ×2,5 / ×3, chance fixe contre Vivacité |
 
 ### 14.5 Les essais
 
@@ -525,8 +561,9 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, comp
 | **T9** La course | PB-3 refait sur le planner après T1 à T8 | planner 25 % ± 3, référence 21 % ± 3 ; poule 1 min 21 ; tableaux 2 à 4 min ; finale 3 à 4 min | refit des facteurs |
 | **T10** La main et le plan | trois mains contre le plan par défaut (mesure du laboratoire, plus un mode du joueur) | § 12, critère 3 | dosage de T1 |
 | **T11** La lisibilité | contrôle à la main des PA, de l'état, de la fenêtre et du prix sur le premier combat, en anglais et en français, à 1280 × 720 et 568 × 320 | tout lisible, aucun chiffre caché | ajout d'un élément |
-| **T13** Les combats à la main | par partie du laboratoire : combats du tournoi, défis, vols attrapés, coups de force, représailles, événements ; planner, référence, curieux ; 200 parties | un compte, lu avec lui (aucun seuil : il fixe les limites hors tournoi) | — |
 | **T12** La latence | appui dans la fenêtre de la garde-parade au clavier et à la manette (un navigateur piloté) | le 0,4 s est tenable à 90 % au clavier | fenêtre 0,5 s |
+| **T13** Les combats à la main | par partie du laboratoire : combats du tournoi, défis, vols attrapés, coups de force, représailles, événements ; planner, référence, curieux ; 200 parties | un compte, lu avec lui (aucun seuil : il fixe les limites hors tournoi) | — |
+| **T14** Le critique | chance 10 / 15 / 20 % × multiplicateur ×2 / ×2,5 / ×3, la chance par Vivacité ou fixe ; poids de base de la simple rendu neutre ; sept rivaux, trois étapes ; planner, référence, curieux | valeur moyenne de l'attaque simple à ±3 % de celle d'aujourd'hui ; durée des duels à ±5 % ; **taux de blessures par partie à ±30 % de celui d'aujourd'hui** ; aucun dépassement du plafond de 40 % ; la course de T9 | multiplicateur ×2 ; chance fixe |
 
 ## 15. Le plan de construction (fiche 2 lue ; après le banc et la fiche courte de résultats)
 
@@ -534,11 +571,11 @@ Gardées : DB5-1 (la puissance suit la charge), BE1 (poids : simple ×1,75, comp
 |---|---|---|
 | **L0** | le banc : T1 à T12 dans `tools/` (rien dans `src/`), ce que le modèle indique confirmé sur le vrai duel | les tableaux d'essais ci-dessus, la fiche 3 de résultats |
 | **L1** | les PA dans `src/combat/auto.ts` : revenu **par coup réussi**, plafond, prix **vérifié à l'appui et payé à la sortie**, refus, le plan patient ; la pause par compétence et le stock d'usages retirés | `tests/combat-pa.test.mjs`, les tests d'identité du laboratoire |
-| **L1 bis** | la main seule : le mode automatique du joueur et l'écran de réglage de plan retirés (U-47), l'attaque puissante retirée (U-49) et la blessure relue (U-50), « Passer » et la répétition adaptés (U-48) | tests contre un oracle écrit de ses trois corrections, les tests d'identité du laboratoire refaits |
+| **L1 bis** | la main seule : le mode automatique du joueur et l'écran de réglage de plan retirés (U-47), l'attaque puissante retirée et le **coup critique construit à sa place** (U-49, § 4.4, U-52), la blessure relue (U-50), « Passer » et la répétition adaptés (U-48) | tests contre un oracle écrit de ses trois corrections, les tests d'identité du laboratoire refaits |
 | **L2** | les réactions : l'appui, la fenêtre, l'annulation sans perte de PA, la riposte en tempo, le fond choisi par T1 | tests contre un oracle écrit de la décision |
 | **L3** | le catalogue : verbes, paliers de prix, retouches (Brèche, Riposte dorée), textes en anglais et en français | `tests/catalogue-pa.test.mjs` (le contrat de chaque verbe) |
 | **L4** | les rivaux : revenu de style, taux de réaction, la course refaite (PB-3) | T8, T9 |
-| **L5** | la lisibilité : la barre des PA, l'état de la cible, la fenêtre, les prix, le tutoriel et le guide, les sons, la manette | T11, T12, `tools/` de preuve en navigateur |
+| **L5** | la lisibilité (et le geste du coup puissant joué sur le critique, avec son début avant le contact) : la barre des PA, l'état de la cible, la fenêtre, les prix, le tutoriel et le guide, les sons, la manette | T11, T12, `tools/` de preuve en navigateur |
 | **L6** | la fiche de réception et l'essai de l'opérateur | sa fiche |
 
 Un lot après l'autre, un seul branche de travail, fusion après la preuve du lot (règles du projet) ; **rien ne se fusionne avant son accord**.

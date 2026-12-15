@@ -1,5 +1,5 @@
 // Le catalogue des compétences lu avec les PA (l'atelier du combat consolidé, journal Passe CC1, `briefs/combat-atb-pa.md`). Node seul, rien dans `src/` ne le lit.
-//   node tools/auto-pa-catalogue.mjs [--md=<fichier>] [--json=<fichier>] [--overhead=1.34] [--ouvrir=1.2] [--punir=1.6]
+//   node tools/auto-pa-catalogue.mjs [--md=<fichier>] [--json=<fichier>] [--overhead=1.34] [--ouvrir=1.2] [--punir=1.6] [--lightF=1] [--critp=0] [--critm=1]
 // Pour chaque compétence du jeu : sa famille, son verbe (Ouvrir, Punir, Tenir, Renforcer, Soigner, Entraver), son prix en PA, sa charge, ses dégâts, et le plancher :
 // la valeur d'une compétence se mesure par seconde OCCUPÉE (sa charge plus le temps mort d'une attaque simple), jamais en comptant le temps de gagner ses PA
 // (les attaques simples qui les rapportent frappent pendant ce temps : le compter deux fois ferait échouer presque tout le catalogue).
@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const OUVRIR = +arg('ouvrir', 1.2), PUNIR = +arg('punir', 1.6); // les contrats des verbes : ses mots « Ouvrir > x1,2 plutôt et punir > x1,6 », à valider par T2 / T3 (fiche 2, C2)
+const LF = +arg('lightF', 1), CRITP = +arg('critp', 0), CRITM = +arg('critm', 1); // la charge de l'attaque simple × LF (A2) ; le critique (passe CC3) : chance par coup, multiplicateur
 const OVERHEAD = +arg('overhead', 1.34); // le cycle d'une attaque simple (3,5 s mesurées) moins sa charge (2,16 s)
 
 // le verbe de chaque rôle : trois familles, six verbes
@@ -45,8 +46,8 @@ try {
   const B = await server.ssrLoadModule('/src/combat/skillbook.ts');
   const E = await server.ssrLoadModule('/src/narrative/text/en.ts');
   const F = await server.ssrLoadModule('/src/narrative/text/fr-texts.ts');
-  const L = D.autoLight('imported-blade'); const lightDmg = L.power * L.hits.reduce((a, b) => a + b, 0);
-  const lightCycle = L.charge + OVERHEAD, lightRate = lightDmg / lightCycle;
+  const L = D.autoLight('imported-blade'); const lightDmg = L.power * L.hits.reduce((a, b) => a + b, 0) * (1 + CRITP * (CRITM - 1)); // l'espérance, critique compris
+  const lightCycle = L.charge * LF + OVERHEAD, lightRate = lightDmg / lightCycle;
   const rows = [];
   for (const [id, s] of Object.entries(D.AUTO_SKILLS)) {
     if (id === 'heavy') continue;
