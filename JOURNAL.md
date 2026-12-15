@@ -715,6 +715,42 @@ Suite de la Passe VX31, sur l'accord de l'opérateur (« go avec les points 2 et
 - Le « coup familier » était un choix de plus : l'arme le porte déjà. Une règle qui existe sous un autre nom ne se redouble pas.
 
 
+## Passe CC2 — La fiche 2 lue et ses ajustements (étude de conception, rien dans le jeu) (2026-12-15)
+
+**Demande de l'opérateur** (15/12/2026, mot pour mot) : « quasi rempli il est de s ajustements a faire tu peux la lire ». Branche `combat-atb-pa` (suite de la Passe CC1), toujours **non fusionnée**. Rien dans `src/`, aucun test, aucune règle du jeu changée ; l'artefact de la fiche 2 est à lui, je n'y ai rien touché.
+
+### La fiche 2, lue directement [OK]
+Quinze documents dans `decisions` (A1 à E1), tous remplis. Ses choix et notes, mot pour mot (les notes sont les siennes, orthographe gardée) :
+- A1 « Plafond 4, départ 1 PA » ; A2 « Attaque simple 20 % plus rapide pour tous » (pas 30 %) ; A3 « Compétences 25 à 1 PA, 16 à 2, 5 à 3 ; garde 1, esquive 2, parade 2 ».
+- B1 « Garde et Esquive seulement ; la parade reste une compétence », sa note : « garde devient parade a 1 AP et 100% si dans les 0,4s dernières secondes seulement, ouvre l’attaquant 6 s et coupe sa charge » ; B2 « Pas de bouton : la garde prise dans les 0,4 s est une parade » ; B3 **case non cochée**, sa note : « oui faisons plus simple : après une réaction réussie, ta prochaine attaque simple se charge à moitié (environ 1 s gagnée) et rapporte son PA comme toute attaque qui touche » ; B4 « Lancer l’essai T1 (quatre variantes) et décider sur ses chiffres » ; B5 « Le fond de tirage seul : aucune réaction payée en automatique ».
+- C1 « Trois familles et six verbes (14 / 15 / 5 / 5 / 3 / 4) » ; C2 « Par seconde occupée ; Ouvrir ≥ ×1,0, Punir ≥ ×1,5 dans son moment ; deux retouches », sa note : « Ouvrir > x1,2 plutot et punir > x1,6 ... A valider par des tests pour pas briser » ; C3 « Retirer la limite : le plafond de PA la tient (essai T7) » ; C4 « Palier 3 : vide noir ; palier 2 : arène ; palier 1 : aucune ».
+- D1 « Mêmes règles ; revenu et taux de réaction par style, réglés par l’essai T8 » ; D2 « Autre disposition : je précise en note » : « la croix (haut, bas, gauche, droite) lance les quatre compétences, dans l’ordre que tu as choisi ; A esquive, B garde car garde parfaite = parade et Y est vraiment optionnel (car ça pourrait te faire perdre des AP et finalement annuler une charge par une esquive ou garde fait plus perdre des AP de la charge car on dépense des AP pour l'action de charge/esquive déjà ».
+- E1 « D’abord discuter encore : rien ne se lance » : **le banc d'essai n'est pas lancé**, aucune décision A3 n'est citée.
+
+### Ce que j'en ai tiré dans la spécification [OK]
+`briefs/combat-atb-pa.md` : un § 0 bis (ses quinze choix et leur application), les § 3, 4, 5.1 à 5.3, 7.1, 7.3, 8, 13, 14 (quarante-six inconnues, l'état **F2** « fermée par sa fiche 2 »), 15 ; `briefs/combat-atb-pa-catalogue.md` regénéré.
+- **Deux réactions et la parade au dernier moment** : la garde coûte 1 PA ; prise avant les 0,4 dernières secondes elle réduit de moitié environ, **dans** les 0,4 dernières secondes elle est une parade (−100 %, la charge de l'attaquant coupée, 6 s d'ouverture), le même bouton ; l'esquive 2 PA ; la Garde de riposte reste une compétence (posture de 3 s, parade sans précision). La parade à 2 PA de la fiche A3 n'existe plus.
+- **Pas de bouton de parade, pas de bouton d'annulation** : la manette est la croix pour les quatre compétences, A esquive, B garde ; X et Y libres (« Y vraiment optionnel ») ; le clavier ne gagne aucune action.
+- **Le rythme** : l'attaque simple 20 % plus rapide (charge ×0,8, 1,73 s) : 5,0 compétences par minute au modèle, **juste au critère** ; T4 mesure ×0,8 et ×0,7.
+- **Le plancher relevé** (`tools/auto-pa-catalogue.mjs` lit désormais ×1,2 et ×1,6 par défaut, `--ouvrir=` et `--punir=` les changent) : **26 des 29** compétences d'attaque tiennent leur contrat (27 à ×1,0 et ×1,5) ; sous le contrat : Brèche ×0,95 (+26 % ou une charge de 4,2 s au lieu de 5,1 s), Riposte dorée ×1,46 (+10 %), Fente ×1,51 (+6 %). **Rien n'est retouché** : sa note demande de valider par des tests pour ne pas briser ; T2 (le cycle réel) et T3 (AC-12 par PA) précèdent toute retouche, et un plancher plus haut pèse sur la course (BE1, compétences ×0,55).
+
+### Ce qui est en conflit ou nouveau [?] (cinq inconnues nées, U-42 à U-46)
+- **U-42, le remboursement de précision** (sa fiche 1, C4 : « 1 PA rendu si appuyée dans les derniers 0,4 s ») **est en conflit avec B1 / B2** : la garde prise au dernier moment, qui est maintenant la parade à 1 PA, serait **rendue** : 0 PA net, 100 % de protection, la charge adverse coupée, 6 s d'ouverture. Proposé : **retiré** (la parade est elle-même la récompense de la précision) ; sa note sur D2 va dans ce sens. À confirmer par lui.
+- **U-43, contre quelles attaques une réaction payée** : proposé les attaques chargées autres que l'attaque simple ; l'attaque simple (1,7 s de charge) reste au tirage de fond (un appui toutes les deux secondes serait injouable). À confirmer.
+- **U-44** la garde ordinaire contre une attaque qui ne se pare pas (`unparry`) ou traverse la garde (`pierce`) ; **U-45** la Garde de riposte gardée comme compétence ; **U-46** le bouton d'annulation supprimé (sa note sur D2).
+- **Le risque de la règle** : à 1 PA la parade est la réaction la plus forte du jeu, donc le joueur vise toujours les 0,4 dernières secondes : tout se joue sur la **fenêtre** (T6 : 0,3 / 0,4 / 0,5 s contre trois mains ; T12 : la latence réelle au clavier et à la manette).
+- **B3** : la case n'est pas cochée ; sa note reprend mot pour mot la première option (riposte en tempo, sans PA ; le coup familier est l'arme), lue ainsi.
+
+### Non fait [?]
+- Le banc d'essai (L0) et la fiche courte de résultats : en attente de son feu vert (E1 « rien ne se lance »).
+- Les décisions A3 (PB-1, PB-2, NK-20, SK-2, SK-5 et SK-6, § 6.1, PB-3) : non citées, comme il l'avait choisi.
+- Les trois retouches du plancher (Brèche, Riposte dorée, Fente) : après T2 et T3.
+
+### Pensée
+- Quand une réaction reprend le geste d'une autre au dernier moment (la garde devient la parade), la récompense de précision de la seconde (le PA rendu) devient une double récompense : **retirer l'une des deux**. La précision se paie en risque, pas en monnaie.
+- Une carte dont la case est vide mais dont la note dit « oui » se lit comme la case que la note reprend, et se consigne comme telle.
+
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -732,7 +768,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
 - **Les cinq supers de SU2** (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir ; chez Maître Corvin) : son essai en jeu, les dessins et les chorégraphies jugés en mouvement (SU-10 : fusionnés sans planches) ; **la seconde voie (SU-8) est construite** (Passe SU4 : un dernier défi, une fois par rival sorti du titre, qui enseigne sa super ; sa fiche https://claude.ai/artifact/GvRMPoE7x7mpizh4qJYPBT lue six sur six) : son essai en jeu ; sa lecture de SR-4 « Comme tout défi » (un dernier défi gagné donne aussi les trois cartes de stats et la leçon du sable ; perdu, il est quand même consommé) est **confirmée** (« Oui, garder », 13/12/2026) ; **vus dans l'arène à la Passe VX30** (planche de nuit et de midi, dix duels entiers sans erreur, film des cinq) : à son regard ; les dessins existaient déjà (SU2). Ses retours sur le film (Passe VX31) : un coup raconté deux fois à la fin des cinématiques (défaut ancien, 83 % des cinématiques) et les poses du raccord, corrigés, dont les anciennes chorégraphies de VX24, raccordées à la Passe VX32 avec la fin des cinématiques calmes ; reste à lui montrer le tout avant toute fusion.
-- **Le combat consolidé** (Passe CC1, branche `combat-atb-pa`, non fusionnée) : la spécification `briefs/combat-atb-pa.md` et son registre de quarante et une inconnues attendent la lecture de sa **fiche 2** (les décisions A3 à citer, les résolutions proposées) ; ensuite le banc d'essai T1 à T12 (L0), puis les lots L1 à L6. Rien de construit.
+- **Le combat consolidé** (Passes CC1 et CC2, branche `combat-atb-pa`, non fusionnée) : la spécification `briefs/combat-atb-pa.md` (quarante-six inconnues) ajustée sur sa **fiche 2 lue le 15/12** ; reste à lui faire confirmer U-42 (le remboursement de précision retiré) et U-43 (les réactions payées contre les attaques chargées seulement), puis son feu vert au banc d'essai T1 à T12 (L0, E1 « rien ne se lance »), la fiche courte de résultats où se citent les A3, puis les lots L1 à L6. Rien de construit.
 - **Compétences et duel** : le manuel par défaut (SO2), les charges qui reviennent une à une et les protections qui pèsent 74 à 77 % d'un
   duel (NK-25, « je juge à mon essai »), les conditions et les combinaisons (SC2, SC4), les rangs, les signatures et les compétences de la
   ville (SK2, SK4), les cinématiques (CI2), la préparation « La Brute » (BL3).

@@ -1,5 +1,5 @@
 // Le catalogue des compétences lu avec les PA (l'atelier du combat consolidé, journal Passe CC1, `briefs/combat-atb-pa.md`). Node seul, rien dans `src/` ne le lit.
-//   node tools/auto-pa-catalogue.mjs [--md=<fichier>] [--json=<fichier>] [--overhead=1.34]
+//   node tools/auto-pa-catalogue.mjs [--md=<fichier>] [--json=<fichier>] [--overhead=1.34] [--ouvrir=1.2] [--punir=1.6]
 // Pour chaque compétence du jeu : sa famille, son verbe (Ouvrir, Punir, Tenir, Renforcer, Soigner, Entraver), son prix en PA, sa charge, ses dégâts, et le plancher :
 // la valeur d'une compétence se mesure par seconde OCCUPÉE (sa charge plus le temps mort d'une attaque simple), jamais en comptant le temps de gagner ses PA
 // (les attaques simples qui les rapportent frappent pendant ce temps : le compter deux fois ferait échouer presque tout le catalogue).
@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createServer } from 'vite';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const OUVRIR = +arg('ouvrir', 1.2), PUNIR = +arg('punir', 1.6); // les contrats des verbes : ses mots « Ouvrir > x1,2 plutôt et punir > x1,6 », à valider par T2 / T3 (fiche 2, C2)
 const OVERHEAD = +arg('overhead', 1.34); // le cycle d'une attaque simple (3,5 s mesurées) moins sa charge (2,16 s)
 
 // le verbe de chaque rôle : trois familles, six verbes
@@ -55,7 +56,7 @@ try {
     const occupied = a.charge + OVERHEAD, ratio = dmg == null ? null : dmg / occupied / lightRate;
     const mratio = ratio == null ? null : ratio * (MULT[role] ?? 1);
     // le contrat du verbe : Ouvrir ≥ ×1,0 la valeur d'une attaque simple par seconde occupée (avant son effet) ; Punir ≥ ×1,5 dans son moment
-    const need = verb === 'Ouvrir' ? 1.0 : verb === 'Punir' ? 1.5 : null;
+    const need = verb === 'Ouvrir' ? OUVRIR : verb === 'Punir' ? PUNIR : null;
     const got = MULT[role] ? mratio : ratio; // un rôle qui a son moment est jugé dans son moment
     rows.push({ id, name: F.FR_TEXTS?.['skill.' + id] ?? E.EN['skill.' + id] ?? id, nameEn: E.EN['skill.' + id] ?? id, family: FAMILY[verb], verb, role, rank, gap: r?.gap, pa,
       charge: a.charge, dmg, ratio, mratio, need, got, ok: need == null ? null : got >= need - 1e-9, perPa: got == null ? null : got / pa, source: info.source, coins: info.price ?? null, does: DOES[role] ?? '' });
