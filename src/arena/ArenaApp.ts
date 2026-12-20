@@ -526,7 +526,9 @@ export class ArenaApp {
     // the two modes (the operator's CM-07, journal Passe CM2): in auto the plan launches the skills and the keys do nothing; in manual the player's presses do (a press is accepted in the pause too, CM-10)
     if (!a || a.over || this.lesson || this.skipFade || this.gaveUp || this.autoSeed === null || this.settingsOpen || !a.fighters.ren.hand) return false;
     const sk = a.fighters.ren.skills[i];
-    if (!sk || a.onBreath(sk.id)) return false;
+    if (!sk) return false;
+    // the points held fall short of the price: the press is refused at once, with a signal, and never waits (the operator's PQ-16 « refus sans effet, avec un signal », journal Passe CC10)
+    if (a.cannotPay(sk.id)) { if (!quiet) { this.onEvents([{ type: 'refuse', who: 'ren', action: sk.id, t: a.t }]); } return false; }
     // after the last line played (its time written to the hundredth: a choice it shows took place before this press)
     const t = +(Math.max(a.t, a.lastLineT() + 0.006) + 1e-6).toFixed(6), p: AutoCommand = { t, skill: sk.id };
     this.presses.push(p);

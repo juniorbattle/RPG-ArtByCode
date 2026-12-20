@@ -22,10 +22,11 @@ const never = () => A({ charge: 1e7 });
 const little = () => A({ charge: 0.5, power: 1 });
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: little(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', brain: 'rival', light: never(), ...o });
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 100; r.lightCharge = 1; r.hpScale = 1; r.clash = null; r.whiff = 0; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
-const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, trace: true, ...o });
-const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, uses: 99, cooldown: 3, breath: 0, regen: 0, ...(AD.autoSkill(id, 1).boost ? {} : { power: 100, gauge: 0 }), ...o });
-const plain = (id, o = {}) => A({ id, kind: 'skill', charge: 0.5, power: 1, uses: 1, cooldown: 100, ...o });
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 100; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.clash = null; r.whiff = 0; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+// the hand-made players choose as soon as a skill can be paid (the greedy decider): the patient plan that keeps points for a dear skill is tests/combat-pa.test.mjs's
+const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, trace: true, deciders: { player: AU.autoGreedy }, ...o });
+const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, price: 1, ...(AD.autoSkill(id, 1).boost ? {} : { power: 100, gauge: 0 }), ...o });
+const plain = (id, o = {}) => A({ id, kind: 'skill', charge: 0.5, power: 1, price: 1, ...o });
 const hitsOf = (r, who, act) => r.log.filter((e) => e.who === who && e.act === act && e.ev === 'hit');
 
 test('the decisions: the sheet\'s words in the duel, the numbers they give, and CO-3 adding nothing', () => {
@@ -38,48 +39,48 @@ test('the decisions: the sheet\'s words in the duel, the numbers they give, and 
   for (const k of Object.keys(EN)) assert.ok(!/goes with|va avec/i.test(`${EN[k]} ${FR[k] ?? ''}`) || !k.startsWith('ui.skill'), k);
 });
 
-test('CO-1 Follow-through: after an ultimate or a super that struck, never after a technique; the last skill to strike is the one read; never its own opener', () => {
+test('CO-1 Follow-through (the operator\'s U-53): after a skill of three action points or more that struck, never after a cheaper one; the last skill to strike is the one read', () => {
   const sight = (o) => ({ at: 100, id: 'c_chain', dry: false, wardUntil: 0, hp: 0.9, foe: { hp: 0.5, gauge: 0, broken: false, statesUntil: 0, slowUntil: 0, disarmedUntil: 0 }, ...o });
-  for (const role of ['exploit', 'finisher', 'laststand', 'breaker']) assert.equal(AU.autoWhen('chain', sight({ skillAt: 85, skillRole: role })), true, role);
-  for (const role of ['punish', 'pierce', 'opener', 'strip', 'sap', 'chain', 'counter', undefined]) assert.equal(AU.autoWhen('chain', sight({ skillAt: 99, skillRole: role })), false, `${role}`);
-  assert.equal(AU.autoWhen('chain', sight({ skillAt: 84.9, skillRole: 'breaker' })), false, 'past 15 s');
-  // in a duel: a super, the follow-through at once, a technique, the follow-through again
-  const big = plain('big', { charge: 1, role: 'breaker' }), tech = plain('tech', { charge: 1, role: 'punish' });
-  const r = duel(fighter({ skills: [big, quick('c_chain', { cooldown: 2 }), tech], tactic: ['ready', 'ready', 'ready'] }), dummy(), 1, rules({ maxT: 30 }));
+  for (const price of [3, 4]) assert.equal(AU.autoWhen('chain', sight({ skillAt: 85, skillPrice: price })), true, `a skill of ${price} points`);
+  for (const price of [0, 1, 2, undefined]) assert.equal(AU.autoWhen('chain', sight({ skillAt: 99, skillPrice: price })), false, `a skill of ${price} points`);
+  assert.equal(AU.autoWhen('chain', sight({ skillAt: 84.9, skillPrice: 4 })), false, 'past 15 s');
+  // the price is the written data of the skills: the ultimates (4) and the supers (3) are dear, a technique costs 2 unless it pauses long (3)
+  assert.deepEqual(['t4', 'n_grace', 'b_rend', 'k_cry', 't1', 'c_counter'].map((id) => AD.AUTO_PRICE[id] >= AU.AUTO_RULES.when.chain.price), [true, true, true, true, false, false]);
+  // in a duel: a dear skill, the follow-through at once, then it is the follow-through itself that struck last: no more bonus
+  const big = plain('big', { charge: 1, role: 'breaker', price: 3 });
+  const r = duel(fighter({ skills: [big, quick('c_chain', { price: 2 })], tactic: ['ready', 'ready'] }), dummy(), 1, rules({ maxT: 30, pa: { start: 3 } }));
   const mine = hitsOf(r, 'a', 'c_chain'); assert.ok(mine.length >= 4);
   for (const e of mine) {
     const last = r.log.slice(0, r.log.indexOf(e)).reverse().find((x) => x.who === 'a' && x.ev === 'hit' && x.act !== 'light');
     assert.equal(e.dmg, last?.act === 'big' && e.t - last.t <= 15 + 1e-9 ? 600 : 100, `at ${e.t}, the last skill ${last?.act}`);
   }
-  assert.ok(mine.some((e) => e.dmg === 600) && hitsOf(r, 'a', 'tech').length === 1 && mine.some((e) => e.dmg === 100));
+  assert.ok(mine.some((e) => e.dmg === 600) && mine.some((e) => e.dmg === 100));
 });
 
-test('CO-2 All In: ×4 while another of one\'s skills has no use left', () => {
-  const spare = plain('spare', { charge: 2, uses: 1 });
-  const r = duel(fighter({ skills: [quick('c_allin', { cooldown: 2 }), spare], tactic: ['ready', 'ready'] }), dummy(), 4, rules({ maxT: 20 }));
-  const spent = r.log.find((e) => e.who === 'a' && e.act === 'spare' && e.ev === 'charge');
-  const after = hitsOf(r, 'a', 'c_allin').filter((e) => e.t > spent.t); assert.ok(after.length);
-  assert.ok(after.every((e) => e.dmg === 400));
+test('CO-2 All In (the operator\'s U-53): ×4 when its blow takes the last action point', () => {
+  const run = (start, seed = 4) => duel(fighter({ skills: [quick('c_allin', { price: 2 })], tactic: ['ready'] }), dummy(), seed, rules({ maxT: 20, pa: { start, hit: 0 } }));
+  assert.deepEqual(hitsOf(run(2), 'a', 'c_allin').map((e) => e.dmg), [400], 'the last point: ×4');
+  assert.deepEqual(hitsOf(run(3), 'a', 'c_allin').map((e) => e.dmg), [100], 'one left: ×1');
 });
 
 test('CO-4 Detonation: also on a slowed opponent, and 12 s after a disarm that lifted something; neither a sap nor an empty disarm', () => {
-  const at = (skills, o = {}) => duel(fighter({ skills, tactic: skills.map(() => 'ready') }), dummy(o), 5, rules({ maxT: 40 }));
+  const at = (skills, o = {}) => duel(fighter({ skills, tactic: skills.map(() => 'ready') }), dummy(o), 5, rules({ maxT: 40, pa: { start: 4 } })); // (a skill of four points goes once: the purse is four at most)
   // slowed: the War Cry's own length
-  const slow = quick('k_cry', { uses: 1 }), r = at([slow, quick('c_burst')]);
+  const slow = quick('k_cry', { price: 4 }), r = at([slow, quick('c_burst')]);
   const up = r.log.find((e) => e.ev === 'boost' && e.act === 'k_cry'); assert.ok(up);
   const mine = hitsOf(r, 'a', 'c_burst'); assert.ok(mine.some((e) => e.t > up.t + AU.AUTO_RULES.slow.dur));
   for (const e of mine) assert.equal(e.dmg, e.t >= up.t && e.t < up.t + AU.AUTO_RULES.slow.dur - 1e-9 ? 450 : 100, `at ${e.t}, slowed from ${up.t}`);
   assert.ok(mine.some((e) => e.dmg === 450));
   // disarmed: the opponent raises a protection, the disarm lifts it, 12 s
-  const ward = A({ id: 'wd', kind: 'skill', charge: 0.2, uses: 1, cooldown: 100, ward: { dur: 60, dmg: 1, gauge: 1 } });
-  const d = at([quick('n_disarm', { charge: 2, uses: 1, power: 1 }), quick('c_burst')], { skills: [ward], tactic: ['ready'] });
+  const ward = A({ id: 'wd', kind: 'skill', charge: 0.2, price: 1, ward: { dur: 60, dmg: 1, gauge: 1 } });
+  const d = at([quick('n_disarm', { charge: 2, price: 4, power: 1 }), quick('c_burst')], { skills: [ward], tactic: ['ready'] });
   const strip = d.log.find((e) => e.ev === 'strip'); assert.ok(strip, 'something lifted');
   const cut = hitsOf(d, 'a', 'c_burst'); assert.ok(cut.some((e) => e.t > strip.t + 12));
   for (const e of cut) assert.equal(e.dmg, e.t > strip.t - 1e-9 && e.t < strip.t + 12 - 1e-9 ? 450 : 100, `at ${e.t}, disarmed at ${strip.t}`);
   assert.ok(cut.some((e) => e.dmg === 450));
   // a disarm with nothing to lift, and a sap: nothing
   for (const id of ['n_disarm', 'n_wrist']) {
-    const x = at([quick(id, { uses: 1, power: 1 }), quick('c_burst')]);
+    const x = at([quick(id, { price: 4, power: 1 }), quick('c_burst')]);
     assert.ok(hitsOf(x, 'a', id).length === 1 && hitsOf(x, 'a', 'c_burst').every((e) => e.dmg === 100), id);
   }
 });
@@ -87,22 +88,22 @@ test('CO-4 Detonation: also on a slowed opponent, and 12 s after a disarm that l
 test('CO-5: one action takes at most 40 % of its target\'s maximum health, its hits together, for every fighter, a thorns ward too', () => {
   // one blow, from either side
   const huge = (id, o = {}) => plain(id, { power: 1e6, ...o });
-  const r = duel(fighter({ hp: 5000, skills: [huge('x')], tactic: ['ready'] }), dummy({ hp: 1000, skills: [huge('y', { charge: 2 })], tactic: ['ready'] }), 2, rules({ maxT: 10 }));
+  const r = duel(fighter({ hp: 5000, skills: [huge('x')], tactic: ['ready'] }), dummy({ hp: 1000, skills: [huge('y', { charge: 2 })], tactic: ['ready'] }), 2, rules({ maxT: 10, pa: { hit: 0 } }));
   assert.deepEqual([hitsOf(r, 'a', 'x')[0].dmg, hitsOf(r, 'b', 'y')[0].dmg], [400, 2000]);
   // three hits of one action: together 40 %
-  const many = duel(fighter({ skills: [huge('m', { hits: [1, 1, 1] })], tactic: ['ready'] }), dummy({ hp: 1000 }), 3, rules({ maxT: 4 }));
+  const many = duel(fighter({ skills: [huge('m', { hits: [1, 1, 1] })], tactic: ['ready'] }), dummy({ hp: 1000 }), 3, rules({ maxT: 4, pa: { hit: 0 } }));
   assert.deepEqual(hitsOf(many, 'a', 'm').map((e) => e.dmg), [400, 0, 0]);
-  const small = duel(fighter({ skills: [plain('s', { power: 150, hits: [1, 1, 1] })], tactic: ['ready'] }), dummy({ hp: 1000 }), 3, rules({ maxT: 4 }));
+  const small = duel(fighter({ skills: [plain('s', { power: 150, hits: [1, 1, 1] })], tactic: ['ready'] }), dummy({ hp: 1000 }), 3, rules({ maxT: 4, pa: { hit: 0 } }));
   assert.deepEqual(hitsOf(small, 'a', 's').map((e) => e.dmg), [150, 150, 100]);
   // the next action has its own 40 %
-  const twice = duel(fighter({ skills: [huge('t', { uses: 2, cooldown: 1 })], tactic: ['ready'] }), dummy({ hp: 1000 }), 4, rules({ maxT: 6 }));
+  const twice = duel(fighter({ skills: [huge('t')], tactic: ['ready'] }), dummy({ hp: 1000 }), 4, rules({ maxT: 6, pa: { start: 2, hit: 0 } }));
   assert.deepEqual(hitsOf(twice, 'a', 't').map((e) => e.dmg), [400, 400]);
   // a thorns ward sends back no more than 40 % of the striker
-  const thorns = A({ id: 'th', kind: 'skill', role: 'thorns', charge: 0.2, uses: 1, cooldown: 100, ward: { dur: 30, dmg: 1, gauge: 1 } });
-  const t = duel(fighter({ hp: 500, skills: [huge('z', { charge: 2 })], tactic: ['ready'] }), dummy({ hp: 10000, skills: [thorns], tactic: ['ready'] }), 5, rules({ maxT: 6 }));
+  const thorns = A({ id: 'th', kind: 'skill', role: 'thorns', charge: 0.2, price: 1, ward: { dur: 30, dmg: 1, gauge: 1 } });
+  const t = duel(fighter({ hp: 500, skills: [huge('z', { charge: 2 })], tactic: ['ready'] }), dummy({ hp: 10000, skills: [thorns], tactic: ['ready'] }), 5, rules({ maxT: 6, pa: { hit: 0 } }));
   assert.deepEqual([hitsOf(t, 'a', 'z')[0].dmg, t.log.find((e) => e.ev === 'reflect').dmg], [4000, 200]);
   // the laboratory's switch: no cap
-  const off = duel(fighter({ skills: [huge('x')], tactic: ['ready'] }), dummy({ hp: 1000 }), 2, rules({ maxT: 4, cap: 0 }));
+  const off = duel(fighter({ skills: [huge('x')], tactic: ['ready'] }), dummy({ hp: 1000 }), 2, rules({ maxT: 4, cap: 0, pa: { hit: 0 } }));
   assert.equal(off.log.find((e) => e.ev === 'hit' && e.act === 'x').hp, 0);
 });
 
@@ -124,7 +125,7 @@ test('CO-5 in the game\'s duels: no action of either side ever takes more than 4
   assert.ok(actions > 1000 && most > 0.39, `the cap is reached (${most})`);
 });
 
-test('the arena\'s mark: on the follow-through only after an ultimate or a super, on the detonation only on a state, a slowing or a disarming, read from the lines played', () => {
+test('the arena\'s mark: on the follow-through only after a skill of three points or more, on the detonation only on a state, a slowing or a disarming, read from the lines played', () => {
   const seen = { chain: 0, slow: 0, strip: 0 };
   const run = (kit, foe, seed) => {
     const d = V.sceneAutoDuel(foe, seed, { loadout: kit }), rp = new V.AutoReplay(d.result, { ren: d.ren, marek: d.foe });
@@ -136,7 +137,7 @@ test('the arena\'s mark: on the follow-through only after an ultimate or a super
         if (!s.met) continue;
         if (s.id === 'c_chain') {
           const last = [...played].reverse().find((e) => e.who === d.ren.id && (e.ev === 'hit' || e.ev === 'guarded') && e.act !== 'light' && e.act !== 'heavy');
-          assert.ok(last && AD.skillRank(last.act) !== 'technique' && rp.t - last.t <= 15 + 1e-9, `${foe} ${seed}: marked after ${last?.act}`);
+          assert.ok(last && AD.AUTO_PRICE[last.act] >= AU.AUTO_RULES.when.chain.price && rp.t - last.t <= 15 + 1e-9, `${foe} ${seed}: marked after ${last?.act}`);
           assert.equal(s.met, 6); seen.chain++;
         }
         if (s.id === 'c_burst') {
@@ -160,7 +161,7 @@ test('the words in both languages: when each counts, and the guide\'s sentence o
   const k = { k: T.num(4.5), win: 12 };
   assert.equal(T.tx('ui.skill.whenBurst', k), '×4.5 on an opponent under a state, slowed, or disarmed in the last 12 s: another skill or a weapon has to set it up.');
   assert.equal(inFrench(() => T.tx('ui.skill.whenBurst', { k: T.num(4.5), win: 12 })), '×4,5 sur un adversaire sous un état, ralenti, ou désarmé depuis 12 s au plus : une autre compétence ou une arme doit le préparer.');
-  assert.equal(inFrench(() => T.tx('ui.skill.whenChain', { k: 6, win: 15 })), '×6 juste après votre ultime ou votre super : la dernière compétence à avoir touché, depuis 15 s au plus.');
+  assert.equal(inFrench(() => T.tx('ui.skill.whenChain', { k: 6, price: 3, win: 15 })), '×6 juste après une compétence de 3 points d’action ou plus qui a touché, depuis 15 s au plus.');
   for (const key of ['ui.skill.autoBurst', 'ui.skill.autoChain', 'scout.role.burst', 'scout.role.chain']) assert.ok(EN[key] && FR[key], key);
   assert.match(EN['tut.ch.duel.body'], /one action never takes more than \{cap\} %/);
   assert.match(FR['tut.ch.duel.body'], /une action n’ôte jamais plus de \{cap\}\s%/);

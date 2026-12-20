@@ -55,8 +55,10 @@ function skillDuel(s: GameState, loadout: string[], levels: Record<string, numbe
 }
 
 export interface SkillFigures {
-  /** its AP (today's game's duel; 0 in a version 2 game since PB-1: no AP) */
+  /** its AP (today's game's duel; 0 in a version 2 game, where the duel's price below counts) */
   ap: number;
+  /** its price in action points (the operator's PQ-16, journal Passe CC10: a version 2 game's skill is paid when it leaves; 0 in today's game) */
+  price: number;
   /** its role in the duel played by the computer (PB-1); absent in today's game */
   role?: AutoRole;
   /** an offensive skill's power before the stats (the operator's DB7-7, journal Passe DB8: src/combat/stats.ts skillPower; 0 for a ward or a boost) */
@@ -67,8 +69,6 @@ export interface SkillFigures {
   hits: number;
   /** the hold that opens it (s) */
   charge: number;
-  /** its uses in a bout by its level and the gap between two (s), the gear's and an ally's share in it (PB-2; lot 2 of « La Brute » shows them); 0 in today's game */
-  uses: number; gapS: number; /** the breath after the last use of a series (SF-2), s */ breathS: number; /** a spent use comes back every this many seconds (NK-20), s */ regenS: number;
   /** a ward's or a boost's length (s) and what it multiplies, 0 and none for a blow */
   dur: number; ward: { damage: number; resist: number } | null; boost: { damage: number; resist: number } | null;
   pierce: boolean;
@@ -113,7 +113,7 @@ export function skillFigures(s: GameState, id: string, level: number, vs?: { ren
     // power, Tourbillon's three of 0.36 are 1.08 of it (journal Passe CO2)
     const off = !e, hits = a.hits ?? [1], k = hitFactor(ren.atk, foe.def);
     return {
-      ap: 0, role: a.role as AutoRole | undefined, uses: a.uses ?? 0, gapS: +((a.cooldown ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1), breathS: +((a.breath ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1), regenS: +((a.regen ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1), power: off ? +(a.power ?? 0).toFixed(1) : 0, hits: off ? hits.length : 0,
+      ap: 0, price: a.price ?? 0, role: a.role as AutoRole | undefined, power: off ? +(a.power ?? 0).toFixed(1) : 0, hits: off ? hits.length : 0,
       damage: off ? hits.reduce((n, sh) => n + Math.max(1, Math.round((a.power ?? 0) * sh * k)), 0) : 0,
       gauge: off ? +hits.reduce((n, sh) => n + autoGaugeHit(a, sh, foe.end), 0).toFixed(1) : 0, charge: +(a.charge * (ren.tempo / Math.max(1, ren.viv))).toFixed(2),
       dur: e?.dur ?? 0, ward: a.ward ? { damage: a.ward.dmg, resist: a.ward.gauge } : null, boost: a.boost ? { damage: a.boost.dmg, resist: a.boost.gauge } : null, pierce: !!a.pierce,
@@ -122,7 +122,7 @@ export function skillFigures(s: GameState, id: string, level: number, vs?: { ren
   }
   const k = v2KitOf(s), { data: d, tiers } = skillDuel(s, withSkill(s, id), { ...k.levels, [id]: level });
   const a = d.actions[id as DynActionId], e = a.ward ?? a.boost;
-  return { ap: a.apCost ?? 0, uses: 0, gapS: 0, breathS: 0, regenS: 0, power: a.family === 'offensive' ? +skillPower(id, level).toFixed(1) : 0, hits: a.family === 'offensive' ? 1 : 0, damage: a.damage, gauge: a.resist, charge: tiers.find((t) => t.id === id)!.at, dur: e?.dur ?? 0, ward: a.ward ?? null, boost: a.boost ?? null, pierce: !!a.ignoreGuard };
+  return { ap: a.apCost ?? 0, price: 0, power: a.family === 'offensive' ? +skillPower(id, level).toFixed(1) : 0, hits: a.family === 'offensive' ? 1 : 0, damage: a.damage, gauge: a.resist, charge: tiers.find((t) => t.id === id)!.at, dur: e?.dur ?? 0, ward: a.ward ?? null, boost: a.boost ?? null, pierce: !!a.ignoreGuard };
 }
 
 /** the tiers of the charge with these skills (the light attack, then each one by its time; the heavy attack only when it is among them, journal Passe CH1), as
@@ -134,10 +134,10 @@ export function chargeLadder(s: GameState, ids: string[]): ChargeTier[] {
 
 /** the order the automatic follows with these four (AC-09), each with its charge at Ren's Speed, then the light attack: what the match sheet and the skills' page
  *  show (lot 2, journal Passe LC3); a choice of fewer than four is shown as it stands */
-export function autoOrderView(s: GameState, ids: string[], foe?: string | null): Array<{ id: string; charge: number; uses: number; gapS: number; breathS: number; regenS: number }> {
-  // the plan kept for the rival met (its match sheet), else the general one (lot 2 of « La Brute »); each skill's uses and its gap as the duel counts them
+export function autoOrderView(s: GameState, ids: string[], foe?: string | null): Array<{ id: string; charge: number; price: number }> {
+  // the plan kept for the rival met (its match sheet), else the general one (lot 2 of « La Brute »); each skill's price in action points
   const k = autoKitFor(v2KitOf(s), foe), { ren } = autoPair(s), order = autoOrderOf({ loadout: ids, levels: k.levels, order: k.order });
-  return order.map((id) => { const a = autoSkill(id, k.levels[id] ?? 1); return { id, charge: +(a.charge * (ren.tempo / Math.max(1, ren.viv))).toFixed(2), uses: a.uses ?? 0, gapS: +((a.cooldown ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1), breathS: +((a.breath ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1), regenS: +((a.regen ?? 0) * (ren.gfx?.cd ?? 1)).toFixed(1) }; });
+  return order.map((id) => { const a = autoSkill(id, k.levels[id] ?? 1); return { id, charge: +(a.charge * (ren.tempo / Math.max(1, ren.viv))).toFixed(2), price: a.price ?? 0 }; });
 }
 
 /** the level a skill can still reach: drilling up to its cap (TRAIN_CAP), then Master Corvin's lessons to level 5 from day 6 (NC-11, journal Passe SK4). Since the operator's SK-7 (journal Passe SK2) a challenge won teaches the three's

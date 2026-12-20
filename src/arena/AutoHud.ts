@@ -32,7 +32,9 @@ export interface AutoTexts extends DynTexts {
   resumeBtn: string; skipBtn: string; giveUpBtn: string; launch: string; skipAsk: string; skipWhat: string; skipWhatHand: string; giveUpAsk: string; giveUpWhat: string; giveUpFree: string; giveUpReview: string; yes: string; no: string; cineSkip: string;
   charging: (name: string) => string; order: string; secs: (n: number) => string; waiting: string; clash: string;
   /** lot 2 of « La Brute »: the opening's tag and float, an interruption, a parry, where a blow landed (the duel's multiplier), a skill's uses */
-  openOn: string; opened: string; interrupted: string; parried: string; inBreak: (k: number) => string; inOpen: (k: number) => string; uses: (left: number, all: number) => string;
+  openOn: string; opened: string; interrupted: string; parried: string; inBreak: (k: number) => string; inOpen: (k: number) => string;
+  /** the action points (the operator's PQ-16, journal Passe CC10): a skill's price on its key, the points a fighter holds, a press that cannot be paid */
+  price: (n: number) => string; points: (held: number, cap: number) => string; noPoints: string;
   /** an ultimate that failed, over its striker (the operator's note on SK-6, journal Passe SK2): guarded, dodged, parried, cut, lost in a clash */
   ultMiss: Record<UltMiss, string>;
   /** the new skills (the operator's NC-10 « Ainsi », journal Passe SK4): Disarm's lifting and Wrist Strike's wait, over the target */
@@ -46,13 +48,13 @@ export type UltMiss = 'guarded' | 'dodged' | 'parried' | 'cut' | 'lost' | 'misse
 const EN_EXTRA = { speed: '×2', speedSub: 'twice as fast', speedOn: 'back to ×1', skip: 'Skip', skipSub: 'to the result', pauseBtn: 'Pause', pauseSub: 'the bout waits',
   resumeBtn: 'Resume', skipBtn: 'Skip the bout', giveUpBtn: 'Give up', launch: 'Launch a skill', skipAsk: 'Skip the bout?', skipWhat: 'The rest of the bout is played without you, straight to the result.', skipWhatHand: 'The computer finishes the fight for you, from this moment.',
   giveUpAsk: 'Give up?', giveUpWhat: 'Giving up is a defeat, as when the bout is left.', giveUpFree: 'Nothing is at stake in training: you go back to the Cité and lose nothing.', giveUpReview: 'Nothing changes: you go back to the training ground.', yes: 'Yes', no: 'No', cineSkip: 'Skip the animation', charging: (n: string) => `Charging ${n}`, order: 'Your order', secs: (n: number) => `${n} s`, waiting: 'At your next choice', clash: 'Clash',
-  openOn: 'Open', opened: 'Open!', interrupted: 'Interrupted', parried: 'Parried', inBreak: (k: number) => `in the break ×${k}`, inOpen: (k: number) => `in the opening ×${k}`, uses: (l: number, a: number) => `${l} of ${a} uses left`,
+  openOn: 'Open', opened: 'Open!', interrupted: 'Interrupted', parried: 'Parried', inBreak: (k: number) => `in the break ×${k}`, inOpen: (k: number) => `in the opening ×${k}`, price: (n: number) => `${n} AP`, points: (h: number, c: number) => `${h} of ${c} action points`, noPoints: 'Not enough AP',
   ultMiss: { guarded: 'Ultimate guarded', dodged: 'Ultimate dodged', parried: 'Ultimate parried', cut: 'Ultimate cut', lost: 'Ultimate lost', missed: 'Ultimate missed' }, stripped: 'Disarmed', sapped: 'Sapped', reflected: 'Thorns', marks: { rend: 'Armour rent', winded: 'Winded', hobble: 'Hobbled', crack: 'Guard broken' }, states: { poison: 'Poison', burn: 'Burn', blind: 'Blinded', bleed: 'Bleeding', curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen' };
 const comma = (k: number): string => String(k).replace('.', ',');
 const FR_EXTRA = { speed: '×2', speedSub: 'deux fois plus vite', speedOn: 'retour à ×1', skip: 'Passer', skipSub: 'au résultat', pauseBtn: 'Pause', pauseSub: 'le combat attend',
   resumeBtn: 'Reprendre', skipBtn: 'Passer le combat', giveUpBtn: 'Abandonner', launch: 'Lancer une compétence', skipAsk: 'Passer le combat ?', skipWhat: 'La fin du combat se joue sans vous, jusqu’au résultat.', skipWhatHand: 'L’ordinateur finit le combat à votre place, à partir de maintenant.',
   giveUpAsk: 'Abandonner ?', giveUpWhat: 'Abandonner est une défaite, comme quitter le combat.', giveUpFree: 'Rien n’est en jeu à l’entraînement : vous revenez à la Cité sans rien perdre.', giveUpReview: 'Rien ne change : vous revenez au terrain d’entraînement.', yes: 'Oui', no: 'Non', cineSkip: 'Passer l’animation', charging: (n: string) => `Charge : ${n}`, order: 'Votre ordre', secs: (n: number) => `${n} s`, waiting: 'À votre prochain choix', clash: 'Entrechoc',
-  openOn: 'Faille', opened: 'Faille !', interrupted: 'Interrompu', parried: 'Paré', inBreak: (k: number) => `dans la rupture ×${comma(k)}`, inOpen: (k: number) => `dans la faille ×${comma(k)}`, uses: (l: number, a: number) => `${l} usage${l > 1 ? 's' : ''} sur ${a}`,
+  openOn: 'Faille', opened: 'Faille !', interrupted: 'Interrompu', parried: 'Paré', inBreak: (k: number) => `dans la rupture ×${comma(k)}`, inOpen: (k: number) => `dans la faille ×${comma(k)}`, price: (n: number) => `${n} PA`, points: (h: number, c: number) => `${h} point${h > 1 ? 's' : ''} d’action sur ${c}`, noPoints: 'Pas assez de PA',
   ultMiss: { guarded: 'Ultime gardée', dodged: 'Ultime esquivée', parried: 'Ultime parée', cut: 'Ultime coupée', lost: 'Ultime perdue', missed: 'Ultime manquée' }, stripped: 'Désarmé', sapped: 'Sapé', reflected: 'Épines', marks: { rend: 'Armure fendue', winded: 'Souffle coupé', hobble: 'Jarret tranché', crack: 'Garde brisée' }, states: { poison: 'Poison', burn: 'Brûlure', blind: 'Aveuglé', bleed: 'Saignement', curse: 'Maudit', paralysis: 'Paralysé' }, missed: 'Manqué', frozen: 'Figé' };
 export const AUTO_TEXTS_EN: AutoTexts = { ...DYN_TEXTS_EN, ...EN_EXTRA, restart: 'An official bout cannot be restarted' };
 export const AUTO_TEXTS_FR: AutoTexts = { ...DYN_TEXTS_FR_GAME, ...FR_EXTRA };
@@ -101,10 +103,11 @@ body.cdt-settings #ah-pause>div{visibility:hidden}
 .ah-b.slot.cooling em .cdn{display:inline}.ah-b.slot.cooling em q,.ah-b.slot.cooling em .fam{display:none}
 .ah-b.slot .cdv{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--ds-muted)}
 /* lot 2 of « La Brute »: a skill's uses, a filled square a use left; a skill spent in the muted grey; the opening's tag in the accent; a float's second line */
-.ah-b.slot .pips{display:inline-flex;gap:3px;margin-right:6px;vertical-align:1px}
+.ah-b.slot .price{margin-right:6px;font-variant-numeric:tabular-nums;color:var(--ds-ivory)}.ah-b.slot.spent .price{color:var(--ds-muted)}
 .ah-b.slot em .fam{display:none}
-.ah-b.slot .pips i{display:block;width:7px;height:7px;background:var(--ds-ivory);border:1px solid var(--ds-ivory)}
-.ah-b.slot .pips i.x{background:none;border-color:var(--ds-muted)}
+/* the action points held (journal Passe CC10): a filled square each, under the health */
+#arena-hud .ah-pa{display:flex;gap:4px;margin-top:5px}#arena-hud .ah-f.r .ah-pa{justify-content:flex-end}
+#arena-hud .ah-pa i{display:block;width:10px;height:10px;border:1px solid var(--ds-muted);background:none}#arena-hud .ah-pa i.on{background:var(--ds-ivory);border-color:var(--ds-ivory)}
 .ah-b.slot.spent b,.ah-b.slot.spent .ord{color:var(--ds-muted)}
 /* an ultimate and a super stand out on the bar (journal Passe SO2): the rank's tab standing on the tile's top edge, a diamond before the name (filled for the ultimate, hollow for the super), a ring
    (the accent for the ultimate, ivory for the super) that brightens, and for the ultimate pulses, once it is ready; muted again while it charges its breath */
@@ -204,10 +207,10 @@ export class AutoHud {
     const cond = (i: number): string => tx(`auto.cond.${plan?.[i] ?? 'auto'}` as TextKey);
     // an ultimate and a super stand out on the bar (the operator's request of 2026-12-01, « la mise en avant de la competences ultime en combat ( via le HUD ) car elles semblent se confondre avec
     // les autres competences .... pareil pour la competences super », journal Passe SO2): the rank's tab over the tile, its diamond before the name, a ring in the accent for the ultimate and in ivory for the super
-    const slots = M.slots.map((s, i) => { const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}${hand ? '' : ` · ${cond(i)}`}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand ? bindCap(`skill${i + 1}` as 'skill1') : i + 1}</span><b>${this.name(s.id)}</b><em><span class="pips" aria-hidden="true">${'<i></i>'.repeat(s.uses)}</span><span class="fam">${t.families[s.family] ?? ''}</span>${hand ? '' : `<span class="cond">${cond(i)}</span>`}<span class="cdn"></span></em><i class="pg"></i><i class="cdv"></i></button>`; }).join('');
+    const slots = M.slots.map((s, i) => { const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}${hand ? '' : ` · ${cond(i)}`}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand ? bindCap(`skill${i + 1}` as 'skill1') : i + 1}</span><b>${this.name(s.id)}</b><em><span class="price">${t.price(s.price)}</span><span class="fam">${t.families[s.family] ?? ''}</span>${hand ? '' : `<span class="cond">${cond(i)}</span>`}</em><i class="pg"></i></button>`; }).join('');
     // « Skip » has no key of its own: it asks first, here and in the pause's menu (journal Passe MA1)
     const ctl = (id: 'speed' | 'skip' | 'pause', act: 'attack' | 'pause' | null, label: string, sub: string) => `<button class="ah-b ctl wide${act ? '' : ' nocap'}" type="button" data-act="${id}" aria-label="${label}${act ? ` (${actName(act)})` : ''}">${act ? bindCap(act) : ''}<b>${label}</b><em>${sub}</em></button>`;
-    const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i></div></div><div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
+    const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-pa" role="meter" aria-valuemin="0" aria-valuemax="${M[who].paCap}">${'<i></i>'.repeat(M[who].paCap)}</div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i></div></div><div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
     this.el.setAttribute('aria-label', t.subtitle);
     this.el.innerHTML = `<div class="top"></div><div class="bot"></div>
       ${card('ren', 'l', t.subRen)}${card('marek', 'r', t.subMarek)}
@@ -327,6 +330,9 @@ export class AutoHud {
   private card(id: Seat, g: AutoGauge, stateText: string): void {
     const root = this.q(`#ah-${id}`), t = this.t;
     this.set(`hp${id}`, g.hpPct, () => { (root.querySelector('.ah-hp i') as HTMLElement).style.width = `${g.hpPct}%`; (root.querySelector('.ah-hp u') as HTMLElement).style.width = `${g.hpPct}%`; root.querySelector('.ah-hp')!.setAttribute('aria-valuenow', String(g.hp)); });
+    // the action points held: a filled square each, over the health (journal Passe CC10)
+    const pa = root.querySelector('.ah-pa')!;
+    this.set(`pa${id}`, g.pa, () => { pa.querySelectorAll('i').forEach((q, k) => q.classList.toggle('on', k < g.pa)); pa.setAttribute('aria-valuenow', String(g.pa)); pa.setAttribute('aria-label', t.points(g.pa, g.paCap)); });
     this.set(`hpt${id}`, g.hp, () => { root.querySelector('.ah-nm em')!.textContent = `${g.hp} / ${g.maxHp}`; });
     const rs = root.querySelector('.ah-rs')!, gp = Math.round(g.gaugePct);
     this.set(`rs${id}`, gp, () => { (rs.querySelector('i') as HTMLElement).style.width = `${gp}%`; rs.setAttribute('aria-valuenow', String(gp)); });
@@ -367,21 +373,18 @@ export class AutoHud {
     for (const s of M.slots) {
       const b = this.btn.get(`slot:${s.id}`); if (!b) continue;
       this.cls(`c${s.id}`, b, 'charging', s.charging);
-      this.cls(`k${s.id}`, b, 'cooling', s.cool > 0 && !s.charging);
-      // its uses left as pips; spent once none is left: it rests, its seconds counting down, and its uses come back whole when its breath ends (SF-1)
-      this.cls(`a${s.id}`, b, 'spent', s.left <= 0 && !s.charging);
+      // a skill the held points cannot pay: its price greyed (the press is refused with a signal); the price follows a rally's free skill
+      this.cls(`a${s.id}`, b, 'spent', !s.usable && !s.charging);
+      this.set(`pr${s.id}`, s.price, () => { (b.querySelector('em .price') as HTMLElement).textContent = t.price(s.price); });
       // its moment is there (a conditional skill that can leave now): the tab says what it counts more
       const mo = s.met && !over ? `×${num(s.met)}` : '';
       this.cls(`m${s.id}`, b, 'met', !!mo);
       this.set(`mo${s.id}`, mo, () => { (b.querySelector('.mo') as HTMLElement).textContent = mo; });
-      this.set(`u${s.id}`, `${s.left}|${mo}`, () => { b.querySelectorAll('.pips i').forEach((p, k) => p.classList.toggle('x', k >= s.left)); b.setAttribute('aria-label', `${b.dataset.label ?? ''} · ${t.uses(s.left, s.uses)}${mo ? ` · ${mo}` : ''}`); });
+      this.set(`u${s.id}`, `${s.price}|${s.usable}|${mo}`, () => { b.setAttribute('aria-label', `${b.dataset.label ?? ''} · ${t.price(s.price)}${s.usable ? '' : ` · ${t.noPoints}`}${mo ? ` · ${mo}` : ''}`); });
       this.cls(`w${s.id}`, b, 'waiting', s.waiting);
-      // manual: the skill that can leave now (a use left, its gap run out, not charging) is ringed
-      this.cls(`r${s.id}`, b, 'ready', this.hand && s.left > 0 && s.cool <= 0 && !s.charging && !s.waiting && !over);
-      const cd = s.cool > 0 && !s.charging ? Math.ceil(s.cool) : 0;
-      this.set(`cd${s.id}|${s.waiting}`, cd, () => { (b.querySelector('em .cdn') as HTMLElement).textContent = cd ? t.secs(cd) : ''; b.title = s.waiting ? t.waiting : cd ? t.secs(cd) : ''; });
-      const cw = cd ? Math.round(s.coolPct) : 0;
-      this.set(`cw${s.id}`, cw, () => { (b.querySelector('.cdv') as HTMLElement).style.width = `${cw}%`; });
+      // manual: the skill that can leave now (its points held, not charging) is ringed
+      this.cls(`r${s.id}`, b, 'ready', this.hand && s.usable && !s.charging && !s.waiting && !over);
+      this.set(`ti${s.id}|${s.waiting}`, s.waiting, () => { b.title = s.waiting ? t.waiting : ''; });
       const pg = s.charging && M.ren.charge ? Math.round(M.ren.charge.pct) : 0;
       this.set(`pg${s.id}`, pg, () => { (b.querySelector('.pg') as HTMLElement).style.width = `${pg}%`; });
     }
@@ -395,11 +398,11 @@ export class AutoHud {
     this.cls('ispaused', pb, 'active', paused && !over);
     this.set('pausesub', ps, () => { pb.querySelector('em')!.textContent = ps; });
     this.showPause(paused && !over);
-    // the menu's skills: which one waits, which cannot be pressed (a breath, no use left)
+    // the menu's skills: which one waits, which cannot be pressed (the points held fall short of its price)
     if (this.pane && this.view === 'menu') M.slots.forEach((s, i) => {
       const b = this.el.querySelector(`#ah-pause [data-p="sk${i + 1}"]`); if (!b) return;
       b.classList.toggle('waiting', s.waiting);
-      b.setAttribute('aria-disabled', String(s.left <= 0));
+      b.setAttribute('aria-disabled', String(!s.usable));
     });
   }
 
@@ -414,6 +417,8 @@ export class AutoHud {
       else if (e.type === 'open' && (e.why === 'opener' || e.why === 'whiff') && !e.again) this.float(e.who as Seat, t.opened, 'ap', -34, t.secs(Math.round(Number(e.dur))));
       else if (e.type === 'clash') { this.float(e.who as Seat, t.clash, 'guarded'); this.float(e.to as Seat, t.clash, 'guarded'); this.ultMiss(e.who as Seat, e.action, 'lost'); this.ultMiss(e.to as Seat, e.vs, 'lost'); }
       // Disarm's lifting and Wrist Strike's wait over the target (NC-10), the wait's seconds below
+      // a press the points could not pay: refused with a signal, nothing changes (journal Passe CC10)
+      else if (e.type === 'refuse' && e.who === 'ren') this.float('ren', t.noPoints, 'ap', -34);
       else if (e.type === 'strip') this.float(e.who as Seat, t.stripped, 'ap', -34);
       else if (e.type === 'mark') this.float(e.who as Seat, t.marks[e.role as string] ?? '', 'ap', -34, t.secs(Math.round(Number(e.dur))));
       else if (e.type === 'sap') this.float(e.who as Seat, t.sapped, 'ap', -34, t.secs(Math.round(Number(e.dur))));

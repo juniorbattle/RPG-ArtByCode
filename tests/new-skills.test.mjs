@@ -30,7 +30,7 @@ const A = (o = {}) => ({ id: 'light', kind: 'light', charge: 1, power: 100, gaug
 const noHeavy = () => A({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 });
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: A(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', light: A({ charge: 1e7, power: 1 }), brain: 'rival', ...o });
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, ...o });
 
 test('NC-1 / NC-9 / NC-12: twenty-four skills; the five of the town fighters, each its family, its rank by its role (« finir » an ultimate), its role, its teacher, the effects it borrows', () => {
@@ -52,13 +52,13 @@ test('NC-1 / NC-9 / NC-12: twenty-four skills; the five of the town fighters, ea
   }
 });
 
-test('NC-3 to NC-7: their numbers in the duel, at level 1 (the charge of the skill each is measured against, its gap, its power, its effect)', () => {
-  const C1 = AD.AUTO_CADENCE, B = AD.AUTO_BRUTE;
+test('NC-3 to NC-7: their numbers in the duel, at level 1 (the charge of the skill each is measured against, its price in points, its power, its effect)', () => {
+  const C1 = AD.AUTO_CADENCE;
   assert.deepEqual(K.TOWN_CHARGE, { n_grace: [7.65, 6.95, 6.3, 5.7, 5.1], n_disarm: [3.4, 3.2, 3.0, 2.75, 2.55], n_wrist: [3.4, 3.2, 3.0, 2.75, 2.55], n_sidestep: [3.0, 2.8, 2.65, 2.45, 2.3], n_wind: [4.25, 4.0, 3.75, 3.5, 3.25] });
   for (const [id, base] of [['n_grace', 't4'], ['n_disarm', 't1'], ['n_wrist', 't1'], ['n_sidestep', 'd1'], ['n_wind', 's1']]) for (let lv = 1; lv <= 5; lv++) assert.equal(K.chargeTime(id, lv), K.chargeTime(base, lv), `${id} charges as ${base}, level ${lv}`);
   const s = Object.fromEntries(Object.keys(FIVE).map((id) => [id, AD.autoSkill(id, 1)]));
-  // the gaps: the Finishing Blow's long (the Thrust's), Disarm's and Sidestep's medium, Second Wind's long, Wrist Strike's fast; two uses at level 1 (PB-2)
-  assert.deepEqual(Object.values(s).map((a) => [a.cooldown, a.uses]), [[B.gap.L, 2], [B.gap.M, 2], [B.gap.M, 2], [B.gap.L, 2], [B.gap.R, 2]]);
+  // the prices (BN-2, BN-6): the Finishing Blow an ultimate 4, Disarm and Sidestep techniques 2, Second Wind a long pause's technique 3, Wrist Strike a notch more, 3; no gap, no stock
+  assert.deepEqual(Object.values(s).map((a) => [a.price, a.cooldown, a.uses]), [[4, undefined, undefined], [2, undefined, undefined], [2, undefined, undefined], [3, undefined, undefined], [3, undefined, undefined]]);
   // the Finishing Blow: the Thrust's charge and power (×0.6 on the charge as an exploit's), Disarm ×1.5 Wrist Strike's power, Wrist Strike the Flash cut's at full power
   const t4 = AD.autoSkill('t4', 1), t1 = AD.autoSkill('t1', 1);
   assert.ok(Math.abs(s.n_grace.power - t4.power) < 1e-9 && Math.abs(s.n_grace.charge - t4.charge) < 1e-9, 'the Finishing Blow: the Thrust\'s');
@@ -66,11 +66,11 @@ test('NC-3 to NC-7: their numbers in the duel, at level 1 (the charge of the ski
   assert.equal(s.n_disarm.unparry, true, 'no parry takes Disarm');
   // Sidestep: a stance in the ward's slot, 6 s at level 1, taking nothing off; Second Wind a support that strikes nothing
   assert.deepEqual(s.n_sidestep.ward, { dur: 2 * C1.effect, dmg: 1, gauge: 1 }); assert.ok(!s.n_wind.power && s.n_wind.boost);
-  assert.deepEqual([AU.AUTO_RULES.finisher, AU.AUTO_RULES.recover, AU.AUTO_RULES.sap], [{ hi: 2.5, lo: 1, below: 0.5 }, { share: 0.35 }, { delay: 15 }]);
+  assert.deepEqual([AU.AUTO_RULES.finisher, AU.AUTO_RULES.recover, AU.AUTO_RULES.sap], [{ hi: 2.5, lo: 1, below: 0.5 }, { share: 0.35 }, { delay: 15, k: 1.5 }]);
 });
 
 test('NC-3 the Finishing Blow: ×2.5 on a target under half of its health, ×1 else (an ultimate at full strength at least, SK-6)', () => {
-  const fin = A({ id: 'fin', kind: 'skill', role: 'finisher', charge: 1, power: 100, uses: 99, cooldown: 0.5 });
+  const fin = A({ id: 'fin', kind: 'skill', role: 'finisher', charge: 1, power: 100, price: 0, cooldown: 0.5 });
   const r = duel(fighter({ skills: [fin], tactic: ['ready'], light: A({ charge: 1e7 }) }), dummy({ hp: 1500 }), 1, rules());
   const hits = r.log.filter((e) => e.act === 'fin' && e.ev === 'hit');
   assert.ok(hits.length >= 6);
@@ -80,8 +80,8 @@ test('NC-3 the Finishing Blow: ×2.5 on a target under half of its health, ×1 e
 
 test('NC-4 Disarm: its blow lifts the target\'s protection, quickening and load, and no parry takes it', () => {
   // a protection halving every blow, up long: the light attacks halved until Disarm lands, then whole
-  const ward = A({ id: 'wd', kind: 'skill', role: 'ward', charge: 0.2, uses: 1, ward: { dur: 100, dmg: 0.5, gauge: 0.5 } });
-  const strip = A({ id: 'dis', kind: 'skill', role: 'strip', charge: 6, power: 10, uses: 1, unparry: true });
+  const ward = A({ id: 'wd', kind: 'skill', role: 'ward', charge: 0.2, price: 1, ward: { dur: 100, dmg: 0.5, gauge: 0.5 } });
+  const strip = A({ id: 'dis', kind: 'skill', role: 'strip', charge: 6, power: 10, price: 1, unparry: true });
   const r = duel(fighter({ skills: [strip], tactic: ['ready'], light: A({ charge: 0.5 }) }), dummy({ skills: [ward], tactic: ['ready'] }), 2, rules({ maxT: 20 }));
   const at = r.log.find((e) => e.ev === 'strip');
   assert.ok(at && at.who === 'a' && at.act === 'dis', 'Disarm told');
@@ -89,7 +89,7 @@ test('NC-4 Disarm: its blow lifts the target\'s protection, quickening and load,
   assert.ok(lights.filter((e) => e.t < at.t - 1e-9 && e.t > 0.3).every((e) => e.dmg === 50), 'halved under the protection');
   assert.ok(lights.filter((e) => e.t > at.t + 1e-9).every((e) => e.dmg === 100) && lights.some((e) => e.t > at.t), 'whole once it is lifted');
   // a parry stance up: a big blow would be parried, Disarm is not, and it lifts the stance
-  const parry = A({ id: 'pa', kind: 'skill', role: 'parry', charge: 0.2, uses: 1, ward: { dur: 30, dmg: 0.05, gauge: 0.5 } });
+  const parry = A({ id: 'pa', kind: 'skill', role: 'parry', charge: 0.2, price: 1, ward: { dur: 30, dmg: 0.05, gauge: 0.5 } });
   const r2 = duel(fighter({ skills: [strip], tactic: ['ready'], light: A({ charge: 1e7 }) }), dummy({ skills: [parry], tactic: ['ready'] }), 3, rules({ maxT: 20 }));
   assert.ok(!r2.log.some((e) => e.ev === 'parry'), 'not parried'); assert.ok(r2.log.some((e) => e.ev === 'hit' && e.act === 'dis') && r2.log.some((e) => e.ev === 'strip'));
   // a quickening and a load lifted: nothing up, nothing told
@@ -98,9 +98,9 @@ test('NC-4 Disarm: its blow lifts the target\'s protection, quickening and load,
 });
 
 test('NC-5 Sidestep: in its stance every blow that can be dodged is dodged, even while charging; an undodgeable one lands; no guard while charging', () => {
-  const side = A({ id: 'ss', kind: 'skill', role: 'evade', charge: 0.2, uses: 1, ward: { dur: 50, dmg: 1, gauge: 1 } });
+  const side = A({ id: 'ss', kind: 'skill', role: 'evade', charge: 0.2, price: 1, ward: { dur: 50, dmg: 1, gauge: 1 } });
   // the defender raises the stance, then charges a big skill for ever (exposed); the reactions off: only the stance dodges
-  const big = A({ id: 'big', kind: 'skill', charge: 1e4, power: 1, uses: 1 });
+  const big = A({ id: 'big', kind: 'skill', charge: 1e4, power: 1, price: 0 });
   const r = duel(fighter({ light: A({ charge: 1 }) }), dummy({ skills: [side, big], tactic: ['ready', 'ready'] }), 5, rules({ maxT: 40, react: { guard: 1, cap: 1 } }));
   const blow = (e) => e.who === 'a' && e.act === 'light' && ['hit', 'guarded', 'dodged'].includes(e.ev);
   const up = r.log.find((e) => e.ev === 'ward' && e.act === 'ss'), lights = r.log.filter((e) => blow(e) && e.t > up.t + 1e-9 && e.t < up.t + 50);
@@ -112,23 +112,27 @@ test('NC-5 Sidestep: in its stance every blow that can be dodged is dodged, even
 });
 
 test('NC-6 Second Wind: one\'s own gauge emptied by 35 %', () => {
-  const rec = A({ id: 'sw', kind: 'skill', role: 'recover', charge: 6, uses: 1, boost: { dur: 1, dmg: 1, gauge: 1 } });
+  const rec = A({ id: 'sw', kind: 'skill', role: 'recover', charge: 6, price: 1, boost: { dur: 1, dmg: 1, gauge: 1 } });
   const r = duel(fighter({ skills: [rec], tactic: ['ready'], light: A({ charge: 1e7 }) }), dummy({ light: A({ charge: 0.5, power: 1, gauge: 1 }) }), 7, rules({ maxT: 10 }), { trace: true });
   const i = r.log.findIndex((e) => e.ev === 'boost' && e.act === 'sw'), before = r.log.slice(0, i).reverse().find((e) => e.s);
   assert.ok(before.s[0] > 10, 'a gauge filled first');
   assert.ok(Math.abs(r.log[i].s[0] - before.s[0] * 0.65) < 0.02, `${before.s[0]} → ${r.log[i].s[0]}`);
 });
 
-test('NC-7 Wrist Strike: when it lands unguarded, the target\'s skills and heavy blow wait 15 s; guarded, nothing', () => {
-  const sap = A({ id: 'wr', kind: 'skill', role: 'sap', charge: 5, power: 10, uses: 1 });
-  const bs = A({ id: 'bs', kind: 'skill', charge: 0.5, power: 1, uses: 99, cooldown: 1.5 });
-  const r = duel(fighter({ skills: [sap], tactic: ['ready'], light: A({ charge: 1e7 }) }), dummy({ skills: [bs], tactic: ['ready'], light: A({ charge: 0.4, power: 1 }) }), 8, rules({ maxT: 40 }));
-  const at = r.log.find((e) => e.ev === 'sap'), charges = r.log.filter((e) => e.who === 'b' && e.ev === 'charge' && e.act === 'bs');
-  assert.ok(at && charges.filter((e) => e.t < at.t).length >= 2, 'it struck its skill again and again before');
-  const next = charges.find((e) => e.t > at.t + 1e-9);
-  assert.ok(next && next.t >= at.t + 15 - 1e-6 && next.t < at.t + 16, `its skill again at ${next?.t}, 15 s after ${at.t}`);
-  const g = duel(fighter({ skills: [sap], tactic: ['ready'], light: A({ charge: 1e7 }) }), dummy({ skills: [bs], tactic: ['ready'], light: A({ charge: 0.4, power: 1 }) }), 8, rules({ maxT: 40, react: { guard: 1, cap: 1 } }));
-  assert.ok(g.log.some((e) => e.act === 'wr' && e.ev === 'guarded') && !g.log.some((e) => e.ev === 'sap'), 'guarded: no wait');
+test('NC-7 Wrist Strike (the operator\'s U-53): when it lands unguarded, the target\'s skills charge 50 % slower for 15 s; guarded, nothing', () => {
+  const sap = A({ id: 'wr', kind: 'skill', role: 'sap', charge: 5, power: 10, price: 1 });
+  const mk = (R, bs = A({ id: 'bs', kind: 'skill', charge: 0.5, power: 1, price: 0 })) => { R.clash = null; return duel(fighter({ skills: [sap], tactic: ['ready'], light: A({ charge: 1e7 }) }), dummy({ skills: [bs], tactic: ['ready'], light: A({ charge: 0.4, power: 1 }) }), 8, R); };
+  const r = mk(rules({ maxT: 40 }));
+  const at = r.log.find((e) => e.ev === 'sap'), charges = r.log.filter((e) => e.who === 'b' && e.ev === 'charge' && e.act === 'bs').map((e) => ({ t: e.t, d: e.at - e.t }));
+  assert.ok(at && charges.filter((e) => e.t < at.t).length >= 2, 'it charged its skill again and again before');
+  for (const c of charges) {
+    const slowed = c.t > at.t + 1e-9 && c.t < at.t + 15 - 1e-9;
+    assert.ok(Math.abs(c.d - (slowed ? 0.75 : 0.5)) < 0.011, `a charge begun at ${c.t} lasts ${c.d.toFixed(2)} s, sap at ${at.t}`);
+  }
+  assert.ok(charges.some((c) => c.t > at.t + 15 + 1e-9), 'back to its pace after 15 s');
+  // (a target that never charges, its skill out of reach of its points, is the one that can guard)
+  const g = mk(rules({ maxT: 40, react: { guard: 1, cap: 1 } }), A({ id: 'bs', kind: 'skill', charge: 0.5, power: 1, price: 9 }));
+  assert.ok(g.log.some((e) => e.act === 'wr' && e.ev === 'guarded') && !g.log.some((e) => e.ev === 'sap'), 'guarded: no slowing');
 });
 
 test('NC-8: a town fighter teaches its skill in both phases, learnt then raised a level (Corra the Last Stand since journal Passe SK5)', () => {

@@ -191,7 +191,9 @@ async function fightChecks(page, mode, tag, outDir) {
     await sleep(5000);
     const launched = await page.evaluate((id) => window.__arena.auto.result.log.some((e) => e.who === 'ren' && e.ev === 'charge' && e.act === id), first);
     check(launched, `${tag}: the skill pressed leaves`);
-    // a press while the bout is paused is taken too (CM-10)
+    // a press while the bout is paused is taken too (CM-10); the second skill has its price (journal Passe CC10): the bout runs until the points can pay it, then the pause
+    const second = await page.evaluate(() => window.__arena.auto.fighters.ren.skills[1].id);
+    for (let i = 0; i < 60 && await page.evaluate((id) => window.__arena.auto.cannotPay(id), second); i++) await sleep(1000);
     await page.evaluate(() => { window.__arena.paused = true; });
     await key(page, '2');
     check(await page.evaluate(() => window.__arena.presses.length === 2), `${tag}: a press in the pause is taken (the tactical pause)`);

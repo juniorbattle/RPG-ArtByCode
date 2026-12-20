@@ -250,9 +250,9 @@ test('Rhosk out of the title takes the training sand on the free day before the 
   assert.ok(sign && sign.day === 8 && sign.slot === 'evening' && sign.visible && /Corra Dunmere/.test(sign.text) && /training sand tomorrow/.test(sign.text));
   assert.ok(st.flags['sand:9'] && st.facts.includes('rhosk-offer'));
   // the sign's causes, written out: Rhosk at the Gate, the player one of the semi-finals' four, the next bout in exactly two days, nothing cleared yet
-  // seed 174 since the breath (journal Passe SO2: Rhosk's pool factor 1.361 to 1.493, he leaves the title in 3 games of 400, 6 before); seed 6 since the gold and the gear of chantier 5 and the race fitted again, journal Passe GP5-3 (seed 4 since the harmful states and the race fitted again on the quests, journal Passe GP4-2; seed 6 since the blows' weights and the race of journal Passe BE1; seed 18 from lot 2's rhythm and break, journal Passe SL3; seed 6 from the same rules for every
+  // seed 1 since the action points and the race fitted again (journal Passe CC10: Rhosk leaves the title in many games now, and seed 1 reaches the sign and the lost path); seed 174 since the breath (journal Passe SO2: Rhosk's pool factor 1.361 to 1.493, he leaves the title in 3 games of 400, 6 before); seed 6 since the gold and the gear of chantier 5 and the race fitted again, journal Passe GP5-3 (seed 4 since the harmful states and the race fitted again on the quests, journal Passe GP4-2; seed 6 since the blows' weights and the race of journal Passe BE1; seed 18 from lot 2's rhythm and break, journal Passe SL3; seed 6 from the same rules for every
   // fighter, journal Passe SL1; seed 11 from the duel played by the computer, journal Passe LC3)
-  const eve = G.play(G.makeV2(G.newGame(174, 'Ren')), [...POOL, W, WON, W, W, W, W, W, W]); // day 8's evening
+  const eve = G.play(G.makeV2(G.newGame(1, 'Ren')), [...POOL, W, WON, W, W, W, W, W, W]); // day 8's evening
   assert.equal(eve.day, 8); assert.equal(eve.slot, 'evening');
   const fires = (mut) => { const s = structuredClone(eve); mut(s); s.pulse = computePulse(s); return run(s, ['v2-rhosk-offer']).length === 1; };
   assert.ok(fires(() => {}));
@@ -262,7 +262,7 @@ test('Rhosk out of the title takes the training sand on the free day before the 
   assert.ok(!fires((s) => { s.day = 6; }), 'the bout in four days');
   assert.ok(!fires((s) => { for (const m of s.tournament.matches) if (m.stage === 'semi') { if (m.a === 'player') m.a = 'tobin'; if (m.b === 'player') m.b = 'tobin'; } }), 'not in the bracket\'s four');
   // the semi lost: the third place on day 8, the sand on day 7
-  const lost = G.play(G.makeV2(G.newGame(174, 'Ren')), [...POOL, W, LOST, W, W]);
+  const lost = G.play(G.makeV2(G.newGame(1, 'Ren')), [...POOL, W, LOST, W, W]);
   assert.equal(lost.day, 7); assert.ok(lost.flags['sand:7']);
 });
 
@@ -334,7 +334,8 @@ test('the curious player tells Hale of Rhosk\'s plan before the sand day, and ta
   // 3, 9, 47, 58, 59, 74, 77, 83 and 86 among the first 90 before)
   // (the sign on seeds 2, 3, 4, 9, 10, 12, 23 and 26 among the first 30 with the stock of uses of the operator's NK-20 and the race fitted for it, journal Passe SK6: the lab's curious player, who
   // wins more of its bouts, reaches the Gate often; 72 and 152 among the first 200 before)
-  for (const seed of [2, 3, 4, 9]) {
+  // (the sign on seeds 7, 20, 31, 34, 37, 40, 43, 44, 50 and 53 among the first 60 with the action points and the race fitted again, journal Passe CC10; 2, 3, 4, 9, 10, 12, 23 and 26 among the first 30 before)
+  for (const seed of [7, 20, 31, 34]) {
     const st = LAB.autoplay(seed, LAB.POLICIES.curious, 'Ren', 400, 'v2').state;
     const sign = st.log.find((e) => e.id === 'v2-rhosk-offer');
     if (!sign) continue;

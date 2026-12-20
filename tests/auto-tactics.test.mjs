@@ -28,7 +28,7 @@ const CONTROL = 'page : tout comme l’automatique (le contrôle)';
 const duel = (mode, foe, seed) => AU.autoDuel(renOf(), foeOf(foe), seed, { log: true, deciders: { player: TAC.deciderOf(TAC.MODES[mode], AU.autoDecider) } });
 
 test('the laboratory is built on what the game exports: a function that is gone stops it by its name', () => {
-  for (const f of ['planChoice', 'condHolds', 'autoRole', 'autoSkillChoice', 'heavyWhen', 'offensive', 'autoDecider', 'DECIDERS']) {
+  for (const f of ['planChoice', 'condHolds', 'autoRole', 'autoSkillChoice', 'heavyWhen', 'offensive', 'autoDecider', 'patientView', 'DECIDERS']) {
     assert.throws(() => makeTactics({ ...AU, [f]: undefined }, AD), new RegExp(f), `auto.ts without ${f}`);
   }
   for (const f of ['autoCondsFor', 'AUTO_CONDS_OF']) assert.throws(() => makeTactics(AU, { ...AD, [f]: undefined }), new RegExp(f), `autoData.ts without ${f}`);

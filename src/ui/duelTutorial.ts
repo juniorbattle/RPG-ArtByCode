@@ -1,5 +1,6 @@
 import { tx, type TextKey } from '../narrative/text';
 import { AUTO_RULES, type AutoFighter } from '../combat/auto';
+import { AUTO_LIGHT } from '../combat/autoData';
 import { autoReactions } from '../combat/autoMatch';
 import { el, fillFoot, footBtn } from './style';
 import { rich, spotlight, tutorialOn, tutorialStyle } from './tutorial';
@@ -66,7 +67,7 @@ export function lessonText(id: LessonId, d: LessonDuel, e?: DuelEvent): string {
     case 'hand': return tx(k);
     // Ren's light attack's charge at his Speed (DB7-1: × 10 / Speed)
     case 'charge': return tx(k, { light: +((d.ren.light.charge * d.ren.tempo) / Math.max(1, d.ren.viv)).toFixed(2), viv: +d.ren.viv.toFixed(1) });
-    case 'combo': return tx(k, { n: d.ren.light.hits?.length ?? 1 });
+    case 'combo': return tx(k, { n: AUTO_LIGHT.hits });
     case 'react': {
       const rr = autoReactions(d.ren, d.foe), fr = autoReactions(d.foe, d.ren);
       return tx(k, { times: R.react.skillGuard, rr: pct(rr.reduce), fr: pct(fr.reduce), foe, rd: pct(rr.dodge), rg: pct(rr.guard), rgs: pct(rr.guardSkill), fd: pct(fr.dodge), fg: pct(fr.guard) });

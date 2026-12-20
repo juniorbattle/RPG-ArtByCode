@@ -179,8 +179,8 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   assert.equal(DT.lessonTitle('start', D), EN['tut.duel.start.title']);
   assert.doesNotMatch(DT.lessonText('start', DH), /each when its condition holds/);
   assert.match(TU.rich(DT.lessonText('hand', D)), /<kbd data-bind="skill1"[^>]*>.*<\/kbd>.*ringed.*pause and press while it is paused.*also skips the bout \(the computer finishes it\) or gives it up \(a defeat\), each asked first\. Leaving the bout before its end loses it\./s);
-  assert.match(DT.lessonText('charge', D), new RegExp(`your light attack charges ${+(AD.AUTO_LIGHT.charge * AD.AUTO_CADENCE.charge).toFixed(2)} seconds at your Speed of ${d.ren.viv}`));
-  assert.match(DT.lessonText('combo', D), new RegExp(`your light attack strikes ${AD.AUTO_WEAPONS['training-sword'].hits.length} with your weapon`));
+  assert.match(DT.lessonText('charge', D), new RegExp(`your light attack charges ${+AD.AUTO_LIGHT.charge.toFixed(2)} seconds at your Speed of ${d.ren.viv}`));
+  assert.match(DT.lessonText('combo', D), new RegExp(`your light attack strikes up to ${AD.AUTO_LIGHT.hits}`));
   const rr = AM.autoReactions(d.ren, d.foe), fr = AM.autoReactions(d.foe, d.ren);
   // the guard by the stats (PB-1: 30 to 70 % by the Defence against the Attack), each side's for this bout
   assert.match(DT.lessonText('react', D), new RegExp(`${R.react.skillGuard} times as often against a skill or a heavy blow seen coming\\. A guarded blow loses part of its damage, by Defence against Attack: here your guard takes ${pc(rr.reduce)} % off Marek’s blows, theirs ${pc(fr.reduce)} % off yours`));
@@ -198,13 +198,13 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   // the numbers follow the bout, not constants: a Ren at Speed 8 with the sabre
   const ren = AD.autoRen({ ...d.ren, hp: 300, viv: 8 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }, { weapon: 'duelist-sabre' });
   const D2 = { ...D, ren };
-  assert.match(DT.lessonText('charge', D2), new RegExp(`charges ${+(AD.AUTO_LIGHT.charge * AD.AUTO_CADENCE.charge * 10 / 8).toFixed(2)} seconds at your Speed of 8`));
-  assert.match(DT.lessonText('combo', D2), new RegExp(`strikes ${AD.AUTO_WEAPONS['duelist-sabre'].hits.length} with your weapon`));
+  assert.match(DT.lessonText('charge', D2), new RegExp(`charges ${+(AD.AUTO_LIGHT.charge * 10 / 8).toFixed(2)} seconds at your Speed of 8`));
+  assert.match(DT.lessonText('combo', D2), new RegExp(`strikes up to ${AD.AUTO_LIGHT.hits}, the first certain and each next one by chance`));
   // in French: the decimal comma, the article meeting the name (« des coups d’Orla »)
   const o = AV.sceneAutoDuel('orla', 7), DO = lessonDuel(o, { ren: 'Ren', marek: 'Orla' });
   T.useLanguage('fr', FR);
   try {
-    assert.match(DT.lessonText('charge', D2), new RegExp(`se charge en ${String(+(AD.AUTO_LIGHT.charge * AD.AUTO_CADENCE.charge * 10 / 8).toFixed(2)).replace('.', ',')} secondes à votre Vivacité de 8`));
+    assert.match(DT.lessonText('charge', D2), new RegExp(`se charge en ${String(+(AD.AUTO_LIGHT.charge * 10 / 8).toFixed(2)).replace('.', ',')} secondes à votre Vivacité de 8`));
     assert.match(DT.lessonText('react', DO), /des coups d’Orla et en gardez/);
     for (const id of DT.LESSONS) assert.doesNotMatch(DT.lessonText(id, DO), /[{}]|\b(the|your|and)\b/, id);
   } finally { T.useLanguage('en'); }
@@ -227,6 +227,8 @@ function oracle(d) {
     if (e.t >= koAt) break;
     // (a harmful state taking hold or ticking is no blow: journal Passe GP4-2)
     if (e.ev === 'afflict' || e.ev === 'tick') continue;
+    // (a payment or a refusal of the action points is no blow either: journal Passe CC10)
+    if (e.ev === 'pay' || e.ev === 'refuse') continue;
     if (e.ev === 'charge') { fresh[e.who] = true; if (e.who === d.ren.id && e.act !== d.ren.light.id) put('charge', e.t); continue; }
     if (e.ev === 'break') { put('break', e.t); continue; }
     // a clash of two blows of the same weight (BL1-8; a light attack beaten by a big action is not one); an interruption or a parry opens a fighter (lot 2)
@@ -305,16 +307,15 @@ test('the coach holds the bout on the step a lesson opens and its keys; the guid
 
 test('the guide\'s « The duel » and « Preparing a bout » for the duel played by the computer, their numbers the duel\'s (lot 3)', () => {
   const s = v2(), duel = TU.chapterText(s, TU.CHAPTERS.find((c) => c.id === 'duel')), prep = TU.chapterText(s, TU.CHAPTERS.find((c) => c.id === 'prepare'));
-  const hits = Object.values(AD.AUTO_WEAPONS).map((w) => w.hits.length);
   // the hand first, one sentence on the computer (the operator's AU-1, journal Passe RT2)
   assert.match(duel, /^You fight your bouts: you launch your skills/);
   assert.equal((duel.match(/computer/g) ?? []).length, 2, '« Skip » and the one sentence on a fight left to it');
-  assert.match(duel, new RegExp(`Each skill has a stock of uses, bigger at a higher level, the squares under its name, and a gap between two; a spent use comes back by itself, one at a time, its seconds counting down on the skill\. Your heavy blow comes back ${AD.AUTO_COOLDOWN} times its first-level charge after its charge begins`));
+  assert.match(duel, new RegExp(`Your action points are the squares under your name: each blow of your light attack that lands gives one, up to ${R.pa.cap}, and you start the bout with ${R.pa.start}\\. Each skill has a price, \\d to \\d points, written on its key and paid when the skill leaves: a skill waits for nothing else, and a charge that is cut costs nothing\\. Your heavy blow comes back ${AD.AUTO_COOLDOWN} times its first-level charge after its charge begins`));
   // the openings and the clash (lot 2 of « La Brute »), the duel's own numbers
   assert.match(duel, new RegExp(`neither guard nor dodge, and every blow ${Math.round((R.open.dmg - 1) * 100)} % harder\. Breach opens the opponent for ${R.opener} seconds; a Feint cuts a big blow being charged and opens its fighter for ${R.interrupt.open}; a parry takes a big blow and leaves its striker open for ${R.parry.open}; a big blow dodged leaves its striker open for ${R.whiff}\. Two blows that leave within ${R.clash.w} seconds clash`));
   assert.doesNotMatch(duel, /nothing cuts one/, 'a Feint cuts a big blow');
-  assert.doesNotMatch(duel, /action point/, 'no AP since PB-1');
-  assert.match(duel, new RegExp(`your light attack ${Math.min(...hits)} to ${Math.max(...hits)} by your weapon`));
+  assert.doesNotMatch(duel, /stock of uses|gap between two|breath/, 'no stock of uses, no gap, no breath since PQ-16');
+  assert.match(duel, new RegExp(`your light attack up to ${AD.AUTO_LIGHT.hits}, the first certain and each next one by chance, more often at a higher Speed \\(${Math.round(R.chain.perViv * 100)} % per point, ${Math.round(R.chain.pmax * 100)} % at most\\)`));
   assert.match(duel, new RegExp(`${R.react.skillGuard} times as often against a skill or a heavy blow seen coming; a guarded blow loses ${pc(R.guard.lo)} to ${pc(R.guard.hi)} % of its damage, by Defence against Attack`));
   assert.match(duel, new RegExp(`stunned for ${R.brk.stun} seconds and takes ${R.brk.dmg} times the damage`));
   assert.match(duel, new RegExp(`up to ${pc(R.form)} % either way`));
@@ -334,7 +335,7 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   // equal numbers read from different rules (the guard against a skill seen coming and a guarded blow's gauge are both 2): each text reads its own constant
   const tuSrc = src('src/ui/tutorial.ts'), dtSrc = src('src/ui/duelTutorial.ts');
   for (const [file, line] of [
-    [tuSrc, 'cool: AUTO_COOLDOWN, lo: Math.min(...hits), hi: Math.max(...hits), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form)'],
+    [tuSrc, 'cool: AUTO_COOLDOWN, hi: AUTO_LIGHT.hits, chain: pct(R.chain.perViv), pmax: pct(R.chain.pmax), pa: R.pa.cap, start: R.pa.start, plo: Math.min(...prices), phi: Math.max(...prices), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form)'],
     [dtSrc, 'return tx(k, { times: R.react.skillGuard, rr: pct(rr.reduce), fr: pct(fr.reduce), foe,'],
     [dtSrc, "case 'gauge': return tx(k, { pct: Math.round(R.gauge.guardMul * 100) });"],
     [dtSrc, "case 'break': return tx(k, { stun: R.brk.stun, times: R.brk.dmg });"],

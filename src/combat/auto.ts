@@ -65,7 +65,8 @@ export interface AutoAction {
   power?: number;
   /** what it adds to the target's gauge at Endurance 10, in blows of the default count (RY-3): a light attack's hit 1; a skill's whole, shared over its hits */
   gauge?: number;
-  /** after its charge begins, it waits this long before it can be chosen again (s): the heavy blow's DB5-3 cooldown, a skill's gap between two uses */
+  /** after its charge begins, it waits this long before it can be chosen again (s): the heavy blow's DB5-3 cooldown (the only action that has one since the action points,
+   *  the operator's PQ-16, journal Passe CC10: a skill has no pause) */
   cooldown?: number;
   /** it ignores the guard (the Thrust of Fente, the Feint) */
   pierce?: boolean;
@@ -77,14 +78,11 @@ export interface AutoAction {
   boost?: AutoEffect;
   /** the heavy blow (kind 'heavy': the finisher that may wound Ren, the game's V2B1-1) */
   heavy?: boolean;
-  /** a skill's role (PB-1) and its uses by its level (PB-2): per SERIES since the breath (SF-1), per duel when `breath` is absent */
+  /** a skill's role (PB-1) */
   role?: AutoRole;
-  uses?: number;
-  /** the breath (SF-1 to SF-3, journal Passe SO2): after its last use of a series (`uses`) the skill's uses come back whole this many seconds later (× the gear's and the advice's delays),
-   *  its gap between two uses of a series kept; absent = the uses are a cap per duel (PB-2) */
-  breath?: number;
-  /** the stock of uses (BRUTE.regen, the game's rule since NK-20, journal Passe SK6): each spent use comes back this many seconds later, one at a time; absent = the breath */
-  regen?: number;
+  /** a skill's price in action points (the operator's PQ-16 and BN-2, journal Passes CC9 / CC10): checked when it is chosen or pressed, paid when it leaves (a charge that is cut costs
+   *  nothing); written data of each skill (AUTO_PRICE, autoData.ts); absent = free (a fighter made by hand) */
+  price?: number;
   /** it cannot be dodged (Tourbillon, Rhosk's cleave); it goes through a ward too (the Thrust of Fente, Cassius's riposte) */
   undodge?: boolean;
   pierceWard?: boolean;
@@ -99,7 +97,9 @@ export type AutoBrain = 'player' | 'rival';
  *  guard, a blow's weight on the gauge, the light attack's charge, a guarded blow's weight on one's own gauge, the light blows' damage taken, the dodge and the
  *  guard ×, one's break shorter, the cooldowns and gaps shorter, the first charge of the duel at once */
 export interface AutoGearFx {
-  lastPierce?: boolean; gauge?: number; lightCharge?: number; guardGauge?: number; lightTaken?: number; dodge?: number; guardChance?: number; stun?: number; cd?: number; firstFast?: boolean;
+  lastPierce?: boolean; gauge?: number; lightCharge?: number; guardGauge?: number; lightTaken?: number; dodge?: number; guardChance?: number; stun?: number; firstFast?: boolean;
+  /** the heavy blow's cooldown × (the skills have no pause since the action points: the catalogue's retouches of lot L3 take this off with the heavy blow) */
+  cd?: number;
   /** the weapon's harmful state, on the hits of its light attack and its heavy blow (GE-4); the resistance of the pieces worn to each state (0 to 1: the chance of being
    *  afflicted × 1 − it; GE-7) */
   inflict?: AutoInflict; resist?: Partial<Record<AutoStateId, number>>;
@@ -177,11 +177,23 @@ export const AUTO_RULES = {
   /** the roles of the new skills (the operator's NC-3 to NC-7 « Ces nombres », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4): a finisher × `hi` on a target under `below` of its health, × `lo` else
    *  (an ultimate at full strength at least, SK-6; the Finishing Blow); a recover's share of one's gauge emptied (Second Wind); a sap's wait (s) on the target's
    *  skills and heavy blow (Wrist Strike); an evade stance dodges every blow that can be dodged, even while charging (Sidestep) */
-  finisher: { hi: 2.5, lo: 1, below: 0.5 }, recover: { share: 0.35 }, sap: { delay: 15 },
+  finisher: { hi: 2.5, lo: 1, below: 0.5 }, recover: { share: 0.35 },
+  /** a sap (Wrist Strike): the target's skills charge `k` times slower for `delay` s (the operator's U-53 « Coup au poignet : compétences de la cible 50 % plus lentes 15 s », journal Passe CC10: no
+   *  skill waits any more; the heavy blow's own wait is kept as it was until it leaves) */
+  sap: { delay: 15, k: 1.5 },
+  /** the action points (the operator's A1 « plafond 4, un au départ », journal Passes CC4 / CC10): a light hit that lands (neither guarded, dodged, parried nor missed) gives its striker `hit` point,
+   *  the most a fighter holds is `cap` (a point gained at the cap is lost), `start` at the first instant; no style gives a bonus (BN-7); `keep` the points the patient plan keeps back for its
+   *  dearest skill (U-29: it carries a skill of that price or more) */
+  pa: { cap: 4, start: 1, hit: 1, keep: 3 },
+  /** the chain (the operator's RC-1 « Vivacité 6 % par point, trois coups au plus », journal Passe CC10): the first hit of a light attack is certain, each following one has `perViv` × the fighter's
+   *  Speed chance (at most `pmax`), as many hits as its data holds (three); the weapon no longer says how many */
+  chain: { perViv: 0.06, pmax: 0.9 },
   /** the roles of the skills of journal Passe SK5 (the operator's NK-5 « L’adopter à 5 % », NK-6 to NK-10 each « L’adopter avec ces nombres », the sheet https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF): a mend's share of one's maximum health given back at once (and its states cured); a thorns ward's share of the damage it
    *  lets through sent back to its striker; a frenzy's length, its damage dealt × and taken × on both sides' blows; a flurry's length and its light attack's charge ×;
    *  a last stand × `hi` when one's own health is under `below` of its maximum, × `lo` else */
-  mend: { share: 0.05 }, thorns: { reflect: 1 }, frenzy: { dur: 15, dealt: 1.75, taken: 1.25 }, flurry: { dur: 15, k: 0.3 }, rally: { uses: 1, haste: 6 }, laststand: { hi: 3, lo: 1, below: 0.45 },
+  mend: { share: 0.05 }, thorns: { reflect: 1 }, frenzy: { dur: 15, dealt: 1.75, taken: 1.25 }, flurry: { dur: 15, k: 0.3 },
+  /** a rally (the operator's U-53, journal Passe CC10): `haste` s of haste and the next skill costs no point */
+  rally: { haste: 6 }, laststand: { hi: 3, lo: 1, below: 0.45 },
   /** the conditional skills (the operator's sheet https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv, journal Passes SC1 / SC2: CS-1 « Elles se lancent quand je veux, plus
    *  fortes dans la condition », CS-2 to CS-5 and CS-7 « L’adopter avec ces nombres », CS-6 « L’adopter à ×6 », CS-8 and CS-9 kept by his notes), read when the blow
    *  arrives (autoWhen): × `mul` on the damage and × `gauge` on the gauge when the condition is there. `win` the seconds a defence (counter) or another skill's blow
@@ -189,7 +201,9 @@ export const AUTO_RULES = {
    *  `lo` else. `lastResort`: under this share of its own health the automatic launches a conditional blow outside its moment */
   when: {
     counter: { mul: 4, gauge: 1, win: 7 }, topple: { mul: 5, gauge: 5, above: 0.5 }, allin: { mul: 4, gauge: 1 }, burst: { mul: 4.5, gauge: 1, disarmed: 12 },
-    chain: { mul: 6, gauge: 1, win: 15 }, bash: { mul: 3.5, gauge: 1.5 }, first: { mul: 6, gauge: 1, above: 0.7 },
+    // (the follow-through: after a skill of the dearer prices, `price` points or more, within `win` s: the operator's U-53 « Dans la foulée : après une compétence de 2 ou 3 PA », written at the
+    // prices 1 / 2 / 3, which BN-2 moved to 2 / 3 / 4: the supers, the ultimates and the two techniques a notch dearer)
+    chain: { mul: 6, gauge: 1, win: 15, price: 3 }, bash: { mul: 3.5, gauge: 1.5 }, first: { mul: 6, gauge: 1, above: 0.7 },
   },
   reprieve: { below: 0.35, hi: 0.06, lo: 0.02 }, lastResort: 0.3,
   /** the five supers' riders (journal Passes SU1 / SU2; the operator's SU-3 to SU-6 « Construire à ces nombres », SU-7 « Construire à ces nombres (2,5 s) » with his note « plutot 5-6 secondes », his sheet https://claude.ai/artifact/Pk33qpvmnjrHSKEefZ2E2U): the Defence taken off (`k`) or the Endurance taken off, for `dur` s; the dodge or the guard
@@ -214,8 +228,9 @@ export const AUTO_RULES = {
     bleed: { dur: 10, max: 2, pct: 0.01 },
     lethal: false,
   },
-  /** the light attack's charge × (fewer skills: the light fills the time; RY-1's forty blows a minute kept) */
-  lightCharge: 1.35,
+  /** the light attack's charge × (it was 1.35 before the action points: the light filled the time of fewer skills); its action's `charge` is now its time on the bar in seconds at Speed 10
+   *  (the operator's BN-1, `AUTO_LIGHT.charge` in autoData.ts), so this multiplier is 1 (the laboratory's knob) */
+  lightCharge: 1,
   /** the automatic: past this share of either health, a skill held for its moment leaves (a use never spent is lost); « au début »: the first `early` s */
   late: 0.5, early: 15,
 };
@@ -227,8 +242,13 @@ export type AutoRules = typeof AUTO_RULES;
  *  `act` its opponent charged; 'afflict': `who`'s blow `act` put the state `state` on its opponent, its doses `dose` and its length `len` (s); 'tick': the state `state` took `dmg` from `who`; a
  *  blow `dodged` with `miss` missed by its striker's blindness; 'clash' (BL1-8): without `beat`, `who`'s blow `act` and its opponent's `vs` met, neither landing; with `beat`, `who`'s light
  *  attack `act` was lost to its opponent's big action `beat`, which lands. */
-export interface AutoEvent { t: number; who: string; ev: 'charge' | 'ward' | 'boost' | 'hit' | 'guarded' | 'dodged' | 'break' | 'parry' | 'interrupt' | 'clash' | 'strip' | 'sap' | 'afflict' | 'tick' | 'freeze' | 'heal' | 'reflect' | 'mark'; act?: string; at?: number; dmg?: number; hp?: number; hit?: number; s?: [number, number]; g?: number; fx?: number; dur?: number; vs?: string; beat?: string; state?: AutoStateId; dose?: number; len?: number; miss?: number; mark?: AutoRole }
-export interface AutoCount { acts: number; skills: number; heavies: number; lights: number; dodged: number; guarded: number; hit: number; hits: number; breaks: number; dmg: number; dmgBroken: number; skillDmg: number; wasted: number; opened: number; interrupts: number; parried: number; clashes: number }
+export interface AutoEvent { t: number; who: string; ev: 'charge' | 'ward' | 'boost' | 'hit' | 'guarded' | 'dodged' | 'break' | 'parry' | 'interrupt' | 'clash' | 'strip' | 'sap' | 'afflict' | 'tick' | 'freeze' | 'heal' | 'reflect' | 'mark' | 'pay' | 'refuse'; act?: string;
+  /** the action points (journal Passe CC10): on a light hit that landed, its striker's points right after the gain (`lost`: it was at the cap); 'pay' a skill leaves: `cost` points paid (0 after a rally), `pa` what is left;
+   *  'refuse' a press that could not be paid at the choice, `pa` what the fighter held, `cost` the price */
+  pa?: number; cost?: number; lost?: number; at?: number; dmg?: number; hp?: number; hit?: number; s?: [number, number]; g?: number; fx?: number; dur?: number; vs?: string; beat?: string; state?: AutoStateId; dose?: number; len?: number; miss?: number; mark?: AutoRole }
+export interface AutoCount { acts: number; skills: number; heavies: number; lights: number; dodged: number; guarded: number; hit: number; hits: number; breaks: number; dmg: number; dmgBroken: number; skillDmg: number; wasted: number; opened: number; interrupts: number; parried: number; clashes: number;
+  /** the action points the light hits gave, those lost at the cap, those paid for skills (journal Passe CC10) */
+  paGained: number; paLost: number; paSpent: number }
 /** the harmful states' counts of a fighter (GE-1), apart from AutoCount: the states it put on its opponent, the damage they did, its blows
  *  its blindness made miss */
 export interface AutoStateCount { afflicted: Partial<Record<AutoStateId, number>>; dmg: Partial<Record<AutoStateId, number>>; missed: number; frozen?: number }
@@ -267,24 +287,29 @@ export function autoDraw(seed: number, a: number, b: number, c: number, d: numbe
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 /** the purposes of a keyed draw */
-const DRAW = { dodge: 1, guard: 2, start: 3, decide: 4, recoil: 5, inflict: 6, blind: 7, freeze: 8 } as const;
+const DRAW = { dodge: 1, guard: 2, start: 3, decide: 4, recoil: 5, inflict: 6, blind: 7, freeze: 8, chain: 13 } as const;
 /** the states that tick (the poison, the burn) */
 const DOT: readonly AutoStateId[] = ['poison', 'burn'];
 
 /** an action that strikes (neither a ward nor a support): what can clash (BL1-8) */
 const isBlow = (a: AutoAction): boolean => !a.ward && a.role !== 'haste' && a.role !== 'slow' && a.role !== 'load' && (a.power ?? 0) > 0;
 const ratio = (a: number, b: number): number => (2 * a) / Math.max(1e-6, a + b);
-const zero = (): AutoCount => ({ acts: 0, skills: 0, heavies: 0, lights: 0, dodged: 0, guarded: 0, hit: 0, hits: 0, breaks: 0, dmg: 0, dmgBroken: 0, skillDmg: 0, wasted: 0, opened: 0, interrupts: 0, parried: 0, clashes: 0 });
+const zero = (): AutoCount => ({ acts: 0, skills: 0, heavies: 0, lights: 0, dodged: 0, guarded: 0, hit: 0, hits: 0, breaks: 0, dmg: 0, dmgBroken: 0, skillDmg: 0, wasted: 0, opened: 0, interrupts: 0, parried: 0, clashes: 0, paGained: 0, paLost: 0, paSpent: 0 });
 
 interface Load { until: number; dmg: number; gauge: number }
 /** an action under way: `dealt` what its hits have taken so far (the cap of CO-5 is per action) */
 interface Combo { a: AutoAction; hits: readonly number[]; i: number; k: number; load: Load | null; dealt?: number }
 export interface AutoSide {
-  i: 0 | 1; x: AutoFighter; hp: number; maxHp: number; g: number; gT: number; broken: boolean; stunEnd: number; cd: Record<string, number>;
+  i: 0 | 1; x: AutoFighter; hp: number; maxHp: number; g: number; gT: number; broken: boolean; stunEnd: number;
+  /** the heavy blow's cooldown: when it can be chosen again (the skills have none since the action points) */
+  cd: Record<string, number>;
+  /** the action points held (journal Passe CC10): a light hit that lands gives one, a skill pays its price as it leaves; `free` the next skill costs none (a rally); `sapUntil` its skills charge slower until
+   *  (a sap); `skillPrice` the price of the last of its skills that struck (the follow-through reads it) */
+  pa: number; free: boolean; sapUntil: number; skillPrice?: number;
   ward: { until: number; dmg: number; gauge: number; parry: boolean; evade?: boolean; reflect?: number } | null;
   act: AutoAction | null; at: number; pending: boolean; combo: Combo | null; comboAt: number; form: number; n: AutoCount; dec: number;
-  /** the gear's effects worn; a load waiting for the next offensive action; each skill's uses spent; the opening's end; the haste's and the slow's ends */
-  gfx: AutoGearFx; next: Load | null; used: Record<string, number>; back?: Record<string, number[]>; openUntil: number; hasteUntil: number; slowUntil: number;
+  /** the gear's effects worn; a load waiting for the next offensive action; the opening's end; the haste's and the slow's ends */
+  gfx: AutoGearFx; next: Load | null; openUntil: number; hasteUntil: number; slowUntil: number;
   /** frozen by a paralysis until (GC-3) */
   frozenUntil?: number;
   /** when it last dodged, guarded or parried a blow; when one of its skills last struck, and its role (the conditional skills read them: autoSight) */
@@ -325,7 +350,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   const put = (e: AutoEvent): void => { if (o.trace) e.s = [+gaugeNow(F[0]).toFixed(2), +gaugeNow(F[1]).toFixed(2)]; log!.push(e); };
   const mk = (x: AutoFighter, i: 0 | 1): AutoSide => {
     const hp = Math.round(x.hp * R.hpScale);
-    return { i, x, hp, maxHp: hp, g: 0, gT: 0, broken: false, stunEnd: 0, cd: {}, ward: null, act: null, at: 0, pending: false, combo: null, comboAt: 0, form: 1, n: zero(), dec: 0, gfx: x.gfx ?? {}, next: null, used: {}, openUntil: 0, hasteUntil: 0, slowUntil: 0, sts: {}, sn: { afflicted: {}, dmg: {}, missed: 0 } };
+    return { i, x, hp, maxHp: hp, g: 0, gT: 0, broken: false, stunEnd: 0, cd: {}, pa: R.pa.start, free: false, sapUntil: 0, ward: null, act: null, at: 0, pending: false, combo: null, comboAt: 0, form: 1, n: zero(), dec: 0, gfx: x.gfx ?? {}, next: null, openUntil: 0, hasteUntil: 0, slowUntil: 0, sts: {}, sn: { afflicted: {}, dmg: {}, missed: 0 } };
   };
   let anyState = false;
   const F: [AutoSide, AutoSide] = [mk(A, 0), mk(B, 1)];
@@ -339,14 +364,23 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     if (f.broken && t >= f.stunEnd) { f.broken = false; f.g = 0; f.gT = f.stunEnd; }
     f.g = gaugeNow(f); f.gT = t;
   };
-  // a skill with a use left and its gap run out; a base attack its cooldown run out
-  const refill = (f: AutoSide, a: AutoAction): void => { const b = f.back?.[a.id]; if (b) while (b.length && b[0] <= t + 1e-9) { b.shift(); f.used[a.id]--; } };
-  const usable = (f: AutoSide, a: AutoAction): boolean => { if (a.regen) refill(f, a); return (a.kind !== 'skill' || (f.used[a.id] ?? 0) < (a.uses ?? Infinity)) && (!a.cooldown || (f.cd[a.id] ?? 0) <= t + 1e-9); };
-  // an action's charge: its time at the fighter's Speed, the light attack's × (its gear's and the rules'), the haste and the slow on it (the laboratory's order)
-  const chargeFor = (f: AutoSide, a: AutoAction): number => a.charge * speed(f) * (a.kind === 'light' ? (f.gfx.lightCharge ?? 1) * R.lightCharge : 1) * ((f.hasteUntil > t ? R.haste.k : 1) * (f.slowUntil > t ? R.slow.k : 1)) * (a.kind === 'light' && (f.flurryUntil ?? 0) > t ? R.flurry.k : 1);
+  // the action points (the operator's PQ-16, journal Passes CC9 / CC10): a skill costs its price (none after a rally) and can be chosen when the fighter holds that many; a base attack
+  // never costs, the heavy blow (until lot L1 bis takes it away) waits for its cooldown; a rally never makes another rally free (it would pay for itself for ever)
+  const costOf = (f: AutoSide, a: AutoAction): number => (a.kind === 'skill' && !(f.free && a.role !== 'rally') ? a.price ?? 0 : 0);
+  const usable = (f: AutoSide, a: AutoAction): boolean => (a.kind === 'skill' ? f.pa + 1e-9 >= costOf(f, a) : !a.cooldown || (f.cd[a.id] ?? 0) <= t + 1e-9);
+  /** a skill leaves: its price is paid now, not when it was chosen (a charge that is cut, by an interrupt, costs nothing) */
+  const pay = (f: AutoSide, a: AutoAction): void => {
+    const c = costOf(f, a); f.free = false; f.pa = Math.max(0, f.pa - c); f.n.paSpent += c;
+    log && put({ t: T(), who: f.x.id, ev: 'pay', act: a.id, cost: c, pa: f.pa });
+  };
+  /** a light hit that lands gives its striker a point; at the cap it is lost */
+  const gainPa = (f: AutoSide): boolean => { const add = Math.min(R.pa.hit, R.pa.cap - f.pa); f.pa += add; f.n.paGained += add; f.n.paLost += R.pa.hit - add; return add < R.pa.hit; };
+  // an action's charge: its time at the fighter's Speed, the light attack's × (its gear's and the rules'), the haste and the slow on it (the laboratory's order); a sapped fighter's skills × (a sap)
+  const chargeFor = (f: AutoSide, a: AutoAction): number => a.charge * speed(f) * (a.kind === 'light' ? (f.gfx.lightCharge ?? 1) * R.lightCharge : 1) * ((f.hasteUntil > t ? R.haste.k : 1) * (f.slowUntil > t ? R.slow.k : 1)) * (a.kind === 'light' && (f.flurryUntil ?? 0) > t ? R.flurry.k : 1) * (a.kind === 'skill' && f.sapUntil > t ? R.sap.k : 1);
   const view = (f: AutoSide): AutoView => { let c = 0; const d = f.dec; return { t, me: f, foe: other(f), rules: R, usable: (a) => usable(f, a), gauge: gaugeNow, chargeOf: chargeFor, rand: () => autoDraw(s0, f.i, d, c++, DRAW.decide) }; };
   // the hand (the operator's SY-09 « Au prochain choix de Ren, une compétence en attente », journal Passe SY2): a skill pressed leaves at the first fighter's next
-  // choice once it is usable (a use left, its gap run out), waiting until it is, his base attacks meanwhile; one waits at a time, a later press replacing it.
+  // choice, his base attacks meanwhile; one waits at a time, a later press replacing it. Since the action points (journal Passe CC10, « refus sans effet, avec un signal ») it leaves
+  // only if its price can be paid at that choice; else the press is dropped, a 'refuse' line in the script, and the base attack goes on.
   // Nothing before a press changes (one draw per blow, SY-04): the arena replays the duel from the press with the presses so far
   const cmds = [...(o.commands ?? [])].sort((a, b) => a.t - b.t);
   let cmdDone = -1;
@@ -358,8 +392,9 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     if (k <= cmdDone) return null;
     const a = f.x.skills.find((s) => s.id === cmds[k].skill);
     if (!a) { cmdDone = k; return null; }
-    if (!usable(f, a)) return heavyWhen(view(f), f.x) ? f.x.heavy : f.x.light;
-    cmdDone = k; return a;
+    cmdDone = k;
+    if (!usable(f, a)) { log && put({ t: T(), who: f.x.id, ev: 'refuse', act: a.id, pa: f.pa, cost: costOf(f, a) }); return null; }
+    return a;
   };
   // a hand fighter (the manual mode): its skills only by the presses; its base attacks the automatic's; from `o.handOff` on its plan decides (« Skip », CM-10)
   const decide = (f: AutoSide): AutoAction => {
@@ -376,11 +411,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       f.frozenUntil = t + R.states.paralysis.freeze; f.pending = true; f.at = f.frozenUntil; f.sn.frozen = (f.sn.frozen ?? 0) + 1;
       log && put({ t: T(), who: f.x.id, ev: 'freeze', act: a.id, len: R.states.paralysis.freeze }); return;
     }
-    if (a.kind === 'skill') f.used[a.id] = (f.used[a.id] ?? 0) + 1;
-    if (a.kind === 'skill' && a.regen) { const b = ((f.back ??= {})[a.id] ??= []); b.push(Math.max(t, b.length ? b[b.length - 1] : t) + a.regen * (f.gfx.cd ?? 1)); }
+    // (the heavy blow's cooldown: a skill no longer has a pause, its price in action points paid when it leaves)
     if (a.cooldown) f.cd[a.id] = t + a.cooldown * (f.gfx.cd ?? 1);
-    // the breath (SF-1 to SF-3): the last use of a series gives the uses back whole, after the breath's time in place of the gap
-    if (a.kind === 'skill' && a.breath && a.uses && f.used[a.id] >= a.uses) { f.used[a.id] = 0; f.cd[a.id] = t + a.breath * (f.gfx.cd ?? 1); }
     let ch = chargeFor(f, a);
     // the swift boots: the duel's first charge at once
     if (f.gfx.firstFast && f.n.acts === 0) ch = 0;
@@ -433,6 +465,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   function land(f: AutoSide): boolean {
     const a = f.act!; f.act = null;
     settle(f); settle(other(f));
+    // a skill that leaves pays its price now (journal Passe CC10); a charge cut before (an interrupt) never did
+    if (a.kind === 'skill') pay(f, a);
     if (a.role === 'haste' || a.role === 'slow' || a.role === 'load' || a.role === 'recover') {
       if (a.role === 'haste') f.hasteUntil = t + R.haste.dur;
       else if (a.role === 'slow') other(f).slowUntil = t + R.slow.dur;
@@ -442,7 +476,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       log && put({ t: T(), who: f.x.id, ev: 'boost', act: a.id }); return false;
     }
     // the supports of journal Passe SK5: a hex puts its state on the opponent (a draw of its own, resisted as a blow's state is), a mend gives health back and cures one's states, a frenzy
-    // and a flurry run for their length, a rally brings every other skill's wait (its gap, its breath) and the heavy blow's to an end
+    // and a flurry run for their length, a rally makes the next skill free and brings haste (the operator's U-53)
     if (a.role === 'hex' || a.role === 'mend' || a.role === 'frenzy' || a.role === 'flurry' || a.role === 'rally' || a.role === 'reprieve') {
       const g = other(f);
       // a reprieve (journal Passe SC2): more health given back the nearer the fall; it cures no state (that is the mend's)
@@ -452,7 +486,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       }
       else if (a.role === 'frenzy') f.frenzyUntil = t + R.frenzy.dur;
       else if (a.role === 'flurry') f.flurryUntil = t + R.flurry.dur;
-      else if (a.role === 'rally') { for (const s of [...f.x.skills, f.x.heavy]) if (s.id !== a.id) { f.cd[s.id] = 0; if (R.rally.uses && s.kind === 'skill') { f.used[s.id] = 0; if (f.back) f.back[s.id] = []; } } if (R.rally.haste) f.hasteUntil = Math.max(f.hasteUntil, t + R.rally.haste); }
+      else if (a.role === 'rally') { f.free = true; if (R.rally.haste) f.hasteUntil = Math.max(f.hasteUntil, t + R.rally.haste); }
       else if (a.role === 'mend') {
         const heal = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * R.mend.share)); f.hp += heal;
         for (const k of Object.keys(f.sts) as AutoStateId[]) delete f.sts[k];
@@ -469,6 +503,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       const big = a.kind !== 'light', gBig = ga.kind !== 'light';
       const back = (s: AutoSide): void => { s.pending = true; s.at = t + C.recoil + C.spread * autoDraw(s0, s.i, s.n.acts, 0, DRAW.recoil); };
       if (big === gBig) {
+        // both actions are spent (a skill's price with it: the one that meets the clash leaves, and pays, as well)
+        if (ga.kind === 'skill') pay(g, ga);
         f.n.clashes++; g.n.clashes++; g.act = null; back(g); back(f);
         log && put({ t: T(), who: f.x.id, ev: 'clash', act: a.id, vs: ga.id }); return false;
       }
@@ -478,7 +514,14 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     // a load waiting: spent by the first offensive action (a skill or the heavy blow) that leaves, in its window
     let load: Load | null = null;
     if (f.next && a.kind !== 'light') { if (f.next.until > t) load = f.next; f.next = null; }
-    f.combo = { a, hits: a.hits ?? [1], i: 0, k: f.n.acts, load };
+    // the chain (RC-1): a light attack's hits are drawn from its fighter's Speed, the first certain, each next one `perViv` × Speed likely, as many at most as its data holds
+    let hits: readonly number[] = a.hits ?? [1];
+    if (a.kind === 'light' && hits.length > 1) {
+      const p = Math.min(R.chain.pmax, R.chain.perViv * f.x.viv); let n = 1;
+      while (n < hits.length && autoDraw(s0, f.i, f.n.acts, n - 1, DRAW.chain) < p) n++;
+      hits = hits.slice(0, n);
+    }
+    f.combo = { a, hits, i: 0, k: f.n.acts, load };
     hitOnce(f);
     if (over || !f.combo) return false;
     if (f.combo.i < f.combo.hits.length) { f.comboAt = t + (a.gap ?? 0.3); return true; }
@@ -491,7 +534,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     settle(g);
     // a conditional skill (journal Passe SC2): whether its moment is there as the blow arrives, before its own effects
     const W = a.role ? (R.when as Partial<Record<AutoRole, { mul: number; gauge: number }>>)[a.role] : undefined;
-    const wh = W && autoWhen(a.role, autoSight(f, g, a.id, t, gaugeNow(g)), R) ? W : null;
+    const wh = W && autoWhen(a.role, autoSight(f, g, a.id, t, gaugeNow(g), true), R) ? W : null;
     // the blindness (GE-1): a blinded fighter's hit misses by its own keyed draw, told as dodged with `miss` (the arena says « Missed »); a big action missed opens its
     // striker as one dodged does; it is not a blow the opponent dodged (`wasted`, the notebook's word, does not count it)
     const bd = f.sts.blind;
@@ -545,9 +588,11 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     c.dealt = (c.dealt ?? 0) + dmg;
     g.hp = Math.max(0, g.hp - dmg); f.n.dmg += dmg; if (g.broken) f.n.dmgBroken += dmg; if (a.kind !== 'light') f.n.skillDmg += dmg;
     if (res === 'guarded') { g.n.guarded++; g.defAt = t; } else g.n.hit++;
-    if (a.kind === 'skill') { f.skillAt = t; f.skillRole = a.role; }
+    if (a.kind === 'skill') { f.skillAt = t; f.skillRole = a.role; f.skillPrice = a.price ?? 0; }
+    // a light hit that lands gives its striker an action point (journal Passe CC10); neither guarded, dodged, parried nor missed
+    const paLost = a.kind === 'light' && res === 'hit' ? gainPa(f) : false;
     f.n.hits++;
-    const line: AutoEvent | null = log ? { t: T(), who: f.x.id, ev: res, act: a.id, dmg, hp: g.hp, hit: c.i, ...(o.trace ? { fx: wardOn ? 1 : 0 } : {}) } : null;
+    const line: AutoEvent | null = log ? { t: T(), who: f.x.id, ev: res, act: a.id, dmg, hp: g.hp, hit: c.i, ...(a.kind === 'light' && res === 'hit' ? { pa: f.pa, ...(paLost ? { lost: 1 } : {}) } : {}), ...(o.trace ? { fx: wardOn ? 1 : 0 } : {}) } : null;
     if (line) put(line);
     if (g.hp <= 0) { over = true; winner = f === F[0] ? 0 : 1; finisher = a.kind; return; }
     // a thorns ward (journal Passe SK5): its share of the damage that went through goes back to the striker, never the blow that took the parry's way
@@ -567,10 +612,10 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       const gm = res === 'guarded' ? g.gfx.guardGauge ?? R.gauge.guardMul : 1;
       addGauge(g, autoGaugeHit(a, share, endOf(g), R) * gm * (c.load ? c.load.gauge : 1) * (wardOn ? g.ward!.gauge : 1) * (f.gfx.gauge ?? 1) * (wh ? wh.gauge : 1));
     }
-    // a strip (Disarm, NC-4) lifts the target's ward, haste and load; a sap that lands (Wrist Strike, NC-7) makes its skills and heavy blow wait
+    // a strip (Disarm, NC-4) lifts the target's ward, haste and load; a sap that lands (Wrist Strike, NC-7, U-53) makes its skills charge slower for a time
     if (c.i === 1 && a.role === 'strip' && (wardOn || g.hasteUntil > t || !!g.next)) { g.ward = null; g.hasteUntil = Math.min(g.hasteUntil, t); g.next = null; g.disarmedUntil = t + R.when.burst.disarmed; log && put({ t: T(), who: f.x.id, ev: 'strip', act: a.id }); }
     if (c.i === 1 && a.role === 'sap' && res === 'hit') {
-      for (const s of [...g.x.skills, g.x.heavy]) g.cd[s.id] = Math.max(g.cd[s.id] ?? 0, t + R.sap.delay);
+      g.sapUntil = t + R.sap.delay;
       log && put({ t: T(), who: f.x.id, ev: 'sap', act: a.id });
     }
     // the breakers of journal Passe SU1: what the blow breaks when it lands unguarded (the armour, the wind, the legs, the guard, or the head: a freeze that makes the charge
@@ -663,6 +708,9 @@ export const AUTO_BIG_ROLES: readonly AutoRole[] = ['exploit', 'finisher', 'last
 export interface AutoSight {
   at: number; id: string;
   defAt?: number; skillAt?: number; skillRole?: AutoRole;
+  /** the price of the last of one's skills that struck (the follow-through reads it, U-53) */
+  skillPrice?: number;
+  /** the blow takes one's last action point (the all-in reads it, U-53) */
   dry: boolean; wardUntil: number; hp: number;
   foe: { hp: number; gauge: number; broken: boolean; statesUntil: number; slowUntil: number; disarmedUntil: number };
 }
@@ -674,20 +722,22 @@ export function autoWhen(role: AutoRole | undefined, x: AutoSight, R: Pick<AutoR
     case 'allin': return x.dry;
     // (a harmful state, a slowing or a disarming: CO-4; never a sap)
     case 'burst': return x.foe.statesUntil > x.at || x.foe.slowUntil > x.at || x.foe.disarmedUntil > x.at;
-    // (the last of one's skills that struck was an ultimate or a super: CO-1)
-    case 'chain': return x.skillAt !== undefined && x.skillAt >= x.at - R.when.chain.win && !!x.skillRole && AUTO_BIG_ROLES.includes(x.skillRole);
+    // (the last of one's skills that struck was one of the dearer prices: CO-1 as U-53 rewrote it on the action points)
+    case 'chain': return x.skillAt !== undefined && x.skillAt >= x.at - R.when.chain.win && (x.skillPrice ?? 0) >= R.when.chain.price;
     case 'bash': return x.wardUntil > x.at;
     case 'first': return x.foe.hp > R.when.first.above;
     case 'reprieve': return x.hp < R.reprieve.below;
     default: return false;
   }
 }
-/** the duel's own sight of a blow of `f` on `g` arriving at `at` (`gauge`: the opponent's gauge now) */
-export function autoSight(f: AutoSide, g: AutoSide, id: string, at: number, gauge: number): AutoSight {
-  const dry = f.x.skills.some((s) => s.id !== id && (f.used[s.id] ?? 0) - (f.back?.[s.id]?.filter((r) => r <= at).length ?? 0) >= (s.uses ?? Infinity));
+/** the duel's own sight of a blow of `f` on `g` arriving at `at` (`gauge`: the opponent's gauge now); `paid`: the blow has left, so its price is already paid (the all-in's « dernier PA »:
+ *  none left after paying it) */
+export function autoSight(f: AutoSide, g: AutoSide, id: string, at: number, gauge: number, paid = false): AutoSight {
+  const price = f.free ? 0 : f.x.skills.find((s) => s.id === id)?.price ?? 0;
+  const dry = paid ? f.pa <= 0 : f.pa - price <= 0;
   let statesUntil = 0;
   for (const k of AUTO_STATE_IDS) { const s = g.sts[k]; if (s && s.until > statesUntil) statesUntil = s.until; }
-  return { at, id, defAt: f.defAt, skillAt: f.skillAt, skillRole: f.skillRole, dry, wardUntil: f.ward?.until ?? 0, hp: f.hp / f.maxHp, foe: { hp: g.hp / g.maxHp, gauge, broken: g.broken, statesUntil, slowUntil: g.slowUntil, disarmedUntil: g.disarmedUntil ?? 0 } };
+  return { at, id, defAt: f.defAt, skillAt: f.skillAt, skillRole: f.skillRole, skillPrice: f.skillPrice, dry, wardUntil: f.ward?.until ?? 0, hp: f.hp / f.maxHp, foe: { hp: g.hp / g.maxHp, gauge, broken: g.broken, statesUntil, slowUntil: g.slowUntil, disarmedUntil: g.disarmedUntil ?? 0 } };
 }
 /** an offensive skill: neither a ward nor a support */
 export const offensive = (a: AutoAction): boolean => !a.ward && !a.boost && a.kind === 'skill';
@@ -784,7 +834,8 @@ export function autoRole(v: AutoView, x: AutoFighter, s: AutoAction): boolean {
     case 'mend': return me.hp / me.maxHp < 1 - v.rules.mend.share * 1.5 || Object.keys(me.sts).length > 0;
     case 'thorns': { const foeLeft = foe.act ? foe.at - t : 0, foeBig = !!foe.act && foe.act.kind !== 'light'; return (foeBig && foeLeft > v.chargeOf(me, s)) || v.gauge(me) >= (2 / 3) * v.rules.gauge.max; }
     case 'frenzy': return foe.hp / foe.maxHp < 0.7 && me.hp / me.maxHp > 0.4;
-    case 'rally': return [...x.skills, x.heavy].filter((o) => o !== s && !v.usable(o)).length >= 2;
+    // (U-53: the next skill free is worth most when two of one's other skills cannot be paid, whatever they cost)
+    case 'rally': return x.skills.filter((o) => o !== s && !v.usable(o)).length >= 2;
     case 'flurry': return true;
     // the breakers of journal Passe SU1: as soon as ready (not raised again while their mark holds); a daze never on a fighter already down
     case 'daze': return !foe.broken;
@@ -816,8 +867,19 @@ export function heavyWhen(v: AutoView, x: AutoFighter): boolean {
   if (foe.act && foe.act.kind !== 'light' && foe.at >= land) return true;
   return foe.openUntil - t >= tc || me.x.style?.heavy === 'ready';
 }
-/** The automatic every fighter plays (SY-01), by its plan (SY-08; a fighter without one, every line 'auto'): its skills (planChoice), else its heavy blow
- *  (heavyWhen), else its light attack. */
-export const autoDecider: AutoDecider = (v, x) => planChoice(v, x, x.tactic) ?? (heavyWhen(v, x) ? x.heavy : x.light);
+/** The plan alone (SY-01), by its plan (SY-08; a fighter without one, every line 'auto'): its skills (planChoice), else its heavy blow (heavyWhen), else its light attack: the greedy
+ *  way, a skill as soon as it can be paid (a brawler's, whose style swings its heavy blow as soon as it is ready) */
+export const autoGreedy: AutoDecider = (v, x) => planChoice(v, x, x.tactic) ?? (heavyWhen(v, x) ? x.heavy : x.light);
+/** The patient way (the operator's U-29, journal Passe CC10, the bench's `patient`): a fighter that carries a skill of `pa.keep` points or more keeps enough points to pay it: a
+ *  cheaper skill leaves only if `keep` points remain after it, or the fighter is at the cap (a point more would be lost) */
+export const autoPatient: AutoDecider = (v, x) => planChoice(patientView(v, x), x, x.tactic) ?? (heavyWhen(v, x) ? x.heavy : x.light);
+/** the view the patient way reads: the cheap skills out of reach while the points to pay a dear one would be lost (the laboratory's own tactics read it too, tools/auto-tactics.mjs) */
+export function patientView(v: AutoView, x: AutoFighter): AutoView {
+  const K = v.rules.pa.keep;
+  if (!x.skills.some((s) => (s.price ?? 0) >= K)) return v;
+  return { ...v, usable: (a) => v.usable(a) && ((a.kind !== 'skill' || (a.price ?? 0) >= K) || v.me.pa - (v.me.free ? 0 : a.price ?? 0) >= K || v.me.pa >= v.rules.pa.cap) };
+}
+/** The automatic every fighter plays: the patient way, a brawler's (its style's heavy blow 'ready') the greedy one */
+export const autoDecider: AutoDecider = (v, x) => (x.style?.heavy === 'ready' ? autoGreedy(v, x) : autoPatient(v, x));
 
 export const DECIDERS: Record<AutoBrain, AutoDecider> = { player: autoDecider, rival: autoDecider };

@@ -92,7 +92,7 @@ test('a spell takes hold when the duel says: the effect\'s own clock reaches its
 
 test('the marks are the states the cards show, at every step of a duel, and a state renewed does not come again', () => {
   let marked = 0, renewed = 0;
-  for (const foe of RIVALS) for (const seed of [1337, 7]) {
+  for (const foe of RIVALS) for (const seed of [1337, 7, 1, 2, 3, 4]) {
     const { replay } = duel(foe, seed);
     const since = {};
     while (!replay.over) {

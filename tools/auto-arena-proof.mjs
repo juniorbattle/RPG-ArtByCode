@@ -128,7 +128,8 @@ try {
 
   // 1b. the cinematics
   const CI = await server.ssrLoadModule('/src/arena/cine.ts'), { FOE_SKILLS } = await server.ssrLoadModule('/src/combat/v2duel.ts');
-  const CASES = [['marek', 1337, ''], ['rhosk', 1337, ''], ['rhosk', 1337, 't3,t4,k_sunder,s1'], ['ilse', 2, ''], ['marek', 1, '']];
+  // (marek 13 joined with the action points, journal Passe CC10: marek 1337 plays no cinematic any more and the « Skip » check below needs one)
+  const CASES = [['marek', 13, ''], ['marek', 1337, ''], ['rhosk', 1337, ''], ['rhosk', 1337, 't3,t4,k_sunder,s1'], ['ilse', 2, ''], ['marek', 1, '']];
   for (const [foe, seed, kit] of CASES) {
     const tag = `${foe} ${seed}${kit ? ' ' + kit : ''}`, page = await b.newPage(), errors = [];
     await prepare(page);
@@ -176,7 +177,7 @@ try {
       check(x.calm === REDUCED && wall > 1.4 && wall < 4.5, `${tag} #${k + 1}: ${x.calm ? 'the calm version' : 'the full version'}, ${wall.toFixed(2)} s watched`);
     });
     check(errors.length === 0, `${tag}: no page error${errors.length ? `: ${errors.slice(0, 2).join(' | ')}` : ''}`);
-    if (foe === 'marek' && seed === 1337) {
+    if (foe === 'marek' && seed === 13) {
       // « Skip » in a cinematic cuts it, the duel goes on; ×2 plays it twice as fast
       const sk = await page.evaluate((t0) => {
         const A = window.__arena; A.auto.seek(Math.max(0, t0 - 1)); A.onEvents(A.auto.drain()); A.paused = false; A.moment = false; A.speed = 1;

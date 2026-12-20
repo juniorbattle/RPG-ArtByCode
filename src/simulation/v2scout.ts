@@ -6,7 +6,7 @@ import { GENERICS } from '../narrative/generics';
 import { tx, word, skillName, type TextKey } from '../narrative/text';
 import { pendingFinal } from '../tournament/v2calendar';
 import { stageOf, type Stage } from '../combat/stats';
-import { AUTO_BRUTE, AUTO_FOES, AUTO_ROLES, AUTO_STYLES, autoKitStates, autoPlanOf, autoRivalLevel } from '../combat/autoData';
+import { AUTO_FOES, AUTO_ROLES, AUTO_STYLES, autoKitStates, autoPlanOf } from '../combat/autoData';
 import type { AutoCond, AutoRole, AutoStateId } from '../combat/auto';
 import { FOE_SKILLS } from '../combat/v2duel';
 
@@ -59,9 +59,6 @@ export function nextBoutOf(s: GameState): { foe: string; day: number; stage: Sta
   const f = pendingFinal(s);
   return f?.foe ? { foe: f.foe, day: f.day, stage: 2 } : null;
 }
-
-/** the uses each skill of a rival has in a bout at this stage (PB-2: a rival's level 1, 2, 3 at the pool, the bracket, the final) */
-export const usesAt = (stage: Stage): number => AUTO_BRUTE.uses[autoRivalLevel(stage) - 1] ?? 2;
 
 /** a role in words (the skills page's « role: exploit »), keys written whole (tests/texts.test.mjs) */
 export const ROLE_WORD: Record<AutoRole, TextKey> = {

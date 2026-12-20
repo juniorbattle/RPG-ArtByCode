@@ -273,5 +273,5 @@ test('EQ-13: the trial `states=` of the harmful states is gone; `weapon=` wears 
   // the weapon given by id carries its state in the duel Ren fights
   const AV = null; void AV;
   const ren = AD.autoRen({ hp: 300, atk: 14, def: 10, end: 10, viv: 10 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }, { weapon: 'viper-blade', gear: ['viper-blade'] });
-  assert.deepEqual(ren.gfx.inflict, { state: 'poison', chance: 0.12 }); assert.deepEqual(AD.autoLight('viper-blade').hits ?? AD.AUTO_WEAPONS['viper-blade'].hits, AD.AUTO_WEAPONS['imported-blade'].hits);
+  assert.deepEqual(ren.gfx.inflict, { state: 'poison', chance: 0.12 }); assert.deepEqual(AD.autoLight('viper-blade').hits, AD.autoLight('imported-blade').hits, 'the imported blade\'s blows (RC-1: three hits at most, whatever the weapon)');
 });

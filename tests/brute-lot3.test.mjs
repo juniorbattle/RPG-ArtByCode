@@ -72,7 +72,6 @@ test('the scouting by tiers: nothing seen, the style at a first watch or a bout 
   const heard = structuredClone(s0); heard.v2.heard = { vessa: { day: 1, src: 'lio', form: 'steady', plan: 'same' } };
   assert.deepEqual(SC.scoutLines(heard, 'vessa'), SC.scoutLines(s0, 'vessa'));
   assert.equal(SC.kitText, undefined); assert.equal(SC.kitKnown, undefined);
-  assert.equal(SC.usesAt(2), AD.AUTO_BRUTE.uses[AD.autoRivalLevel(2) - 1]);
   // the match sheet's word and the board's follow (a version 2 game)
   assert.equal(U.foeIntel(w2, 'vessa'), SC.scoutLines(w2, 'vessa').join(' '));
   // today's game: one watch, the old refusal

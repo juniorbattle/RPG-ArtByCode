@@ -24,8 +24,10 @@ export const AUTO_CADENCE = { charge: 1.8, power: 3.2, gap: 3, effect: 3 };
  *  light hit's 14), two Estocs a pool bout. The light attack ×1.75 (DB5-5's 1 % of a bar of 600 made 1.75 %), the heavy blow ×1.5 (`AUTO_SKILLS.heavy.powerK`), every
  *  skill ×0.55 (`AUTO_BRUTE.usePower` 0.66 for the model's 1.2) */
 export const AUTO_WEIGHT = { light: 1.75, heavy: 1.5, skills: 0.55 };
-/** the light attack: 1.2 s of charge at Speed 10, its power 6 (DB5-5) × AUTO_WEIGHT.light, each of its hits one blow to the gauge (RY-3) */
-export const AUTO_LIGHT = { charge: 1.2, power: POWER.light * AUTO_WEIGHT.light, gauge: 1 };
+/** the light attack (the operator's BN-1 « 1,25 s » and RC-1, journal Passes CC9 / CC10): its charge 1.25 s on the bar at Speed 10 (`charge`, real seconds: the rules' `lightCharge` is 1), its power
+ *  6 (DB5-5) × AUTO_WEIGHT.light, each of its hits one blow to the gauge (RY-3); `before` the light attack of before the action points (1.2 s × the cadence × 1.35, 2.92 s at Speed 10): the value
+ *  of its second is kept (autoLight rescales its power and its gauge by the cycle it really takes), `hits` the most hits one attack holds (RC-1: the first certain, each next one a chance by Speed) */
+export const AUTO_LIGHT = { charge: 1.25, power: POWER.light * AUTO_WEIGHT.light, gauge: 1, hits: 3, before: 1.2 * AUTO_CADENCE.charge * 1.35 };
 /** Ren's weapons' enchaînements (AC-02, « l'arme de Ren »): the hits of the light attack, each one's share of its power and gauge, the gap between them (s) */
 export const AUTO_WEAPONS: Record<string, { hits: readonly number[]; gap: number }> = {
   // balanced again on the same rules for every fighter (SY-06, the test of AC-12, journal Passe SL1): the training sword and the imported blade heavier, the sabre's
@@ -112,35 +114,17 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   b_rend: { family: 'offensive', powerK: 1.3, gaugeK: 1.3 }, b_wind: { family: 'offensive', gaugeK: 1.3 }, b_hobble: { family: 'offensive', gaugeK: 1.3 },
   b_crack: { family: 'offensive', gaugeK: 1.3, pierce: true }, b_daze: { family: 'offensive', powerK: 0.8, gaugeK: 1 },
 };
-/** DB5-3 « 5 × le temps de charge » (A3): the heavy blow comes back this many times its charge time at level 1 after its charge begins (SY-02); the skills since
- *  PB-1 their gap between two uses (AUTO_BRUTE.gap) */
+/** DB5-3 « 5 × le temps de charge » (A3): the heavy blow comes back this many times its charge time at level 1 after its charge begins (SY-02); the skills have no pause since
+ *  the action points (the operator's PQ-16, journal Passe CC10) */
 export const AUTO_COOLDOWN = 5;
 
 // ------------------------------------------------------------------------------------------------------------------------------- the model « La Brute »
 
-/** The model's numbers on the skills (the operator's PB-1 « Construire ce modèle » and PB-2 « 2, 2, 3, 3, 4 selon le niveau », journal Passe CF3; the
- *  laboratory's BRUTE of BK5, briefs/combat-auto.md § 32.2): a skill's uses per duel by its level (1 to 5); the gap between two uses by its class, fast,
- *  medium or long (the operator's « la recharge sera rapide,moyen,longue »); every skill's charge × (rare now, they come out faster), the exploits' × more
- *  (they hold in an opening); every offensive skill's power × (fewer uses, each heavier); a rival's skills' level at the pool, the bracket, the final. */
+/** The model's numbers on the skills (the operator's PB-1 « Construire ce modèle », decision A3 of 13/11/2026, journal Passe CF3; the laboratory's BRUTE of BK5, briefs/combat-auto.md § 32.2):
+ *  every skill's charge × (rare now, they come out faster), the exploits' × more (they hold in an opening); every offensive skill's power × (each heavier); a rival's skills' level at the
+ *  pool, the bracket, the final. Their uses (PB-2), the gaps between two (PB-1) and the stock that gave them back (NK-20) are gone with the action points (the operator's PQ-16, journal
+ *  Passe CC10): what limits a skill is its price (AUTO_PRICE) and the points a fighter earns. */
 export const AUTO_BRUTE = {
-  // the uses of a SERIES, by the skill's level (PB-2); since the breath (the operator's SF-1 « Par souffle : 2, 2, 3, 3, 4 selon le niveau (décision A3 : change PB-1 et PB-2) »,
-  // journal Passe SO2) no longer a cap per duel: after the last use of a series the skill comes back whole
-  uses: [2, 2, 3, 3, 4] as readonly number[],
-  gap: { R: 8, M: 16, L: 28 },
-  /** the breath (SF-2 « A · 30 secondes », SF-3 « A · Tous les combattants soufflent »): s after the last use of a series before the skill is whole again, in place of its gap
-   *  (the gear's and the advice's delays scale it as they scale the gap); 0 = no breath, the cap per duel of PB-2 (the laboratory's `--set=BRUTE.breath=0`) */
-  breath: 30,
-  /** a skill whose effect LASTS (a ward, a haste, a slow, a load, a hex, a frenzy, a flurry, the sap's wait) and the rule of its series (the workshop of journal Passe SK5, the
-   *  operator's question of 06/12/2026: « certains comme utilisable par 2 avant recharge peuvent aussi priver le rythme »; the laboratory's `--set=BRUTE.lasting.gapK=1`, none of
-   *  it in the game while 0): `usesCap` the most uses of a series (0 = by the level), `gapK` the gap between two uses at least this many times its effect's length (the second
-   *  use never refreshes the first), `breathK` the breath at least this many times its effect's length; `ultUses` the most uses of a series an ultimate takes (0 = by the level) */
-  lasting: { usesCap: 0, gapK: 0, breathK: 0, foeOnly: 0 },
-  ultUses: 0,
-  /** the stock of uses, the game's rule since the operator's NK-20 « Des charges qui reviennent une à une, ×1,3, pour toutes (décision A3 : remplace SF-1 et SF-2, la course recalée) » (journal Passe SK6, replacing SF-1 and SF-2; SF-3 stands: every fighter's skills):
-   *  the uses of a skill (2, 2, 3, 3, 4 by its level) are a STOCK whose spent charges come back one at a time, each this many times the series' average pace (the gap × (uses − 1)
-   *  + the breath, over the uses: a spent charge of a medium skill at level 1 comes back after 30 s), the gap between two uses kept, no breath after the last; `breath` is the
-   *  number the pace is read from. 0 = the breath of SF-1 (the laboratory's `--set=BRUTE.regen=0`) */
-  regen: 1.3,
   // the exploits ×0.36 since journal Passe BE1 (×0.4 in the model: with the opener's opening of 4 s, the Estoc still fits in it)
   // the finisher, an ultimate, charges as the exploits (NC-3: « la charge et le délai de l’Estoc »)
   charge: 0.6, roleCharge: { exploit: 0.6, finisher: 0.6 } as Partial<Record<AutoRole, number>>,
@@ -148,30 +132,49 @@ export const AUTO_BRUTE = {
   usePower: 0.66,
   rivalLevel: [1, 2, 3] as readonly number[],
 };
+/** A skill's price in action points, written data of each skill (the operator's BN-2 « 2 / 3 / 4 » and BN-6, journal Passes CC9 / CC10; § 7.5 of briefs/combat-atb-pa.md: the tier is written, no
+ *  rule reads a pause any more): a technique 2, a technique whose effect lasts (the old long pause: the hastes, the slows, the loads, Second Wind, Remedy, the Reprieve, Reckless Fury, the Rally)
+ *  3, a super 3, an ultimate 4; Wrist Strike and the Feint a notch dearer (BN-6, 3), the Concussion too (4); the rivals' skills the same prices */
+export const AUTO_PRICE: Readonly<Record<string, 2 | 3 | 4>> = {
+  // Ren's start kit and the catalogue's first skills
+  t1: 2, t2: 2, t3: 3, t4: 4, d1: 2, s1: 3,
+  k_sunder: 2, k_feint: 3, k_iron: 2, k_parry: 2, k_cry: 3, k_focus: 3,
+  // the rivals' signatures and their kits
+  m_lunge: 2, m_tempo: 3, m_brace: 2, m_wild: 3, m_grit: 3, m_riposte: 2, m_gild: 3, m_shoulder: 2, m_smite: 4, m_aegis: 2, m_prayer: 3,
+  m_ironfall: 4, m_bulwark: 2, m_resolve: 3, m_cleave: 3, m_roar: 3, m_hide: 2,
+  // the skills of the town fighters (NC-3 to NC-7): the Finishing Blow an ultimate, Wrist Strike a notch dearer (BN-6)
+  n_grace: 4, n_disarm: 2, n_sidestep: 2, n_wind: 3, n_wrist: 3,
+  // the skills of journal Passe SK5
+  q_dust: 2, q_hex: 2, q_palsy: 2, q_remedy: 3, q_thorns: 2, q_fury: 3, q_rally: 3, q_flurry: 2, q_last: 4,
+  // the conditional skills (journal Passe SC2): techniques
+  c_counter: 2, c_topple: 2, c_allin: 2, c_burst: 2, c_chain: 2, c_bash: 2, c_first: 2, c_brink: 3,
+  // the five supers (journal Passe SU2): supers 3, the Concussion 4 (BN-6)
+  b_rend: 3, b_wind: 3, b_hobble: 3, b_crack: 3, b_daze: 4,
+};
 /** each skill's role, its gap's class and what it does besides (Ren's catalogue and the rivals' own; the laboratory's BRUTE_ROLES) */
-export const AUTO_ROLES: Record<string, { role: AutoRole; gap: keyof typeof AUTO_BRUTE.gap; undodge?: boolean; pierce?: boolean; pierceWard?: boolean; unparry?: boolean }> = {
-  t1: { role: 'punish', gap: 'R' }, t2: { role: 'pierce', gap: 'R', pierceWard: true }, t3: { role: 'breaker', gap: 'M', undodge: true }, t4: { role: 'exploit', gap: 'L' },
-  d1: { role: 'ward', gap: 'M' }, s1: { role: 'haste', gap: 'L' },
-  k_sunder: { role: 'opener', gap: 'M' }, k_feint: { role: 'interrupt', gap: 'R', pierce: true }, k_iron: { role: 'ward', gap: 'M' }, k_parry: { role: 'parry', gap: 'M' },
-  k_cry: { role: 'slow', gap: 'L' }, k_focus: { role: 'load', gap: 'L' },
-  m_lunge: { role: 'punish', gap: 'R' }, m_tempo: { role: 'haste', gap: 'L' }, m_brace: { role: 'ward', gap: 'M' },
-  m_wild: { role: 'breaker', gap: 'M' }, m_grit: { role: 'load', gap: 'L' },
-  m_riposte: { role: 'pierce', gap: 'R', pierceWard: true }, m_gild: { role: 'load', gap: 'L' },
-  m_shoulder: { role: 'opener', gap: 'M' },
-  m_smite: { role: 'exploit', gap: 'L' }, m_aegis: { role: 'ward', gap: 'M' }, m_prayer: { role: 'load', gap: 'L' },
-  m_ironfall: { role: 'exploit', gap: 'L' }, m_bulwark: { role: 'ward', gap: 'M' }, m_resolve: { role: 'load', gap: 'L' },
-  m_cleave: { role: 'breaker', gap: 'M', undodge: true }, m_roar: { role: 'slow', gap: 'L' }, m_hide: { role: 'ward', gap: 'M' },
+export const AUTO_ROLES: Record<string, { role: AutoRole; undodge?: boolean; pierce?: boolean; pierceWard?: boolean; unparry?: boolean }> = {
+  t1: { role: 'punish' }, t2: { role: 'pierce', pierceWard: true }, t3: { role: 'breaker', undodge: true }, t4: { role: 'exploit' },
+  d1: { role: 'ward' }, s1: { role: 'haste' },
+  k_sunder: { role: 'opener' }, k_feint: { role: 'interrupt', pierce: true }, k_iron: { role: 'ward' }, k_parry: { role: 'parry' },
+  k_cry: { role: 'slow' }, k_focus: { role: 'load' },
+  m_lunge: { role: 'punish' }, m_tempo: { role: 'haste' }, m_brace: { role: 'ward' },
+  m_wild: { role: 'breaker' }, m_grit: { role: 'load' },
+  m_riposte: { role: 'pierce', pierceWard: true }, m_gild: { role: 'load' },
+  m_shoulder: { role: 'opener' },
+  m_smite: { role: 'exploit' }, m_aegis: { role: 'ward' }, m_prayer: { role: 'load' },
+  m_ironfall: { role: 'exploit' }, m_bulwark: { role: 'ward' }, m_resolve: { role: 'load' },
+  m_cleave: { role: 'breaker', undodge: true }, m_roar: { role: 'slow' }, m_hide: { role: 'ward' },
   // the new skills (NC-3 to NC-7): the Finishing Blow's long gap (the Thrust's), Disarm's medium one and no parry takes it, Sidestep's medium, Second Wind's long,
   // Wrist Strike's fast
-  n_grace: { role: 'finisher', gap: 'L' }, n_disarm: { role: 'strip', gap: 'M', unparry: true }, n_sidestep: { role: 'evade', gap: 'M' },
-  n_wind: { role: 'recover', gap: 'L' }, n_wrist: { role: 'sap', gap: 'R' },
+  n_grace: { role: 'finisher' }, n_disarm: { role: 'strip', unparry: true }, n_sidestep: { role: 'evade' },
+  n_wind: { role: 'recover' }, n_wrist: { role: 'sap' },
   // the skills of journal Passe SK5 (NK-11 « Cette répartition »: who teaches each; NK-12 « Une ultime, la cinématique de l’Estoc »: the Last Stand's rank follows its role; NK-15 « Ces conditions »: one condition a role)
-  q_dust: { role: 'hex', gap: 'M' }, q_hex: { role: 'hex', gap: 'M' }, q_palsy: { role: 'hex', gap: 'M' }, q_remedy: { role: 'mend', gap: 'L' }, q_thorns: { role: 'thorns', gap: 'M' },
-  q_fury: { role: 'frenzy', gap: 'L' }, q_rally: { role: 'rally', gap: 'L' }, q_flurry: { role: 'flurry', gap: 'M' }, q_last: { role: 'laststand', gap: 'L' },
+  q_dust: { role: 'hex' }, q_hex: { role: 'hex' }, q_palsy: { role: 'hex' }, q_remedy: { role: 'mend' }, q_thorns: { role: 'thorns' },
+  q_fury: { role: 'frenzy' }, q_rally: { role: 'rally' }, q_flurry: { role: 'flurry' }, q_last: { role: 'laststand' },
   // the conditional skills (journal Passe SC2): a role each, every one a technique (SK-1)
-  c_counter: { role: 'counter', gap: 'R' }, c_topple: { role: 'topple', gap: 'M' }, c_allin: { role: 'allin', gap: 'M' }, c_burst: { role: 'burst', gap: 'R' },
-  c_chain: { role: 'chain', gap: 'R' }, c_bash: { role: 'bash', gap: 'M' }, c_first: { role: 'first', gap: 'M' }, c_brink: { role: 'reprieve', gap: 'L' },
-  b_rend: { role: 'rend', gap: 'M' }, b_wind: { role: 'winded', gap: 'M' }, b_hobble: { role: 'hobble', gap: 'M', undodge: true }, b_crack: { role: 'crack', gap: 'M', pierce: true }, b_daze: { role: 'daze', gap: 'L' },
+  c_counter: { role: 'counter' }, c_topple: { role: 'topple' }, c_allin: { role: 'allin' }, c_burst: { role: 'burst' },
+  c_chain: { role: 'chain' }, c_bash: { role: 'bash' }, c_first: { role: 'first' }, c_brink: { role: 'reprieve' },
+  b_rend: { role: 'rend' }, b_wind: { role: 'winded' }, b_hobble: { role: 'hobble', undodge: true }, b_crack: { role: 'crack', pierce: true }, b_daze: { role: 'daze' },
 };
 /** a skill's rank (the operator's SK-1 « Adopter ces trois étiquettes », the sheet https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX, journal Passe SK2): its role decides it, without exception: an exploit an ultimate, a breaker a
  *  super, every other skill a technique (a ward and a support never strike: techniques). Its family (offensive, defensive, support) says what it does, its role when
@@ -356,13 +359,15 @@ export function autoKitStates(kitOf: string): { poses: Array<{ state: AutoStateI
 /** a fighter's resistances (its pieces', a rival's own), the states it resists and how much (0 to 1) */
 export const autoResistsOf = (f: Pick<AutoFighter, 'gfx'>): Array<{ state: AutoStateId; k: number }> => (Object.entries(f.gfx?.resist ?? {}) as Array<[AutoStateId, number]>).filter(([, k]) => k > 0).map(([state, k]) => ({ state, k }));
 
-/** a skill under the model (PB-1): its role, its uses at its level (a rival's by its stage), its gap, its power and charge; a parry's ward (a 3 s window that
- *  takes a big blow); a support's effect its role's (the haste, the slow, the load) */
-export function autoBrute(a: AutoAction, level: number, o: { parry?: boolean } = {}): AutoAction {
+/** a skill under the model (PB-1): its role, its price in action points (AUTO_PRICE), its power and charge; a parry's ward (a 3 s window that takes a big blow); a support's effect
+ *  its role's (the haste, the slow, the load) */
+export function autoBrute(a: AutoAction, o: { parry?: boolean } = {}): AutoAction {
   const R = AUTO_ROLES[a.id];
   if (!R) throw new Error(`no role for the skill "${a.id}"`);
-  const role: AutoRole = o.parry ? 'parry' : R.role, B = AUTO_BRUTE, U = AUTO_RULES;
-  const b: AutoAction = { ...a, role, uses: B.uses[clampLevel(level) - 1], cooldown: B.gap[R.gap], ...(B.breath > 0 ? { breath: B.breath } : {}) };
+  const role: AutoRole = o.parry ? 'parry' : R.role, B = AUTO_BRUTE, U = AUTO_RULES, price = AUTO_PRICE[a.id];
+  if (price === undefined) throw new Error(`no price for the skill "${a.id}"`);
+  const b: AutoAction = { ...a, role, price };
+  delete b.cooldown;
   if (R.undodge) b.undodge = true;
   if (R.pierce) b.pierce = true;
   if (R.pierceWard) b.pierceWard = true;
@@ -379,16 +384,6 @@ export function autoBrute(a: AutoAction, level: number, o: { parry?: boolean } =
   else if (role === 'flurry') b.boost = { dur: U.flurry.dur, dmg: 1, gauge: 1 };
   else if (role === 'rally') b.boost = { dur: U.rally.haste, dmg: 1, gauge: 1 };
   else if (role === 'hex' || role === 'mend' || role === 'reprieve') b.boost = { dur: 0, dmg: 1, gauge: 1 };
-  // the rule of a series for an effect that lasts, and for an ultimate (neutral while the knobs are 0)
-  // (`foeOnly`: only what holds the opponent down, a slow, a sap, a hex, and none of one's own protections and boosts)
-  const L = B.lasting, d = (L.usesCap || L.gapK || L.breathK) && (!L.foeOnly || role === 'slow' || role === 'sap' || role === 'hex') ? autoEffectLen(b) : 0;
-  if (d > 0) {
-    if (L.usesCap) b.uses = Math.min(b.uses ?? 99, L.usesCap);
-    if (L.gapK) b.cooldown = Math.max(b.cooldown ?? 0, L.gapK * d);
-    if (L.breathK && b.breath) b.breath = Math.max(b.breath, L.breathK * d);
-  }
-  if (B.ultUses && rankOfRole(role) === 'ultimate') b.uses = Math.min(b.uses ?? 99, B.ultUses);
-  if (B.regen && b.breath && b.uses) { b.regen = B.regen * ((b.cooldown ?? 0) * (b.uses - 1) + b.breath) / b.uses; delete b.breath; }
   return b;
 }
 /** how long a skill's effect lasts (s): its ward, its boost's length, the state a hex puts (the state's own length times the skill's), the sap's wait; 0 for a blow or an instant */
@@ -425,7 +420,7 @@ export function autoSkill(id: string, level: number, effect = 1): AutoAction {
   const d = AUTO_SKILLS[id];
   if (!d) throw new Error(`no skill "${id}" in the catalogue`);
   const lv = clampLevel(level), k = LEVEL_POWER[lv - 1], C = AUTO_CADENCE, c = C.charge;
-  const a: AutoAction = { id, kind: id === 'heavy' ? 'heavy' : 'skill', family: d.family, charge: autoCharge(id, lv) * c, cooldown: AUTO_COOLDOWN * autoCharge(id, 1) * c };
+  const a: AutoAction = { id, kind: id === 'heavy' ? 'heavy' : 'skill', family: d.family, charge: autoCharge(id, lv) * c, ...(id === 'heavy' ? { cooldown: AUTO_COOLDOWN * autoCharge(id, 1) * c } : {}) };
   if (id === 'heavy') a.heavy = true;
   const eff = (e: AutoEffect): AutoEffect => ({ dur: +(e.dur * k * effect * C.effect).toFixed(2), dmg: e.dmg, gauge: e.gauge });
   if (d.ward) a.ward = eff(d.ward);
@@ -435,17 +430,26 @@ export function autoSkill(id: string, level: number, effect = 1): AutoAction {
     if (d.pierce) a.pierce = true;
     if (d.hits) { a.hits = d.hits; a.gap = (d.gap ?? 0.3) * C.gap; }
   }
-  return id === 'heavy' ? a : autoBrute(a, lv);
+  return id === 'heavy' ? a : autoBrute(a);
 }
 /** a fighter's heavy blow (SY-02, A3: « une attaque de base pour tous, avec sa recharge »): the catalogue's heavy attack at a level, its DB5-3 cooldown; `id` its
  *  name on the timeline (Ren's 'heavy', a rival's 'm_heavy') */
 export function autoHeavy(level = 1, id = 'heavy'): AutoAction {
   return { ...autoSkill('heavy', level), id, kind: 'heavy', heavy: true };
 }
-/** a light attack with a weapon's enchaînement, at the cadence (Ren's weapons, or a rival's: AUTO_FOES) */
-export function autoLight(weapon?: string | null, id = 'light', w = AUTO_WEAPONS[weapon ?? ''] ?? AUTO_WEAPONS['training-sword']): AutoAction {
-  const C = AUTO_CADENCE;
-  return { id, kind: 'light', charge: AUTO_LIGHT.charge * C.charge, power: AUTO_LIGHT.power * C.power, gauge: AUTO_LIGHT.gauge, hits: w.hits, gap: w.gap * C.gap };
+/** the expected number of hits of a light attack for a fighter of this Speed (RC-1: the first certain, each next one `chain.perViv` × Speed likely, at most `chain.pmax`, up to `AUTO_LIGHT.hits`) */
+export function autoLightHits(viv: number, R: Pick<typeof AUTO_RULES, 'chain'> = AUTO_RULES): number {
+  const p = Math.min(R.chain.pmax, R.chain.perViv * viv); let e = 1, q = 1;
+  for (let n = 1; n < AUTO_LIGHT.hits; n++) { q *= p; e += q; }
+  return e;
+}
+/** a light attack with a weapon's gap, at the cadence, for a fighter of Speed `viv` (RC-1, journal Passe CC10): its charge 1.25 s at Speed 10 (BN-1) and up to three hits (the weapon's own count
+ *  is gone: the chain draws how many leave); its power and its gauge rescaled so that a second of it is worth what it was (the cycle it takes against the cycle of before, § 4.2 ter: the factor
+ *  of the bench's `prepare`), each hit of the weapon's total shared by the expected number of hits */
+export function autoLight(weapon?: string | null, id = 'light', w = AUTO_WEAPONS[weapon ?? ''] ?? AUTO_WEAPONS['training-sword'], viv = 10): AutoAction {
+  const C = AUTO_CADENCE, n0 = w.hits.length, sum0 = w.hits.reduce((a, b) => a + b, 0), gap = w.gap * C.gap, e = autoLightHits(viv);
+  const cyc0 = AUTO_LIGHT.before + (n0 - 1) * gap, cyc1 = AUTO_LIGHT.charge + (e - 1) * gap, W = cyc1 / cyc0;
+  return { id, kind: 'light', charge: AUTO_LIGHT.charge, power: AUTO_LIGHT.power * C.power * W, gauge: AUTO_LIGHT.gauge * W * (n0 / e), hits: Array.from({ length: AUTO_LIGHT.hits }, () => sum0 / e), gap };
 }
 
 /** a fighter's order when its player has set none (AC-09): the wards and the boosts first (their own conditions decide when they hold), then the offensive
@@ -480,10 +484,10 @@ export function autoOrderOf(kit: AutoKit): string[] {
  *  drill); what a state adds on top (the injury's share of his health, the night's tampering, his gear's share on a ward's length); the pieces he wears
  *  (`gear`: their effects, AUTO_GEAR_FX) and their Speed points (`pieceViv`: counted at AUTO_PIECE_VIV in the duel) */
 export function autoRen(stats: FighterStats, kit: AutoKit, o: { weapon?: string | null; hpShare?: number; taken?: number; effect?: number; brain?: AutoBrain; gear?: readonly (string | null | undefined)[]; pieceViv?: number } = {}): AutoFighter {
-  const order = autoOrderOf(kit), tactic = autoTacticOf(kit, order);
+  const order = autoOrderOf(kit), tactic = autoTacticOf(kit, order), viv = o.pieceViv ? stats.viv - (1 - AUTO_PIECE_VIV) * o.pieceViv : stats.viv;
   return {
-    id: 'ren', side: 'ren', hp: stats.hp * (o.hpShare ?? 1), atk: stats.atk, def: stats.def, end: stats.end, viv: o.pieceViv ? stats.viv - (1 - AUTO_PIECE_VIV) * o.pieceViv : stats.viv, tempo: 10,
-    taken: o.taken ?? 1, light: autoLight(o.weapon), heavy: autoHeavy(kit.levels.heavy ?? 1),
+    id: 'ren', side: 'ren', hp: stats.hp * (o.hpShare ?? 1), atk: stats.atk, def: stats.def, end: stats.end, viv, tempo: 10,
+    taken: o.taken ?? 1, light: autoLight(o.weapon, 'light', undefined, viv), heavy: autoHeavy(kit.levels.heavy ?? 1),
     skills: order.map((id) => autoSkill(id, kit.levels[id] ?? 1, o.effect ?? 1)), brain: o.brain ?? 'player', ...(tactic ? { tactic } : {}),
     ...(o.gear ? { gfx: autoGearFx(o.gear) } : {}),
   };
@@ -583,17 +587,17 @@ const styleOfId = (k: string) => AUTO_STYLES[k] ?? AUTO_TOWN_KITS[k]?.style ?? A
 export const autoRivalLevel = (stage: Stage): number => AUTO_BRUTE.rivalLevel[stage] ?? 1;
 /** a rival's actions on the common tables: its light attack with its weapon, its heavy blow, its skills (at the cadence, under the model at the stage's level:
  *  autoBrute) in its order (the wards, the supports, then the offensive skills from the strongest) */
-export function autoFoeActions(kitOf: string, stage: Stage = 0): Pick<AutoFighter, 'light' | 'heavy' | 'skills'> {
+export function autoFoeActions(kitOf: string, stage: Stage = 0, viv = 10): Pick<AutoFighter, 'light' | 'heavy' | 'skills'> {
   const K = kitOfId(kitOf), C = AUTO_CADENCE, c = C.charge, parry = (styleOfId(kitOf) as { parry?: readonly string[] }).parry ?? [];
   const skills = K.skills.map((s): AutoAction => {
-    const a: AutoAction = { id: s.id, kind: 'skill', family: s.family, charge: s.charge * c, cooldown: AUTO_COOLDOWN * s.charge * c };
+    const a: AutoAction = { id: s.id, kind: 'skill', family: s.family, charge: s.charge * c };
     if (s.ward) a.ward = { ...s.ward, dur: +(s.ward.dur * C.effect).toFixed(2) };
     else if (s.boost) a.boost = { ...s.boost, dur: +(s.boost.dur * C.effect).toFixed(2) };
     else { a.power = POWER.thrust * (s.charge / autoCharge('t4', 1)) * C.power; a.gauge = GAUGE_SKILL * (s.gaugeK ?? 1); }
-    return autoBrute(a, autoRivalLevel(stage), { parry: parry.includes(s.id) });
+    return autoBrute(a, { parry: parry.includes(s.id) });
   });
   const off = skills.filter((s) => !s.ward && !s.boost).map((s, i) => ({ s, i })).sort((a, b) => (b.s.power ?? 0) - (a.s.power ?? 0) || a.i - b.i).map((z) => z.s);
-  return { light: autoLight(null, 'm_light', K.weapon), heavy: autoHeavy(1, 'm_heavy'), skills: [...skills.filter((s) => s.ward), ...skills.filter((s) => s.boost), ...off] };
+  return { light: autoLight(null, 'm_light', K.weapon, viv), heavy: autoHeavy(1, 'm_heavy'), skills: [...skills.filter((s) => s.ward), ...skills.filter((s) => s.boost), ...off] };
 }
 
 /** a rival or a generic fighter as a fighter: its sheet for the bout (autoRaceSheet), its kit (`kitOf`: its own, a generic fighter's rival's) at the bout's stage
@@ -601,7 +605,7 @@ export function autoFoeActions(kitOf: string, stage: Stage = 0): Pick<AutoFighte
  *  fighter's (SY-01); its plan (`plan`, GP-15: the index of AUTO_PLANS it plays now, the pool's by default; a generic fighter plays its rival's first plan, a
  *  townsperson its weapon kit's tactic) */
 export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; brain?: AutoBrain; side?: 'ren' | 'foe'; stage?: Stage; plan?: number } = {}): AutoFighter {
-  const kitOf = o.kitOf ?? (AUTO_FOES[id] ? id : 'marek'), acts = autoFoeActions(kitOf, o.stage ?? 0), S = styleOfId(kitOf);
+  const kitOf = o.kitOf ?? (AUTO_FOES[id] ? id : 'marek'), acts = autoFoeActions(kitOf, o.stage ?? 0, sheet.viv), S = styleOfId(kitOf);
   const style: AutoStyle | undefined = S ? { dodge: S.dodge, guard: S.guard, ...(S.heavy ? { heavy: S.heavy } : {}) } : undefined;
   const plan = AUTO_PLANS[kitOf] ? autoPlanOf(kitOf, o.plan ?? 0) : S.tactic;
   // a style's harmful state on its weapon's blows and its resistances (GE-6 « Ces porteurs et ces résistances »)
@@ -629,11 +633,11 @@ export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; br
  *  held out, seeds 101 to 300); then once more, last, with the gold and the gear of the operator's chantier 5 (the sheet https://claude.ai/artifact/Eg4nNbYLtAaCfngnEKZLGs read
  *  back fourteen of fourteen at the recommendation, EQ-12 « Le planificateur, la référence et le curieux ; recaler la course (PB-3 appliquée) », journal Passes GP5-2 / GP5-3: the
  *  catalogue revised, the shops' prices by stage that make the planner's later purchases dearer, the pieces of the end and Clerk Odo's advance in the laboratory's policies): the
- *  pool's factors rose with the planner's day-2 gear, the bracket's and the final's fell with its dearer day-6 purchases; PB-3 applied, not changed); then once more with the winner's cards of the operator's CL-2 (journal Passe CV1: three cards offered, one taken, the planner taking it at random; only the bracket's and the final's factors moved, 1.164 to 1.232 and 1.464 to 1.554: the pool's day-2 fit reads the planner's bouts before any card and its slope is SL1-1's; 1.232 / 1.583 for two cards, 1.242 / 1.583 for four, `tools/auto-cards.mjs fit`; PB-3 applied, not changed); then once more with the breath of the operator's SF-1 to SF-3 (journal Passe SO2: 30 s for every fighter, the power per use kept, SF-4 A; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the pool's factors moved little, vessa 1.291 to 1.153, marek 0.928 to 0.885, rhosk 1.361 to 1.493, the bracket's and the final's 1.232 to 1.349 and 1.554 to 1.672; PB-3 applied, not changed); then once more with the stock of uses of the operator's NK-20 (journal Passe SK6: a use spent comes back one at a time, ×1.3, for every skill of every fighter, replacing the series and its breath, and the two spells at 12 s, NK-21; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the rivals use their skills more often too, so the pool's factors fell, vessa 1.153 to 1.047, tobin 1.487 to 1.182, rhosk 1.493 to 1.112, marek 0.885 to 0.723, the bracket's and the final's rose, 1.349 to 1.623 and 1.672 to 2.281, over those lower norms; PB-3 applied, not changed). */
+ *  pool's factors rose with the planner's day-2 gear, the bracket's and the final's fell with its dearer day-6 purchases; PB-3 applied, not changed); then once more with the winner's cards of the operator's CL-2 (journal Passe CV1: three cards offered, one taken, the planner taking it at random; only the bracket's and the final's factors moved, 1.164 to 1.232 and 1.464 to 1.554: the pool's day-2 fit reads the planner's bouts before any card and its slope is SL1-1's; 1.232 / 1.583 for two cards, 1.242 / 1.583 for four, `tools/auto-cards.mjs fit`; PB-3 applied, not changed); then once more with the breath of the operator's SF-1 to SF-3 (journal Passe SO2: 30 s for every fighter, the power per use kept, SF-4 A; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the pool's factors moved little, vessa 1.291 to 1.153, marek 0.928 to 0.885, rhosk 1.361 to 1.493, the bracket's and the final's 1.232 to 1.349 and 1.554 to 1.672; PB-3 applied, not changed); then once more with the stock of uses of the operator's NK-20 (journal Passe SK6: a use spent comes back one at a time, ×1.3, for every skill of every fighter, replacing the series and its breath, and the two spells at 12 s, NK-21; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: the rivals use their skills more often too, so the pool's factors fell, vessa 1.153 to 1.047, tobin 1.487 to 1.182, rhosk 1.493 to 1.112, marek 0.885 to 0.723, the bracket's and the final's rose, 1.349 to 1.623 and 1.672 to 2.281, over those lower norms; PB-3 applied, not changed); then once more with the action points of the operator's PQ-16 (journal Passe CC10, lot L1: a skill costs points, no stock of uses, no gap; the light attack 1.25 s and a chain of three hits at most; `tools/auto-lab.mjs fit`, seeds 1 to 100 and 301 to 400: vessa 1.047 to 0.938, cassius 1.039 to 1.098, orla 0.824 to 0.75, ilse 0.808 to 0.973, marek 0.723 to 0.845, rhosk 1.112 to 1.232, tobin 1.182 unchanged, the bracket's and the final's 1.623 to 1.31 and 2.281 to 1.717; held out, seeds 101 to 200: the planner 47 % in the semi-final, 54 % in the final, 25 % of titles, the reference 20 %, the curious 38 %; the planner's bouts 90 / 154 / 185 s; PB-3 applied, not changed; the race is fitted again at lot L4 with the critical hit and the reactions). */
 export const AUTO_RACE = {
-  norm: { vessa: 1.047, tobin: 1.182, cassius: 1.039, orla: 0.824, ilse: 0.808, marek: 0.723, rhosk: 1.112 } as Record<string, number>,
+  norm: { vessa: 0.938, tobin: 1.182, cassius: 1.098, orla: 0.75, ilse: 0.973, marek: 0.845, rhosk: 1.232 } as Record<string, number>,
   pool: [1, 1.075, 1.15] as readonly number[],
-  stage: { 1: 1.623, 2: 2.281 } as Record<1 | 2, number>,
+  stage: { 1: 1.31, 2: 1.717 } as Record<1 | 2, number>,
   prepFrom: 20, prepPer: 25,
 };
 /** a bout's round of the pool by its day: day 2 the first, day 4 the second, day 5 the third (a challenge of the pool by its day) */

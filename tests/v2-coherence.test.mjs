@@ -50,7 +50,8 @@ test('the signs come strictly before the attempt they announce: a slot at least 
   // (since the gold and the gear of the operator's chantier 5 and the race fitted last, journal Passe GP5-3: the attempt in the diligent game of seed 35, one of 80)
   // (since the breath of the operator's SF-1 to SF-3, journal Passe SO2: the attempt in the diligent games of seeds 47, 55 and 69, three of the first 70)
   // (since the stock of uses of the operator's NK-20 and the race fitted for it, journal Passe SK6: the attempt in the diligent games of seeds 42, 49, 64 and 89, four of the first 90)
-  for (const g of [...Object.values(games), diligent, L.autoplay(42, L.POLICIES.diligent, 'Ren', 600, 'v2')]) {
+  // (since the action points and the race fitted again, journal Passe CC10: the attempt in the diligent games of seeds 10, 47, 54, 69, 72 and 91, six of the first 100)
+  for (const g of [...Object.values(games), diligent, L.autoplay(10, L.POLICIES.diligent, 'Ren', 600, 'v2'), L.autoplay(47, L.POLICIES.diligent, 'Ren', 600, 'v2')]) {
     const at = (id) => { const e = g.state.log.find((x) => x.id === id); return e ? slotNumber(e) : null; };
     const t = at('v2-gear-tamper'); if (t === null) continue;
     attempts++; assert.ok(at('v2-sign-armourer') < at('v2-sign-locker') && at('v2-sign-locker') < t, `seed ${g.seed}`);

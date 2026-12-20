@@ -15,9 +15,10 @@ import { hashString, mix32 } from '../core/rng';
 /** the fighter the player trains against (EN-1) */
 export const TRAIN_FOE = 'corvin';
 /** a pupil's strength, whatever the player's own: Master Corvin's five numbers are Ren's own × this (his kit and weapon are his), so the bout is the same sort of bout for a
- *  game at its start and for one late (measured by tools/training-lab.mjs: Ren by the plan wins 56 % of them at the start, 92 % with a 1.5 times stronger sheet; about two
- *  minutes), never a mannequin and never a bout the plan cannot lose */
-export const TRAIN_MIRROR = 1.2;
+ *  game at its start and for one late (measured by tools/training-lab.mjs: Ren by the plan wins about half of them at the start, 92 % and more with a 1.5 times stronger sheet; about
+ *  two minutes), never a mannequin and never a bout the plan cannot lose. 1.2 under the former rules (46 to 58 %); 1.1 since the action points (journal Passe CC10: at 1.2 the plan won
+ *  8 to 14 %, at 1.1 38 to 53 %, 145 s) */
+export const TRAIN_MIRROR = 1.1;
 
 /** Ren and Master Corvin as the training builds them from a game's state, now (the kit, the order, the gear and the stats the player has; what is set on the training's sheet is
  *  never kept: the state given is the page's copy). The training is played by hand whatever the kit's mode says; `hand: false` is the plan's duel, the measure of Corvin's
@@ -49,7 +50,8 @@ export function lessonsInScript(r: AutoResult, ren: AutoFighter, foe: AutoFighte
   const koAt = log.find((e) => e.hp !== undefined && e.hp <= 0)?.t ?? Infinity;
   for (const [i, e] of log.entries()) {
     if (e.t >= koAt) break;
-    if (e.ev === 'afflict' || e.ev === 'tick') continue;
+    // the points' lines (journal Passe CC10) are no blow: a `pay` between a charge and its blow must not make the blow look like a later one of a chain
+    if (e.ev === 'afflict' || e.ev === 'tick' || e.ev === 'pay' || e.ev === 'refuse') continue;
     if (e.ev === 'charge') { fresh[e.who] = true; if (e.who === ren.id && e.act !== ren.light.id) put('charge', e.t); continue; }
     if (e.ev === 'break') { put('break', e.t); continue; }
     if (e.ev === 'clash') { if (!e.beat) put('clash', e.t); continue; }

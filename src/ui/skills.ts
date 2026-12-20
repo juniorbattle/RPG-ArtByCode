@@ -89,7 +89,7 @@ function whenLine(role: AutoRole | undefined): string {
     : role === 'topple' ? tx('ui.skill.whenTopple', { k: num(w.topple.mul), g: num(w.topple.gauge), pct: Math.round(w.topple.above * 100) })
     : role === 'allin' ? tx('ui.skill.whenAllin', { k: num(w.allin.mul) })
     : role === 'burst' ? tx('ui.skill.whenBurst', { k: num(w.burst.mul), win: w.burst.disarmed })
-    : role === 'chain' ? tx('ui.skill.whenChain', { k: num(w.chain.mul), win: w.chain.win })
+    : role === 'chain' ? tx('ui.skill.whenChain', { k: num(w.chain.mul), win: w.chain.win, price: w.chain.price })
     : role === 'bash' ? tx('ui.skill.whenBash', { k: num(w.bash.mul), g: num(w.bash.gauge) })
     : role === 'first' ? tx('ui.skill.whenFirst', { k: num(w.first.mul), pct: Math.round(w.first.above * 100) }) : '';
   return line ? ` ${line}` : '';
@@ -104,10 +104,8 @@ function cmpHtml(now: SkillFigures, next: SkillFigures | null, level: number): s
     now.gauge ? row(tx('ui.skill.gauge'), now.gauge, next?.gauge) : '',
     now.dur ? row(tx('ui.skill.length'), now.dur, next?.dur, ' s') : '',
     row(tx('ui.skill.charge'), now.charge, next?.charge, ' s'),
-    // its uses in a bout by its level and the gap between two (PB-2; lot 2 of « La Brute »)
-    now.uses ? row(tx('ui.skill.uses'), now.uses, next?.uses) : '',
-    now.gapS ? row(tx('ui.skill.gap'), now.gapS, next?.gapS, ' s') : '',
-    now.regenS ? row(tx('ui.skill.regen'), now.regenS, next?.regenS, ' s') : '',
+    // its price in action points (the operator's PQ-16, journal Passe CC10)
+    now.price ? row(tx('ui.skill.price'), now.price, next?.price) : '',
   ];
   return `<div class="pm-cmp"><span class="h"></span><span class="h">${next ? tx('ui.wares.now') : ''}</span><span class="h">${next ? cap(tx('v2.skills.level', { level })) : ''}</span><span class="h"></span>${rows.join('')}</div>`;
 }
@@ -255,7 +253,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
       return `<div class="sk-slot free"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(was)}"><span class="n">${n}</span><b>${esc(tx('ui.sk.free'))}</b><small>${esc(tx('ui.sk.freeHint', { name: skillName(was) }))}</small></button></div>`;
     }
     const t = autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[], foe).find((x) => x.id === id);
-    const meta = `${cap(tx(FAMILY[famOf(id)]))} · ${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.uses', { n: t?.uses ?? 0, gap: num(t?.gapS ?? 0), regen: num(t?.regenS ?? 0) })}`;
+    const meta = `${cap(tx(FAMILY[famOf(id)]))} · ${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.price', { n: t?.price ?? 0 })}`;
     const cond = m ? tx('ui.sk.byHand') : tx('ui.sk.cond', { cond: tx(COND_TEXT[condOf(host.state(), id, foe)]) });
     return `<div class="sk-slot${S.pick !== null ? ' armed' : ''}"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(id)}" aria-label="${k + 1}. ${esc(skillName(id))} · ${esc(meta)} · ${esc(cond)}"><span class="n">${n}</span><b>${esc(skillName(id))}</b><small>${esc(meta)}</small></button>`
       + (m ? `<p class="cd">${esc(cond)}</p>` : `<button type="button" tabindex="-1" class="cd chip" data-cd="${k}" title="${esc(cond)}"><span class="pre">${esc(tx('ui.sk.cond', { cond: '\u0001' }).split('\u0001')[0])}</span>${esc(tx(COND_TEXT[condOf(host.state(), id, foe)]))}</button>`)

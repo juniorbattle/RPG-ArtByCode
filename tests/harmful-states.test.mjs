@@ -26,7 +26,7 @@ const A = (o = {}) => ({ id: 'light', kind: 'light', charge: 1, power: 100, gaug
 const noHeavy = () => A({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 });
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: A(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', light: A({ charge: 1e7, power: 1 }), brain: 'rival', ...o });
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && !Array.isArray(v)) r[k] = { ...r[k], ...v }; else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && !Array.isArray(v)) r[k] = { ...r[k], ...v }; else r[k] = v; } return r; };
 const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, ...o });
 
 test('GE-1 / GE-2 / GE-3 and GC-1 / GC-3: six states and their numbers, a state never ends a duel; the decisions quoted where they are built', () => {
@@ -123,9 +123,9 @@ test('the burn: through a guard, no doses, a share a second for its length, rene
 });
 
 test('the blindness: the blinded fighter\'s hits miss by their own keyed draw, told as dodged with a miss; a big action missed opens its striker; the draws of the rest unchanged', () => {
-  const blindFoe = A({ id: 'sand', kind: 'skill', role: 'punish', charge: 1, power: 1, uses: 1, cooldown: 99, inflict: { state: 'blind', chance: 1 } });
+  const blindFoe = A({ id: 'sand', kind: 'skill', role: 'punish', charge: 1, power: 1, price: 1, cooldown: 99, inflict: { state: 'blind', chance: 1 } });
   // the opponent blinds Ren at once, then Ren strikes 6 s long: about a third of his hits miss
-  const big = A({ id: 'big', kind: 'skill', role: 'punish', charge: 0.5, power: 50, uses: 99, cooldown: 0.5 });
+  const big = A({ id: 'big', kind: 'skill', role: 'punish', charge: 0.5, power: 50, price: 0, cooldown: 0.5 });
   const ren = fighter({ light: A({ charge: 0.2, hits: [0.5, 0.5] }) }), bigRen = fighter({ light: A({ charge: 0.2 }), skills: [big], tactic: ['ready'] });
   let miss = 0, all = 0, opened = 0;
   for (let seed = 1; seed <= 40; seed++) {
@@ -145,9 +145,9 @@ test('the blindness: the blinded fighter\'s hits miss by their own keyed draw, t
 
 test('the bleeding: each action its fighter starts costs its share by dose, two doses at most', () => {
   const S = AU.AUTO_RULES.states.bleed;
-  const cut = A({ id: 'cut', kind: 'skill', role: 'punish', charge: 0.5, power: 1, uses: 2, cooldown: 0.5, inflict: { state: 'bleed', chance: 1 } });
+  const cut = A({ id: 'cut', kind: 'skill', role: 'punish', charge: 0.5, power: 1, price: 1, inflict: { state: 'bleed', chance: 1 } });
   const foe = dummy({ skills: [cut], tactic: ['ready'] }), ren = fighter({ hp: 100000, light: A({ charge: 1.5, power: 1 }) });
-  const r = duel(ren, foe, 4, rules({ maxT: 12 }));
+  const r = duel(ren, foe, 4, rules({ maxT: 12, pa: { start: 2, hit: 0 } }));
   const af = r.log.filter((e) => e.ev === 'afflict' && e.who === 'b'), ticks = r.log.filter((e) => e.ev === 'tick' && e.state === 'bleed');
   assert.deepEqual(af.map((e) => e.dose), [1, 2]);
   // the oracle: a tick right after each of Ren's charges in the bleeding's length, at the doses then
@@ -186,7 +186,7 @@ test('GE-8: the arena reads the states (the card, the words, the number of a tic
   for (const t of [H.AUTO_TEXTS_EN, H.AUTO_TEXTS_FR]) { assert.deepEqual(Object.keys(t.states).sort(), ['bleed', 'blind', 'burn', 'curse', 'paralysis', 'poison']); assert.ok(t.missed); assert.ok(t.ultMiss.missed); }
   assert.deepEqual([H.AUTO_TEXTS_FR.states.poison, H.AUTO_TEXTS_FR.states.burn, H.AUTO_TEXTS_FR.states.blind, H.AUTO_TEXTS_FR.states.bleed, H.AUTO_TEXTS_FR.states.curse, H.AUTO_TEXTS_FR.states.paralysis, H.AUTO_TEXTS_FR.frozen, H.AUTO_TEXTS_FR.missed], ['Poison', 'Brûlure', 'Aveuglé', 'Saignement', 'Maudit', 'Paralysé', 'Figé', 'Manqué']);
   // the replay: a duel with each state; its card's states as the script leaves them, a tick told with its damage, a miss told with its flag
-  const blind = A({ id: 'sand', kind: 'skill', role: 'punish', charge: 1, power: 1, uses: 9, cooldown: 3, inflict: { state: 'blind', chance: 1 } });
+  const blind = A({ id: 'sand', kind: 'skill', role: 'punish', charge: 1, power: 1, price: 0, cooldown: 3, inflict: { state: 'blind', chance: 1 } });
   const ren = fighter({ id: 'ren', hp: 5000, light: A({ charge: 1.2, power: 5, hits: [0.5, 0.5], inflict: { state: 'poison', chance: 1 } }) });
   const foe = dummy({ id: 'marek', hp: 5000, skills: [blind], tactic: ['ready'], light: A({ id: 'm_light', charge: 1.5, power: 5 }) });
   const res = AU.autoDuel(ren, foe, 3, { log: true, trace: true, rules: { ...AU.AUTO_RULES, maxT: 60 } });

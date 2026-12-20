@@ -36,12 +36,12 @@ const A = (o = {}) => ({ id: 'light', kind: 'light', charge: 1, power: 100, gaug
 const noHeavy = () => A({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 });
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: A({ charge: 1e7 }), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', brain: 'rival', ...o });
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, ...o });
 /** the rules without the clash of two blows leaving together (BL1-8), which would void both light attacks of a test that counts them */
 const noClash = (o = {}) => { const r = rules(o); r.clash = null; return r; };
 /** a skill of the catalogue at level 1 made quick and used once (or `uses` times), its numbers otherwise the game's */
-const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, uses: 1, breath: 0, regen: 0, ...o });
+const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, price: 1, ...o });
 const blows = (r, who, act = 'light') => r.log.filter((e) => e.who === who && e.act === act && e.ev === 'hit');
 const within = (e, t0, len) => e.t > t0 + 1e-9 && e.t < t0 + len - 1e-9;
 
@@ -68,18 +68,18 @@ test('NK-1 / NK-11 / NK-12: thirty-three skills and the heavy blow (forty-one si
   }
 });
 
-test('NK-2 to NK-10 and NK-15: their numbers in the duel at level 1 (the charge of the skill each is measured against, its gap, its uses, its effect), the rules\' own, a condition a role', () => {
+test('NK-2 to NK-10 and NK-15: their numbers in the duel at level 1 (the charge of the skill each is measured against, its price, its effect), the rules\' own, a condition a role', () => {
   const C1 = AD.AUTO_CADENCE, B = AD.AUTO_BRUTE, rl = AU.AUTO_RULES;
   for (const [id, [, , , , , base]] of Object.entries(NINE)) for (let lv = 1; lv <= 5; lv++) assert.equal(K.chargeTime(id, lv), K.chargeTime(base, lv), `${id} charges as ${base}, level ${lv}`);
   assert.deepEqual(Object.keys(NINE).map((id) => K.chargeTime(id, 1)), [3.0, 3.4, 3.0, 4.25, 3.0, 4.25, 4.25, 3.0, 7.65]);
-  // the gaps: the hexes, Thorn Guard and Flurry medium (16 s), Remedy, Fury, Rally and the Last Stand long (28 s); two uses at level 1 (PB-2), the stock's return one at a time (NK-20: no breath any more)
+  // the prices (BN-2): the hexes and Thorn Guard and Flurry 2 points, Remedy, Fury and Rally (a long pause) 3, the Last Stand an ultimate 4; no gap, no stock, no breath
   const s = Object.fromEntries(Object.keys(NINE).map((id) => [id, AD.autoSkill(id, 1)]));
-  assert.deepEqual(Object.values(s).map((a) => [a.cooldown, a.uses, a.breath]), [[B.gap.M, 2, undefined], [B.gap.M, 2, undefined], [B.gap.M, 2, undefined], [B.gap.L, 2, undefined], [B.gap.M, 2, undefined], [B.gap.L, 2, undefined], [B.gap.L, 2, undefined], [B.gap.M, 2, undefined], [B.gap.L, 2, undefined]]);
-  assert.ok(Object.values(s).every((a) => a.regen > 0), 'every one carries the return of its stock');
-  // the uses by level (2, 2, 3, 3, 4) as every skill's
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => AD.autoSkill('q_remedy', lv).uses), [2, 2, 3, 3, 4]);
+  assert.deepEqual(Object.values(s).map((a) => a.price), [2, 2, 2, 3, 2, 3, 3, 2, 4]);
+  assert.ok(Object.values(s).every((a) => !('uses' in a) && !('cooldown' in a) && !('regen' in a) && !('breath' in a)), 'no uses, no gap, no stock');
+  // the price does not change with the level (BN-2)
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => AD.autoSkill('q_remedy', lv).price), [3, 3, 3, 3, 3]);
   // the rules: Remedy 5 % of the health, the thorns return all, the frenzy 15 s × 1.75 given and × 1.25 taken, the flurry 15 s at 30 % of the charge, Rally one use back and 6 s of haste, the Last Stand × 3 under 45 %
-  assert.deepEqual([rl.mend, rl.thorns, rl.frenzy, rl.flurry, rl.rally, rl.laststand], [{ share: 0.05 }, { reflect: 1 }, { dur: 15, dealt: 1.75, taken: 1.25 }, { dur: 15, k: 0.3 }, { uses: 1, haste: 6 }, { hi: 3, lo: 1, below: 0.45 }]);
+  assert.deepEqual([rl.mend, rl.thorns, rl.frenzy, rl.flurry, rl.rally, rl.laststand], [{ share: 0.05 }, { reflect: 1 }, { dur: 15, dealt: 1.75, taken: 1.25 }, { dur: 15, k: 0.3 }, { haste: 6 }, { hi: 3, lo: 1, below: 0.45 }]);
   // the states the hexes put: length (the state's own × the skill's) and strength; NK-21 "Raccourcir les durées pour que rien ne couvre plus de 60 % du duel": 12 s each, the card's 28 s and 17.6 s shortened,
   // their strength raised since by NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % » (journal Passe SK7): 49 % of the blows missing, −75 % of the Attack, 60 % of the actions frozen
   const inf = AD.AUTO_SKILL_STATES;
@@ -96,8 +96,8 @@ test('NK-2 to NK-10 and NK-15: their numbers in the duel at level 1 (the charge 
   assert.deepEqual(AD.autoCondsFor('q_thorns'), ['auto', 'incoming', 'gauge', 'ready', 'never']); assert.deepEqual(AD.autoCondsFor('q_fury'), ['auto', 'start', 'finish', 'hurt', 'ready', 'never']);
   assert.deepEqual(AD.autoCondsFor('q_rally'), ['auto', 'ready', 'broken', 'open', 'never']); assert.deepEqual(AD.autoCondsFor('q_flurry'), ['auto', 'ready', 'start', 'broken', 'never']);
   assert.deepEqual(AD.autoCondsFor('q_last'), ['auto', 'hurt', 'finish', 'open', 'broken', 'ready']);
-  // the breath's question is decided (NK-20 to NK-22, journal Passe SK6): the stock returns one use at a time, ×1.3 (`regen`); the laboratory's other knobs stay neutral, the old breath is the knob of the switch `regen = 0`
-  assert.deepEqual([B.lasting, B.ultUses, B.regen, B.breath], [{ usesCap: 0, gapK: 0, breathK: 0, foeOnly: 0 }, 0, 1.3, 30]);
+  // the breath's question is closed by the action points (PQ-16): nothing of the old stock or breath is left in the duel's data
+  assert.deepEqual(Object.keys(B).sort(), ['charge', 'rivalLevel', 'roleCharge', 'usePower']);
 });
 
 test('NK-2 Blinding Powder / NK-3 Hex / NK-4 Numbing Touch: a state put on the opponent by the skill alone, for its length and strength, resisted by a piece; no blow, no damage', () => {
@@ -130,7 +130,7 @@ test('NK-2 Blinding Powder / NK-3 Hex / NK-4 Numbing Touch: a state put on the o
     assert.ok(!r.log.some((e) => e.ev === 'afflict') && blows(r, 'b').every((e) => e.dmg === 100), `${state} resisted`);
   }
   // used again while its state still weighs, the length is refreshed and never doubled (one dose)
-  const twice = duel(fighter({ skills: [quick('q_hex', { uses: 2, cooldown: 2 })], tactic: ['ready'], light: A({ charge: 0.3, power: 1 }) }), foe(), 15, rules({ maxT: 20 }));
+  const twice = duel(fighter({ skills: [quick('q_hex', { price: 1 })], tactic: ['ready'], light: A({ charge: 0.3, power: 1 }) }), foe(), 15, rules({ maxT: 20, pa: { start: 2 } }));
   const afs = twice.log.filter((e) => e.ev === 'afflict'); assert.equal(afs.length, 2); assert.ok(afs.every((e) => e.dose === 1));
   assert.ok(afs[1].len <= 12 + 1e-9 && afs[1].len > 11, 'a length of 12 s, not 24');
 });
@@ -150,9 +150,9 @@ test('NK-5 Remedy: 5 % of one\'s maximum health given back at once (never over t
   assert.equal(Math.max(...af.filter((e) => e.t < hh.t).map((e) => e.dose)), 3, 'three doses before');
   assert.equal(af.find((e) => e.t > hh.t).dose, 1, 'one dose after: the states were cured');
   // the automatic uses it only when something is to mend (a loss past 7.5 % of the health, or a state), never at full health
-  const calm = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1, uses: 9, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy(), 24, rules({ maxT: 60 }));
+  const calm = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy(), 24, rules({ maxT: 60 }));
   assert.ok(!calm.log.some(heal), 'full health: nothing to mend');
-  const hurt = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1, uses: 9, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy({ light: A({ charge: 0.5, power: 30 }) }), 24, rules({ maxT: 20 }));
+  const hurt = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy({ light: A({ charge: 0.5, power: 30 }) }), 24, rules({ maxT: 20 }));
   const first = hurt.log.find(heal); assert.ok(first, 'hurt: it heals');
   assert.ok(1 - (first.hp - first.dmg) / 2000 >= 0.075 - 1e-9, 'not before a loss of 7.5 %');
 });
@@ -178,11 +178,11 @@ test('NK-6 Thorn Guard: the blows through the ward take 60 % of their damage and
   const dead = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2 })], tactic: ['ready'] }), dummy({ hp: 100, light: foeHit }), 33, rules({ maxT: 40 }));
   const last = dead.log[dead.log.length - 1]; assert.deepEqual([last.ev, last.who, last.hp], ['reflect', 'b', 0], 'the striker down by its own blow');
   // the automatic raises it as a ward: on a big action coming (the foe's skill charging), or the gauge past two thirds
-  const big = A({ id: 'big', kind: 'skill', charge: 6, power: 1, uses: 9, cooldown: 1 });
-  const auto = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2, uses: 9, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy({ skills: [big], tactic: ['ready'] }), 34, rules({ maxT: 30 }));
+  const big = A({ id: 'big', kind: 'skill', charge: 6, power: 1, price: 0, cooldown: 1 });
+  const auto = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy({ skills: [big], tactic: ['ready'] }), 34, rules({ maxT: 30 }));
   const firstUp = auto.log.find((e) => e.ev === 'ward'), firstBig = auto.log.find((e) => e.who === 'b' && e.ev === 'charge' && e.act === 'big');
   assert.ok(firstUp && firstBig && firstUp.t > firstBig.t, 'raised after the big action started charging');
-  const idle = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2, uses: 9, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy(), 35, rules({ maxT: 30 }));
+  const idle = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy(), 35, rules({ maxT: 30 }));
   assert.ok(!idle.log.some((e) => e.ev === 'ward'), 'no big action, no gauge: no ward');
 });
 
@@ -193,31 +193,32 @@ test('NK-7 Reckless Fury: for 15 s the blows of its user deal ×1.75 and the blo
   assert.ok(theirs.filter((e) => within(e, up.t, 15)).length >= 20 && theirs.filter((e) => within(e, up.t, 15)).every((e) => e.dmg === 125), '×1.25 taken inside the 15 s');
   assert.ok(mine.filter((e) => e.t > up.t + 15.5).every((e) => e.dmg === 100) && theirs.filter((e) => e.t > up.t + 15.5).every((e) => e.dmg === 100) && mine.some((e) => e.t > up.t + 16), 'whole again after');
   // the automatic: while the opponent is under 70 % of its health and its user above 40 % (a fresh duel: not at the start)
-  const fresh = duel(fighter({ hp: 2000, skills: [quick('q_fury', { charge: 0.5, uses: 9, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 0.5, power: 100 }) }), dummy({ hp: 2000, light: A({ charge: 0.5, power: 10 }) }), 42, noClash({ maxT: 30 }));
+  const fresh = duel(fighter({ hp: 2000, skills: [quick('q_fury', { charge: 0.5, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 0.5, power: 100 }) }), dummy({ hp: 2000, light: A({ charge: 0.5, power: 10 }) }), 42, noClash({ maxT: 30 }));
   const f = fresh.log.find((e) => e.ev === 'boost' && e.act === 'q_fury'); assert.ok(f, 'it comes once the opponent is hurt');
   const foeHp = blows(fresh, 'a').filter((e) => e.t < f.t).pop().hp; assert.ok(foeHp / 2000 < 0.7 + 0.06, `the opponent at ${foeHp} of 2000`);
 });
 
-test('NK-8 Rally: every other skill\'s wait ended and its uses given back, the heavy blow\'s wait too, and the charges 30 % shorter for 6 s', () => {
-  const bs = A({ id: 'bs', kind: 'skill', charge: 0.5, power: 1, uses: 1, cooldown: 100 });
-  const withRally = duel(fighter({ skills: [bs, quick('q_rally', { charge: 0.5 })], tactic: ['ready', 'ready'] }), dummy(), 51, rules({ maxT: 40 }));
-  const without = duel(fighter({ skills: [bs], tactic: ['ready'] }), dummy(), 51, rules({ maxT: 40 }));
-  const charges = (r) => r.log.filter((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'bs');
-  assert.equal(charges(without).length, 1, 'a skill of one use is spent for the duel');
-  const ra = withRally.log.find((e) => e.ev === 'boost' && e.act === 'q_rally'), c = charges(withRally);
-  assert.equal(c.length, 2, 'used again');
-  assert.ok(c[1].t >= ra.t && c[1].t < ra.t + 1, `the second use charges at once (${c[1].t} after ${ra.t})`);
-  // the charges 30 % shorter for 6 s (the haste's k 0.7): the second charge takes 0.7 of the first
-  const landed = (r, i) => r.log.filter((e) => e.who === 'a' && e.act === 'bs' && e.ev === 'hit')[i].t - charges(r)[i].t;
-  assert.ok(Math.abs(landed(withRally, 1) / landed(withRally, 0) - AU.AUTO_RULES.haste.k) < 0.02, `${landed(withRally, 1)} against ${landed(withRally, 0)}`);
-  // the automatic: when two of one's other skills wait
-  const wait = (id) => A({ id, kind: 'skill', charge: 0.5, power: 1, uses: 1, cooldown: 100 });
+test('NK-8 Rally (the operator\'s U-53): the next skill costs no point, and the charges are 30 % shorter for 6 s', () => {
+  const dear = (id) => A({ id, kind: 'skill', charge: 0.5, power: 1, price: 2 });
+  // one point to start with: the rally takes it, the dear skill that follows goes for nothing, and nothing else can be paid (no income in these rules)
+  const kit = [quick('q_rally', { charge: 0.5 }), dear('b1')];
+  const withRally = duel(fighter({ skills: kit, tactic: ['ready', 'ready'] }), dummy(), 51, rules({ maxT: 40 }));
+  const pays = withRally.log.filter((e) => e.who === 'a' && e.ev === 'pay').map((e) => [e.act, e.cost]);
+  assert.deepEqual(pays, [['q_rally', 1], ['b1', 0]], 'the rally pays its point, the next skill nothing, and nothing after');
+  const ra = withRally.log.find((e) => e.ev === 'boost' && e.act === 'q_rally'), b1 = withRally.log.find((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'b1');
+  assert.ok(b1.t >= ra.t && b1.t < ra.t + 1, 'the next skill charges at once');
+  // the charges 30 % shorter for 6 s (the haste's k 0.7), a skill charged without the rally 0.5 s
+  assert.ok(Math.abs((b1.at - b1.t) - 0.5 * AU.AUTO_RULES.haste.k) < 0.011, `charged in ${(b1.at - b1.t).toFixed(2)} s`);
+  const bare = duel(fighter({ skills: [dear('b1'), dear('b2')], tactic: ['ready', 'ready'] }), dummy(), 51, rules({ maxT: 40, pa: { start: 4 } }));
+  const c0 = bare.log.find((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'b1'); assert.ok(Math.abs((c0.at - c0.t) - 0.5) < 0.011);
+  assert.deepEqual(bare.log.filter((e) => e.who === 'a' && e.ev === 'pay').map((e) => e.cost), [2, 2], 'without a rally, each at its price');
+  // the automatic: when two of one's other skills cannot be paid yet
+  const wait = (id) => A({ id, kind: 'skill', charge: 0.5, power: 1, price: 2 });
   const auto = duel(fighter({ skills: [wait('w1'), wait('w2'), quick('q_rally', { charge: 0.5 })], tactic: ['ready', 'ready', 'auto'] }), dummy(), 52, rules({ maxT: 30 }));
-  const w2 = auto.log.find((e) => e.who === 'a' && e.ev === 'hit' && e.act === 'w2'), raUp = auto.log.find((e) => e.ev === 'boost' && e.act === 'q_rally');
-  assert.ok(raUp && raUp.t > w2.t, 'rallied once both others were spent');
-  assert.ok(auto.log.filter((e) => e.who === 'a' && e.ev === 'hit' && e.act === 'w2').length === 2 && auto.log.find((e) => e.who === 'a' && e.ev === 'hit' && e.act === 'w2', raUp).t > 0, 'and both used again');
+  const raUp = auto.log.find((e) => e.ev === 'boost' && e.act === 'q_rally'), w1 = auto.log.find((e) => e.who === 'a' && e.ev === 'hit' && e.act === 'w1');
+  assert.ok(raUp && w1 && w1.t > raUp.t, 'rallied with two skills out of reach, then the next one went for nothing');
   const one = duel(fighter({ skills: [wait('w1'), quick('q_rally', { charge: 0.5 })], tactic: ['ready', 'auto'] }), dummy(), 53, rules({ maxT: 30 }));
-  assert.ok(!one.log.some((e) => e.ev === 'boost' && e.act === 'q_rally'), 'one skill waiting is not enough');
+  assert.ok(!one.log.some((e) => e.ev === 'boost' && e.act === 'q_rally'), 'one skill out of reach is not enough');
 });
 
 test('NK-9 Flurry: for 15 s the light attack charges at 30 % of its time, the other actions as they were', () => {
@@ -231,13 +232,13 @@ test('NK-9 Flurry: for 15 s the light attack charges at 30 % of its time, the ot
   const pace = med(mine.filter((e) => within(e, up.t, 15))), back = med(mine.filter((e) => e.t > up.t + 16));
   assert.ok(Math.abs(pace / back - AU.AUTO_RULES.flurry.k) < 0.05, `the gap between two blows ${pace} s inside, ${back} s after`);
   // the automatic as soon as it is ready, the effect not running (the next use when it has ended)
-  const auto = duel(fighter({ skills: [quick('q_flurry', { charge: 0.5, uses: 9, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy(), 62, rules({ maxT: 40 }));
+  const auto = duel(fighter({ skills: [quick('q_flurry', { charge: 0.5, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy(), 62, rules({ maxT: 40 }));
   const ups = auto.log.filter((e) => e.ev === 'boost' && e.act === 'q_flurry'); assert.ok(ups.length >= 2 && ups[0].t < 2 && ups[1].t - ups[0].t >= 15, 'at once, again once it has ended');
 });
 
 test('NK-10 Last Stand: an ultimate that counts the health lost, ×3 when its user is under 45 % of its health, ×1 else; the automatic only then', () => {
   const ls = AD.autoSkill('q_last', 1);
-  const mk = (tactic) => fighter({ hp: 2000, skills: [{ ...ls, power: 100, gauge: 0, charge: 0.5, uses: 99, cooldown: 0.5, breath: 0, regen: 0 }], tactic: [tactic], light: A({ charge: 1, power: 1 }) });
+  const mk = (tactic) => fighter({ hp: 2000, skills: [{ ...ls, power: 100, gauge: 0, charge: 0.5, price: 0, cooldown: 0.5, breath: 0, regen: 0 }], tactic: [tactic], light: A({ charge: 1, power: 1 }) });
   const foe = dummy({ light: A({ charge: 0.5, power: 100 }) });
   const r = duel(mk('ready'), foe, 71, noClash({ maxT: 40 }));
   const hits = r.log.filter((e) => e.who === 'a' && e.act === 'q_last' && e.ev === 'hit');
@@ -251,7 +252,7 @@ test('NK-10 Last Stand: an ultimate that counts the health lost, ×3 when its us
   const auto = duel(mk('auto'), foe, 72, noClash({ maxT: 40 }));
   const ch = auto.log.filter((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'q_last'); assert.ok(ch.length >= 1, 'it comes');
   for (const e of ch) { const before = auto.log.slice(0, auto.log.indexOf(e)).reverse().find((x) => x.who === 'b' && x.ev === 'hit'); assert.ok(before && before.hp / 2000 < 0.45, `charged at ${before?.hp}`); }
-  const finish = duel(fighter({ hp: 2000, skills: [{ ...ls, power: 1, gauge: 0, charge: 0.5, uses: 99, cooldown: 0.5, breath: 0, regen: 0 }], tactic: ['auto'], light: A({ charge: 0.5, power: 100 }) }), dummy({ hp: 2000 }), 73, noClash({ maxT: 40 }));
+  const finish = duel(fighter({ hp: 2000, skills: [{ ...ls, power: 1, gauge: 0, charge: 0.5, price: 0, cooldown: 0.5, breath: 0, regen: 0 }], tactic: ['auto'], light: A({ charge: 0.5, power: 100 }) }), dummy({ hp: 2000 }), 73, noClash({ maxT: 40 }));
   const c2 = finish.log.find((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'q_last'); assert.ok(c2, 'or on a nearly finished opponent');
   assert.ok(blows(finish, 'a').filter((e) => e.t <= c2.t + 1e-9).pop().hp / 2000 < 0.25, 'the opponent under a quarter');
 });

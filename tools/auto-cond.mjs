@@ -41,8 +41,8 @@ if (process.argv.includes('--damage')) {
   console.log(`Taille éclair ${Math.round(p('t1'))} (×${R.punish} sur une charge) ; Estoc ${Math.round(p('t4') * ex.lo)}, ${Math.round(p('t4') * ex.hi)} dans sa condition`);
   for (const id of only) {
     const a = AD.autoSkill(id, 1), w = R.when[a.role];
-    if (w) console.log(`${id} : ${Math.round(a.power)} hors condition, ${Math.round(a.power * w.mul)} dedans ; charge ${a.charge.toFixed(1)} s, ${a.uses} usages, l'un revient en ${Math.round(a.regen)} s`);
-    else console.log(`${id} : ${Math.round(100 * R.reprieve.lo)} % de la santé, ${Math.round(100 * R.reprieve.hi)} % sous ${Math.round(100 * R.reprieve.below)} % ; ${a.uses} usages, l'un revient en ${Math.round(a.regen)} s`);
+    if (w) console.log(`${id} : ${Math.round(a.power)} hors condition, ${Math.round(a.power * w.mul)} dedans ; charge ${a.charge.toFixed(1)} s, ${a.price} points d'action`);
+    else console.log(`${id} : ${Math.round(100 * R.reprieve.lo)} % de la santé, ${Math.round(100 * R.reprieve.hi)} % sous ${Math.round(100 * R.reprieve.below)} % ; ${a.price} points d'action`);
   }
   await server.close(); process.exit(0);
 }

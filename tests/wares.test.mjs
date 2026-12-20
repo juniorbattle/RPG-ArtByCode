@@ -155,7 +155,7 @@ test('GP-20: each piece names its effects in a bout, read from the duel\'s table
   assert.equal(VG.pieceWords('mail-shirt'), `Defence +6, Speed −1; in a bout its Speed counts for ${AD.AUTO_PIECE_VIV * 100} %, the blows of a light attack deal you 20 % less damage, your chance to dodge 50 % lower, halves your chance of bleeding`);
   assert.match(VG.pieceWords('padded-jack'), new RegExp(`a blow you guard fills your gauge at 25 % instead of ${AU.AUTO_RULES.gauge.guardMul * 100} %`));
   // the ribbon's AP of before is not read: its health (EQ-4) and its effect, as before
-  assert.equal(VG.pieceWords('lucky-ribbon'), '+24 health; your skills’ gaps and your heavy blow’s cooldown 20 % shorter');
+  assert.equal(VG.pieceWords('lucky-ribbon'), '+24 health; your heavy blow’s cooldown 20 % shorter');
   // the shop's label says them; today's game's goods keep their words
   const st = v2('forecourt-morning'); st.player.coins = 300;
   const mail = G.actions(st).find((o) => o.action.type === 'shopBuy' && o.action.item === 'mail-shirt');

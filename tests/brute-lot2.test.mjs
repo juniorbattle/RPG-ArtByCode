@@ -3,8 +3,8 @@
 //   match sheet, begun from the general plan, played by the bouts against that rival only), the save keeping it;
 // - the replay: the openings told as the duel makes them (each fighter's openings against the duel's own count), an interruption and a parry told where the
 //   script has them and a parry drawn (the striker's blow reaching the parrier's block), a blow in an opening never guarded nor dodged, an enchaînement's
-//   running total, each skill's uses left as the script spends them;
-// - the pages' figures: a skill's uses and the gap between two, the order's, as the duel builds them;
+//   running total, each skill's price and the points in hand against it;
+// - the pages' figures: a skill's price in action points, the order's, as the duel builds them (PQ-16);
 // - the first duel's lessons of the opening and the clash, their numbers the duel's; the parry's sound and effect.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -113,7 +113,7 @@ test('the replay tells the openings as the duel makes them: each fighter\'s open
   assert.deepEqual([...kinds].sort(), ['interrupt', 'opener', 'parry', 'whiff'], 'every way of opening');
 });
 
-test('a blow in an opening is never guarded nor dodged; an enchaînement\'s total is its blows added up; each skill\'s uses left as the script spends them', () => {
+test('a blow in an opening is never guarded nor dodged; an enchaînement\'s total is its blows added up; each skill\'s price and whether the points in hand can pay it', () => {
   for (const foe of ['vessa', 'cassius', 'orla', 'marek']) for (const loadout of KITS) {
     const d = duelOf(foe, 1, 7, loadout), { evs, huds } = replayAll(d);
     const imp = evs.filter((e) => e.type === 'impact');
@@ -121,22 +121,14 @@ test('a blow in an opening is never guarded nor dodged; an enchaînement\'s tota
     // the running total: an action's first blow its own damage, each later one adds its own
     const sum = { ren: 0, marek: 0 };
     for (const e of imp) { sum[e.from] = e.follow ? sum[e.from] + e.damage : e.damage; assert.equal(e.total, sum[e.from], `${foe}: ${e.from}'s total`); }
-    // each skill's uses left, the stock's way (NK-20, journal Passe SK6): its uses less the uses spent that have not come back, each coming back one pace after the one before it (or after its own
-    // charge when the stock was whole); the breath's way (SF-1, journal Passe SO2) when a skill carries a breath: the uses of its series less the charges of that series, the last use of a series
-    // resting it (none left) until its breath ends, then the series whole again
+    // each slot's price (none after a rally) and whether Ren's points can pay it (PQ-16, journal Passe CC10): the HUD's own reading of the script
     const last = huds[huds.length - 1];
     for (const s of last.slots) {
-      const ch = d.result.log.filter((e) => e.ev === 'charge' && e.who === d.ren.id && e.act === s.id), spent = ch.length, a = d.ren.skills.find((x) => x.id === s.id);
-      assert.equal(s.uses, a.uses);
-      const pace = (a.regen ?? 0) * (d.ren.gfx?.cd ?? 1);
-      if (pace > 0) {
-        let prev = -Infinity; const backs = ch.map((c) => (prev = Math.max(c.t, prev) + pace));
-        assert.equal(s.left, Math.max(0, s.uses - (spent - backs.filter((x) => x <= last.t + 1e-9).length)), `${foe} ${s.id}: the stock`);
-        continue;
-      }
-      const b = (a.breath ?? 0) * (d.ren.gfx?.cd ?? 1), rest = b > 0 && spent > 0 && spent % s.uses === 0 && ch[ch.length - 1].t + b > last.t;
-      assert.equal(s.left, b > 0 ? (rest ? 0 : s.uses - (spent % s.uses)) : Math.max(0, s.uses - spent), `${foe} ${s.id}`);
+      const a = d.ren.skills.find((x) => x.id === s.id), price = last.ren.free ? 0 : a.price;
+      assert.equal(s.price, price, `${foe} ${s.id}: its price`);
+      assert.equal(s.usable, last.ren.pa >= price, `${foe} ${s.id}: can the points pay it`);
     }
+    assert.ok(huds.every((h) => h.ren.pa >= 0 && h.ren.pa <= AU.AUTO_RULES.pa.cap && h.marek.pa >= 0 && h.marek.pa <= AU.AUTO_RULES.pa.cap), 'the points between nothing and the cap');
     // the opening's seconds on a card while it lasts, none once it ran out
     assert.ok(huds.every((h) => h.ren.open >= 0 && h.marek.open >= 0 && h.ren.open <= 6.01 && h.marek.open <= 6.01));
   }
@@ -157,19 +149,19 @@ test('a parry is drawn: the striker\'s big blow reaching the parrier, who blocks
   assert.ok(seen > 0, `parries seen (${seen})`);
 });
 
-test('the pages\' figures: a skill\'s uses by its level and the gap between two, the gear\'s share in it, as the duel builds them', () => {
+test('the pages\' figures: a skill\'s price in action points, the same at every level, as the duel builds it', () => {
   let st = G.newGame(1, 'Aster'); G.makeV2(st);
   for (let i = 0; i < 4; i++) st = G.advance(st, { type: 'wait' }).state;
   const b = AM.autoBoutOf(st), k = G.v2KitOf(st);
   for (const v of PV.autoOrderView(st, k.loadout)) {
     const a = b.ren.skills.find((x) => x.id === v.id);
-    assert.equal(v.uses, a.uses);
-    assert.equal(v.gapS, +(a.cooldown * (b.ren.gfx?.cd ?? 1)).toFixed(1));
+    assert.equal(v.price, a.price);
     const f = PV.skillFigures(st, v.id, k.levels[v.id]);
-    assert.equal(f.uses, AD.AUTO_BRUTE.uses[k.levels[v.id] - 1]);
-    assert.equal(f.gapS, v.gapS);
+    assert.equal(f.price, v.price);
+    assert.ok(!('uses' in f) && !('gapS' in f) && !('regenS' in f) && !('breathS' in f), 'no uses, no gap, no breath');
   }
-  assert.equal(PV.skillFigures(st, 't4', 3).uses, 3, 'PB-2: 2, 2, 3, 3, 4');
+  assert.equal(PV.skillFigures(st, 't4', 3).price, 4, 'an ultimate: 4 points (BN-2)');
+  assert.equal(PV.skillFigures(st, 't1', 1).price, 2);
 });
 
 test('the first duel\'s lessons: an opening (its fighter, its seconds, the duel\'s numbers) and a clash, once each', () => {

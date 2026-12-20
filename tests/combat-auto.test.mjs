@@ -10,8 +10,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load.mjs';
-import { makeSim } from '../tools/auto-final/sim.mjs';
-import { VARIANTS } from '../tools/auto-final/variants.mjs';
 
 const AU = await load('/src/combat/auto.ts');
 const AD = await load('/src/combat/autoData.ts');
@@ -30,55 +28,20 @@ const { GENERICS } = await load('/src/narrative/generics.ts');
 const RIVALS = Object.keys(ST.RIVAL_SHEETS);
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
-// ------------------------------------------------------------------------------------------------- 1. the port against the laboratory's copy
+// ------------------------------------------------------------------------------------------------- 1. the port (gone with the action points)
+// The laboratory's copy of the duel (tools/auto-final/sim.mjs) models the rules of before the action points (journal Passe CC10: PQ-16 replaced the uses, the gaps and the breath): the port
+// proof against it is left to its own tool and no longer a test; `tests/combat-pa.test.mjs` proves the new rules against oracles written from the decisions, and the duel stays deterministic.
 
-test('the port: the same duels as the final workshop\'s copy under SK2, event for event, on kits, levels, gears, rivals, generic fighters, stages, plans and presses that reach every path', () => {
-  // the laboratory's copy on the game's rules (its AP and its guard of before unused under BL1: no AP, the guard by the stats); the health ×4.08 is the game's
-  // own (BL1's 2.04 on the old ×2), so the copy takes ×1 of it
-  const SIM = makeSim({ hitFactor: ST.hitFactor, AUTO_RULES: { ...AU.AUTO_RULES, ap: { start: 1, max: 5, light: 1 }, guardReduce: 0.8 }, autoFormsOf: AU.autoFormsOf, autoDraw: AU.autoDraw });
-  const cfg = { ...VARIANTS.SK2.cfg, hp: 1 };
-  const kits = [['t1', 't4', 'd1', 's1'], ['t1', 't2', 't3', 't4'], ['k_sunder', 'k_feint', 't4', 'k_focus'], ['k_parry', 'k_feint', 't1', 't4'], ['k_iron', 'd1', 't4', 'k_cry'], ['t3', 'k_sunder', 't4', 'k_cry'], ['t2', 'k_feint', 't4', 's1']];
-  const gears = [{ weapon: 'training-sword', armour: null, acc: [null, null] }, { weapon: 'duelist-sabre', armour: 'padded-jack', acc: ['swift-boots', 'lucky-ribbon'] }, { weapon: 'imported-blade', armour: 'mail-shirt', acc: ['iron-ring', 'champion-token'] }, { weapon: 'imported-blade', armour: 'dock-leathers', acc: ['fervour-charm', null] }];
-  const viv = (g) => [g.weapon, g.armour, ...g.acc].reduce((n, id) => n + (id ? GEAR_MOD.GEAR[id]?.fx?.viv ?? 0 : 0), 0);
-  const tactics = [undefined, { 0: 'open', 2: 'ready' }, { 1: 'start', 3: 'hurt' }, { 0: 'never', 1: 'follow' }];
-  const seen = { ward: 0, boost: 0, dodged: 0, guarded: 0, break: 0, parry: 0, interrupt: 0, clash: 0, beat: 0, chain: 0, heavy: 0, ko: 0, foeWins: 0 };
-  let n = 0;
-  // the port stands for the rules ported (BL1, SK2): the harmful states, a layer of their own since journal Passe GP4-2 (tests/harmful-states.test.mjs), are set aside here
-  const keepStates = { skills: { ...AD.AUTO_SKILL_STATES }, styles: Object.fromEntries(Object.entries(AD.AUTO_STYLES).map(([k, v]) => [k, { inflict: v.inflict, resist: v.resist }])) };
-  for (const id of Object.keys(AD.AUTO_SKILL_STATES)) delete AD.AUTO_SKILL_STATES[id];
-  for (const st of Object.values(AD.AUTO_STYLES)) { delete st.inflict; delete st.resist; }
-  // so is the cap on one action (CO-5, journal Passe SC4: tests/combos-sc4.test.mjs); the copy has none
-  // and the breath (the operator's SF-1 to SF-3, journal Passe SO2) is a rule of its own, tested apart: the copy has the uses per duel of PB-2
-  const keepBreath = AD.AUTO_BRUTE.breath; AD.AUTO_BRUTE.breath = 0;
-  try {
-  for (const [ki, loadout] of kits.entries()) for (const foe of [...RIVALS, 'aldric', 'corra']) for (let gi = 0; gi < gears.length; gi++) {
-    const stage = (ki + gi + foe.length) % 3, g = gears[gi], lv = 1 + ((ki + gi) % 5);
-    const levels = Object.fromEntries([...loadout, 'heavy'].map((id, j) => [id, 1 + ((lv + j) % 5)]));
-    const tc = tactics[(ki + gi) % 4], tactic = tc ? Object.fromEntries(Object.entries(tc).map(([i, c]) => [loadout[i], c])) : undefined;
-    const stats = { hp: 300 + 30 * gi, atk: 14 + gi, def: 11 + (ki % 4), end: 10 + (gi % 2) * 4, viv: 10 + viv(g) };
-    const A = AD.autoRen(stats, { loadout, levels, ...(tactic ? { tactic } : {}) }, { weapon: g.weapon, hpShare: gi === 3 ? 0.8 : 1, taken: ki === 2 ? 1.15 : 1, effect: g.acc.includes('fervour-charm') ? 1.3 : 1, gear: [g.weapon, g.armour, ...g.acc], pieceViv: viv(g) });
-    const Gn = GENERICS[foe];
-    const B = Gn ? AD.autoFoe(foe, AD.autoGenericSheet(Gn.profile, Gn, stage, 0), { kitOf: Gn.profile, stage }) : AD.autoFoe(foe, AD.autoRaceSheet(foe, stage, stage === 0 ? ki % 3 : 0, { preparation: 20 + 15 * (ki % 5) }), { stage });
-    for (const seed of [11 + gi, 4242 + ki * 7]) {
-      const cmds = seed % 3 === 0 ? [{ t: 12, skill: loadout[1] }, { t: 40, skill: loadout[2] }] : undefined;
-      // the presses are the manual mode's (journal Passe CM2: no semi-automatic): the port's hand fighter takes them and launches no skill by itself, which the copy plays as a
-      // plan whose every line is « never » with the same presses
-      const Ap = cmds ? { ...A, hand: true } : A, As = cmds ? { ...A, tactic: A.skills.map(() => 'never') } : A;
-      const m = AU.autoDuel(Ap, B, seed, { log: true, commands: cmds, rules: { ...AU.AUTO_RULES, cap: 0 } }), p = SIM.duel({ ...As, gear: g }, B, seed, { log: true, commands: cmds }, cfg); n++;
-      assert.deepEqual(m.log, p.log, `${loadout} against ${foe} (stage ${stage}, gear ${gi}), seed ${seed}`);
-      assert.deepEqual([m.t, m.hp, m.maxHp, m.winner, m.leadChanges], [p.t, p.hp, p.maxHp, p.winner, p.leadChanges]);
-      for (const e of m.log) { if (e.ev in seen) seen[e.ev]++; if (e.beat) seen.beat++; if ((e.hit ?? 1) > 1) seen.chain++; if (e.act === 'heavy' || e.act === 'm_heavy') seen.heavy++; }
-      if (m.winner !== null) seen.ko++;
-      if (AU.autoWinner(m) === 1) seen.foeWins++;
-    }
-  }
-  for (const [k, v] of Object.entries(seen)) assert.ok(v > 0, `${k} reached (${JSON.stringify(seen)}, ${n} duels)`);
-  } finally { AD.AUTO_BRUTE.breath = keepBreath; Object.assign(AD.AUTO_SKILL_STATES, keepStates.skills); for (const [k, v] of Object.entries(keepStates.styles)) { if (v.inflict) AD.AUTO_STYLES[k].inflict = v.inflict; if (v.resist) AD.AUTO_STYLES[k].resist = v.resist; } }
+test('the duel is deterministic: the same fighters, seed and rules give the same script, and a press changes only what follows it', () => {
+  const A = AD.autoRen({ ...ST.REN_BASE }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }), B = AD.autoFoe('marek', AD.autoRaceSheet('marek', 0, 0));
+  const x = AU.autoDuel(A, B, 31, { log: true }), y = AU.autoDuel(A, B, 31, { log: true });
+  assert.deepEqual(x, y);
+  assert.notDeepEqual(AU.autoDuel(A, B, 32, { log: true }).log, x.log);
 });
 
 // ------------------------------------------------------------------------------------------------- 2. the tables against the decisions
 
-/** the roles of § 32.2 (PB-1), written here: exploit, punish, pierce, breaker, opener, interrupt, ward, parry, haste, slow, load; and each gap's class */
+/** the roles of § 32.2 (PB-1), written here: exploit, punish, pierce, breaker, opener, interrupt, ward, parry, haste, slow, load; the second letter is the old gap's class, which the price of the technique reads (a long pause costs a point more: BN-2) */
 const ROLE = {
   t1: ['punish', 'R'], t2: ['pierce', 'R'], t3: ['breaker', 'M'], t4: ['exploit', 'L'], d1: ['ward', 'M'], s1: ['haste', 'L'], k_sunder: ['opener', 'M'], k_feint: ['interrupt', 'R'],
   k_iron: ['ward', 'M'], k_parry: ['parry', 'M'], k_cry: ['slow', 'L'], k_focus: ['load', 'L'],
@@ -86,9 +49,9 @@ const ROLE = {
   m_shoulder: ['opener', 'M'], m_smite: ['exploit', 'L'], m_aegis: ['ward', 'M'], m_prayer: ['load', 'L'], m_ironfall: ['exploit', 'L'], m_bulwark: ['ward', 'M'], m_resolve: ['load', 'L'],
   m_cleave: ['breaker', 'M'], m_roar: ['slow', 'L'], m_hide: ['ward', 'M'],
 };
-const GAP = { R: 8, M: 16, L: 28 }, USES = [2, 2, 3, 3, 4];
+const PRICE = (role, cls) => (role === 'exploit' ? 4 : role === 'breaker' || cls === 'L' ? 3 : 2);
 
-test('PB-1 and PB-2: every skill a role, its uses per duel by its level (2, 2, 3, 3, 4), a gap between two by its class (8, 16, 28 s); no AP; the heavy blow keeps DB5-3', () => {
+test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap), the light attack of RC-1; the heavy blow keeps DB5-3', () => {
   const C = AD.AUTO_CADENCE, c = C.charge, w = C.power;
   assert.deepEqual([C.charge, C.gap, C.effect], [1.8, 3, 3], 'RY-1, RY-2: the rhythm ×3 of SY-03');
   // the model's numbers (§ 32.2), with the blows' weights of journal Passe BE1 (the operator's question of 13/11/2026 on the skills' damage): every skill ×0.55 of the
@@ -101,16 +64,16 @@ test('PB-1 and PB-2: every skill a role, its uses per duel by its level (2, 2, 3
   assert.equal(AD.AUTO_SKILLS.k_sunder.powerK, 0.6, 'Sunder ×0.6 at AC-12\'s test (journal Passe BL1)');
   for (let lv = 1; lv <= 5; lv++) {
     const ren = AD.autoRen(ST.REN_BASE, { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: lv, t4: lv, d1: lv, s1: lv, heavy: lv } }, { weapon: 'imported-blade' });
-    assert.deepEqual([ren.light.kind, ren.light.hits, ren.light.gap], ['light', AD.AUTO_WEAPONS['imported-blade'].hits, 0.32 * C.gap]);
-    assert.ok(near(ren.light.charge, 1.2 * c) && near(ren.light.power, 6 * 1.75 * w) && ren.light.gauge === 1 && !('ap' in ren.light), 'the light attack at the cadence, ×1.75 (journal Passe BE1), no AP');
+    assert.deepEqual([ren.light.kind, ren.light.hits.length, ren.light.gap], ['light', 3, 0.32 * C.gap]);
+    assert.ok(ren.light.charge === 1.25 && !('ap' in ren.light) && !('price' in ren.light), 'the light attack 1.25 s (BN-1), three hits at most (RC-1: tests/combat-pa.test.mjs), no price');
     assert.ok(near(ren.heavy.power, 120 * (1.7 / 7.65) * 1.5 * SK.LEVEL_POWER[lv - 1] * w), 'the heavy blow ×1.5 (journal Passe BE1)');
     // SY-02 (A3): the heavy blow, a base attack outside the four, its DB5-3 cooldown (5 × its first-level charge), no role nor uses
-    assert.deepEqual([ren.heavy.kind, ren.heavy.id, ren.heavy.role, ren.heavy.uses], ['heavy', 'heavy', undefined, undefined]);
+    assert.deepEqual([ren.heavy.kind, ren.heavy.id, ren.heavy.role, ren.heavy.uses, ren.heavy.price], ['heavy', 'heavy', undefined, undefined, undefined]);
     assert.ok(near(ren.heavy.charge, SK.SKILLS.heavy.charge[lv - 1] * c) && near(ren.heavy.cooldown, 5 * 1.7 * c));
     for (const s of ren.skills) {
       const [role, cls] = ROLE[s.id], k = role === 'exploit' ? 0.6 * 0.6 : 0.6;
-      assert.equal(s.role, role, s.id); assert.equal(s.uses, USES[lv - 1], `${s.id} at level ${lv}: ${USES[lv - 1]} uses`); assert.equal(s.cooldown, GAP[cls], `${s.id}: its gap`);
-      assert.ok(!('ap' in s), `${s.id}: no AP`);
+      assert.equal(s.role, role, s.id); assert.equal(s.price, PRICE(role, cls, s.id), `${s.id}: its price`); assert.ok(!('uses' in s) && !('cooldown' in s) && !('breath' in s) && !('regen' in s), `${s.id}: no uses, no gap, no breath`);
+      assert.ok(!('ap' in s), `${s.id}: no AP of the three-button duel`);
       assert.ok(near(s.charge, AD.autoCharge(s.id, lv) * c * k), `${s.id}: its charge`);
       if (s.power) assert.ok(near(s.power, 120 * (AD.autoCharge(s.id, 1) / 7.65) * (AD.AUTO_SKILLS[s.id].powerK ?? 1) * SK.LEVEL_POWER[lv - 1] * w * 0.66), `${s.id}: its power`);
     }
@@ -126,21 +89,21 @@ test('PB-1 and PB-2: every skill a role, its uses per duel by its level (2, 2, 3
   for (const id of Object.keys(AD.AUTO_SKILLS)) if (id !== 'heavy') assert.ok(AD.AUTO_ROLES[id], `${id} has a role`);
 });
 
-test('SY-01 with PB-1: the rivals on the same tables, their skills\' uses by their stage (1, 2, 3 at the pool, the bracket, the final), each its style', () => {
+test('SY-01 with PB-1 and PQ-16: the rivals on the same tables, their skills\' prices, the same light attack, each its style', () => {
   const C = AD.AUTO_CADENCE, c = C.charge, w = C.power;
   /** the styles of § 32.2, written here: the dodge and the guard ×, the heavy blow as soon as ready for the brawlers, Cassius's brace a parry */
   const STYLE = { vessa: [2, 0.5], tobin: [0.8, 0.4, 'ready'], cassius: [1.3, 1.2], orla: [0.6, 1, 'ready'], ilse: [0.5, 1.6], marek: [0.3, 1.3], rhosk: [0.3, 0.8] };
   for (const id of RIVALS) for (const stage of [0, 1, 2]) {
-    const f = AD.autoFoe(id, ST.RIVAL_SHEETS[id], { stage }), P = PROF.DYN_PROFILES[id], n = Math.round((P.comboLen[0] + P.comboLen[1]) / 2);
+    const f = AD.autoFoe(id, ST.RIVAL_SHEETS[id], { stage }), p = Math.min(0.9, 0.06 * ST.RIVAL_SHEETS[id].viv), E = 1 + p + p * p;
     assert.equal(f.tempo, 10, `${id}: Speed 10 for its tables`);
-    assert.deepEqual([f.light.kind, f.light.hits.length], ['light', n], `${id}: its light attack`);
-    assert.ok(near(f.light.charge, 1.2 * c) && near(f.light.power, 6 * 1.75 * w) && near(f.light.hits.reduce((a, b) => a + b, 0), 1.1, 1e-3));
+    assert.deepEqual([f.light.kind, f.light.hits.length], ['light', 3], `${id}: its light attack, three hits at most`);
+    assert.ok(f.light.charge === 1.25 && f.light.hits.every((h) => near(h, 1.1 / E, 1e-3)), `${id}: 1.25 s, three equal shares of the chain's expected value`);
     assert.ok(near(f.heavy.charge, 1.7 * c) && near(f.heavy.cooldown, 5 * 1.7 * c), `${id}: the heavy blow at level 1, DB5-3`);
     const [dodge, guard, heavy] = STYLE[id];
     assert.deepEqual([f.style.dodge, f.style.guard, f.style.heavy], [dodge, guard, heavy], `${id}: its style`);
     for (const s of f.skills) {
       const [role, cls] = ROLE[s.id], parry = id === 'cassius' && s.id === 'm_brace';
-      assert.equal(s.role, parry ? 'parry' : role, `${id} ${s.id}`); assert.equal(s.uses, USES[stage], `${id} ${s.id} at stage ${stage}`); assert.equal(s.cooldown, GAP[cls]);
+      assert.equal(s.role, parry ? 'parry' : role, `${id} ${s.id}`); assert.equal(s.price, PRICE(role, cls, s.id), `${id} ${s.id}: its price at stage ${stage}`); assert.ok(!('uses' in s) && !('cooldown' in s), `${id} ${s.id}: no uses, no gap`);
       if (s.power) assert.ok(near(s.power, 120 * (s.charge / (c * 0.6 * (role === 'exploit' ? 0.6 : 1)) / 7.65) * w * 0.66), `${id} ${s.id}: its power by its charge`);
     }
     assert.deepEqual(f.tactic, f.skills.map((s) => AD.AUTO_STYLES[id].tactic[s.id] ?? 'auto'), `${id}: its plan`);
@@ -166,7 +129,7 @@ const noHeavy = () => act({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 })
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: act(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', light: act({ charge: 1e7, power: 1 }), brain: 'rival', ...o });
 /** the rules with only what a test isolates: no form, no reaction, no gauge decay, the light attack's charge ×1, health ×1, unless given */
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.cap = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.cap = 0; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 const blows = (r, who = 'a') => r.log.filter((e) => e.who === who && ['hit', 'guarded', 'dodged'].includes(e.ev));
 const duel = (A, B, seed, R, o = {}) => AU.autoDuel(A, B, seed, { rules: R, log: true, ...o });
 
@@ -224,9 +187,9 @@ test('SY-04: one draw per blow — a reaction’s draw keyed by the striker, its
     assert.equal(e.ev === 'dodged', AU.autoDraw(seed, 0, k, j, 1) < 0.3, `action ${k}, hit ${j}`);
   }
   assert.ok(n > 50);
-  const sk = act({ id: 'sk', kind: 'skill', charge: 0.5, uses: 1, hits: [0.5, 0.5] });
+  const sk = act({ id: 'sk', kind: 'skill', charge: 0.5, price: 1, hits: [0.5, 0.5] });
   const a = duel(fighter({ light: act({ hits: [0.5, 0.5], charge: 0.5 }) }), dummy(), seed, R), b = duel(fighter({ light: act({ hits: [0.5, 0.5], charge: 0.5 }), skills: [sk], tactic: ['ready'] }), dummy(), seed, R);
-  const reactions = (x) => x.log.filter((e) => e.who === 'a' && e.ev !== 'charge').map((e) => `${e.ev}:${e.t}`);
+  const reactions = (x) => x.log.filter((e) => e.who === 'a' && !['charge', 'pay', 'refuse'].includes(e.ev)).map((e) => `${e.ev}:${e.t}`);
   assert.equal(b.log.find((e) => e.who === 'a' && e.ev === 'charge').act, 'sk', 'the skill at the first choice');
   assert.deepEqual(reactions(a).slice(2), reactions(b).slice(2), 'the same reactions from the second action on');
 });
@@ -241,23 +204,22 @@ test('AC-02: an enchaînement strikes its hits `gap` apart, each its share of th
   for (const e of r.log.filter((x) => x.who === 'a')) { if (e.ev === 'charge') actions.push([]); else actions[actions.length - 1].push(e.ev); }
   assert.ok(actions.some((evs) => evs.includes('dodged') && evs.includes('hit')));
   assert.equal(AD.autoSkill('t1', 1).hits.length, 2); assert.equal(AD.autoSkill('t3', 1).hits.length, 3);
-  assert.deepEqual(['training-sword', 'imported-blade', 'duelist-sabre'].map((w) => AD.autoLight(w).hits.length), [2, 2, 3]);
-  // the light attack charges ×1.35 (§ 32.2: fewer skills, the light fills the time)
-  assert.equal(AU.AUTO_RULES.lightCharge, 1.35);
+  assert.deepEqual(['training-sword', 'imported-blade', 'duelist-sabre'].map((w) => AD.autoLight(w).hits.length), [3, 3, 3], 'RC-1: three hits at most whatever the weapon');
+  // the light attack's charge is its own 1.25 s since the action points; the rules' multiplier (1.35 before) stays a laboratory knob at 1
+  assert.equal(AU.AUTO_RULES.lightCharge, 1);
   const c = duel(fighter(), dummy(), 6, rules({ lightCharge: 1.35, maxT: 30 })).log.filter((e) => e.who === 'a' && e.ev === 'charge');
   assert.ok(near(c[1].at - c[1].t, 1.35, 0.011));
 });
 
-test('PB-1 and PB-2: a skill leaves as many times as its uses, its gap apart; the heavy blow comes back 5 × its charge (DB5-3)', () => {
-  const sk = act({ id: 'sk', kind: 'skill', charge: 1, uses: 3, cooldown: 10 });
-  const starts = duel(fighter({ skills: [sk], tactic: ['ready'] }), dummy(), 2, rules({ maxT: 120 })).log.filter((e) => e.act === 'sk' && e.ev === 'charge').map((e) => e.t);
-  assert.equal(starts.length, 3, 'its uses, then never again');
-  for (let i = 1; i < starts.length; i++) { assert.ok(starts[i] - starts[i - 1] >= 10 - 1e-6); assert.ok(starts[i] - starts[i - 1] < 11.5); }
-  // the lucky ribbon: its gaps and the heavy blow's cooldown −15 %
-  const ribbon = duel(fighter({ skills: [sk], tactic: ['ready'], gfx: { cd: 0.85 } }), dummy(), 2, rules({ maxT: 120 })).log.filter((e) => e.act === 'sk' && e.ev === 'charge').map((e) => e.t);
-  assert.ok(ribbon[1] - ribbon[0] >= 8.5 - 1e-6 && ribbon[1] - ribbon[0] < 10 - 1e-6);
-  for (const id of ['t1', 't4', 'k_cry']) assert.equal(AD.autoSkill(id, 3).uses, 3);
+test('PQ-16: a skill leaves as many times as its price lets the points go, nothing else gaps it; the heavy blow comes back 5 × its charge (DB5-3)', () => {
+  const sk = act({ id: 'sk', kind: 'skill', charge: 1, price: 1 });
+  const starts = duel(fighter({ skills: [sk], tactic: ['ready'] }), dummy(), 2, rules({ maxT: 120, pa: { start: 3 } })).log.filter((e) => e.act === 'sk' && e.ev === 'charge').map((e) => e.t);
+  assert.equal(starts.length, 3, 'three points, a price of one, no income: three uses, then never again');
+  // with no pause, the three leave one right after the other (a light attack of one second between them at most)
+  for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] < 4);
+  // the heavy blow alone keeps its cooldown, and the lucky ribbon's still shortens it (lot L3 takes that effect away with the heavy blow)
   assert.ok(near(AD.autoHeavy(3).cooldown, 5 * AD.autoCharge('heavy', 1) * AD.AUTO_CADENCE.charge));
+  for (const id of ['t1', 't4', 'k_cry']) assert.ok(!('uses' in AD.autoSkill(id, 3)) && AD.autoSkill(id, 3).price === AD.AUTO_PRICE[id]);
 });
 
 test('PB-1: the opening (« la faille ») — neither guard nor dodge, ×1.25 taken; made by an opener (4 s), an interrupt (6 s, its action cut, its use spent, 1 s before it acts), a parry (a big blow taken, 6 s) or a big action dodged (2.5 s)', () => {
@@ -265,30 +227,31 @@ test('PB-1: the opening (« la faille ») — neither guard nor dodge, ×1.25 ta
   assert.deepEqual([AU.AUTO_RULES.open.dmg, AU.AUTO_RULES.whiff, AU.AUTO_RULES.opener, AU.AUTO_RULES.interrupt, AU.AUTO_RULES.parry], [1.25, 2.5, 4, { open: 6, stagger: 1 }, { open: 6, dur: 3 }]);
   // an opener: the target certain to guard and dodge takes every blow for 4 s after it, ×1.25
   const sure = rules({ react: { dodge: 0, guard: 1, cap: 1 }, maxT: 30 });
-  const opener = act({ id: 'op', kind: 'skill', role: 'opener', charge: 1, uses: 1, pierce: true });
+  const opener = act({ id: 'op', kind: 'skill', role: 'opener', charge: 1, price: 1, pierce: true });
   const r = duel(fighter({ skills: [opener], tactic: ['ready'], light: act({ charge: 0.5 }) }), dummy(), 3, sure);
   const hitOp = r.log.find((e) => e.act === 'op' && e.ev === 'hit'), after = blows(r).filter((e) => e.act === 'light' && e.t > hitOp.t);
   assert.ok(after.filter((e) => e.t < hitOp.t + 4 - 0.01).every((e) => e.ev === 'hit' && e.dmg === 125), 'open: every blow lands, ×1.25');
   assert.ok(after.filter((e) => e.t > hitOp.t + 4 + 0.01).every((e) => e.ev === 'guarded'), 'closed after 4 s');
   // an interrupt: the target charging a big action has it cut (its use spent), acts again 1 s later, open 6 s
-  const big = act({ id: 'big', kind: 'skill', charge: 20, power: 500, uses: 1 }), feint = act({ id: 'fe', kind: 'skill', role: 'interrupt', charge: 1, power: 10, uses: 1 });
+  const big = act({ id: 'big', kind: 'skill', charge: 20, power: 500, price: 1 }), feint = act({ id: 'fe', kind: 'skill', role: 'interrupt', charge: 1, power: 10, price: 1 });
   const B = dummy({ skills: [big], tactic: ['ready'], light: act({ charge: 5, power: 1 }) });
   const r2 = duel(fighter({ skills: [feint], tactic: ['ready'], light: act({ charge: 30 }) }), B, 4, rules({ maxT: 40 }));
   const cut = r2.log.find((e) => e.ev === 'interrupt');
   assert.ok(cut && cut.act === 'big' && cut.who === 'a', 'the big action cut');
-  assert.ok(!r2.log.some((e) => e.act === 'big' && e.ev === 'hit'), 'it never lands');
   const next = r2.log.find((e) => e.who === 'b' && e.ev === 'charge' && e.t > cut.t);
-  assert.ok(near(next.t, cut.t + 1, 0.011) && next.act !== 'big', 'it acts again 1 s later, its use spent');
+  assert.ok(near(next.t, cut.t + 1, 0.011), 'it acts again 1 s later');
+  assert.ok(!r2.log.some((e) => e.act === 'big' && e.ev === 'hit' && e.t < cut.t + 1 + 19), 'the charge cut never lands, and costs nothing (a new charge of the same skill needs its 20 s again)');
+  assert.equal(r2.log.filter((e) => e.who === 'b' && e.ev === 'pay').length, r2.log.filter((e) => e.act === 'big' && e.ev === 'hit').length, 'nothing is paid for a charge that was cut');
   // a parry: a big blow landing in its 3 s window is taken whole, its striker open 6 s; a light blow is not parried
-  const parry = act({ id: 'pa', kind: 'skill', role: 'parry', charge: 0.5, uses: 1, ward: { dur: 3, dmg: 0.05, gauge: 0.5 } });
-  const strike = act({ id: 'st', kind: 'skill', charge: 2, power: 300, uses: 1 });
+  const parry = act({ id: 'pa', kind: 'skill', role: 'parry', charge: 0.5, price: 1, ward: { dur: 3, dmg: 0.05, gauge: 0.5 } });
+  const strike = act({ id: 'st', kind: 'skill', charge: 2, power: 300, price: 1 });
   const r3 = duel(dummy({ id: 'a', side: 'ren', brain: 'player', skills: [parry], tactic: ['ready'] }), fighter({ id: 'b', side: 'foe', brain: 'rival', skills: [strike], tactic: ['ready'], light: act({ charge: 1e7 }) }), 5, rules({ maxT: 10 }));
   const pa = r3.log.find((e) => e.ev === 'parry');
   assert.ok(pa && pa.who === 'a' && pa.act === 'st', 'the big blow parried');
   assert.ok(!r3.log.some((e) => e.act === 'st' && e.ev === 'hit'), 'no damage');
   // a big action dodged: its striker open 2.5 s (the target then lands everything)
   const dodgeAll = rules({ react: { dodge: 1, guard: 1, cap: 1 }, maxT: 30 });
-  const r4 = duel(fighter({ skills: [act({ id: 'sw', kind: 'skill', charge: 1, power: 50, uses: 1 })], tactic: ['ready'], light: act({ charge: 40 }) }), dummy({ light: act({ charge: 0.3, power: 10 }) }), 6, dodgeAll);
+  const r4 = duel(fighter({ skills: [act({ id: 'sw', kind: 'skill', charge: 1, power: 50, price: 1 })], tactic: ['ready'], light: act({ charge: 40 }) }), dummy({ light: act({ charge: 0.3, power: 10 }) }), 6, dodgeAll);
   const wh = r4.log.find((e) => e.act === 'sw' && e.ev === 'dodged'), back = blows(r4, 'b').filter((e) => e.t > wh.t);
   assert.ok(back.filter((e) => e.t < wh.t + 2.5 - 0.01).every((e) => e.ev === 'hit') && back.some((e) => e.t > wh.t + 2.5 + 0.01 && e.ev !== 'hit'));
 });
@@ -296,26 +259,26 @@ test('PB-1: the opening (« la faille ») — neither guard nor dodge, ×1.25 ta
 test('PB-1: the roles in the blow — the exploit ×2 in an opening, a break or on a fighter charging a big action and ×1 else (SK-6, journal Passe SK2; ×0.6 before), the punish ×1.7 on a fighter charging a big action, the piercer through a ward, the supports on the charges and the next blow', () => {
   assert.deepEqual([AU.AUTO_RULES.exploit, AU.AUTO_RULES.punish], [{ hi: 2, lo: 1 }, 1.7]);
   const dmgOf = (A, B, id) => { const b = blows(duel(A, B, 7, rules({ maxT: 60 }))).find((e) => e.act === id); assert.ok(b, `${id} lands`); return b.dmg; };
-  const ex = act({ id: 'ex', kind: 'skill', role: 'exploit', charge: 1, power: 100, uses: 1 }), pu = act({ id: 'pu', kind: 'skill', role: 'punish', charge: 1, power: 100, uses: 1 });
-  const charging = dummy({ skills: [act({ id: 'big', kind: 'skill', charge: 50, uses: 1, power: 1 })], tactic: ['ready'] });
+  const ex = act({ id: 'ex', kind: 'skill', role: 'exploit', charge: 1, power: 100, price: 1 }), pu = act({ id: 'pu', kind: 'skill', role: 'punish', charge: 1, power: 100, price: 1 });
+  const charging = dummy({ skills: [act({ id: 'big', kind: 'skill', charge: 50, price: 1, power: 1 })], tactic: ['ready'] });
   assert.equal(dmgOf(fighter({ skills: [ex], tactic: ['ready'], light: act({ charge: 9 }) }), dummy(), 'ex'), 100, 'the exploit ×1 on a fighter at rest (SK-6, journal Passe SK2: at full strength at least)');
   assert.equal(dmgOf(fighter({ skills: [ex], tactic: ['ready'], light: act({ charge: 9 }) }), charging, 'ex'), 200, 'the exploit ×2 on a fighter charging a big action');
   assert.equal(dmgOf(fighter({ skills: [pu], tactic: ['ready'], light: act({ charge: 9 }) }), dummy(), 'pu'), 100);
   assert.equal(dmgOf(fighter({ skills: [pu], tactic: ['ready'], light: act({ charge: 9 }) }), charging, 'pu'), 170, 'the punish ×1.7');
   // a ward takes its share off; the piercer goes through it
-  const warded = dummy({ skills: [act({ id: 'w', kind: 'skill', charge: 0.1, uses: 1, ward: { dur: 50, dmg: 0.4, gauge: 1 } })], tactic: ['ready'] });
+  const warded = dummy({ skills: [act({ id: 'w', kind: 'skill', charge: 0.1, price: 1, ward: { dur: 50, dmg: 0.4, gauge: 1 } })], tactic: ['ready'] });
   assert.equal(dmgOf(fighter({ light: act({ charge: 2 }) }), warded, 'light'), 40);
   assert.equal(dmgOf(fighter({ light: act({ charge: 2, pierceWard: true }) }), warded, 'light'), 100);
   // the haste: the fighter's charges ×0.7 for 15 s; the slow: the opponent's ×1.4 for 12 s; the load: the next skill or heavy blow ×2 (×1.5 on the gauge)
-  const haste = act({ id: 'h', kind: 'skill', role: 'haste', charge: 0.5, uses: 1, boost: { dur: 15, dmg: 1, gauge: 1 } });
+  const haste = act({ id: 'h', kind: 'skill', role: 'haste', charge: 0.5, price: 1, boost: { dur: 15, dmg: 1, gauge: 1 } });
   const ch = duel(fighter({ skills: [haste], tactic: ['ready'] }), dummy(), 1, rules({ maxT: 20 })).log.filter((e) => e.who === 'a' && e.ev === 'charge' && e.act === 'light');
   assert.ok(near(ch[0].at - ch[0].t, 0.7, 0.011), 'the haste ×0.7');
-  const slow = act({ id: 'sl', kind: 'skill', role: 'slow', charge: 0.5, uses: 1, boost: { dur: 12, dmg: 1, gauge: 1 } });
+  const slow = act({ id: 'sl', kind: 'skill', role: 'slow', charge: 0.5, price: 1, boost: { dur: 12, dmg: 1, gauge: 1 } });
   const B = dummy({ light: act({ charge: 1, power: 1 }) }), sl = duel(fighter({ skills: [slow], tactic: ['ready'], light: act({ charge: 30 }) }), B, 1, rules({ maxT: 20 }));
   const land = sl.log.find((e) => e.ev === 'boost').t, bc = sl.log.find((e) => e.who === 'b' && e.ev === 'charge' && e.t > land);
   assert.ok(near(bc.at - bc.t, 1.4, 0.011), 'the slow ×1.4 on the opponent');
-  const load = act({ id: 'lo', kind: 'skill', role: 'load', charge: 0.5, uses: 1, boost: { dur: 15, dmg: 2, gauge: 1.5 } }), hit = act({ id: 'hi', kind: 'skill', charge: 0.5, power: 100, uses: 2, cooldown: 0.2 });
-  const lr = duel(fighter({ skills: [load, hit], tactic: ['ready', 'ready'], light: act({ charge: 30 }) }), dummy(), 1, rules({ maxT: 20 })), hits = blows(lr).filter((e) => e.act === 'hi');
+  const load = act({ id: 'lo', kind: 'skill', role: 'load', charge: 0.5, price: 2, boost: { dur: 15, dmg: 2, gauge: 1.5 } }), hit = act({ id: 'hi', kind: 'skill', charge: 0.5, power: 100, price: 1 });
+  const lr = duel(fighter({ skills: [load, hit], tactic: ['ready', 'ready'], light: act({ charge: 30 }) }), dummy(), 1, rules({ maxT: 20, pa: { start: 4 } })), hits = blows(lr).filter((e) => e.act === 'hi');
   assert.deepEqual([hits[0].dmg, hits[1].dmg], [200, 100], 'the load on the next offensive action only');
 });
 
@@ -340,7 +303,7 @@ test('DB5-4 (A3) with RY-3 (A3) and BL1-9 (A3): the break — a gauge of 70 brok
   assert.deepEqual([AU.AUTO_RULES.gauge.max, AU.AUTO_RULES.gauge.blows, AU.AUTO_RULES.gauge.guardMul, AU.AUTO_RULES.brk.stun, AU.AUTO_RULES.brk.dmg], [70, 14, 0.5, 10, 1.4]);
   const plain = (end) => { const x = duel(fighter({ light: act({ charge: 1, gauge: 1 }) }), dummy({ end }), 1, rules({ gauge: { decay: 0 }, maxT: 400 })); const k = x.log.find((e) => e.ev === 'break'); return blows(x).filter((e) => e.t <= k.t).length; };
   assert.deepEqual([plain(10), plain(20)], [14, 28]);
-  assert.equal(AD.autoLight('imported-blade').gauge, 1); assert.equal(AD.autoSkill('t4', 1).gauge, 2); assert.equal(AD.autoSkill('t3', 1).gauge, 3); assert.equal(AD.autoSkill('k_sunder', 1).gauge, 2, 'Breach, an opener, at an ordinary weight (SK-10, journal Passe SK2)');
+  assert.ok(near(AD.autoLight('imported-blade').gauge, 0.5717, 1e-3), 'the light attack\'s gauge, rescaled to the cycle it takes since RC-1 (tests/combat-pa.test.mjs)'); assert.equal(AD.autoSkill('t4', 1).gauge, 2); assert.equal(AD.autoSkill('t3', 1).gauge, 3); assert.equal(AD.autoSkill('k_sunder', 1).gauge, 2, 'Breach, an opener, at an ordinary weight (SK-10, journal Passe SK2)');
   // a traced blow carries its target's gauge right after it (the arena reads it)
   const tr = duel(fighter({ light: act({ gauge: 1 }) }), dummy(), 1, rules({ maxT: 5 }), { trace: true }), h = tr.log.find((e) => e.ev === 'hit');
   assert.ok(near(h.g, (70 / 14), 0.006) && h.s.length === 2);
@@ -366,7 +329,7 @@ test('BL1-8: the clash — two blows leaving within 0.3 s of each other: two of 
   const far = pair(1.31);
   assert.ok(!far.log.some((e) => e.ev === 'clash' && e.t < 1.5)); assert.equal(lands(far, 'a', 0, 1.1).length, 1); assert.equal(lands(far, 'b', 1.3, 1.4).length, 1);
   // a skill against a light attack: the skill lands, the light attack is lost and its striker back after its recoil
-  const sk = (id, o = {}) => act({ id, kind: 'skill', role: 'punish', charge: 1, uses: 1, ...o });
+  const sk = (id, o = {}) => act({ id, kind: 'skill', role: 'punish', charge: 1, price: 1, ...o });
   const r3 = duel(fighter({ skills: [sk('s')], tactic: ['ready'] }), dummy({ light: act({ charge: 1.1 }) }), seed, R), c3 = r3.log.find((e) => e.ev === 'clash');
   assert.deepEqual([c3.t, c3.who, c3.act, c3.beat], [1, 'b', 'light', 's']);
   assert.equal(lands(r3, 'a', 1, 1.01)[0]?.act, 's', 'the skill lands'); assert.equal(lands(r3, 'b', 0, 1.3).length, 0, 'the light attack lost');
@@ -379,9 +342,9 @@ test('BL1-8: the clash — two blows leaving within 0.3 s of each other: two of 
   // two skills: they meet, both uses spent
   const r5 = duel(fighter({ skills: [sk('s')], tactic: ['ready'] }), dummy({ skills: [sk('t')], tactic: ['ready'] }), seed, rules({ start: 0, maxT: 30 })), c5 = r5.log.find((e) => e.ev === 'clash');
   assert.deepEqual([c5.t, c5.who, c5.act, c5.vs], [1, 'a', 's', 't']);
-  assert.equal(r5.log.filter((e) => (e.act === 's' || e.act === 't') && e.ev !== 'clash').length, 2, 'each skill charged once, never again (its one use spent)');
+  assert.equal(r5.log.filter((e) => (e.act === 's' || e.act === 't') && e.ev === 'charge').length, 2, 'each skill charged once, never again (its point spent: a clash pays both skills)');
   // a ward leaving at the same moment does not clash
-  const ward = act({ id: 'w', kind: 'skill', role: 'ward', charge: 1, uses: 1, power: undefined, ward: { dur: 5, dmg: 0.5, gauge: 1 } });
+  const ward = act({ id: 'w', kind: 'skill', role: 'ward', charge: 1, price: 1, power: undefined, ward: { dur: 5, dmg: 0.5, gauge: 1 } });
   const r6 = duel(fighter(), dummy({ skills: [ward], tactic: ['ready'] }), seed, R);
   assert.ok(!r6.log.some((e) => e.ev === 'clash')); assert.equal(lands(r6, 'a', 1, 1.01).length, 1);
 });
@@ -454,7 +417,7 @@ test('SL1-3 changed by PB-1: the automatic plays the general plan, its rule by e
   assert.deepEqual(AD.autoDefaultOrder(['t1', 't4', 'd1', 's1'], { t1: 1, t4: 1 }), ['d1', 's1', 't4', 't1']);
 });
 
-test('SY-08 with PB-1: a plan\'s conditions, « dans une faille » and « au début » with them; « never » never leaves by itself; a skill without uses never', () => {
+test('SY-08 with PB-1: a plan\'s conditions, « dans une faille » and « au début » with them; « never » never leaves by itself; a skill the points cannot pay never', () => {
   const t1 = sk('t1', 'punish'), Cd = (c, o, s = t1, x = X([t1])) => AU.condHolds(c, view(o), x, s);
   assert.ok(Cd('ready', {}) && !Cd('never', {}));
   assert.ok(Cd('open', { foe: { openUntil: 14 } }) && !Cd('open', { foe: { openUntil: 12 } }) && Cd('open', { foe: { broken: true, stunEnd: 14 } }), 'in an opening long enough for it to land');
@@ -464,9 +427,9 @@ test('SY-08 with PB-1: a plan\'s conditions, « dans une faille » and « au dé
   assert.ok(Cd('follow', {}, sk('s1', 'haste', { boost: {} }), X([sk('s1', 'haste', { boost: {} }), t1])) && !Cd('follow', { usable: () => false }, sk('s1', 'haste', { boost: {} }), X([sk('s1', 'haste', { boost: {} }), t1])));
   assert.ok(Cd('hurt', { me: { hp: 49 } }) && Cd('finish', { foe: { hp: 33 } }) && Cd('incoming', { foe: { act: { kind: 'skill' }, at: 14 } }) && Cd('broken', { foe: { broken: true, stunEnd: 14 } }));
   assert.equal(AU.planChoice(view({}), X([t1, sk('t4', 'exploit')]), ['never', 'ready']).id, 't4', '« never » never leaves by itself');
-  assert.equal(AU.planChoice(view({ usable: (a) => a.id !== 't1' }), X([t1]), ['ready']), null, 'not usable (no use left, its gap)');
-  // the duel: a skill with its uses spent never leaves again
-  const used = duel(fighter({ skills: [act({ id: 'u', kind: 'skill', charge: 1, uses: 2 })], tactic: ['ready'] }), dummy(), 3, rules({ maxT: 60 })).log.filter((e) => e.act === 'u' && e.ev === 'charge');
+  assert.equal(AU.planChoice(view({ usable: (a) => a.id !== 't1' }), X([t1]), ['ready']), null, 'not usable (its price is not in hand)');
+  // the duel: a skill whose points are spent never leaves again
+  const used = duel(fighter({ skills: [act({ id: 'u', kind: 'skill', charge: 1, price: 1 })], tactic: ['ready'] }), dummy(), 3, rules({ maxT: 60, pa: { start: 2 } })).log.filter((e) => e.act === 'u' && e.ev === 'charge');
   assert.equal(used.length, 2);
 });
 
@@ -552,7 +515,7 @@ test('AC-18 with SY-11: an off-screen bout is the same duel, the same automatic 
   const r = AD.autoOffscreen('marek', 'vessa', { stage: 1, seed: 77 });
   const a = AD.autoFoe('marek', AD.autoRaceSheet('marek', 1), { side: 'ren', stage: 1 }), b = AD.autoFoe('vessa', AD.autoRaceSheet('vessa', 1), { stage: 1 });
   assert.deepEqual(r, AU.autoDuel(a, b, 77));
-  assert.deepEqual([a.style.dodge, b.style.dodge, a.skills[0].uses], [0.3, 2, 2], 'each its own style, its uses at the bracket');
+  assert.deepEqual([a.style.dodge, b.style.dodge, a.skills[0].price], [0.3, 2, AD.AUTO_PRICE[a.skills[0].id]], 'each its own style, its skills at their prices');
   const st = G.newGame(1842, 'Ren'); G.makeV2(st);
   const m0 = st.tournament.matches.find((m) => !m.seen); st.day = m0.day;
   const before = JSON.parse(JSON.stringify(st)), rng = new Rng(4242), events = [];

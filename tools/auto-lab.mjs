@@ -47,7 +47,7 @@ const q = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) =>
 const med = (a) => q(a, 0.5);
 const pct = (w, n) => (n ? Math.round((100 * w) / n) : NaN);
 
-// the breath is the game's since journal Passe SO2 (AUTO_BRUTE.breath, 30 s): `--set=BRUTE.breath=0` plays the cap per duel of before (PB-2), `--set=BRUTE.breath=<s>` another length.
+// (the breath of journal Passe SO2 and the stock of uses of journal Passe SK6 left with the action points, journal Passe CC10: `--set=BRUTE.breath=...` and `BRUTE.regen` have nothing to set any more; the points are `--set=RULES.pa.cap=...`, `RULES.pa.start`, `RULES.pa.hit`.)
 // `--autoready=<role>[,<role>...]` makes the automatic (every fighter's 'auto' line: autoRole) launch a skill of those roles as soon as it is ready (the same transform)
 const READY = (() => { const a = process.argv.find((x) => x.startsWith('--autoready=')); return a ? a.slice(12).split(',') : null; })();
 globalThis.__autoReady = READY && new Set(READY);

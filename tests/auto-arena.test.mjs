@@ -106,6 +106,8 @@ test('each blow drawn from before it lands (journal Passe LC4): its run-up read 
       if (e.ev === 'parry') { const c = charge[o2]; if (c && e.act) want[o2].push({ t: e.t, first: true, len: c.at - c.t, gap: e.t - prev[o2], effect: false, act: e.act }); charge[o2] = null; continue; }
       // (a harmful state taking hold or ticking draws nothing: journal Passe GP4-2)
       if (e.ev === 'afflict' || e.ev === 'tick') continue;
+      // (the points: a payment or a refusal is no blow, the replay draws nothing of it: journal Passe CC10)
+      if (e.ev === 'pay' || e.ev === 'refuse') continue;
       if (e.ev === 'clash') {
         if (e.beat) { charge[s] = null; continue; }
         for (const [k, act] of [[s, e.act], [o2, e.vs]]) { const c = charge[k]; want[k].push({ t: e.t, first: !!c, len: c ? c.at - c.t : 0, gap: e.t - prev[k], effect: false, act }); prev[k] = e.t; charge[k] = null; }
@@ -151,11 +153,11 @@ test('each blow drawn from before it lands (journal Passe LC4): its run-up read 
   assert.ok(firsts > 100 && follows > 20 && effects > 0, `the paths are reached: ${firsts} first blows, ${follows} next blows, ${effects} effects`);
 });
 
-test('the replay\'s HUD: both charges on the timeline, the gauges as the script leaves them, Ren\'s four in his order with their cooldowns (DB5-3)', () => {
+test('the replay\'s HUD: both charges on the timeline, the gauges as the script leaves them, Ren\'s four in his order with their prices, his points as the script leaves them (PQ-16)', () => {
   const d = duelOf('cassius', 1, 5), r = d.result, rp = new AV.AutoReplay(r, { ren: d.ren, marek: d.foe });
   const order = d.ren.skills.map((a) => a.id);
   assert.deepEqual(rp.hud().slots.map((s) => s.id), order);
-  let charged = 0, cooled = 0;
+  let charged = 0, pointed = 0;
   r.log.forEach((e, i) => {
     if (rp.hud().over) return;
     while (rp.t < e.t - 1e-9) rp.step(rp.D.dt);
@@ -168,9 +170,12 @@ test('the replay\'s HUD: both charges on the timeline, the gauges as the script 
       assert.ok(Math.abs(gr - g) < 0.5 || h.ren.broken, `the gauge at ${e.t}: ${gr} for ${g}`);
     }
     if (e.ev === 'charge' && e.who === 'ren' && e.act !== 'light' && e.act !== d.ren.heavy.id && !h.over) { charged++; assert.ok(h.slots.find((s) => s.id === e.act).charging, `${e.act} lit while charging`); }
-    if (h.slots.some((s) => s.cool > 0)) cooled++;
+    // the points Ren holds: the last line of his that says them (a light hit that landed, a payment), at that instant
+    const said = r.log.slice(0, i + 1).reverse().find((x) => x.who === d.ren.id && x.pa !== undefined);
+    if (said && last && Math.abs(rp.t - e.t) < 0.01 && !h.over) { pointed++; assert.equal(h.ren.pa, said.pa, `his points at ${e.t}`); }
   });
-  assert.ok(charged > 3 && cooled > 0);
+  assert.ok(charged > 3 && pointed > 20, `${charged} charges, ${pointed} readings of his points`);
+  assert.ok(rp.hud().slots.every((s) => s.price >= 0));
 });
 
 test('the gauge at the blow that fills it (journal Passe LC5\'s note, fixed on the presentation\'s side in lot 4): the HUD and the impact say the gauge after the blow, the script\'s own', () => {
@@ -223,7 +228,7 @@ test('the gauge at the blow that fills it (journal Passe LC5\'s note, fixed on t
   }
   // the fault this fixes was there: blows whose share was shown one line late; every kind of blow reached
   assert.ok(checked > 1000 && late > 300 && breaks > 0, `blows checked ${checked}, of which ${late} late before lot 4, ${breaks} breaking`);
-  assert.ok(kinds.later > 300 && kinds.last2 > 100 && kinds.last3 > 50 && kinds.ward > 50 && kinds.boost > 50, `by kind: ${JSON.stringify(kinds)}`);
+  assert.ok(kinds.later > 300 && kinds.last2 > 50 && kinds.last3 > 50 && kinds.ward > 50 && kinds.boost > 50, `by kind: ${JSON.stringify(kinds)}`);
 });
 
 test('AC-08: the form of the day known before the bout, as the duel draws it; AC-05: the reactions the match sheet shows are the duel\'s formulas', () => {

@@ -32,11 +32,11 @@ const A = (o = {}) => ({ id: 'light', kind: 'light', charge: 1, power: 100, gaug
 const noHeavy = () => A({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 });
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: A({ charge: 1e7 }), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', brain: 'rival', ...o });
-const rules0 = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules0 = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 /** the rules without the clash of two blows leaving together (BL1-8), which would void both light attacks of a test that counts them */
 const rules = (o = {}) => { const r = rules0(o); r.clash = null; return r; };
 const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, ...o });
-const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, uses: 1, breath: 0, regen: 0, ...o });
+const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, price: 1, ...o });
 const within = (e, t0, len) => e.t > t0 + 1e-9 && e.t < t0 + len - 1e-9;
 const lights = (r, who) => r.log.filter((e) => e.who === who && e.act === 'light' && ['hit', 'dodged', 'guarded'].includes(e.ev));
 /** the blow of the skill and the mark it leaves (the duel tells it as a `mark`, or a `freeze` for the head) */
@@ -81,7 +81,8 @@ test('SU-3 to SU-7: the numbers of the five, the rules\' own, one condition a ro
     b_rend: [4.6, 4.3, 3.95, 3.7, 3.4], b_wind: [4.2, 3.9, 3.6, 3.35, 3.1], b_hobble: [4, 3.7, 3.45, 3.2, 2.95], b_crack: [4.4, 4.1, 3.8, 3.5, 3.25], b_daze: [6.6, 6.15, 5.7, 5.3, 4.9] });
   // the Hamstring cannot be dodged and the Guardbreaker goes through a guard (the blow that breaks them must land); the Concussion waits long
   assert.equal(AD.autoSkill('b_hobble', 1).undodge, true); assert.equal(AD.autoSkill('b_crack', 1).pierce, true);
-  assert.equal(AD.AUTO_ROLES.b_daze.gap, 'L');
+  // the prices (BN-2, BN-6): a super 3 points, the Concussion, which waits long, one more
+  assert.deepEqual(Object.keys(FIVE).map((id) => AD.AUTO_PRICE[id]), [3, 3, 3, 3, 4]);
   for (const id of Object.keys(FIVE)) assert.deepEqual(AD.autoCondsFor(id), ['auto', 'ready', 'open', 'start'], id);
 });
 
@@ -144,8 +145,8 @@ test('SU-7 Concussion: the opponent is frozen for 5.5 s (it starts no action), w
   const a = lights(r, 'a').filter((e) => within(e, fz.t, 5.5)); assert.ok(a.length >= 5 && a.every((e) => e.ev === 'hit'), `${a.length} blows, all landing`);
   // a broken opponent is not frozen again: the break already holds it (the skill still strikes)
   // (a first skill that fills the whole gauge, then the Concussion, which lands in the break)
-  const filler = quick('t1', { charge: 0.2, gauge: 70, power: 1 });
-  const broke = duel(fighter({ skills: [filler, quick('b_daze', { charge: 1 })], tactic: ['ready', 'ready'] }), dummy({ light: A({ charge: 1e7 }) }), 23, rules({ maxT: 20 }));
+  const filler = quick('t1', { charge: 0.2, gauge: 70, power: 1, price: 2 });
+  const broke = duel(fighter({ skills: [filler, quick('b_daze', { charge: 1 })], tactic: ['ready', 'ready'] }), dummy({ light: A({ charge: 1e7 }) }), 23, rules({ maxT: 20, pa: { start: 3 } }));
   assert.ok(broke.log.some((e) => e.ev === 'break' && e.who === 'b'), 'broken first');
   const hit = broke.log.find((e) => e.who === 'a' && e.act === 'b_daze' && e.ev === 'hit'); assert.ok(hit, 'the skill lands');
   assert.ok(!broke.log.some((e) => e.ev === 'freeze' && e.act === 'b_daze'), 'no freeze on one already broken');
@@ -157,7 +158,7 @@ test('the riders go off when the blow lands, guarded or not (needHit is false); 
   const first = g.log.find((e) => e.who === 'a' && e.act === 'b_rend' && ['hit', 'guarded'].includes(e.ev)); assert.equal(first.ev, 'guarded'); assert.ok(marked(g, 'b_rend'), 'the mark though guarded');
   // the automatic: a stock of nine, one mark at a time (each 12 s apart at least)
   for (const [id, len] of [['b_rend', 12], ['b_wind', 12], ['b_hobble', 14], ['b_crack', 14]]) {
-    const f = fighter({ skills: [quick(id, { charge: 0.2, uses: 9, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 0.5, power: 1 }) });
+    const f = fighter({ skills: [quick(id, { charge: 0.2, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 0.5, power: 1 }) });
     const r = duel(f, dummy({ light: A({ charge: 0.5, power: 1 }) }), 24, rules({ maxT: 90 }));
     const marks = r.log.filter((e) => e.ev === 'mark' && e.act === id).map((e) => e.t); assert.ok(marks.length >= 2, `${id}: ${marks.length} marks`);
     for (let i = 1; i < marks.length; i++) assert.ok(marks[i] - marks[i - 1] >= len - 1e-6, `${id}: raised again only after ${len} s`);
