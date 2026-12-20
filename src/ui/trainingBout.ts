@@ -35,7 +35,7 @@ export function trainingFighters(s: GameState, o: { hand?: boolean } = {}): { re
  *  opening (an opener's first blow landing, a big action's first blow dodged, an interruption, a parry), a clash; the clock's lesson at SPEED_AT; none at the K.O. or after */
 export function lessonsInScript(r: AutoResult, ren: AutoFighter, foe: AutoFighter): Partial<Record<LessonId, number>> {
   const log = r.log ?? [], light = new Set([ren.light.id, foe.light.id]), first: Partial<Record<LessonId, number>> = { start: 0 }, fresh: Record<string, boolean> = {};
-  const acts = new Map<string | undefined, AutoFighter['light']>([ren.light, ren.heavy, ...ren.skills, foe.light, foe.heavy, ...foe.skills].map((a) => [a.id, a] as const));
+  const acts = new Map<string | undefined, AutoFighter['light']>([ren.light, ...ren.skills, foe.light, ...foe.skills].map((a) => [a.id, a] as const));
   const G = AUTO_RULES.gauge;
   // a target's gauge just after a blow: the next line's trace (written before its own blow fills anything) with its decay undone
   const after = (i: number, k: 0 | 1): number => {

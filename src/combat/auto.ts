@@ -6,21 +6,20 @@ import { hitFactor } from './stats';
  *  every fighter (SY-01). Each fighter chooses an action, CHARGES it (its time × 10 / its Speed, DB7-1) and it LEAVES, in one blow or an ENCHAÎNEMENT
  *  (AC-02), then chooses again; the two charges run at the same time; nothing cuts a charge (V2-2) but an interruption; a break pauses it (DB5-4 with RY-3:
  *  a gauge of 70 broken after 22.5 blows by default, stunned 10 s, the damage taken ×1.4).
- *  TWO LAYERS. The continuous one, automatic: the light attack (its weapon's enchaînement), the heavy blow (SY-02, A3: a base attack with its DB5-3 cooldown,
- *  « 5 × le temps de charge »), the guard and the dodge drawn from the stats (the guard takes 30 to 70 % off by the Defence against the Attack, DB5-2 changed
+ *  TWO LAYERS. The continuous one, automatic: the light attack (its weapon's enchaînement, each hit a critical by its Speed since journal Passe CC11: the heavy blow is gone), the guard and the dodge drawn from the stats (the guard takes 30 to 70 % off by the Defence against the Attack, DB5-2 changed
  *  by PB-1), a fighter charging anything but its light attack neither guarding nor dodging. The flashes: the four skills, NO AP (AC-03 changed by PB-1),
  *  each a number of USES per duel by its level (the operator's PB-2 « 2, 2, 3, 3, 4 selon le niveau »; a rival's 1, 2, 3 at the pool, the bracket, the final)
  *  and a GAP between two uses, fast, medium or long by its type (DB5-3 changed for the skills by PB-1); a ROLE each (exploit, punish, pierce, breaker, opener,
  *  interrupt, ward, parry, haste, slow, load), decided by the PLAN (a condition per skill, SY-08, in the order of the four, AC-09), the automatic playing the
  *  general plan (SL1-3 changed by PB-1). The OPENING (« la faille »): a fighter open neither guards nor dodges and takes ×1.25, opened by an opener (Sunder,
  *  5 s), an interrupt (the Feint on a big action charged, 6 s, its use lost, 1 s before it acts again), a parry (a big blow taken in its 3 s window, 6 s,
- *  no counter-blow: AC-07) or a big action dodged (2.5 s). Each rival its STYLE under the same rules (its pieces' guard and dodge, its heavy blow, its plan).
+ *  no counter-blow: AC-07) or a big action dodged (2.5 s). Each rival its STYLE under the same rules (its pieces' guard and dodge, its plan).
  *  The gear's effects on top of its points (`gfx`). Each fighter's form of the day ±15 % (AC-08). An off-screen bout is the same duel (AC-18).
  *  ONE DRAW PER BLOW (SY-04): a reaction's draw is keyed by the striker, its action's rank and the hit's rank, the initiative by the side, a decision's by the
  *  side and its rank. Pure: no DOM, no clock, no Math.random; the same seed gives the same duel. Every version 2 game plays it; today's game (`v2=0`) keeps
  *  its own duel. Proven the laboratory's `BK5`, event for event (tests/combat-auto.test.mjs, tools/auto-final/port-identity.mjs). */
 
-export type AutoKind = 'light' | 'heavy' | 'skill';
+export type AutoKind = 'light' | 'skill';
 export type AutoFamily = 'offensive' | 'defensive' | 'support';
 /** what a skill does in the duel (PB-1; briefs/combat-auto.md § 32.2, the laboratory's BRUTE_ROLES); since the operator's sheet of new skills (NC-1 « Adopter ces cinq,
  *  enseignées par les combattants de la ville », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4) five more: finish (× under half of the target's health), strip (the target's ward, haste and load lifted; it
@@ -56,7 +55,7 @@ export interface AutoStateOn { until: number; dose: number; next: number; mul?: 
 /** an action on the timeline */
 export interface AutoAction {
   id: string;
-  /** 'light' a fighter's light attack: the only kind that does not expose its charger; 'heavy' its heavy blow; 'skill' one of its skills */
+  /** 'light' a fighter's light attack: the only kind that does not expose its charger; 'skill' one of its skills (the heavy blow left with the critical hit, journal Passe CC11) */
   kind: AutoKind;
   family?: AutoFamily;
   /** its charge (s) at Speed 10 (`AutoFighter.tempo`) */
@@ -65,9 +64,6 @@ export interface AutoAction {
   power?: number;
   /** what it adds to the target's gauge at Endurance 10, in blows of the default count (RY-3): a light attack's hit 1; a skill's whole, shared over its hits */
   gauge?: number;
-  /** after its charge begins, it waits this long before it can be chosen again (s): the heavy blow's DB5-3 cooldown (the only action that has one since the action points,
-   *  the operator's PQ-16, journal Passe CC10: a skill has no pause) */
-  cooldown?: number;
   /** it ignores the guard (the Thrust of Fente, the Feint) */
   pierce?: boolean;
   /** an enchaînement: each hit's share of the power and of the gauge, `gap` s apart (AC-02); one hit by default */
@@ -76,8 +72,6 @@ export interface AutoAction {
   /** a ward's effect; a support's (`boost`: the haste, the slow and the load's length, its family 'support') */
   ward?: AutoEffect;
   boost?: AutoEffect;
-  /** the heavy blow (kind 'heavy': the finisher that may wound Ren, the game's V2B1-1) */
-  heavy?: boolean;
   /** a skill's role (PB-1) */
   role?: AutoRole;
   /** a skill's price in action points (the operator's PQ-16 and BN-2, journal Passes CC9 / CC10): checked when it is chosen or pressed, paid when it leaves (a charge that is cut costs
@@ -98,14 +92,14 @@ export type AutoBrain = 'player' | 'rival';
  *  guard ×, one's break shorter, the cooldowns and gaps shorter, the first charge of the duel at once */
 export interface AutoGearFx {
   lastPierce?: boolean; gauge?: number; lightCharge?: number; guardGauge?: number; lightTaken?: number; dodge?: number; guardChance?: number; stun?: number; firstFast?: boolean;
-  /** the heavy blow's cooldown × (the skills have no pause since the action points: the catalogue's retouches of lot L3 take this off with the heavy blow) */
+  /** the heavy blow's cooldown × (the heavy blow is gone, journal Passe CC11, so this does nothing: the catalogue's retouches of lot L3 take it off the pieces) */
   cd?: number;
-  /** the weapon's harmful state, on the hits of its light attack and its heavy blow (GE-4); the resistance of the pieces worn to each state (0 to 1: the chance of being
+  /** the weapon's harmful state, on the hits of its light attack (GE-4); the resistance of the pieces worn to each state (0 to 1: the chance of being
    *  afflicted × 1 − it; GE-7) */
   inflict?: AutoInflict; resist?: Partial<Record<AutoStateId, number>>;
 }
-/** a rival's style (PB-1, the laboratory's BRUTE_STYLES): its pieces' dodge and guard ×, its heavy blow as soon as it is ready ('ready', a brawler's) */
-export interface AutoStyle { dodge: number; guard: number; heavy?: 'ready' }
+/** a rival's style (PB-1, the laboratory's BRUTE_STYLES): its pieces' dodge and guard ×, its spending: a greedy fighter (a brawler's) launches a skill as soon as its price is paid (§ 9), a patient one keeps points for its dear skill */
+export interface AutoStyle { dodge: number; guard: number; greedy?: boolean }
 export interface AutoFighter {
   id: string;
   side: 'ren' | 'foe';
@@ -115,8 +109,6 @@ export interface AutoFighter {
   /** the damage it takes × (the night's tampering) */
   taken?: number;
   light: AutoAction;
-  /** its heavy blow (SY-02, A3): a base attack, its own cooldown */
-  heavy: AutoAction;
   /** its skills in its order of priority (AC-09: Ren's four in the player's order; a rival's own) */
   skills: AutoAction[];
   /** its plan (SY-08): one condition per skill of `skills`, in their order; absent = the automatic's ('auto' on every line) */
@@ -135,23 +127,27 @@ export interface AutoFighter {
 export const AUTO_RULES = {
   /** the break: a gauge of 70 (DB5-4) that breaks after `blows` blows by default for every fighter (the operator's RY-3 and its note, decision A3 of 13/11/2026,
    *  journal Passe SL3: « les ruptures devraient etre equivalente par default concernant le nombre de coup necessaire pour etre en rupture, par exemple
-   *  20-25coups »): a light attack's hit one blow, a skill's or a heavy blow's its weight (AutoAction.gauge) shared over its hits; then the target's Endurance
+   *  20-25coups »): a light attack's hit one blow (a critical hit two, `crit.gauge`), a skill's its weight (AutoAction.gauge) shared over its hits; then the target's Endurance
    *  (× 10 / End), a guard (× guardMul), a ward, a load, the striker's gear; `decay` per second; stunned 10 s, the damage taken × 1.4 (« x1,4 durant 10s
    *  pour chacun »). Since the operator's BL1-9 « Garde ×0,5, 0,3/s, rupture à 14 (décision A3 : change le nombre de RY-3) » (13/11/2026, journal Passe BL1):
    *  a guarded blow half a blow (DB9's ×2 made against the player who held the guard in the three-button duel), the decay 0.3 a second (0.16 before), 14 blows
    *  by default (22.5 before) so that a fighter still takes about 30 blows before its first break, as before; guarding and dodging keep one from the break */
   gauge: { max: 70, blows: 14, decay: 0.3, guardMul: 0.5 },
   /** the clash (the operator's BL1-8 « Oui, comme recommandé (au lot 1) », 13/11/2026, journal Passe BL1): two blows that leave within `w` s of each other.
-   *  Two of the same weight (two base attacks, or two skills or heavy blows) clash: no damage, nothing to the gauges, both actions spent (a skill's use with
+   *  Two of the same weight (two base attacks, or two skills) clash: no damage, nothing to the gauges, both actions spent (a skill's use with
    *  it), each fighter free again after `recoil` + `spread` × its own keyed draw (one recoil for both put them back in step, clashing again and again);
-   *  a skill or a heavy blow against a light attack goes through, the light attack lost and its striker back after its recoil */
+   *  a skill against a light attack goes through, the light attack lost and its striker back after its recoil */
   clash: { w: 0.3, recoil: 0.4, spread: 0.6 },
   brk: { stun: 10, dmg: 1.4 },
   /** the guard takes `base` × 2·Def / (Def + the attacker's Atk) off, between `lo` and `hi` (DB5-2 changed by PB-1: « −30 à −70 % selon les stats ») */
   guard: { base: 0.5, lo: 0.3, hi: 0.7 },
-  /** the reactions (AC-05): the dodge 12 % × 2·Spd / (Spd + the attacker's Spd); the guard 35 % × 2·Def / (Def + the attacker's Atk), ×2 against a skill or a
-   *  heavy blow seen coming (its charge shows), at most 90 %; a rival's style and the gear's effects × */
+  /** the reactions (AC-05): the dodge 12 % × 2·Spd / (Spd + the attacker's Spd); the guard 35 % × 2·Def / (Def + the attacker's Atk), ×2 against a skill
+   *  seen coming (its charge shows), at most 90 %; a rival's style and the gear's effects × */
   react: { dodge: 0.12, guard: 0.35, skillGuard: 2, cap: 0.9 },
+  /** the critical hit (the operator's phrase of 15/12/2026, « ce serait plutot un coup critique de l'attaque simple », the heirs of the heavy blow: briefs/combat-atb-pa.md §§ 4.4 and 8.2, journal Passe CC11):
+   *  each hit of a light attack that lands (not guarded, dodged, parried or missed) is critical by its own keyed draw, `perViv` × the striker's Speed likely (1.5 % a point: 15 % at
+   *  Speed 10); a critical hit deals `mul` times the damage and counts `gauge` blows on the break gauge, like a skill; the cap of CO-5 holds; a skill is never critical */
+  crit: { perViv: 0.015, mul: 2.5, gauge: 2 },
   /** a fighter charging anything but its light attack, or striking its own enchaînement, neither guards nor dodges (AC-05, « la charge qui expose ») */
   exposed: true,
   /** every health × 3.132: DB5's « en 2 et 5 min » held (AC-13's ×2), × 1.2 the model's (fewer skills, each heavier), × 1.45 for the operator's durations of SL1-2
@@ -243,10 +239,12 @@ export type AutoRules = typeof AUTO_RULES;
  *  blow `dodged` with `miss` missed by its striker's blindness; 'clash' (BL1-8): without `beat`, `who`'s blow `act` and its opponent's `vs` met, neither landing; with `beat`, `who`'s light
  *  attack `act` was lost to its opponent's big action `beat`, which lands. */
 export interface AutoEvent { t: number; who: string; ev: 'charge' | 'ward' | 'boost' | 'hit' | 'guarded' | 'dodged' | 'break' | 'parry' | 'interrupt' | 'clash' | 'strip' | 'sap' | 'afflict' | 'tick' | 'freeze' | 'heal' | 'reflect' | 'mark' | 'pay' | 'refuse'; act?: string;
+  /** a light hit that landed as a critical hit (journal Passe CC11): `crit` 1 on its line */
+  crit?: number;
   /** the action points (journal Passe CC10): on a light hit that landed, its striker's points right after the gain (`lost`: it was at the cap); 'pay' a skill leaves: `cost` points paid (0 after a rally), `pa` what is left;
    *  'refuse' a press that could not be paid at the choice, `pa` what the fighter held, `cost` the price */
   pa?: number; cost?: number; lost?: number; at?: number; dmg?: number; hp?: number; hit?: number; s?: [number, number]; g?: number; fx?: number; dur?: number; vs?: string; beat?: string; state?: AutoStateId; dose?: number; len?: number; miss?: number; mark?: AutoRole }
-export interface AutoCount { acts: number; skills: number; heavies: number; lights: number; dodged: number; guarded: number; hit: number; hits: number; breaks: number; dmg: number; dmgBroken: number; skillDmg: number; wasted: number; opened: number; interrupts: number; parried: number; clashes: number;
+export interface AutoCount { acts: number; skills: number; crits: number; lights: number; dodged: number; guarded: number; hit: number; hits: number; breaks: number; dmg: number; dmgBroken: number; skillDmg: number; wasted: number; opened: number; interrupts: number; parried: number; clashes: number;
   /** the action points the light hits gave, those lost at the cap, those paid for skills (journal Passe CC10) */
   paGained: number; paLost: number; paSpent: number }
 /** the harmful states' counts of a fighter (GE-1), apart from AutoCount: the states it put on its opponent, the damage they did, its blows
@@ -255,9 +253,9 @@ export interface AutoStateCount { afflicted: Partial<Record<AutoStateId, number>
 export interface AutoResult {
   /** 0 or 1 by the K.O.; null past `maxT` (decide on the health shares: autoWinner) */
   winner: 0 | 1 | null;
-  /** the blow that ended it: 'light', 'heavy' (a heavy blow) or 'skill'; 'state' a harmful state's damage, only when the states are lethal (the workshop of journal
-   *  Passe GP4-1; never in the game) */
-  finisher: 'light' | 'heavy' | 'skill' | 'state' | null;
+  /** the blow that ended it: 'light', 'skill' or 'ultimate' (a skill of the rank ultimate: the only K.O. that wounds, the operator's RC-2 « Un K.O. par un ultime blesse », journal Passe
+   *  CC11); 'state' a harmful state's damage, only when the states are lethal (the workshop of journal Passe GP4-1; never in the game) */
+  finisher: 'light' | 'skill' | 'ultimate' | 'state' | null;
   t: number;
   hp: [number, number]; maxHp: [number, number];
   /** each fighter's form of the day (its blows ×) */
@@ -287,22 +285,22 @@ export function autoDraw(seed: number, a: number, b: number, c: number, d: numbe
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 /** the purposes of a keyed draw */
-const DRAW = { dodge: 1, guard: 2, start: 3, decide: 4, recoil: 5, inflict: 6, blind: 7, freeze: 8, chain: 13 } as const;
+const DRAW = { dodge: 1, guard: 2, start: 3, decide: 4, recoil: 5, inflict: 6, blind: 7, freeze: 8, chain: 13, crit: 14 } as const;
+/** the skills of the rank ultimate (an exploit, a finish, a last stand: RANK_OF_ROLE in autoData.ts): the K.O. that wounds is theirs */
+const ULTIMATE_ROLES: ReadonlySet<AutoRole | undefined> = new Set<AutoRole | undefined>(['exploit', 'finisher', 'laststand']);
 /** the states that tick (the poison, the burn) */
 const DOT: readonly AutoStateId[] = ['poison', 'burn'];
 
 /** an action that strikes (neither a ward nor a support): what can clash (BL1-8) */
 const isBlow = (a: AutoAction): boolean => !a.ward && a.role !== 'haste' && a.role !== 'slow' && a.role !== 'load' && (a.power ?? 0) > 0;
 const ratio = (a: number, b: number): number => (2 * a) / Math.max(1e-6, a + b);
-const zero = (): AutoCount => ({ acts: 0, skills: 0, heavies: 0, lights: 0, dodged: 0, guarded: 0, hit: 0, hits: 0, breaks: 0, dmg: 0, dmgBroken: 0, skillDmg: 0, wasted: 0, opened: 0, interrupts: 0, parried: 0, clashes: 0, paGained: 0, paLost: 0, paSpent: 0 });
+const zero = (): AutoCount => ({ acts: 0, skills: 0, crits: 0, lights: 0, dodged: 0, guarded: 0, hit: 0, hits: 0, breaks: 0, dmg: 0, dmgBroken: 0, skillDmg: 0, wasted: 0, opened: 0, interrupts: 0, parried: 0, clashes: 0, paGained: 0, paLost: 0, paSpent: 0 });
 
 interface Load { until: number; dmg: number; gauge: number }
 /** an action under way: `dealt` what its hits have taken so far (the cap of CO-5 is per action) */
 interface Combo { a: AutoAction; hits: readonly number[]; i: number; k: number; load: Load | null; dealt?: number }
 export interface AutoSide {
   i: 0 | 1; x: AutoFighter; hp: number; maxHp: number; g: number; gT: number; broken: boolean; stunEnd: number;
-  /** the heavy blow's cooldown: when it can be chosen again (the skills have none since the action points) */
-  cd: Record<string, number>;
   /** the action points held (journal Passe CC10): a light hit that lands gives one, a skill pays its price as it leaves; `free` the next skill costs none (a rally); `sapUntil` its skills charge slower until
    *  (a sap); `skillPrice` the price of the last of its skills that struck (the follow-through reads it) */
   pa: number; free: boolean; sapUntil: number; skillPrice?: number;
@@ -350,7 +348,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   const put = (e: AutoEvent): void => { if (o.trace) e.s = [+gaugeNow(F[0]).toFixed(2), +gaugeNow(F[1]).toFixed(2)]; log!.push(e); };
   const mk = (x: AutoFighter, i: 0 | 1): AutoSide => {
     const hp = Math.round(x.hp * R.hpScale);
-    return { i, x, hp, maxHp: hp, g: 0, gT: 0, broken: false, stunEnd: 0, cd: {}, pa: R.pa.start, free: false, sapUntil: 0, ward: null, act: null, at: 0, pending: false, combo: null, comboAt: 0, form: 1, n: zero(), dec: 0, gfx: x.gfx ?? {}, next: null, openUntil: 0, hasteUntil: 0, slowUntil: 0, sts: {}, sn: { afflicted: {}, dmg: {}, missed: 0 } };
+    return { i, x, hp, maxHp: hp, g: 0, gT: 0, broken: false, stunEnd: 0, pa: R.pa.start, free: false, sapUntil: 0, ward: null, act: null, at: 0, pending: false, combo: null, comboAt: 0, form: 1, n: zero(), dec: 0, gfx: x.gfx ?? {}, next: null, openUntil: 0, hasteUntil: 0, slowUntil: 0, sts: {}, sn: { afflicted: {}, dmg: {}, missed: 0 } };
   };
   let anyState = false;
   const F: [AutoSide, AutoSide] = [mk(A, 0), mk(B, 1)];
@@ -365,9 +363,9 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     f.g = gaugeNow(f); f.gT = t;
   };
   // the action points (the operator's PQ-16, journal Passes CC9 / CC10): a skill costs its price (none after a rally) and can be chosen when the fighter holds that many; a base attack
-  // never costs, the heavy blow (until lot L1 bis takes it away) waits for its cooldown; a rally never makes another rally free (it would pay for itself for ever)
+  // never costs; a rally never makes another rally free (it would pay for itself for ever)
   const costOf = (f: AutoSide, a: AutoAction): number => (a.kind === 'skill' && !(f.free && a.role !== 'rally') ? a.price ?? 0 : 0);
-  const usable = (f: AutoSide, a: AutoAction): boolean => (a.kind === 'skill' ? f.pa + 1e-9 >= costOf(f, a) : !a.cooldown || (f.cd[a.id] ?? 0) <= t + 1e-9);
+  const usable = (f: AutoSide, a: AutoAction): boolean => (a.kind === 'skill' ? f.pa + 1e-9 >= costOf(f, a) : true);
   /** a skill leaves: its price is paid now, not when it was chosen (a charge that is cut, by an interrupt, costs nothing) */
   const pay = (f: AutoSide, a: AutoAction): void => {
     const c = costOf(f, a); f.free = false; f.pa = Math.max(0, f.pa - c); f.n.paSpent += c;
@@ -399,7 +397,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   // a hand fighter (the manual mode): its skills only by the presses; its base attacks the automatic's; from `o.handOff` on its plan decides (« Skip », CM-10)
   const decide = (f: AutoSide): AutoAction => {
     const p = pressed(f), held = !!f.x.hand && !(o.handOff !== undefined && t >= o.handOff - 1e-9);
-    const a = p ?? (held ? (heavyWhen(view(f), f.x) ? f.x.heavy : f.x.light) : (o.deciders?.[f.x.brain] ?? DECIDERS[f.x.brain])(view(f), f.x));
+    const a = p ?? (held ? f.x.light : (o.deciders?.[f.x.brain] ?? DECIDERS[f.x.brain])(view(f), f.x));
     f.dec++; return a;
   };
 
@@ -411,13 +409,11 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       f.frozenUntil = t + R.states.paralysis.freeze; f.pending = true; f.at = f.frozenUntil; f.sn.frozen = (f.sn.frozen ?? 0) + 1;
       log && put({ t: T(), who: f.x.id, ev: 'freeze', act: a.id, len: R.states.paralysis.freeze }); return;
     }
-    // (the heavy blow's cooldown: a skill no longer has a pause, its price in action points paid when it leaves)
-    if (a.cooldown) f.cd[a.id] = t + a.cooldown * (f.gfx.cd ?? 1);
     let ch = chargeFor(f, a);
     // the swift boots: the duel's first charge at once
     if (f.gfx.firstFast && f.n.acts === 0) ch = 0;
     f.act = a; f.at = t + ch; f.n.acts++;
-    if (a.kind === 'light') f.n.lights++; else if (a.kind === 'heavy') f.n.heavies++; else f.n.skills++;
+    if (a.kind === 'light') f.n.lights++; else f.n.skills++;
     log && put({ t: T(), who: f.x.id, ev: 'charge', act: a.id, at: +f.at.toFixed(2) });
     // the bleeding (GE-1): each action its fighter starts reopens it
     const bl = f.sts.bleed;
@@ -511,7 +507,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       if (big) { g.n.clashes++; g.act = null; back(g); log && put({ t: T(), who: g.x.id, ev: 'clash', act: ga.id, beat: a.id }); }
       else { f.n.clashes++; back(f); log && put({ t: T(), who: f.x.id, ev: 'clash', act: a.id, beat: ga.id }); return false; }
     }
-    // a load waiting: spent by the first offensive action (a skill or the heavy blow) that leaves, in its window
+    // a load waiting: spent by the first offensive action (a skill) that leaves, in its window
     let load: Load | null = null;
     if (f.next && a.kind !== 'light') { if (f.next.until > t) load = f.next; f.next = null; }
     // the chain (RC-1): a light attack's hits are drawn from its fighter's Speed, the first certain, each next one `perViv` × Speed likely, as many at most as its data holds
@@ -582,6 +578,9 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     // a piercer through the ward: its × taken back (the laboratory's order of the operations, to the bit)
     if (wardOn && a.pierceWard) k /= g.ward!.dmg;
     if (a.kind === 'light' && g.gfx.lightTaken) k *= g.gfx.lightTaken;
+    // a critical hit (journal Passe CC11): a light hit that lands, its own keyed draw by the striker's Speed; the damage × `crit.mul`, two blows on the gauge below
+    const crit = a.kind === 'light' && res === 'hit' && autoDraw(s0, f.i, c.k, c.i, DRAW.crit) < Math.min(1, R.crit.perViv * f.x.viv);
+    if (crit) { k *= R.crit.mul; f.n.crits++; }
     // the most one action takes (CO-5): its hits together never more than the cap's share of the target's maximum health
     const room = R.cap ? Math.max(0, Math.round(R.cap * g.maxHp) - (c.dealt ?? 0)) : Infinity;
     const dmg = Math.min(room, Math.max(1, Math.round((a.power ?? 0) * share * k)));
@@ -592,9 +591,9 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     // a light hit that lands gives its striker an action point (journal Passe CC10); neither guarded, dodged, parried nor missed
     const paLost = a.kind === 'light' && res === 'hit' ? gainPa(f) : false;
     f.n.hits++;
-    const line: AutoEvent | null = log ? { t: T(), who: f.x.id, ev: res, act: a.id, dmg, hp: g.hp, hit: c.i, ...(a.kind === 'light' && res === 'hit' ? { pa: f.pa, ...(paLost ? { lost: 1 } : {}) } : {}), ...(o.trace ? { fx: wardOn ? 1 : 0 } : {}) } : null;
+    const line: AutoEvent | null = log ? { t: T(), who: f.x.id, ev: res, act: a.id, dmg, hp: g.hp, hit: c.i, ...(a.kind === 'light' && res === 'hit' ? { pa: f.pa, ...(paLost ? { lost: 1 } : {}), ...(crit ? { crit: 1 } : {}) } : {}), ...(o.trace ? { fx: wardOn ? 1 : 0 } : {}) } : null;
     if (line) put(line);
-    if (g.hp <= 0) { over = true; winner = f === F[0] ? 0 : 1; finisher = a.kind; return; }
+    if (g.hp <= 0) { over = true; winner = f === F[0] ? 0 : 1; finisher = a.kind === 'skill' && ULTIMATE_ROLES.has(a.role) ? 'ultimate' : a.kind; return; }
     // a thorns ward (journal Passe SK5): its share of the damage that went through goes back to the striker, never the blow that took the parry's way
     if (wardOn && g.ward!.reflect && dmg > 0) {
       const back = Math.min(R.cap ? Math.round(R.cap * f.maxHp) : Infinity, Math.max(1, Math.round(dmg * g.ward!.reflect)));
@@ -610,7 +609,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     }
     if (!g.broken) {
       const gm = res === 'guarded' ? g.gfx.guardGauge ?? R.gauge.guardMul : 1;
-      addGauge(g, autoGaugeHit(a, share, endOf(g), R) * gm * (c.load ? c.load.gauge : 1) * (wardOn ? g.ward!.gauge : 1) * (f.gfx.gauge ?? 1) * (wh ? wh.gauge : 1));
+      addGauge(g, autoGaugeHit(a, share, endOf(g), R) * (crit ? R.crit.gauge : 1) * gm * (c.load ? c.load.gauge : 1) * (wardOn ? g.ward!.gauge : 1) * (f.gfx.gauge ?? 1) * (wh ? wh.gauge : 1));
     }
     // a strip (Disarm, NC-4) lifts the target's ward, haste and load; a sap that lands (Wrist Strike, NC-7, U-53) makes its skills charge slower for a time
     if (c.i === 1 && a.role === 'strip' && (wardOn || g.hasteUntil > t || !!g.next)) { g.ward = null; g.hasteUntil = Math.min(g.hasteUntil, t); g.next = null; g.disarmedUntil = t + R.when.burst.disarmed; log && put({ t: T(), who: f.x.id, ev: 'strip', act: a.id }); }
@@ -633,7 +632,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
         log && put({ t: T(), who: g.x.id, ev: 'freeze', act: a.id, len: sup.daze.freeze });
       }
     }
-    // a harmful state carried by the blow: a skill's own, else the weapon's on the light attack and the heavy blow (GE-4, GE-5); after the blow's gauge, so that its line's
+    // a harmful state carried by the blow: a skill's own, else the weapon's on the light attack (GE-4, GE-5); after the blow's gauge, so that its line's
     // traced gauges carry the blow
     const inf = a.inflict ?? (a.kind !== 'skill' ? f.gfx.inflict : undefined);
     if (inf && (res === 'hit' || inf.on === 'any')) afflict(f, g, a, inf, c);
@@ -774,8 +773,8 @@ export function condHolds(c: AutoCond, v: AutoView, x: AutoFighter, s: AutoActio
     case 'start': return t < v.rules.early;
     case 'hurt': return me.hp / me.maxHp < 0.5;
     case 'finish': return foe.hp / foe.maxHp < 1 / 3;
-    // another offensive skill, or the heavy blow, can follow it
-    case 'follow': return x.skills.some((o) => o !== s && offensive(o) && v.usable(o)) || v.usable(x.heavy);
+    // another offensive skill can follow it
+    case 'follow': return x.skills.some((o) => o !== s && offensive(o) && v.usable(o));
     default: return false;
   }
 }
@@ -813,7 +812,7 @@ export function autoRole(v: AutoView, x: AutoFighter, s: AutoAction): boolean {
     case 'haste': return me.hp / me.maxHp < 0.5;
     case 'slow': return condHolds('incoming', v, x, s) || late;
     case 'load': return condHolds('follow', v, x, s);
-    case 'opener': return x.skills.some((o) => o !== s && (o.role === 'exploit' || o.role === 'load') && v.usable(o)) || v.usable(x.heavy) || !x.skills.some((o) => o.role === 'exploit');
+    case 'opener': return x.skills.some((o) => o !== s && (o.role === 'exploit' || o.role === 'load') && v.usable(o)) || !x.skills.some((o) => o.role === 'exploit');
     case 'interrupt': return interruptible(v, s);
     case 'parry': return condHolds('incoming', v, x, s);
     case 'ward': {
@@ -857,29 +856,19 @@ export function planChoice(v: AutoView, x: AutoFighter, conds: readonly AutoCond
 export function autoSkillChoice(v: AutoView, x: AutoFighter): AutoAction | null {
   return planChoice(v, x, null);
 }
-/** The heavy blow's rule (SY-02, A3: « une attaque de base pour tous, avec sa recharge »), its cooldown ready: when the opponent cannot defend when it lands
- *  (broken for at least its charge, charging an action that exposes it past that time, or open that long), or as soon as it is ready for a brawler's style */
-export function heavyWhen(v: AutoView, x: AutoFighter): boolean {
-  const { me, foe, t } = v;
-  if (!v.usable(x.heavy)) return false;
-  const tc = v.chargeOf(me, x.heavy), land = t + tc;
-  if (foe.broken && foe.stunEnd - t >= tc) return true;
-  if (foe.act && foe.act.kind !== 'light' && foe.at >= land) return true;
-  return foe.openUntil - t >= tc || me.x.style?.heavy === 'ready';
-}
-/** The plan alone (SY-01), by its plan (SY-08; a fighter without one, every line 'auto'): its skills (planChoice), else its heavy blow (heavyWhen), else its light attack: the greedy
- *  way, a skill as soon as it can be paid (a brawler's, whose style swings its heavy blow as soon as it is ready) */
-export const autoGreedy: AutoDecider = (v, x) => planChoice(v, x, x.tactic) ?? (heavyWhen(v, x) ? x.heavy : x.light);
+/** The plan alone (SY-01), by its plan (SY-08; a fighter without one, every line 'auto'): its skills (planChoice), else its light attack (the heavy blow left with the critical hit, journal
+ *  Passe CC11): the greedy way, a skill as soon as it can be paid (a brawler's) */
+export const autoGreedy: AutoDecider = (v, x) => planChoice(v, x, x.tactic) ?? x.light;
 /** The patient way (the operator's U-29, journal Passe CC10, the bench's `patient`): a fighter that carries a skill of `pa.keep` points or more keeps enough points to pay it: a
  *  cheaper skill leaves only if `keep` points remain after it, or the fighter is at the cap (a point more would be lost) */
-export const autoPatient: AutoDecider = (v, x) => planChoice(patientView(v, x), x, x.tactic) ?? (heavyWhen(v, x) ? x.heavy : x.light);
+export const autoPatient: AutoDecider = (v, x) => planChoice(patientView(v, x), x, x.tactic) ?? x.light;
 /** the view the patient way reads: the cheap skills out of reach while the points to pay a dear one would be lost (the laboratory's own tactics read it too, tools/auto-tactics.mjs) */
 export function patientView(v: AutoView, x: AutoFighter): AutoView {
   const K = v.rules.pa.keep;
   if (!x.skills.some((s) => (s.price ?? 0) >= K)) return v;
   return { ...v, usable: (a) => v.usable(a) && ((a.kind !== 'skill' || (a.price ?? 0) >= K) || v.me.pa - (v.me.free ? 0 : a.price ?? 0) >= K || v.me.pa >= v.rules.pa.cap) };
 }
-/** The automatic every fighter plays: the patient way, a brawler's (its style's heavy blow 'ready') the greedy one */
-export const autoDecider: AutoDecider = (v, x) => (x.style?.heavy === 'ready' ? autoGreedy(v, x) : autoPatient(v, x));
+/** The automatic every fighter plays: the patient way, a brawler's (its style's `greedy`) the greedy one */
+export const autoDecider: AutoDecider = (v, x) => (x.style?.greedy ? autoGreedy(v, x) : autoPatient(v, x));
 
 export const DECIDERS: Record<AutoBrain, AutoDecider> = { player: autoDecider, rival: autoDecider };

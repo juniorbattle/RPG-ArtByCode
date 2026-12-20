@@ -12,7 +12,7 @@ import { BREATH_MS } from '../input/press';
  *  answers). */
 
 /** the actions one press does (everything else asks) */
-export const ONE_PRESS: ReadonlySet<string> = new Set(['move', 'talk', 'equip', 'unequip', 'setLoadout', 'setOrder', 'setTactic', 'setMode', 'watched']);
+export const ONE_PRESS: ReadonlySet<string> = new Set(['move', 'talk', 'equip', 'unequip', 'setLoadout', 'setOrder', 'watched']);
 
 /** does this offer ask before it is done? */
 export function needsConfirm(o: Pick<ActionOption, 'action' | 'cost' | 'coins' | 'later'>): boolean {

@@ -17,7 +17,7 @@ import { CARD, REN_BASE, TRAIN_HP, TRAIN_POINT, VIGOUR_HP } from '../combat/stat
 import { CARD_RULES } from '../simulation/v2cards';
 import { FLAIR } from '../simulation/v2flair';
 import { AUTO_RULES } from '../combat/auto';
-import { AUTO_COOLDOWN, AUTO_LIGHT, AUTO_PRICE } from '../combat/autoData';
+import { AUTO_LIGHT, AUTO_PRICE } from '../combat/autoData';
 import { CINE_RULE } from '../arena/cineRule';
 import { SIGNATURE_DAY } from '../combat/skillbook';
 import { REHEARSAL } from '../simulation/v2prep';
@@ -347,7 +347,7 @@ ${tx('tut.ch.prepare.cards', { offered: CARD_RULES.offered, point: CARD.point, c
     case 'duel': {
       const R = AUTO_RULES, prices = Object.values(AUTO_PRICE);
       // the openings and the clash (lot 2 of « La Brute »): the duel's own seconds and multiplier
-      return tx(c.body, { cool: AUTO_COOLDOWN, hi: AUTO_LIGHT.hits, chain: pct(R.chain.perViv), pmax: pct(R.chain.pmax), pa: R.pa.cap, start: R.pa.start, plo: Math.min(...prices), phi: Math.max(...prices), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form),
+      return tx(c.body, { hi: AUTO_LIGHT.hits, chain: pct(R.chain.perViv), pmax: pct(R.chain.pmax), pa: R.pa.cap, start: R.pa.start, plo: Math.min(...prices), phi: Math.max(...prices), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form),
         open: Math.round((R.open.dmg - 1) * 100), opener: R.opener, cut: R.interrupt.open, parry: R.parry.open, whiff: R.whiff, w: R.clash.w, cap: pct(R.cap), cmax: CINE_RULE.max ?? 0, cgap: CINE_RULE.gap ?? 0 });
     }
     // the panache (the operator's CL-3, journal Passe CV2): what the crowd sees of a bout and what it gives, read from the table

@@ -46,13 +46,13 @@ export interface BoutNote {
 // (`stateShare`: the opponent's harmful states this share of Ren's wounds, GE-8's advice of a protection; « proposé »)
 export const NOTE_RULES = { feintFrom: 2, foeShare: 0.35, unspentFrom: 45, dodged: 2, ultMiss: 1, broken: 2, stateShare: 0.12 };
 
-const kindOf = (a: AutoAction): 0 | 1 | 2 => (a.kind === 'light' ? 0 : a.kind === 'heavy' ? 1 : 2);
+const kindOf = (a: AutoAction): 0 | 1 | 2 => (a.kind === 'light' ? 0 : 2);
 
 /** a bout's note from its duel (its script: autoDuel(..., { log: true })); `ren` and `foe` the two fighters as the duel took them (Ren first) */
 export function boutNote(r: AutoResult, ren: AutoFighter, foe: AutoFighter, meta: { day: number; foe: string; kind: NoteKind }): BoutNote {
   if (!r.log) throw new Error('a note reads a duel\'s script: autoDuel(..., { log: true })');
   const R = AUTO_RULES, F = [ren, foe] as const, side = (who: string): 0 | 1 => (who === ren.id ? 0 : 1);
-  const acts = F.map((x) => new Map<string, AutoAction>([x.light, x.heavy, ...x.skills].map((a) => [a.id, a]))) as [Map<string, AutoAction>, Map<string, AutoAction>];
+  const acts = F.map((x) => new Map<string, AutoAction>([x.light, ...x.skills].map((a) => [a.id, a]))) as [Map<string, AutoAction>, Map<string, AutoAction>];
   // each side: open until, stunned until, the big action it charges (not yet left), the enchaînement under way (its action and the blows left)
   const S = [0, 1].map(() => ({ openUntil: 0, stunEnd: 0, charging: null as AutoAction | null, combo: null as { a: AutoAction; left: number } | null }));
   const skills: NoteSkill[] = ren.skills.map((a) => ({ id: a.id, used: 0, landed: 0, clean: 0, void: 0, dmg: 0 }));

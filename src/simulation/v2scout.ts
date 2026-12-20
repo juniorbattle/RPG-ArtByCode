@@ -101,7 +101,7 @@ export const scoutName = (id: string): string => RIVALS[id]?.name ?? (GENERICS[i
 export function styleText(id: string, name: string): string {
   const k = kitOf(id), st = AUTO_STYLES[k], skills = AUTO_FOES[k].skills.map((x) => { const r = AUTO_ROLES[x.id]?.role; return r ? tx('auto.style.skill', { skill: anySkillName(x.id), role: tx(ROLE_WORD[r]) }) : anySkillName(x.id); });
   const pieces = st.dodge >= 1.5 ? tx('scout.pieces.light', { name }) : st.guard >= 1.5 ? tx('scout.pieces.shield', { name }) : st.dodge <= 0.5 ? tx('scout.pieces.heavy', { name }) : '';
-  return [tx('auto.style.skills', { name, list: skills.join(', ') }), st.heavy === 'ready' ? tx('auto.style.heavy', { name }) : '', pieces, ...statesText(name, autoKitStates(k))].filter(Boolean).join(' ');
+  return [tx('auto.style.skills', { name, list: skills.join(', ') }), st.greedy ? tx('auto.style.greedy', { name }) : '', pieces, ...statesText(name, autoKitStates(k))].filter(Boolean).join(' ');
 }
 
 /** each harmful state's name (GE-8) */

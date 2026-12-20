@@ -9,9 +9,8 @@ import { num, skillName, tx, type TextKey } from '../narrative/text';
 import { PEOPLE } from '../narrative/people';
 import { GENERICS } from '../narrative/generics';
 import { SIGNATURE_DAY, SKILL_BOOK } from '../combat/skillbook';
-import { AUTO_ROLES, autoCondOf, autoCondsFor, autoKitFor, kitRankFault, skillRank } from '../combat/autoData';
-import { AUTO_RULES, type AutoCond, type AutoRole } from '../combat/auto';
-import { COND_TEXT } from '../simulation/v2skills';
+import { AUTO_ROLES, kitRankFault, skillRank } from '../combat/autoData';
+import { AUTO_RULES, type AutoRole } from '../combat/auto';
 import { closeLabel, el, esc, fillFoot, footBtn, scrollFade } from './style';
 import { ARROWS, arrowFocus } from './nav';
 
@@ -23,11 +22,8 @@ import { ARROWS, arrowFocus } from './nav';
  *  2 », « free » or why it cannot come (CM-05: one ultimate and one super at most, said before any click). A click or Enter on a skill puts it in a place (when the four are taken
  *  it asks which one it replaces) and on a place takes it out (the place stays free on the screen until another skill comes: Esc keeps the one that was there; the game keeps
  *  four skills, so a replacement is one move); Space does the same on a match sheet, where Enter enters the arena; the A and D keys (the pad's LT and RT) move a place earlier or later (CM-03; the four arrows walk the page as the gear page's, IA-06);
- *  C lists the conditions. The duel is the player's hand and the computer is not offered where it cannot serve (the operator's AU-1 « B · Caché tant qu’il n’est pas utile », journal Passe
- *  RT2, which replaces CM-02's switch at the top right): the places show their key and no condition (CM-12: the plan is kept, not read); on the sheet before a fight outside the tournament
- *  one discreet line lets the computer fight it (the choice stays for the following ones: `setMode`), and while it is chosen the skills page shows the conditions as before and a line gives
- *  the hand back. The heavy blow is a base attack since SY-02 and is no skill to bring (CM-01). The skills page is the hero's alone (the whole width); the match sheet's plan is kept
- *  for its rival (`foe`: « un plan par rival », taken up when it is met again) beside the rival's sheet, the skills page's the general one. The numbers are the duel's
+ *  The duel is the player's hand alone (the operator's PQ-9, journal Passe CC11: the automatic mode, the plans and the conditions of a skill are gone): the places show their key; the heavy blow
+ *  is gone too, a critical hit takes its place. The skills page is the hero's alone (the whole width); the match sheet keeps the rival's sheet on its left. The numbers are the duel's
  *  (src/simulation/preview.ts). */
 const ROLE: Record<AutoRole, TextKey> = {
   exploit: 'ui.role.exploit', punish: 'ui.role.punish', pierce: 'ui.role.pierce', breaker: 'ui.role.breaker', opener: 'ui.role.opener', interrupt: 'ui.role.interrupt',
@@ -110,45 +106,17 @@ function cmpHtml(now: SkillFigures, next: SkillFigures | null, level: number): s
   return `<div class="pm-cmp"><span class="h"></span><span class="h">${next ? tx('ui.wares.now') : ''}</span><span class="h">${next ? cap(tx('v2.skills.level', { level })) : ''}</span><span class="h"></span>${rows.join('')}</div>`;
 }
 
-/** a skill's condition in the tactic (SY-08, lot 2 of the second redesign, journal Passe SL3): the plan kept for `foe` (its match sheet), else the general one */
-const condOf = (s: GameState, id: string, foe?: string): AutoCond => autoCondOf(autoKitFor(v2KitOf(s), foe), id);
-/** the automatic's rule for each role (PB-1, src/combat/auto.ts autoRole), spelt out */
-const AUTO_TEXT: Record<AutoRole, TextKey> = {
-  exploit: 'ui.skill.autoExploit', punish: 'ui.skill.autoOff', pierce: 'ui.skill.autoOff', breaker: 'ui.skill.autoOff', opener: 'ui.skill.autoOpener', interrupt: 'ui.skill.autoInterrupt',
-  ward: 'ui.skill.autoWard', parry: 'ui.skill.autoParry', haste: 'ui.skill.autoHaste', slow: 'ui.skill.autoSlow', load: 'ui.skill.autoLoad',
-  finisher: 'ui.skill.autoFinisher', strip: 'ui.skill.autoStrip', evade: 'ui.skill.autoEvade', recover: 'ui.skill.autoRecover', sap: 'ui.skill.autoOff',
-  hex: 'ui.skill.autoHex', mend: 'ui.skill.autoMend', thorns: 'ui.skill.autoThorns', frenzy: 'ui.skill.autoFrenzy', rally: 'ui.skill.autoRally', flurry: 'ui.skill.autoFlurry', laststand: 'ui.skill.autoLastStand',
-  rend: 'ui.skill.autoRider', winded: 'ui.skill.autoRider', hobble: 'ui.skill.autoRider', crack: 'ui.skill.autoRider', daze: 'ui.skill.autoDaze',
-  counter: 'ui.skill.autoCounter', topple: 'ui.skill.autoTopple', allin: 'ui.skill.autoAllin', burst: 'ui.skill.autoBurst', chain: 'ui.skill.autoChain', bash: 'ui.skill.autoBash', first: 'ui.skill.autoFirst', reprieve: 'ui.skill.autoReprieve',
-};
-/** when a skill leaves, said in a sentence: its condition, the automatic's own rule spelt out for its role */
-function whenText(s: GameState, id: string, foe?: string): string {
-  const c = condOf(s, id, foe);
-  if (c !== 'auto') return tx('ui.skill.leaves', { cond: tx(COND_TEXT[c]) });
-  return tx(AUTO_TEXT[AUTO_ROLES[id]?.role ?? 'punish']);
-}
-/** whose plan the page sets: the rival's (kept for them, or begun from the general one) or the general one */
-function planLine(s: GameState, foe: string | undefined, name: string | undefined): string {
-  if (!foe || !name) return tx('ui.order.general');
-  return tx(v2KitOf(s).plans?.[foe] ? 'ui.order.kept' : 'ui.order.fromGeneral', { name });
-}
-
 export interface SkillsHost {
   state(): GameState;
   act(a: Action): unknown;
   close(): void;
   /** the match sheet: the four are kept and the bout follows */
   enter?(): void;
-  /** the match sheet's rival and their name: the plan set here is kept for them (lot 2 of « La Brute ») */
+  /** the match sheet's rival's name (the title's small line) */
   foe?: string;
   foeName?: string;
   /** the two fighters the figures are reckoned for, when they are not the next bout's (the sheet of a challenge, GP-13) */
   vs?(): { ren: AutoFighter; foe: AutoFighter } | null;
-  /** the sheet of a bout of the tournament: always fought by hand (the operator's MS-2 « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main »,
-   *  journal Passe SO2), so the page shows the hand's places; the computer chosen for the fights outside it changes nothing here */
-  tournament?: boolean;
-  /** the sheet before a fight outside the tournament: the one place the computer is offered (AU-1, journal Passe RT2), a discreet line under the four places */
-  computer?: boolean;
   /** the foot's way in, when it is not the arena's (the sheet of a challenge: the sand), and the page's subtitle with it */
   enterLabel?: string;
   pickLabel?: string;
@@ -183,9 +151,8 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
 
   /** what the page holds besides the game: the skill selected, a skill waiting for its place (`pick`, the four being taken), a place emptied on the screen (`free`: the game still
    *  holds its skill until another comes), the place whose conditions are listed, the family shown in the catalogue, the line said under the places */
-  const S: { sel: string; pick: string | null; free: number | null; conds: number | null; filter: Filter; msg: string } = { sel: '', pick: null, free: null, conds: null, filter: 'all', msg: '' };
-  const manual = (): boolean => !!host.tournament || v2KitOf(host.state()).mode === 'manual';
-  const four = (): string[] => autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[], foe).map((t) => t.id);
+  const S: { sel: string; pick: string | null; free: number | null; filter: Filter; msg: string } = { sel: '', pick: null, free: null, filter: 'all', msg: '' };
+  const four = (): string[] => autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[]).map((t) => t.id);
   const lvOf = (id: string): number => v2KitOf(host.state()).levels[id] ?? 1;
   const famOf = (id: string): 'offensive' | 'defensive' | 'support' => SKILL_BOOK[id]?.family ?? 'offensive';
   /** where a skill stands: its place (0 to 3) or -1 */
@@ -212,7 +179,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
       const r = host.act({ type: 'setLoadout', skills: next }) as { ok?: boolean } | undefined;
       if (r && r.ok === false) return false;
     }
-    host.act({ type: 'setOrder', skills: next, ...(foe ? { foe } : {}) });
+    host.act({ type: 'setOrder', skills: next });
     return true;
   };
   /** a skill into a place (a free place, or the one it replaces) */
@@ -227,57 +194,37 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     const o = four(), j = k + by;
     if (j < 0 || j >= o.length) return;
     [o[k], o[j]] = [o[j], o[k]];
-    host.act({ type: 'setOrder', skills: o, ...(foe ? { foe } : {}) });
+    host.act({ type: 'setOrder', skills: o });
     S.free = null; S.pick = null; said('');
     paint(`slot:${j}`);
   };
-  const setCond = (k: number, cond: AutoCond): void => {
-    const id = four()[k];
-    host.act({ type: 'setTactic', skill: id, cond, ...(foe ? { foe } : {}) });
-    S.conds = null; said('');
-    paint(`slot:${k}`);
-  };
-
   // ---- the parts
-  const paintLab = (): void => { placesLab.textContent = tx(manual() ? 'ui.sk.placesManual' : 'ui.sk.placesAuto'); };
-  /** the discreet line under the places (AU-1): on the sheet before a fight outside the tournament, the box that gives it to the computer; on the skills page, while the computer is chosen,
-   *  the way back to the hand; nowhere else */
-  const handHtml = (): string => {
-    if (host.computer) return `<button class="pm-btn sk-hand" type="button" data-fk="mode" role="checkbox" aria-checked="${!manual()}"><i class="pm-check"></i><span>${esc(tx('ui.sk.computer'))}<small>${esc(tx('ui.sk.computerKept'))}</small></span></button>`;
-    return solo && !manual() ? `<button class="pm-btn sk-hand" type="button" data-fk="mode"><span>${esc(tx('ui.sk.takeBack'))}</span></button>` : '';
-  };
+  const paintLab = (): void => { placesLab.textContent = tx('ui.sk.placesManual'); };
   const slotHtml = (id: string | null, k: number): string => {
-    const m = manual(), n = m ? bindCap(`skill${k + 1}` as 'skill1') : String(k + 1);
+    const n = bindCap(`skill${k + 1}` as 'skill1');
     if (id === null) {
       const was = S.free === k ? four()[k] : '';
       return `<div class="sk-slot free"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(was)}"><span class="n">${n}</span><b>${esc(tx('ui.sk.free'))}</b><small>${esc(tx('ui.sk.freeHint', { name: skillName(was) }))}</small></button></div>`;
     }
-    const t = autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[], foe).find((x) => x.id === id);
+    const t = autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[]).find((x) => x.id === id);
     const meta = `${cap(tx(FAMILY[famOf(id)]))} · ${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.price', { n: t?.price ?? 0 })}`;
-    const cond = m ? tx('ui.sk.byHand') : tx('ui.sk.cond', { cond: tx(COND_TEXT[condOf(host.state(), id, foe)]) });
+    const cond = tx('ui.sk.byHand');
     return `<div class="sk-slot${S.pick !== null ? ' armed' : ''}"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(id)}" aria-label="${k + 1}. ${esc(skillName(id))} · ${esc(meta)} · ${esc(cond)}"><span class="n">${n}</span><b>${esc(skillName(id))}</b><small>${esc(meta)}</small></button>`
-      + (m ? `<p class="cd">${esc(cond)}</p>` : `<button type="button" tabindex="-1" class="cd chip" data-cd="${k}" title="${esc(cond)}"><span class="pre">${esc(tx('ui.sk.cond', { cond: '\u0001' }).split('\u0001')[0])}</span>${esc(tx(COND_TEXT[condOf(host.state(), id, foe)]))}</button>`)
+      + `<p class="cd">${esc(cond)}</p>`
       + `<span class="sk-ctl"><button type="button" tabindex="-1" data-mv="${k}:-1" aria-label="${esc(tx('ui.order.earlier'))}"${k === 0 ? ' disabled' : ''}>‹</button><button type="button" tabindex="-1" data-mv="${k}:1" aria-label="${esc(tx('ui.order.later'))}"${k === 3 ? ' disabled' : ''}>›</button><button type="button" tabindex="-1" data-rm="${k}">${esc(tx('ui.sk.remove'))}</button></span></div>`;
-  };
-  const condsHtml = (k: number): string => {
-    const id = four()[k], cur = condOf(host.state(), id, foe);
-    return `<div class="sk-conds" role="group" aria-label="${esc(tx('ui.sk.condTitle', { name: skillName(id) }))}"><p class="pm-sub">${esc(tx('ui.sk.condTitle', { name: skillName(id) }))}</p>${autoCondsFor(id).map((c) => `<button class="pm-btn" type="button" data-fk="cond:${c}" data-cond="${c}" aria-pressed="${c === cur}"><i class="pm-check"></i><span>${esc(tx(COND_TEXT[c]))}</span></button>`).join('')}</div>`;
   };
   const paintPlaces = (): void => {
     const o = four();
-    const conds = S.conds !== null && !manual() && S.free === null;
-    places.innerHTML = o.map((id, k) => slotHtml(S.free === k ? null : id, k)).join('') + (conds ? condsHtml(S.conds as number) : '');
-    places.classList.toggle('pm-scroll', conds);
-    if (conds) fitPlaces(); else delete places.dataset.more;
+    places.innerHTML = o.map((id, k) => slotHtml(S.free === k ? null : id, k)).join('');
+    delete places.dataset.more;
   };
   const paintNote = (): void => {
     const pend = S.pick !== null ? tx('ui.sk.pick', { name: skillName(S.pick) }) : S.msg;
-    // the line under the places: what was just done, else what the mode is (B-18: the switch was explained nowhere)
-    const lines = [pend ? `<p class="sk-say" role="status">${esc(pend)}</p>` : `<p class="sk-say sk-modeline" role="status">${esc(tx(host.tournament ? 'ui.sk.modeTournament' : manual() ? 'ui.sk.modeManual' : 'ui.sk.modeAuto'))}</p>`];
-    // a match sheet says whose plan it sets; every page says what is always the automatic's and the rank rule (CM-05, CM-07)
-    if (!solo && !manual()) lines.push(`<p>${esc(planLine(host.state(), foe, host.foeName))}</p>`);
-    lines.push(`<p class="sk-legend">${esc(tx('ui.sk.legend'))} ${esc(tx('ui.sk.alwaysLine', { list: [tx('ui.skill.light'), skillName('heavy'), tx('ui.sk.guard'), tx('ui.sk.dodge')].join(', ') }))}</p>`);
-    note.innerHTML = handHtml() + lines.join('');
+    // the line under the places: what was just done, else how the bout is fought
+    const lines = [pend ? `<p class="sk-say" role="status">${esc(pend)}</p>` : `<p class="sk-say sk-modeline" role="status">${esc(tx('ui.sk.modeManual'))}</p>`];
+    // every page says what happens on its own and the rank rule (CM-05)
+    lines.push(`<p class="sk-legend">${esc(tx('ui.sk.legend'))} ${esc(tx('ui.sk.alwaysLine', { list: [tx('ui.skill.light'), tx('ui.sk.guard'), tx('ui.sk.dodge')].join(', ') }))}</p>`);
+    note.innerHTML = lines.join('');
   };
   const paintBar = (): void => {
     const f = (k: Filter, label: string): string => `<button class="pm-btn sk-chipf" type="button" data-fk="filter:${k}" aria-pressed="${S.filter === k}">${esc(label)}</button>`;
@@ -304,7 +251,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     const sig = from ? tx('ui.skill.signature', { name: from }) : '';
     // a super a rival gives in a last challenge, beside Master Corvin's shop (journal Passe SU4: the operator's SR-2)
     const lastLine = k?.lastBy ? tx('ui.skill.lastBy', { name: RIVALS[k.lastBy]?.name ?? k.lastBy, day: SIGNATURE_DAY }) : '';
-    const when = placeOf(id) >= 0 ? `<p class="ab pm-when">${esc(manual() ? tx('ui.sk.handDetail') : whenText(st, id, foe))}</p>` : '';
+    const when = placeOf(id) >= 0 ? `<p class="ab pm-when">${esc(tx('ui.sk.handDetail'))}</p>` : '';
     const role = roleName(id);
     detail.innerHTML = `<p class="nm">${esc(skillName(id))}</p>${why ? `<p class="ab sk-why">${esc(why)}</p>` : ''}<p class="what">${esc(cap(tx(FAMILY[k?.family ?? 'offensive'])))} · ${esc(rankName(id))}${role ? ` · ${esc(tx('ui.skill.role', { role }))}` : ''} · ${tx('v2.skills.level', { level: lv })}</p><p class="ab">${esc(doesWhat(f))}</p>${when}${cmpHtml(f, up ? skillFigures(st, id, up.level, vs) : null, up?.level ?? lv)}${vsLine ? `<p class="what">${esc(vsLine)}</p>` : ''}<p class="what">${esc(next)}</p>${sig ? `<p class="what">${esc(sig)}</p>` : ''}${lastLine ? `<p class="what">${esc(lastLine)}</p>` : ''}`;
     fit();
@@ -316,10 +263,10 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     return b;
   };
   const paintFoot = (): void => {
-    const fk = focusKey(), onSlot = /^slot:/.test(fk), onCond = /^cond:/.test(fk), onTile = fk.startsWith('tile:');
+    const fk = focusKey(), onSlot = /^slot:/.test(fk), onTile = fk.startsWith('tile:');
     // what Space does on the control that has the keyboard: choose who fights, take a place's skill out, place a skill (or take it out again), choose a condition, a family
-    const verb = fk === 'mode' ? 'ui.sk.choose' : onSlot ? (S.free === slotOf(fk) ? 'ui.sk.keepHere' : 'ui.sk.remove') : onCond || fk.startsWith('filter:') ? 'ui.sk.choose' : onTile && placeOf(fk.slice(5)) >= 0 ? 'ui.sk.remove' : 'ui.sk.place';
-    fillFoot(foot, footBtn('Space', tx(verb as TextKey), () => activate(focusKey())), onSlot && !manual() ? footBtn('C', tx('ui.skill.when'), () => openConds()) : null,
+    const verb = onSlot ? (S.free === slotOf(fk) ? 'ui.sk.keepHere' : 'ui.sk.remove') : fk.startsWith('filter:') ? 'ui.sk.choose' : onTile && placeOf(fk.slice(5)) >= 0 ? 'ui.sk.remove' : 'ui.sk.place';
+    fillFoot(foot, footBtn('Space', tx(verb as TextKey), () => activate(focusKey())),
       onSlot ? moveBtn('left') : null, onSlot ? moveBtn('right') : null, go, close);
     if (go) go.disabled = S.free !== null;
   };
@@ -345,16 +292,14 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
 
   // ---- the gestures (CM-03)
   function activate(fk: string): void {
-    if (fk === 'mode') { host.act({ type: 'setMode', mode: manual() ? 'auto' : 'manual' }); S.conds = null; paint('mode'); return; }
     if (fk.startsWith('filter:')) { S.filter = fk.slice(7) as Filter; paint(fk); return; }
-    if (fk.startsWith('cond:')) { if (S.conds !== null) setCond(S.conds, fk.slice(5) as AutoCond); return; }
     if (fk.startsWith('slot:')) {
       const k = +fk.slice(5);
       if (S.pick !== null) { place(S.pick, k); paint(`slot:${k}`); return; }
       if (S.free === k) { S.free = null; said(''); paint(`slot:${k}`); return; }
       // a place taken out: free on the screen, its skill kept by the game until another comes (Esc keeps it)
       const was = four()[k];
-      S.free = k; S.pick = null; S.conds = null; said(tx('ui.sk.freed', { n: k + 1, name: skillName(was) })); paint(`slot:${k}`);
+      S.free = k; S.pick = null; said(tx('ui.sk.freed', { n: k + 1, name: skillName(was) })); paint(`slot:${k}`);
       return;
     }
     if (fk.startsWith('tile:')) {
@@ -362,21 +307,14 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
       S.sel = id;
       if (at >= 0) { S.free = at; S.pick = null; said(''); paint(`slot:${at}`); return; }
       if (S.free !== null) { const k = S.free; place(id, k); paint(`slot:${placeOf(id) >= 0 ? placeOf(id) : k}`); return; }
-      S.pick = id; S.conds = null; said(''); paint('slot:0');
+      S.pick = id; said(''); paint('slot:0');
     }
-  }
-  function openConds(): void {
-    const k = slotOf(focusKey());
-    if (k < 0 || manual()) return;
-    S.conds = k; S.pick = null; S.free = null; said(''); paint();
-    card.querySelector<HTMLElement>('.sk-conds [aria-pressed=true]')?.focus();
   }
   card.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b) return;
     if (b.dataset.mv) { const [k, by] = b.dataset.mv.split(':').map(Number); move(k, by as -1 | 1); return; }
     if (b.dataset.rm) { activate(`slot:${b.dataset.rm}`); return; }
-    if (b.dataset.cd) { refocus(`slot:${b.dataset.cd}`); openConds(); return; }
     const fk = b.dataset.fk; if (fk) activate(fk);
   });
   card.addEventListener('focusin', (e) => {
@@ -390,7 +328,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   // the first time the card has its size, then at every change of the window's
   new ResizeObserver(() => fold(true)).observe(card);
   card.addEventListener('mouseover', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('.pm-btn[data-fk]'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });
-  const ctrls = (): HTMLElement[] => (S.conds !== null && !manual() ? [...card.querySelectorAll<HTMLElement>('.sk-conds [data-fk]')] : [...card.querySelectorAll<HTMLElement>('[data-fk]')]);
+  const ctrls = (): HTMLElement[] => [...card.querySelectorAll<HTMLElement>('[data-fk]')];
   card.addEventListener('keydown', (e) => {
     const fk = focusKey(), a = actsOf(e, 'walk');
     // the four arrows go to the control nearest in their direction, as on the gear page (IA-06, src/ui/nav.ts: from a place to the tile under it in one press); a place is
@@ -403,14 +341,12 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     // Space places or removes everywhere (the squares' own handler no longer takes it from a page), and on a sheet Enter enters the arena
     if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && fk) activate(fk); return; }
     if (e.key === 'Enter') {
-      if (fk.startsWith('cond:')) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) activate(fk); return; }
       if (go) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && !go.disabled) go.click(); }
       else { e.preventDefault(); e.stopPropagation(); if (!e.repeat && fk) activate(fk); }
       return;
     }
     if (e.key === 'Escape') {
-      // the innermost thing first: the list of conditions, a skill waiting for its place, a place emptied (its skill stays)
-      if (S.conds !== null) { const k = S.conds; S.conds = null; e.preventDefault(); e.stopPropagation(); paint(`slot:${k}`); return; }
+      // the innermost thing first: a skill waiting for its place, a place emptied (its skill stays)
       if (S.pick !== null) { S.pick = null; said(''); e.preventDefault(); e.stopPropagation(); paint(); return; }
       if (S.free !== null) { const k = S.free; S.free = null; said(''); e.preventDefault(); e.stopPropagation(); paint(`slot:${k}`); }
       return;
@@ -418,8 +354,7 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = slotOf(fk);
     if (k >= 0 && S.free === null && !e.key.startsWith('Arrow') && (a.includes('left') || a.includes('right'))) { e.preventDefault(); e.stopPropagation(); move(k, a.includes('left') ? -1 : 1); return; }
-    if (k >= 0 && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopPropagation(); activate(fk); return; }
-    if (e.key.toLowerCase() === 'c' && k >= 0) { e.preventDefault(); e.stopPropagation(); openConds(); }
+    if (k >= 0 && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopPropagation(); activate(fk); }
   });
   card.addEventListener('keyup', (e) => { if (e.key === ' ') e.preventDefault(); });
 

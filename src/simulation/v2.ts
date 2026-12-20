@@ -25,7 +25,7 @@ export function makeV2(s: GameState): GameState {
   s.tournament.matches = v2Matches().map((m) => fought.get(`${m.day}:${m.a}:${m.b}`) ?? m);
   // a version 2 game starts in the MANUAL mode (the operator's MS-1 « A · Manuel pour toute partie neuve ; une partie déjà commencée garde son mode (décision A3 : change CM-08) », journal Passe SO2):
   // the player launches his skills; a save from before has no `mode` and stays in auto
-  s.v2 = { kit: { loadout: [...V2_START_KIT.loadout], levels: { ...V2_START_KIT.levels }, mode: 'manual' }, gear: { weapon: 'training-sword', tier: 0, armour: null, acc: [null, null], bag: [] }, shops: {} };
+  s.v2 = { kit: { loadout: [...V2_START_KIT.loadout], levels: { ...V2_START_KIT.levels } }, gear: { weapon: 'training-sword', tier: 0, armour: null, acc: [null, null], bag: [] }, shops: {} };
   return s;
 }
 

@@ -2,7 +2,7 @@ import { ArenaApp } from '../arena/ArenaApp';
 import { TEXTS_EN } from '../arena/ArenaHud';
 import { DYN_TEXTS_EN, DYN_TEXTS_FR_GAME } from '../arena/DynamicHud';
 import { challengeSheetFor, dynSheetData, dynSheetView, matchSheetFor, sheetData } from '../combat/match';
-import { autoOutcome, handIn, leftOutcome } from '../combat/autoMatch';
+import { autoOutcome, leftOutcome } from '../combat/autoMatch';
 import { AUTO_TEXTS_EN, AUTO_TEXTS_FR } from '../arena/AutoHud';
 import { isV2 } from '../simulation/v2';
 import { duelStats } from '../simulation/preview';
@@ -120,9 +120,8 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   // one preparation screen (journal Passe UM4): the version 2's is its match sheet in the town, here its stage and the name; today's game keeps its report
   // here, in the band at the foot of the screen, the fighters in view; the command bar says the keys
   const gate = `<p class="pm-sub">${challenge ? tx(reprisal ? 'v2.challenge.reprisal' : townKind === 'caught' ? 'v2.caught.title' : townKind === 'seize' ? 'v2.seize.title' : townKind === 'encounter' ? 'v2.encounter.fightTitle' : 'v2.challenge.title') : v2 && m ? tx('v2.arena.round', { stage: stageName(m), day: sheet.day }) : tx('ui.arena.round', { round: sheet.round, day: sheet.day })}</p><h2 class="pm-h">${esc(opp.name)}</h2><p class="pm-sub">${master?.face ? `<span class="pm-port pm-rep"><img src="${master.face}" alt="" width="32" height="32"></span>` : ''}${esc(opp.epithet)}</p>`;
-  // the version 2's gate says that leaving the bout loses it (CM-13); it says who fights only when it is the computer, which the player chose on the sheet (AU-1, journal Passe RT2)
-  const byComputer = handIn(st, challenge ? 'challenge' : 'bout') ? '' : `<p class="pm-sub">${esc(tx('v2.arena.byComputer'))}</p>`;
-  const gateV2 = `${gate}${byComputer}<p class="pm-sub">${tx('v2.arena.leaveLoses')}</p>`;
+  // the version 2's gate says that leaving the bout loses it (CM-13)
+  const gateV2 = `${gate}<p class="pm-sub">${tx('v2.arena.leaveLoses')}</p>`;
   await ready(overlay(v2 ? gateV2 : `${gate}${report}${prep.length ? `<p class="pm-sub">${tx('ui.arena.prep')}</p><p>${esc(prep.join(' · '))}</p>` : ''}`, [{ id: 'fight', label: tx('ui.arena.fight'), primary: true }], true));
   app.paused = false; app.moment = false;
   // SY-10 (the operator's « Le résultat de la tactique écrit à l’ouverture », journal Passe SY2) as the operator's CM-13 changed it (« Un combat manuel quitté est perdu », his

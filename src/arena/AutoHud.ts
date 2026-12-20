@@ -214,7 +214,7 @@ export class AutoHud {
     this.el.setAttribute('aria-label', t.subtitle);
     this.el.innerHTML = `<div class="top"></div><div class="bot"></div>
       ${card('ren', 'l', t.subRen)}${card('marek', 'r', t.subMarek)}
-      <div id="ah-dmg"></div><div id="ah-bar" aria-label="${t.order}">${hand ? '' : `<span class="ah-mode">${tx('v2.mode.auto')}</span>`}${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${ctl('skip', null, t.skip, hand ? tx('auto.skip.hand') : t.skipSub)}${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
+      <div id="ah-dmg"></div><div id="ah-bar" aria-label="${t.order}">${hand ? '' : `<span class="ah-mode">${tx('v2.mode.auto')}</span>`}${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${hand ? '' : ctl('skip', null, t.skip, t.skipSub)}${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
       <div id="ah-ko" role="status"><div><b></b><span></span></div></div>
       <div id="ah-pause" aria-label="${t.pause}"><div class="ah-pm"></div></div>
       <div id="ah-rotate" role="alert"><div><b>${t.title}</b><span>${t.rotate}</span></div></div>`;
@@ -251,10 +251,10 @@ export class AutoHud {
     const btn = (p: string, label: string, cap = '', cls = '') => `<button type="button" data-p="${p}"${cls ? ` class="${cls}"` : ''}>${cap}${label}</button>`;
     if (this.view === 'menu') {
       const row = this.handSkills.length ? `<div class="ah-pm-row"><em>${t.launch}</em>${this.handSkills.map((s, i) => btn(`sk${i + 1}`, s.name)).join('')}</div>` : '';
-      box.innerHTML = `<b>${t.pause}</b>${btn('resume', t.resumeBtn, bindCap('pause'))}${row}${btn('skip', t.skipBtn)}${btn('giveup', t.giveUpBtn)}${btn('settings', tx('set.title'), keyCap('Esc'), 'ah-set')}`;
+      box.innerHTML = `<b>${t.pause}</b>${btn('resume', t.resumeBtn, bindCap('pause'))}${row}${this.hand ? '' : btn('skip', t.skipBtn)}${btn('giveup', t.giveUpBtn)}${btn('settings', tx('set.title'), keyCap('Esc'), 'ah-set')}`;
     } else {
       const skip = this.view === 'skip';
-      box.innerHTML = `<b>${skip ? t.skipAsk : t.giveUpAsk}</b><p>${skip ? (this.hand ? t.skipWhatHand : t.skipWhat) : t.giveUpWhat}</p>${btn('no', t.no)}${btn('yes', t.yes)}`;
+      box.innerHTML = `<b>${skip ? t.skipAsk : t.giveUpAsk}</b><p>${skip ? t.skipWhat : t.giveUpWhat}</p>${btn('no', t.no)}${btn('yes', t.yes)}`;
     }
     box.querySelector<HTMLButtonElement>(`[data-p="${focus ?? (this.view === 'menu' ? 'resume' : 'no')}"]`)?.focus({ preventScroll: true });
     breathe(this.q<HTMLElement>('#ah-pause'), BREATH_MS, activates);

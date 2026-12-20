@@ -41,7 +41,7 @@ export const formSignOf = (form: number): 'up' | 'down' | null => (form >= 1 + F
 export const WIND = { light: 0.2, heavy: 0.3, skill: 0.3, effect: 0.15, follow: 0.18, nextHit: 0.12, dodge: 0.32, block: 0.3, flinch: 0.22 };
 
 const SEATS: Seat[] = ['ren', 'marek'];
-const kindOf = (a: AutoAction): 'light' | 'heavy' | 'skill' => (a.heavy ? 'heavy' : a.kind === 'light' ? 'light' : a.kind === 'heavy' ? 'heavy' : 'skill');
+const kindOf = (a: AutoAction): 'light' | 'heavy' | 'skill' => (a.kind === 'light' ? 'light' : 'skill');
 const familyOf = (a: AutoAction): AutoCharge['family'] => (a.ward ? 'defensive' : a.boost ? 'support' : a.kind === 'light' ? null : a.family ?? 'offensive');
 /** the clip a blow or an effect plays (dynamicView maps them onto the sheets' clips) */
 const animOf = (a: AutoAction): string => (a.ward ? 'skillDef' : a.boost ? 'skillSup' : kindOf(a) === 'light' ? 'strike' : kindOf(a) === 'heavy' ? 'heavy' : 'skillOff');
@@ -259,7 +259,6 @@ export class AutoReplay {
         if (!a) throw new Error(`no action ${e.act} for ${e.who}`);
         s.charge = { id: a.id, kind: kindOf(a), family: familyOf(a), start: e.t, leave: e.at ?? e.t };
         if (seat === 'ren' && this.pressed && a.id === this.pressed.skill && e.t >= this.pressed.t - 0.01) this.pressed = null;
-        if (a.cooldown) s.cd[a.id] = { until: e.t + a.cooldown * (this.fighters[seat].gfx?.cd ?? 1), dur: a.cooldown * (this.fighters[seat].gfx?.cd ?? 1) };
         // the opponent charging a big action: its sequence, for the music's layers (the lead steps aside, the tension rises: rule F)
         if (seat === 'marek' && kindOf(a) !== 'light' && !a.ward && !a.boost) { s.seq = true; if (tell) this.emit({ type: 'sequenceStart', who: seat, len: 1 }); }
         if (tell) this.emit({ type: 'commandStart', who: seat, action: a.id, kind: kindOf(a), prep: Math.max(0, (e.at ?? e.t) - e.t), impactAt: 0, reactable: false, seqIdx: 0, seqLen: 0 });
@@ -403,7 +402,7 @@ export class AutoReplay {
 
   /** Ren's tier for a skill (0 his light attack or a rival's action); his heavy blow, a base attack since SY-02, the first tier (the operator's SL1-6 « Sa charge au
    *  premier palier (au lot 2) », journal Passe SL2: heard coming as a skill is) */
-  tierOf(id: string): number { return id === this.fighters.ren.heavy.id ? 1 : this.ladder.get(id) ?? 0; }
+  tierOf(id: string): number { return this.ladder.get(id) ?? 0; }
 
   /** the action charged leaves: Ren's skill tells its release (the charge's whip and its light, lot S3 and FX); `spell`: a harmful spell, already gone toward its
    *  target (its drawing is its own, journal Passe VX13: the whip is heard, no light bursts on Ren) */
@@ -670,7 +669,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
 
 function actionsOf(x: AutoFighter): Map<string, AutoAction> {
   const m = new Map<string, AutoAction>();
-  for (const a of [x.light, x.heavy, ...x.skills]) m.set(a.id, a);
+  for (const a of [x.light, ...x.skills]) m.set(a.id, a);
   return m;
 }
 

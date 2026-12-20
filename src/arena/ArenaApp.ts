@@ -461,11 +461,11 @@ export class ArenaApp {
       if (id === 'dodge') { this.cineRun?.cut(); return; }
       // ×2: the interface's click from the keys and the pad, as the HUD's button gives it by itself (lot 4, journal Passe LC6)
       if (id === 'attack' || id === 'speed') { if (!this.auto.over) { this.speed = this.speed > 1 ? 1 : 2; this.snd?.duelEvent({ type: 'speed', on: this.speed > 1, quiet: from === 'hud' }); } }
-      // the bar's « Skip » asks first
-      else if (id === 'skip') this.askSkip();
+      // the bar's « Skip » asks first; a fight the player fights by hand cannot be skipped (the operator's PQ-9, journal Passe CC11: no « Passer »): only a replay nobody plays (a rehearsal watched again, the arena's own page) can
+      else if (id === 'skip') { if (!this.auto.fighters.ren.hand) this.askSkip(); }
       else if (id === 'pause') this.togglePause();
       else if (id === 'resume') this.resumeDuel();
-      else if (id === 'confirmSkip') this.skipBout(from === 'hud');
+      else if (id === 'confirmSkip') { if (!this.auto.fighters.ren.hand) this.skipBout(from === 'hud'); }
       else if (id === 'confirmGiveUp') this.giveUp();
       else if (id === 'settings') this.openSettings();
       else if (id === 'reset') { if (!this.opts.match) this.restart(); }

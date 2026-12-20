@@ -21,13 +21,17 @@ export const AUTO_CADENCE = { charge: 1.8, power: 3.2, gap: 3, effect: 3 };
 /** the blows' weights in this duel against the DB5 sheet's (journal Passe BE1, the operator's question of 13/11/2026, word for word « par contre comment cela se
  *  fait t-il que des competences peuvent infliger 300-400 degats quand les attaques simple et fortes font a peine 10-20 degats ? je pense que c'est cela qui fait
  *  que les match ne dure que 1min27 ... je pense qu'il faut corriger cela »): the skills made 80 % of Ren's damage in the pool (an Estoc 1 119 in a break against a
- *  light hit's 14), two Estocs a pool bout. The light attack ×1.75 (DB5-5's 1 % of a bar of 600 made 1.75 %), the heavy blow ×1.5 (`AUTO_SKILLS.heavy.powerK`), every
+ *  light hit's 14), two Estocs a pool bout. The light attack ×1.75 (DB5-5's 1 % of a bar of 600 made 1.75 %) before the critical hit, the heavy blow ×1.5 until it left (journal Passe CC11), every
  *  skill ×0.55 (`AUTO_BRUTE.usePower` 0.66 for the model's 1.2) */
-export const AUTO_WEIGHT = { light: 1.75, heavy: 1.5, skills: 0.55 };
+export const AUTO_WEIGHT = { light: 1.75, skills: 0.55 };
+/** the light attack's base weight once a critical hit is part of it (the operator's phrase of 15/12/2026, briefs/combat-atb-pa.md § 4.4, journal Passe CC11): the critical hit makes the
+ *  light attack irregular, never stronger on average, so its base weight is divided by the mean of the critical hit at Speed 10 (1 + 15 % × (2.5 − 1) = 1.225: the BE1 × 1.75 becomes
+ *  about × 1.43), the skills' floor unchanged; the same table for every fighter */
+export const CRIT_MEAN = 1 + AUTO_RULES.crit.perViv * 10 * (AUTO_RULES.crit.mul - 1);
 /** the light attack (the operator's BN-1 « 1,25 s » and RC-1, journal Passes CC9 / CC10): its charge 1.25 s on the bar at Speed 10 (`charge`, real seconds: the rules' `lightCharge` is 1), its power
  *  6 (DB5-5) × AUTO_WEIGHT.light, each of its hits one blow to the gauge (RY-3); `before` the light attack of before the action points (1.2 s × the cadence × 1.35, 2.92 s at Speed 10): the value
  *  of its second is kept (autoLight rescales its power and its gauge by the cycle it really takes), `hits` the most hits one attack holds (RC-1: the first certain, each next one a chance by Speed) */
-export const AUTO_LIGHT = { charge: 1.25, power: POWER.light * AUTO_WEIGHT.light, gauge: 1, hits: 3, before: 1.2 * AUTO_CADENCE.charge * 1.35 };
+export const AUTO_LIGHT = { charge: 1.25, power: (POWER.light * AUTO_WEIGHT.light) / CRIT_MEAN, gauge: 1, hits: 3, before: 1.2 * AUTO_CADENCE.charge * 1.35 };
 /** Ren's weapons' enchaînements (AC-02, « l'arme de Ren »): the hits of the light attack, each one's share of its power and gauge, the gap between them (s) */
 export const AUTO_WEAPONS: Record<string, { hits: readonly number[]; gap: number }> = {
   // balanced again on the same rules for every fighter (SY-06, the test of AC-12, journal Passe SL1): the training sword and the imported blade heavier, the sabre's
@@ -63,13 +67,13 @@ export interface AutoSkillDef {
   /** its charge times by level when they are not the catalogue's */
   charge?: Times;
 }
-/** a skill's or a heavy blow's weight on the gauge, in blows of the default count (RY-3): two light hits (the skills fill it more, DB-5), × its gaugeK (a breaker) */
+/** a skill's weight on the gauge, in blows of the default count (RY-3): two light hits (the skills fill it more, DB-5), × its gaugeK (a breaker) */
 const GAUGE_SKILL = 2, BREAKER = 1.5;
-/** the catalogue's skills (src/combat/skillbook.ts): today's six and the six of the version 2, and the heavy attack, a base attack of every fighter since SY-02
- *  (its numbers; never one of the four). Balanced to the test of AC-12 (the operator's « Équilibrer avec ce test : chaque adversaire a ses réponses, rien ne
+/** the catalogue's skills (src/combat/skillbook.ts): today's six and the six of the version 2, and the heavy attack (a base attack of every fighter from SY-02 to journal Passe CC11, which replaced it by
+ *  the critical hit: kept here for the pages that read the catalogue, never fought, never one of the four). Balanced to the test of AC-12 (the operator's « Équilibrer avec ce test : chaque adversaire a ses réponses, rien ne
  *  domine », journal Passes AC4 / LC1) */
 export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
-  heavy: { family: 'offensive', powerK: AUTO_WEIGHT.heavy },
+  heavy: { family: 'offensive', powerK: 1.5 },
   t1: { family: 'offensive', hits: [0.5, 0.5], gap: 0.25 },
   t2: { family: 'offensive', pierce: true },
   // Tourbillon ×1.8 and the Thrust ×0.8 on the same rules (journal Passe SL1: the offensive kits fell to 2 to 21 % of the start kit's level)
@@ -114,9 +118,6 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   b_rend: { family: 'offensive', powerK: 1.3, gaugeK: 1.3 }, b_wind: { family: 'offensive', gaugeK: 1.3 }, b_hobble: { family: 'offensive', gaugeK: 1.3 },
   b_crack: { family: 'offensive', gaugeK: 1.3, pierce: true }, b_daze: { family: 'offensive', powerK: 0.8, gaugeK: 1 },
 };
-/** DB5-3 « 5 × le temps de charge » (A3): the heavy blow comes back this many times its charge time at level 1 after its charge begins (SY-02); the skills have no pause since
- *  the action points (the operator's PQ-16, journal Passe CC10) */
-export const AUTO_COOLDOWN = 5;
 
 // ------------------------------------------------------------------------------------------------------------------------------- the model « La Brute »
 
@@ -194,17 +195,17 @@ export function kitRankFault(ids: readonly string[]): SkillRank | null {
   return null;
 }
 
-/** each rival's style under the same rules (PB-1; the laboratory's BRUTE_STYLES): its guard and dodge × (its kit's pieces: a shield, light leathers), its heavy
- *  blow ('ready' a brawler's, else when the opponent cannot defend), the conditions of its skills by id ('auto' its role's automatic); Cassius's brace parries */
+/** each rival's style under the same rules (PB-1; the laboratory's BRUTE_STYLES): its guard and dodge × (its kit's pieces: a shield, light leathers), its
+ *  spending (`greedy`: a brawler's skill leaves as soon as its price is paid, else the patient plan), the conditions of its skills by id ('auto' its role's automatic); Cassius's brace parries */
 export const AUTO_STYLES: Record<string, AutoStyle & { tactic: Record<string, AutoCond>; parry?: readonly string[]; inflict?: AutoInflict; resist?: Partial<Record<AutoStateId, number>> }> = {
   // the harmful states each carries on its weapon and resists (the operator's sheet https://claude.ai/artifact/DqsBjqLm1UQG4ChPC2EeRW, thirteen of thirteen at the recommendation, journal Passe GP4-2: GE-6 « Ces porteurs et ces résistances »): Vessa's two blades bleed and she resists nothing in
   // her light leathers, Tobin throws dust and half resists it, Cassius poisons his blade (and his Golden Riposte) and carries its antidote, Marek strikes with a hot iron
   // (and his Iron Fall) and does not fear his fire, Ilse (her Smite blinds) does not fear the light, Rhosk (his Northern Cleave bleeds) has his furs, Orla poses none and
   // her mail halves the bleeding; a generic fighter takes its rival's
   vessa: { dodge: 2, guard: 0.5, tactic: { m_tempo: 'ready', m_lunge: 'auto', m_brace: 'incoming' }, inflict: { state: 'bleed', chance: 0.04 } },
-  tobin: { dodge: 0.8, guard: 0.4, heavy: 'ready', tactic: { m_grit: 'follow', m_wild: 'ready' }, inflict: { state: 'blind', chance: 0.05 }, resist: { blind: 0.5 } },
+  tobin: { dodge: 0.8, guard: 0.4, greedy: true, tactic: { m_grit: 'follow', m_wild: 'ready' }, inflict: { state: 'blind', chance: 0.05 }, resist: { blind: 0.5 } },
   cassius: { dodge: 1.3, guard: 1.2, parry: ['m_brace'], tactic: { m_brace: 'incoming', m_riposte: 'auto', m_gild: 'follow' }, inflict: { state: 'poison', chance: 0.06 }, resist: { poison: 1 } },
-  orla: { dodge: 0.6, guard: 1, heavy: 'ready', tactic: { m_shoulder: 'ready', m_brace: 'incoming' }, resist: { bleed: 0.5 } },
+  orla: { dodge: 0.6, guard: 1, greedy: true, tactic: { m_shoulder: 'ready', m_brace: 'incoming' }, resist: { bleed: 0.5 } },
   ilse: { dodge: 0.5, guard: 1.6, tactic: { m_aegis: 'ready', m_smite: 'auto', m_prayer: 'follow' }, resist: { blind: 1 } },
   marek: { dodge: 0.3, guard: 1.3, tactic: { m_resolve: 'follow', m_ironfall: 'auto', m_bulwark: 'incoming' }, inflict: { state: 'burn', chance: 0.08, on: 'any' }, resist: { burn: 1 } },
   rhosk: { dodge: 0.3, guard: 0.8, tactic: { m_hide: 'gauge', m_roar: 'ready', m_cleave: 'ready' }, resist: { bleed: 1 } },
@@ -367,7 +368,6 @@ export function autoBrute(a: AutoAction, o: { parry?: boolean } = {}): AutoActio
   const role: AutoRole = o.parry ? 'parry' : R.role, B = AUTO_BRUTE, U = AUTO_RULES, price = AUTO_PRICE[a.id];
   if (price === undefined) throw new Error(`no price for the skill "${a.id}"`);
   const b: AutoAction = { ...a, role, price };
-  delete b.cooldown;
   if (R.undodge) b.undodge = true;
   if (R.pierce) b.pierce = true;
   if (R.pierceWard) b.pierceWard = true;
@@ -414,14 +414,13 @@ export function autoPower(id: string, level: number): number {
   return POWER.thrust * (autoCharge(id, 1) / autoCharge('t4', 1)) * (AUTO_SKILLS[id].powerK ?? 1) * LEVEL_POWER[clampLevel(level) - 1];
 }
 
-/** one of Ren's skills as an action, at its level and the cadence, under the model (autoBrute; the heavy attack a base attack, its DB5-3 cooldown); `effect`
+/** one of Ren's skills as an action, at its level and the cadence, under the model (autoBrute); `effect`
  *  his gear's share on a ward's length (the fervour charm) */
 export function autoSkill(id: string, level: number, effect = 1): AutoAction {
   const d = AUTO_SKILLS[id];
   if (!d) throw new Error(`no skill "${id}" in the catalogue`);
   const lv = clampLevel(level), k = LEVEL_POWER[lv - 1], C = AUTO_CADENCE, c = C.charge;
-  const a: AutoAction = { id, kind: id === 'heavy' ? 'heavy' : 'skill', family: d.family, charge: autoCharge(id, lv) * c, ...(id === 'heavy' ? { cooldown: AUTO_COOLDOWN * autoCharge(id, 1) * c } : {}) };
-  if (id === 'heavy') a.heavy = true;
+  const a: AutoAction = { id, kind: 'skill', family: d.family, charge: autoCharge(id, lv) * c };
   const eff = (e: AutoEffect): AutoEffect => ({ dur: +(e.dur * k * effect * C.effect).toFixed(2), dmg: e.dmg, gauge: e.gauge });
   if (d.ward) a.ward = eff(d.ward);
   else if (d.boost) a.boost = eff(d.boost);
@@ -430,12 +429,7 @@ export function autoSkill(id: string, level: number, effect = 1): AutoAction {
     if (d.pierce) a.pierce = true;
     if (d.hits) { a.hits = d.hits; a.gap = (d.gap ?? 0.3) * C.gap; }
   }
-  return id === 'heavy' ? a : autoBrute(a);
-}
-/** a fighter's heavy blow (SY-02, A3: « une attaque de base pour tous, avec sa recharge »): the catalogue's heavy attack at a level, its DB5-3 cooldown; `id` its
- *  name on the timeline (Ren's 'heavy', a rival's 'm_heavy') */
-export function autoHeavy(level = 1, id = 'heavy'): AutoAction {
-  return { ...autoSkill('heavy', level), id, kind: 'heavy', heavy: true };
+  return autoBrute(a);
 }
 /** the expected number of hits of a light attack for a fighter of this Speed (RC-1: the first certain, each next one `chain.perViv` × Speed likely, at most `chain.pmax`, up to `AUTO_LIGHT.hits`) */
 export function autoLightHits(viv: number, R: Pick<typeof AUTO_RULES, 'chain'> = AUTO_RULES): number {
@@ -462,15 +456,14 @@ export function autoDefaultOrder(loadout: readonly string[], levels: Record<stri
 
 /** a plan of combat (PB-1, lot 2 of « La Brute », briefs/combat-auto.md § 33.5: « un plan par rival »): the order of the four and a condition per skill */
 export interface AutoPlan { order?: readonly string[]; tactic?: Readonly<Record<string, string>> }
-/** the kit: the four brought, the levels, the general plan (`order`, `tactic`: the skills page's), and the plans kept for a rival (`plans`, set on its match
- *  sheet, taken up when it is met again) */
+/** the kit: the four brought, the levels, the order of the four (`order`: the skills page's, the order of the pad's cross). `tactic`, `mode` and `plans` (the player's plan, mode and plans
+ *  kept for a rival) are what an older save may still hold: the player's hand alone plays since journal Passe CC11, they are ignored (`autoKitFor`) */
 export interface AutoKit { loadout: readonly string[]; levels: Record<string, number>; order?: readonly string[]; tactic?: Readonly<Record<string, string>>; mode?: 'manual'; plans?: Readonly<Record<string, AutoPlan>> }
-/** the kit a bout against `foe` plays: its plan kept for that rival in place of the general one, when there is one (lot 2 of « La Brute ») */
-export function autoKitFor<K extends AutoKit>(kit: K, foe: string | null | undefined): K {
-  const p = foe ? kit.plans?.[foe] : undefined;
-  if (!p) return kit;
-  const { order: _o, tactic: _t, ...rest } = kit;
-  return { ...rest, ...(p.order ? { order: p.order } : {}), ...(p.tactic ? { tactic: p.tactic } : {}) } as K;
+/** the kit a bout plays: the loadout, the levels and the order of the four; the plan, the mode and the plans kept for a rival of an older save are ignored (the operator's PQ-9, journal Passe
+ *  CC11: the hand alone, no plan of the player's; `foe` stays for the callers' sake) */
+export function autoKitFor<K extends AutoKit>(kit: K, _foe?: string | null): K {
+  const { tactic: _t, mode: _m, plans: _p, ...rest } = kit;
+  return rest as K;
 }
 /** the order the automatic follows (AC-09): the player's (kit.order, set on the match sheet), a skill brought since taking their place after the others; else
  *  its own (autoDefaultOrder); never the heavy attack, a base attack since SY-02 */
@@ -480,15 +473,14 @@ export function autoOrderOf(kit: AutoKit): string[] {
   for (const id of loadout) if (!order.includes(id)) order.push(id);
   return order;
 }
-/** Ren as a fighter: his stats (for the bout: his gear, his training, his vigour), his skills in his order, his weapon, his heavy blow at its level (the sand's
- *  drill); what a state adds on top (the injury's share of his health, the night's tampering, his gear's share on a ward's length); the pieces he wears
+/** Ren as a fighter: his stats (for the bout: his gear, his training, his vigour), his skills in his order, his weapon; what a state adds on top (the injury's share of his health, the night's tampering, his gear's share on a ward's length); the pieces he wears
  *  (`gear`: their effects, AUTO_GEAR_FX) and their Speed points (`pieceViv`: counted at AUTO_PIECE_VIV in the duel) */
 export function autoRen(stats: FighterStats, kit: AutoKit, o: { weapon?: string | null; hpShare?: number; taken?: number; effect?: number; brain?: AutoBrain; gear?: readonly (string | null | undefined)[]; pieceViv?: number } = {}): AutoFighter {
-  const order = autoOrderOf(kit), tactic = autoTacticOf(kit, order), viv = o.pieceViv ? stats.viv - (1 - AUTO_PIECE_VIV) * o.pieceViv : stats.viv;
+  const order = autoOrderOf(kit), viv = o.pieceViv ? stats.viv - (1 - AUTO_PIECE_VIV) * o.pieceViv : stats.viv;
   return {
     id: 'ren', side: 'ren', hp: stats.hp * (o.hpShare ?? 1), atk: stats.atk, def: stats.def, end: stats.end, viv, tempo: 10,
-    taken: o.taken ?? 1, light: autoLight(o.weapon, 'light', undefined, viv), heavy: autoHeavy(kit.levels.heavy ?? 1),
-    skills: order.map((id) => autoSkill(id, kit.levels[id] ?? 1, o.effect ?? 1)), brain: o.brain ?? 'player', ...(tactic ? { tactic } : {}),
+    taken: o.taken ?? 1, light: autoLight(o.weapon, 'light', undefined, viv),
+    skills: order.map((id) => autoSkill(id, kit.levels[id] ?? 1, o.effect ?? 1)), brain: o.brain ?? 'player',
     ...(o.gear ? { gfx: autoGearFx(o.gear) } : {}),
   };
 }
@@ -534,18 +526,6 @@ export function autoCondsFor(id: string): readonly AutoCond[] {
   const role = AUTO_ROLES[id]?.role, fam = AUTO_SKILLS[id]?.family;
   return role ? AUTO_CONDS_BY_ROLE[role] : fam ? AUTO_CONDS_OF[fam] : ['auto'];
 }
-/** a skill's condition in a kit's tactic (`kit.tactic`, set on the match sheet: setTactic); 'auto' when it has none or one it cannot take (its role's since lot 2
- *  of « La Brute », or its family's, a plan written before it) */
-export function autoCondOf(kit: Pick<AutoKit, 'tactic'>, id: string): AutoCond {
-  const c = kit.tactic?.[id] as AutoCond | undefined, fam = AUTO_SKILLS[id]?.family;
-  return c && (autoCondsFor(id).includes(c) || (!!fam && AUTO_CONDS_OF[fam].includes(c))) ? c : 'auto';
-}
-/** the tactic of Ren's four in their order, or undefined when every line is the automatic's (the fighter as before the tactic) */
-export function autoTacticOf(kit: Pick<AutoKit, 'tactic'>, order: readonly string[]): AutoCond[] | undefined {
-  const t = order.map((id) => autoCondOf(kit, id));
-  return t.some((c) => c !== 'auto') ? t : undefined;
-}
-
 // --------------------------------------------------------------------------------------------------------------------------------- the rivals
 
 /** a rival's skill of its own (C3's, as the workshop read them): an offensive one's charge from its wind-up (its power by that charge, DB5-1), a ward's or a
@@ -571,12 +551,12 @@ export const AUTO_FOES: Record<string, AutoFoeDef> = {
 
 /** the townsfolk's kits (journal Passe PN1: the keepers, the watch and the passers-by who fight themselves, the operator's GP-04 note; src/narrative/npcFighters.ts), one
  *  per weapon: its light attack's enchaînement (the training sword's total, as every kit's) and one technique, the brace (no super, no ultimate: a townsperson has no
- *  cinematic), with a style of its own (a dagger dodges, a hammer guards and swings its heavy blow as soon as it can); every number « proposé » */
+ *  cinematic), with a style of its own (a dagger dodges, a hammer guards and spends its points as soon as it can); every number « proposé » */
 export const AUTO_TOWN_KITS: Record<string, AutoFoeDef & { style: AutoStyle & { tactic: Record<string, AutoCond> } }> = {
   sword: { weapon: weaponOf(3, 0.36), skills: [wardS('m_brace', 6)], style: { dodge: 0.8, guard: 1, tactic: { m_brace: 'incoming' } } },
   dagger: { weapon: weaponOf(4, 0.28), skills: [wardS('m_brace', 5)], style: { dodge: 1.4, guard: 0.6, tactic: { m_brace: 'incoming' } } },
-  axe: { weapon: weaponOf(2, 0.42), skills: [wardS('m_brace', 6)], style: { dodge: 0.5, guard: 0.8, heavy: 'ready', tactic: { m_brace: 'incoming' } } },
-  hammer: { weapon: weaponOf(2, 0.45), skills: [wardS('m_brace', 7)], style: { dodge: 0.3, guard: 1.2, heavy: 'ready', tactic: { m_brace: 'incoming' } } },
+  axe: { weapon: weaponOf(2, 0.42), skills: [wardS('m_brace', 6)], style: { dodge: 0.5, guard: 0.8, greedy: true, tactic: { m_brace: 'incoming' } } },
+  hammer: { weapon: weaponOf(2, 0.45), skills: [wardS('m_brace', 7)], style: { dodge: 0.3, guard: 1.2, greedy: true, tactic: { m_brace: 'incoming' } } },
   mace: { weapon: weaponOf(3, 0.4), skills: [wardS('m_brace', 6)], style: { dodge: 0.5, guard: 1.1, tactic: { m_brace: 'incoming' } } },
 };
 /** a kit's table and its style, a rival's or the townsfolk's (Marek's by default) */
@@ -585,9 +565,9 @@ const styleOfId = (k: string) => AUTO_STYLES[k] ?? AUTO_TOWN_KITS[k]?.style ?? A
 
 /** a rival's skills' level at a stage (PB-1: 1, 2, 3 at the pool, the bracket, the final) */
 export const autoRivalLevel = (stage: Stage): number => AUTO_BRUTE.rivalLevel[stage] ?? 1;
-/** a rival's actions on the common tables: its light attack with its weapon, its heavy blow, its skills (at the cadence, under the model at the stage's level:
+/** a rival's actions on the common tables: its light attack with its weapon, its skills (at the cadence, under the model at the stage's level:
  *  autoBrute) in its order (the wards, the supports, then the offensive skills from the strongest) */
-export function autoFoeActions(kitOf: string, stage: Stage = 0, viv = 10): Pick<AutoFighter, 'light' | 'heavy' | 'skills'> {
+export function autoFoeActions(kitOf: string, stage: Stage = 0, viv = 10): Pick<AutoFighter, 'light' | 'skills'> {
   const K = kitOfId(kitOf), C = AUTO_CADENCE, c = C.charge, parry = (styleOfId(kitOf) as { parry?: readonly string[] }).parry ?? [];
   const skills = K.skills.map((s): AutoAction => {
     const a: AutoAction = { id: s.id, kind: 'skill', family: s.family, charge: s.charge * c };
@@ -597,16 +577,16 @@ export function autoFoeActions(kitOf: string, stage: Stage = 0, viv = 10): Pick<
     return autoBrute(a, { parry: parry.includes(s.id) });
   });
   const off = skills.filter((s) => !s.ward && !s.boost).map((s, i) => ({ s, i })).sort((a, b) => (b.s.power ?? 0) - (a.s.power ?? 0) || a.i - b.i).map((z) => z.s);
-  return { light: autoLight(null, 'm_light', K.weapon, viv), heavy: autoHeavy(1, 'm_heavy'), skills: [...skills.filter((s) => s.ward), ...skills.filter((s) => s.boost), ...off] };
+  return { light: autoLight(null, 'm_light', K.weapon, viv), skills: [...skills.filter((s) => s.ward), ...skills.filter((s) => s.boost), ...off] };
 }
 
 /** a rival or a generic fighter as a fighter: its sheet for the bout (autoRaceSheet), its kit (`kitOf`: its own, a generic fighter's rival's) at the bout's stage
- *  (its skills' uses), its kit's style (AUTO_STYLES, or a townsperson's weapon kit's, AUTO_TOWN_KITS: its reactions, its heavy blow), Speed 10 for its tables as every
+ *  (its skills' uses), its kit's style (AUTO_STYLES, or a townsperson's weapon kit's, AUTO_TOWN_KITS: its reactions, its spending), Speed 10 for its tables as every
  *  fighter's (SY-01); its plan (`plan`, GP-15: the index of AUTO_PLANS it plays now, the pool's by default; a generic fighter plays its rival's first plan, a
  *  townsperson its weapon kit's tactic) */
 export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; brain?: AutoBrain; side?: 'ren' | 'foe'; stage?: Stage; plan?: number } = {}): AutoFighter {
   const kitOf = o.kitOf ?? (AUTO_FOES[id] ? id : 'marek'), acts = autoFoeActions(kitOf, o.stage ?? 0, sheet.viv), S = styleOfId(kitOf);
-  const style: AutoStyle | undefined = S ? { dodge: S.dodge, guard: S.guard, ...(S.heavy ? { heavy: S.heavy } : {}) } : undefined;
+  const style: AutoStyle | undefined = S ? { dodge: S.dodge, guard: S.guard, ...(S.greedy ? { greedy: true } : {}) } : undefined;
   const plan = AUTO_PLANS[kitOf] ? autoPlanOf(kitOf, o.plan ?? 0) : S.tactic;
   // a style's harmful state on its weapon's blows and its resistances (GE-6 « Ces porteurs et ces résistances »)
   const gfx: AutoGearFx | null = S && (S.inflict || S.resist) ? { ...(S.inflict ? { inflict: S.inflict } : {}), ...(S.resist ? { resist: S.resist } : {}) } : null;

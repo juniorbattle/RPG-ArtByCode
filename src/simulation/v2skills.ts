@@ -6,7 +6,7 @@ import { LAST_SKILL, SIGNATURES, SIGNATURE_DAY, SKILL_BOOK, taughtBy } from '../
 import { MAX_LEVEL, chargeTime } from '../combat/skills';
 import { joined, skillName, tx, type TextKey } from '../narrative/text';
 import { sandRefusal } from './v2rivals';
-import { AUTO_CONDS_OF, AUTO_SKILLS, autoCondsFor, autoOrderOf, kitRankFault } from '../combat/autoData';
+import { AUTO_SKILLS, autoOrderOf, kitRankFault } from '../combat/autoData';
 import type { AutoCond } from '../combat/auto';
 
 /** The skills of a version 2 game (lot V2, C4; the operator's decision AV-9 « Achat, entraînement et défi », journal Passe V2): the skills the
@@ -34,14 +34,6 @@ export const lessonCost = (s: GameState, level: number): number => Math.round(le
 export function v2State(s: GameState): V2State {
   if (!s.v2) { const k = v2KitOf(s); s.v2 = { kit: { loadout: [...k.loadout], levels: { ...k.levels } } }; }
   return s.v2;
-}
-/** the plan of combat an action writes (lot 2 of « La Brute », briefs/combat-auto.md § 33.5 « un plan par rival »): the general one (the kit's order and tactic,
- *  the skills page's), or the one kept for `foe` (its match sheet's), begun from the general plan the first time it is set */
-function planOf(s: GameState, foe: string | undefined): { order?: string[]; tactic?: Record<string, string> } {
-  const k = v2State(s).kit;
-  if (!foe) return k;
-  const plans = (k.plans ??= {});
-  return (plans[foe] ??= { ...(k.order ? { order: [...k.order] } : {}), ...(k.tactic ? { tactic: { ...k.tactic } } : {}) });
 }
 /** a rival's name or a fighter's, as the log says it */
 const foeOk = (foe: unknown): boolean => foe === undefined || (typeof foe === 'string' && /^[a-z_]{2,24}$/.test(foe));
@@ -108,21 +100,12 @@ export function skillPrice(s: GameState, id: string): number {
   return Math.round(p * (s.player.reputation >= 40 ? 0.9 : 1) * masterDiscount(s));
 }
 
-/** a tactic's condition in words (the match sheet, the skills page, the journal) */
-export const COND_TEXT: Record<AutoCond, TextKey> = {
-  auto: 'auto.cond.auto', ready: 'auto.cond.ready', broken: 'auto.cond.broken', incoming: 'auto.cond.incoming', gauge: 'auto.cond.gauge',
-  hurt: 'auto.cond.hurt', finish: 'auto.cond.finish', follow: 'auto.cond.follow', open: 'auto.cond.open', start: 'auto.cond.start', foeGauge: 'auto.cond.foeGauge',
-  warded: 'auto.cond.warded', never: 'auto.cond.never',
-};
-
 export type V2SkillAction =
   | { type: 'buySkill'; skill: string }
   | { type: 'drillSkill'; skill: string }
   | { type: 'lessonSkill'; skill: string }
   | { type: 'setLoadout'; skills: string[] }
-  | { type: 'setOrder'; skills: string[]; foe?: string }
-  | { type: 'setTactic'; skill: string; cond: string; foe?: string }
-  | { type: 'setMode'; mode: 'auto' | 'manual' };
+  | { type: 'setOrder'; skills: string[] };
 
 // the skills are taught and drilled at the training ground (lot V5)
 const atForecourt = (s: GameState) => s.place === 'training';
@@ -199,10 +182,10 @@ export const V2_SKILL_ACTIONS: { [K in V2SkillAction['type']]: ActionDef<Extract
     },
     apply: (s, a, _r, emit) => {
       const k = v2State(s).kit, was = [...k.loadout], out = was.filter((x) => !a.skills.includes(x)), inn = a.skills.filter((x) => !was.includes(x));
-      // one skill for another (the page's replacement, the operator's CM-02): the newcomer takes the leaver's place in every order kept (the general plan's and each rival's)
+      // one skill for another (the page's replacement, the operator's CM-02): the newcomer takes the leaver's place in the order kept
       if (out.length === 1 && inn.length === 1) {
         const put = (o: string[] | undefined): void => { const i = o?.indexOf(out[0]) ?? -1; if (o && i >= 0) o[i] = inn[0]; };
-        put(k.order); for (const p of Object.values(k.plans ?? {})) put(p.order);
+        put(k.order);
       }
       k.loadout = [...a.skills]; emit({ kind: 'action', id: 'loadout', cause: 'action:setLoadout', visible: false, text: tx('v2.loadout.log', { skills: joined(a.skills.map(skillName)) }) });
     },
@@ -219,49 +202,8 @@ export const V2_SKILL_ACTIONS: { [K in V2SkillAction['type']]: ActionDef<Extract
       if (!isV2(s)) return tx('v2.only');
       const four = v2KitOf(s).loadout as string[];
       if (!Array.isArray(a.skills) || a.skills.length !== four.length || new Set(a.skills).size !== four.length || a.skills.some((id) => !four.includes(id))) return tx('v2.order.four');
-      if (!foeOk(a.foe)) return tx('v2.order.four');
       return null;
     },
-    apply: (s, a, _r, emit) => { planOf(s, a.foe).order = [...a.skills]; emit({ kind: 'action', id: 'order', cause: 'action:setOrder', visible: false, text: tx('v2.order.log', { skills: joined(a.skills.map(skillName)) }) }); },
-  },
-  /** the tactic (the operator's SY-08 « Une condition par compétence, l’ordre gardé », journal Passe SY2): one of the four brought takes a condition (src/combat/auto.ts
-   *  AutoCond), set on the match sheet and the skills page as the order is, a minor action; 'auto' gives the skill back to the automatic's own rule. The tactic decides
-   *  the duel, so it is part of the game (its fingerprint) */
-  setTactic: {
-    by: null,
-    list: () => [],
-    label: () => tx('v2.tactic.label'),
-    cost: () => 0,
-    check: (s, a) => {
-      if (!isV2(s)) return tx('v2.only');
-      if (!(v2KitOf(s).loadout as string[]).includes(a.skill)) return tx('v2.tactic.notBrought');
-      const fam = AUTO_SKILLS[a.skill]?.family;
-      // a condition of its role (the plan's page since lot 2 of « La Brute ») or of its family (the page of before)
-      if (!fam || !(autoCondsFor(a.skill).includes(a.cond as never) || AUTO_CONDS_OF[fam].includes(a.cond as never))) return tx('v2.tactic.cond');
-      if (!foeOk(a.foe)) return tx('v2.tactic.cond');
-      return null;
-    },
-    apply: (s, a, _r, emit) => {
-      const k = planOf(s, a.foe), t = { ...(k.tactic ?? {}) };
-      if (a.cond === 'auto') delete t[a.skill]; else t[a.skill] = a.cond;
-      if (Object.keys(t).length) k.tactic = t; else delete k.tactic;
-      emit({ kind: 'action', id: 'tactic', cause: 'action:setTactic', visible: false, text: tx('v2.tactic.log', { skill: skillName(a.skill), cond: tx(COND_TEXT[a.cond as AutoCond]) }) });
-    },
-  },  /** the combat mode (the operator's CM-07 « Adopter les deux modes et amender le § 6.1 (décision A3) », journal Passe CM2): auto (the plan launches the skills) or manual (the
-   *  player does); kept in the kit, absent = auto (a game that never touches it keeps its fingerprint), a minor action as the order and the tactic are */
-  setMode: {
-    by: null,
-    list: () => [],
-    label: () => tx('v2.mode.label'),
-    cost: () => 0,
-    check: (s, a) => {
-      if (!isV2(s)) return tx('v2.only');
-      return a.mode === 'auto' || a.mode === 'manual' ? null : tx('v2.mode.bad');
-    },
-    apply: (s, a, _r, emit) => {
-      const k = v2State(s).kit;
-      if (a.mode === 'manual') k.mode = 'manual'; else delete k.mode;
-      emit({ kind: 'action', id: 'mode', cause: 'action:setMode', visible: false, text: tx('v2.mode.log', { mode: tx(a.mode === 'manual' ? 'v2.mode.manual' : 'v2.mode.auto') }) });
-    },
+    apply: (s, a, _r, emit) => { v2State(s).kit.order = [...a.skills]; emit({ kind: 'action', id: 'order', cause: 'action:setOrder', visible: false, text: tx('v2.order.log', { skills: joined(a.skills.map(skillName)) }) }); },
   },
 };
