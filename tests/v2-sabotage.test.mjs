@@ -131,7 +131,10 @@ test('a strap cut stays secret (SA-6) and the rival takes ×1.15 the damage in t
   assert.equal(bout.foe.taken, 1.15, 'the day\'s bout the duel is played on');
   assert.equal(P.boutPurse(day6, day6.tournament.matches.find((m) => m.day === 6 && (m.a === 'player' || m.b === 'player')), true), 35, 'the purse is whole');
   // the rival's own damage and stats are the ordinary ones: only the cut changed
-  assert.equal(bout.foe.atk, AM.autoBoutOf(run(eve5(seed, false, false), [W])).foe.atk);
+  // (the rivals' own choices of the dawn are drawn from the game's history, so a cut game and its control can differ by a point of preparation on day 6 whatever the cut does: the control takes the
+  // cut game's preparation for this rival, and the numbers are then the ordinary ones, journal Passe CC11)
+  const ctl6 = run(eve5(seed, false, false), [W]); ctl6.competitors[foe].preparation = day6.competitors[foe].preparation;
+  assert.equal(bout.foe.atk, AM.autoBoutOf(ctl6).foe.atk);
 });
 
 test('a sabotage seen: nothing is cut, the registrar warns, tomorrow\'s purse is halved, the rival keeps a grudge and the board says why (SA-4, SA-5, SF-4)', () => {

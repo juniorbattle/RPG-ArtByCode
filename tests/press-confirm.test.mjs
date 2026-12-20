@@ -131,14 +131,14 @@ test('the pause asks with « No » first and in focus; the pad and the mouse rea
   assert.ok(hud.includes("focus ?? (this.view === 'menu' ? 'resume' : 'no')"), '« Resume » in focus on the menu, « No » on a question');
   assert.match(hud, /breathe\(this\.q<HTMLElement>\('#ah-pause'\), BREATH_MS, activates\)/);
   const H = await load('/src/arena/AutoHud.ts');
-  const keys = ['resumeBtn', 'skipBtn', 'giveUpBtn', 'launch', 'skipAsk', 'skipWhat', 'skipWhatHand', 'giveUpAsk', 'giveUpWhat', 'giveUpFree', 'giveUpReview', 'yes', 'no', 'cineSkip'];
+  const keys = ['resumeBtn', 'skipBtn', 'giveUpBtn', 'launch', 'skipAsk', 'skipWhat', 'giveUpAsk', 'giveUpWhat', 'giveUpFree', 'giveUpReview', 'yes', 'no', 'cineSkip'];
   for (const k of keys) {
     assert.ok(H.AUTO_TEXTS_EN[k] && H.AUTO_TEXTS_FR[k], k);
     if (k !== 'no') assert.notEqual(H.AUTO_TEXTS_EN[k], H.AUTO_TEXTS_FR[k], `${k} not in French`);
   }
-  // CM-13 said where it is decided: giving up is a defeat; in a bout by hand skipping leaves the computer to finish
+  // CM-13 said where it is decided: giving up is a defeat; a bout by hand has no « Skip » any more (the operator's PQ-9, journal Passe CC11), so no line of its own for it
   assert.match(H.AUTO_TEXTS_EN.giveUpWhat, /defeat/); assert.match(H.AUTO_TEXTS_FR.giveUpWhat, /défaite/);
-  assert.match(H.AUTO_TEXTS_EN.skipWhatHand, /computer/); assert.match(H.AUTO_TEXTS_FR.skipWhatHand, /ordinateur/);
+  assert.ok(!('skipWhatHand' in H.AUTO_TEXTS_EN) && !('skipWhatHand' in H.AUTO_TEXTS_FR));
 });
 
 test('given up in a game: the defeat of a bout left (CM-13); in training and in a rehearsal nothing is written', () => {

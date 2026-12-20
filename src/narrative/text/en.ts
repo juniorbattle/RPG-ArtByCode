@@ -521,7 +521,7 @@ export const EN = {
   'v2.lesson.log': 'Master Corvin takes your {price} coins and works {skill} with you until it reaches level {level}.',
   'v2.loadout.label': 'Choose your four skills',
   'v2.loadout.four': 'Bring four different skills.',
-  'v2.loadout.heavy': 'Your heavy blow goes with you to every bout: it is not one of the four.',
+  'v2.loadout.heavy': 'The heavy blow is gone: the critical hit replaces it, and it takes no place among the four.',
   'v2.loadout.notOwned': 'You do not know {skill}.',
   'v2.loadout.ultimate': 'One ultimate at most among your four.',
   'v2.loadout.super': 'One super at most among your four.',

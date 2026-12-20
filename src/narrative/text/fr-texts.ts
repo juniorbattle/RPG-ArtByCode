@@ -497,7 +497,7 @@ export const FR_TEXTS: Record<string, string> = {
   "v2.loadout.four": "Il faut emporter quatre compétences différentes.",
   "v2.loadout.ultimate": "Une ultime au plus parmi vos quatre.",
   "v2.loadout.super": "Une super au plus parmi vos quatre.",
-  "v2.loadout.heavy": "Votre coup puissant vous suit à chaque combat : il ne compte pas parmi les quatre.",
+  "v2.loadout.heavy": "Le coup puissant n’existe plus : le coup critique le remplace, et il ne prend aucune place parmi les quatre.",
   "v2.loadout.notOwned": "Vous ne connaissez pas {skill}.",
   "v2.loadout.log": "Vous emporterez {skills}.",
   "v2.order.label": "Régler l’ordre de vos quatre compétences",

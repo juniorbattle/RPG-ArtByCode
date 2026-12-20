@@ -1,6 +1,6 @@
-// The version 2's injuries (the operator's decisions V2B1-1 « A. K.O. par un coup puissant » and V2B1-2 « Garder », journal Passe V2B1): in a
-// version 2 game, a bout wounds the player only when a heavy blow knocks him down; a win never wounds, however close (GAMEPLAY § 11: the failure
-// opens answers; § 14, locks 5 and 9). What a wound costs and its three answers stay as they were. The default game keeps its rule to the byte:
+// The version 2's injuries (the operator's decisions V2B1-1 « A. K.O. par un coup puissant », which RC-2 « Un K.O. par un ultime blesse » replaced when the heavy blow left the duel, lot L1 bis,
+// journal Passe CC11, and V2B1-2 « Garder », journal Passe V2B1): in a version 2 game, a bout wounds the player only when an ultimate knocks him down (a critical hit alone never does); a win
+// never wounds, however close (GAMEPLAY § 11: the failure opens answers; § 14, locks 5 and 9). What a wound costs and its three answers stay as they were. The default game keeps its rule to the byte:
 // a heavy knock-down, or a win under 15 % of the player's health. The oracles are written from the decisions, not from the code.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,13 +31,14 @@ test('a version 2 win never wounds, however close, whatever the blow that ended 
   assert.equal(fight(v2Bout(1), won(0.01)).state.player.injury, 1);
 });
 
-test('a version 2 defeat wounds only when a heavy blow knocks the player down, how close the bout was does not count', () => {
+test('a version 2 defeat wounds only when an ultimate knocks the player down, how close the bout was does not count (RC-2)', () => {
   for (const foe of [0.01, 0.25, 0.5, 1]) {
-    const r = fight(v2Bout(), lost('heavy', foe));
-    assert.equal(r.state.player.injury, 1, `heavy, the opponent at ${foe}`);
+    const r = fight(v2Bout(), lost('ultimate', foe));
+    assert.equal(r.state.player.injury, 1, `ultimate, the opponent at ${foe}`);
     assert.deepEqual(injured(r).map((e) => [e.kind, e.visible, e.text]), [['consequence', true, tx('duel.injured')]]);
     assert.match(injured(r)[0].cause, /^match:/, 'the wound names the bout that caused it');
-    for (const finisher of ['light', 'skill', 'tech', null]) {
+    // (a light attack that was critical ends the bout as a light attack: a critical hit alone never wounds; the old heavy blow's word is no one's in a version 2 game)
+    for (const finisher of ['light', 'skill', 'tech', 'heavy', 'state', null]) {
       const q = fight(v2Bout(), lost(finisher, foe));
       assert.equal(q.state.player.injury, 0, `${finisher}, the opponent at ${foe}`);
       assert.equal(injured(q).length, 0, `no word of a wound: ${finisher}, the opponent at ${foe}`);
@@ -46,8 +47,8 @@ test('a version 2 defeat wounds only when a heavy blow knocks the player down, h
 });
 
 test('the levels stay two at most in a version 2 game', () => {
-  assert.equal(fight(v2Bout(1), lost('heavy')).state.player.injury, 2);
-  assert.equal(fight(v2Bout(2), lost('heavy')).state.player.injury, 2);
+  assert.equal(fight(v2Bout(1), lost('ultimate')).state.player.injury, 2);
+  assert.equal(fight(v2Bout(2), lost('ultimate')).state.player.injury, 2);
 });
 
 test('the default game keeps its rule to the boundary, today\'s arena and the « tour par tour dynamique » alike', () => {
@@ -83,8 +84,8 @@ test('V2B1-2 « Garder »: a wound still takes 20 % of the health a level, and i
   assert.equal(s1.player.injury, 1); assert.ok(s1.player.coins < 99); assert.equal(s1.slot, 'morning');
 });
 
-test('whole version 2 games: every wound follows a heavy knock-down and each one wounds, close wins happen and leave the player whole', () => {
-  const S = Array.from({ length: 12 }, (_, i) => i + 1);
+test('whole version 2 games: every wound follows a knock-down by an ultimate and each one wounds, close wins happen and leave the player whole', () => {
+  const S = Array.from({ length: 40 }, (_, i) => i + 1);
   const count = { closeWins: 0, otherDefeats: 0 };
   let kos = 0, wounds = 0;
   for (const policy of [L.POLICIES.diligent, L.POLICIES.idle]) for (const seed of S) {
@@ -94,7 +95,7 @@ test('whole version 2 games: every wound follows a heavy knock-down and each one
       assert.ok(r.ok, r.reason);
       const w = injured(r).length;
       if (a.type === 'fight') {
-        const o = a.outcome, ko = o.winner === 'opponent' && o.finisher === 'heavy';
+        const o = a.outcome, ko = o.winner === 'opponent' && o.finisher === 'ultimate';
         assert.equal(w, ko ? 1 : 0, `seed ${seed}, day ${st.day}: ${JSON.stringify(o)}`);
         kos += ko ? 1 : 0;
         if (o.winner === 'player' && o.playerHp / o.playerMaxHp < 0.15) count.closeWins++;
@@ -148,10 +149,12 @@ test('the numbers of the decision: seeds 1..50 give Passe V2B1\'s wounds a game,
   // give the lab's diligent and idle players their skills for the whole bout: they win more of their bouts and are knocked down by a heavy blow less often; the race is fitted on the planner)
   // (the action points of the operator's PQ-16 and the race fitted for them, journal Passe CC10: 0.62 and 1.14 before 0.58 and 0.64, 45.0 % of the bouts, the cut 60 %; the points
   // pace the skills, the lab's diligent and idle players are knocked down by a heavy blow more often again, the heavy blow still the rule of V2B1-1 until lot L1 bis)
-  assert.equal(+prepared.rates.playerInjured.toFixed(2), 0.62); assert.equal(+idle.rates.playerInjured.toFixed(2), 1.14);
+  // (RC-2, lot L1 bis, journal Passe CC11: only an ultimate that knocks the player down wounds, a critical hit alone never: 0.36 and 0.36 against 0.62 and 1.14 with the heavy blow's knock-down)
+  assert.equal(+prepared.rates.playerInjured.toFixed(2), 0.36); assert.equal(+idle.rates.playerInjured.toFixed(2), 0.36);
   // (lot L4, journal Passe EVL7: 0.592 since Rhosk takes the training sand on the free day before a bracket bout, which the prepared player does not answer: seed 27
   // loses the major match it won; 0.596 before; 0.604 with the duel of journal Passe DB3)
-  assert.equal(+prepared.rates.playerWins.toFixed(3), 0.45); assert.equal(prepared.v2.champion, 0); assert.equal(prepared.v2.madeCut, 0.6);
+  // (the critical hit and the race fitted again, journal Passe CC11: 0.492 of the bouts, the cut 0.84)
+  assert.equal(+prepared.rates.playerWins.toFixed(3), 0.492); assert.equal(prepared.v2.champion, 0); assert.equal(prepared.v2.madeCut, 0.84);
   // less than half as often until journal Passe DB9; at the sheet's strength the lab's prepared player, without his skills' levels, still less often than the idle one;
   // since lot 2 of the duel played by the computer (journal Passe LC3) the player who prepares the duel is the reference of AC-14 (the planner, Hilde's look, his kit
   // drilled): wounded far less often than the idle one (0.56 a game), the lab's diligent player no longer; since lot 1 of the second redesign (journal Passe SL1)
@@ -166,6 +169,7 @@ test('the numbers of the decision: seeds 1..50 give Passe V2B1\'s wounds a game,
   // (0.06 against 1.24 with the breath of the operator's SF-1 to SF-3, journal Passe SO2: the reference, who drills his skills, is almost never knocked down)
   // (0.16 against 0.64 with the stock of uses of the operator's NK-20, journal Passe SK6)
   // (0.1 against 1.14 with the action points, journal Passe CC10)
+  // (0.1 against 0.36 with RC-2 and the critical hit, journal Passe CC11)
   assert.equal(+reference.rates.playerInjured.toFixed(2), 0.1);
   assert.ok(reference.rates.playerInjured < idle.rates.playerInjured, 'the player who prepares the duel is wounded less often than the idle one');
   assert.ok(prepared.eventCounts['healer-offer'] > 0 && idle.eventCounts['healer-offer'] > 0, 'the healer still writes to the wounded');

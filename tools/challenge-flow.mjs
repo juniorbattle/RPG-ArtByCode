@@ -67,7 +67,7 @@ const saved = G.serialize(s0), coins0 = s0.player.coins;
   const go = (a) => { const r = G.advance(s, a); if (!r.ok) throw new Error(`Node: ${a.type}: ${r.reason}`); s = r.state; };
   if (kind === 'challenge') { if (s.place !== AT[who][0]) go({ type: 'move', to: AT[who][0] }); go({ type: 'talk', who }); go({ type: 'challenge', who, stake: 'coins' }); }
   else { go({ type: 'talk', who: 'corra' }); go({ type: 'faceMuscle' }); }
-  const AM0 = await server.ssrLoadModule('/src/combat/autoMatch.ts'), o = AM0.autoOutcome(s, 'challenge'), want = mode === 'win' ? 'player' : 'opponent';
+  const AM0 = await server.ssrLoadModule('/src/combat/autoMatch.ts'), o = AM0.autoOutcome(s, 'challenge', { hand: true }), want = mode === 'win' ? 'player' : 'opponent';
   console.log(`Node: seed ${seedS}, ${foeId}: ${o.winner} wins at ${o.duel.t.toFixed(1)} s`);
   if (o.winner !== want) { console.log(`KO  seed ${seedS} gives « ${o.winner === 'player' ? 'win' : 'lose'} », not « ${mode} »: choose another seed`); await server.close(); process.exit(1); }
 }
@@ -145,11 +145,11 @@ try {
   await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-3-sand.png`) });
   // the duel the game decides, on the browser's state at the arena (Node's own duel)
   const atArena = await page.evaluate(() => window.__game.state());
-  const AM = await server.ssrLoadModule('/src/combat/autoMatch.ts'), node = AM.autoOutcome(atArena, 'challenge');
+  const AM = await server.ssrLoadModule('/src/combat/autoMatch.ts'), node = AM.autoOutcome(atArena, 'challenge', { hand: true });   // the hand alone, no press: the duel the page plays (journal Passe CC11)
   const won = await page.evaluate((m) => {
     const a = window.__arena, s = a.sim;
-    if (a.auto) a.skipBout();
-    for (let i = 0; i < 60 * 90 && !(window.__go); i++) {
+    // the hand alone (journal Passe CC11): nothing is pressed and the replay is let play to its end, as the page plays it for a hand that does nothing
+    for (let i = 0; i < 60 * 400 && !(window.__go); i++) {
       if (!s.over && !a.auto) {
         if (m === 'win') { if (s.f.marek.hp > 25) s.f.marek.hp = 25; if (s.f.ren.state === 'idle') { s.f.ren.ap = 5; a.action('t4'); } }
         else { s.f.ren.hp = Math.min(s.f.ren.hp, 30); if (s.f.marek.state === 'idle') { if (s.forceAction) s.forceAction('marek', 'm_heavy'); else s.forceSequence(['m_heavy']); } }

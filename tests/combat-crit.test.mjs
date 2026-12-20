@@ -111,3 +111,13 @@ test('the words: the critical row, the greedy style and the guide\'s slots in bo
   }
   assert.equal(EN['auto.sheet.critRow'], 'Critical hit chance'); assert.equal(FRT['auto.sheet.critRow'], 'Chance de coup critique');
 });
+
+test('the hand alone in the duel\'s HUD: a bout by hand has no « Skip » control and the controls update never reaches for it (a browser proof found it throwing every frame)', async () => {
+  const fs = await import('node:fs');
+  const hud = fs.readFileSync(new URL('../src/arena/AutoHud.ts', import.meta.url), 'utf8');
+  assert.ok(/for \(const id of \['speed', 'skip', 'pause'\]\) \{ const c = this\.btn\.get\(id\); if \(c\) this\.cls\(`on\$\{id\}`, c, 'on', !over\); \}/.test(hud), 'each control looked up, the missing one passed over');
+  assert.ok(hud.includes("${this.hand ? '' : btn('skip', t.skipBtn)}"), 'the pause\'s « Skip the bout » only for a replay that is not by hand');
+  assert.ok(!/skipWhatHand/.test(hud), 'no line of the computer finishing a bout by hand');
+  const arena = fs.readFileSync(new URL('../src/arena/ArenaApp.ts', import.meta.url), 'utf8');
+  assert.ok(arena.includes("if (!this.auto.fighters.ren.hand) this.skipBout(from === 'hud')"), 'a confirmed « Skip » does nothing in a bout by hand');
+});

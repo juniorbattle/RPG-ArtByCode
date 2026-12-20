@@ -118,8 +118,8 @@ test('GP-01 / GP-02: a passer-by\'s piece demanded by force, the passers-by only
   assert.ok(L.takenThefts(won).some((x) => x.item === item), 'a restitution gives it back');
   const lost = act(s1, { type: 'challengeResult', outcome: outcome('opponent') }).state;
   assert.equal(lost.player.coins, 40 - 10); assert.equal(lost.player.reputation, st.player.reputation - 3); assert.ok(!held(lost, item));
-  // a heavy blow's knockdown wounds, as in an official bout; a light one never
-  assert.equal(act(s1, { type: 'challengeResult', outcome: outcome('opponent', 'heavy') }).state.player.injury, 1);
+  // a knock-down by an ultimate wounds, as in an official bout (RC-2, journal Passe CC11); a light blow, even a critical one, never
+  assert.equal(act(s1, { type: 'challengeResult', outcome: outcome('opponent', 'ultimate') }).state.player.injury, 1);
   assert.equal(lost.player.injury, 0);
   // once a passer-by and a phase
   const again = structuredClone(lost); again.v2.challenge = undefined;

@@ -243,10 +243,10 @@ test('U-53 Ralliement: a rally never makes another rally free (it would pay for 
   assert.deepEqual(pays.map((e) => [e.act, e.cost]), [['rl', 1], ['rl', 1], ['rl', 1]], 'three points, three rallies, each paid');
 });
 
-test('the race refitted for the points (PB-3: the planner at 50 % in the semi-final and the final, tools/auto-lab.mjs fit; the pool\'s slope is SL1-1\'s)', () => {
+test('the race refitted for the points and the critical hit (PB-3: the planner at 50 % in the semi-final and the final, tools/auto-lab.mjs fit, journal Passe CC11; the pool\'s slope is SL1-1\'s)', () => {
   assert.deepEqual([...AD.AUTO_RACE.pool], [1, 1.075, 1.15]);
-  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.31, 2: 1.717 });
-  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.938, tobin: 1.182, cassius: 1.098, orla: 0.75, ilse: 0.973, marek: 0.845, rhosk: 1.232 });
+  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.535, 2: 1.836 });
+  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.906, tobin: 1.311, cassius: 1.027, orla: 0.78, ilse: 0.818, marek: 0.74, rhosk: 1.188 });
   assert.equal(AD.AUTO_BRUTE.usePower, 0.66);
 });
 

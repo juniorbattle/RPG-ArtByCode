@@ -56,7 +56,7 @@ function nodeDuel(s0) {
   let s = s0;
   const go = (a) => { const r = G.advance(s, a); if (!r.ok) throw new Error(`Node: ${a.type}: ${r.reason}`); s = r.state; };
   if (kind === 'caught') go({ type: 'fightCatch' }); else { go({ type: 'talk', who }); go({ type: 'seize', who }); }
-  return AM.autoOutcome(s, 'challenge');
+  return AM.autoOutcome(s, 'challenge', { hand: true });   // by hand, with no press: the duel the page plays (the hand alone since journal Passe CC11)
 }
 const want = mode === 'win' ? 'player' : 'opponent';
 let seed = seedArg ? +seedArg : 0, s0 = null;
@@ -176,7 +176,7 @@ try {
   await page.screenshot({ path: path.join(outDir, `${kind}-${who}-${mode}-2-sand.png`) });
   // the duel the game decides, on the browser's state at the arena (Node's own duel), run to its end
   const atArena = await page.evaluate(() => window.__game.state());
-  const node = AM.autoOutcome(atArena, 'challenge');
+  const node = AM.autoOutcome(atArena, 'challenge', { hand: true });
   const end = await page.evaluate(() => { const a = window.__arena, s = a.sim; for (let i = 0; i < 60 * 600 && !(s.over && document.querySelector('.pm-overlay')); i++) a.update(1 / 60); return { over: s.over, t: s.t }; });
   await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 20000 });
   await page.screenshot({ path: path.join(outDir, `${kind}-${who}-${mode}-3-result.png`) });

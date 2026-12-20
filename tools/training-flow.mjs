@@ -56,7 +56,9 @@ try {
     await sleep(400);
   };
   /** the page after a change (the curtain, a navigation): waits for the next page's ready flag */
-  const nextPage = async (why) => {
+  const nextPage = async (why, urlPart) => {
+    // (the old page keeps its ready flag while the curtain falls: wait for the address to change first when the next page is known, a race on a busy machine, journal Passe CC11)
+    if (urlPart) await page.waitForFunction((u) => location.href.includes(u), { timeout: READY, polling: 100 }, urlPart).catch(() => {});
     await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY, polling: 200 }).catch(() => {});
     await sleep(500);
     check(!(await page.evaluate(() => window.__error ?? null)), `${why}: the page is ready`);
@@ -174,7 +176,7 @@ try {
       await page.evaluate(() => document.activeElement?.blur?.());
       await page.focus('.pm-foot .pm-btn.primary');
       await press('Enter');
-      await nextPage('the arena');
+      await nextPage('the arena', 'scene=arena');
       const info = await page.evaluate(() => window.__training);
       check(info?.part === undefined && info?.reached?.length === 10, `one bout: the pick reaches ${info?.reached?.length} lessons of 10 (seed ${info?.seed})`);
       await page.waitForSelector('.pm-card .pm-btn.primary', { timeout: READY });

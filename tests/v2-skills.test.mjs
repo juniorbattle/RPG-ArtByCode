@@ -61,7 +61,7 @@ test('a version 2 game starts with today\'s four skills at level 1, the heavy at
   const at = { ...structuredClone(st), place: 'training' };
   assert.ok(G.actions(at).some((o) => o.action.type === 'drillSkill' && o.action.skill === 'heavy' && o.ok));
   assert.deepEqual(act(at, { type: 'drillSkill', skill: 'heavy' }).v2.kit.levels.heavy, 2);
-  refused(st, { type: 'setLoadout', skills: ['heavy', 't1', 'd1', 's1'] }, /not one of the four/);
+  refused(st, { type: 'setLoadout', skills: ['heavy', 't1', 'd1', 's1'] }, /takes no place among the four/);
   for (const name of Object.keys(G.NAMED_STATES).filter((n) => !G.NAMED_STATES[n].v2)) {
     const d = G.namedState(name);
     assert.equal(d.v2, undefined, name);

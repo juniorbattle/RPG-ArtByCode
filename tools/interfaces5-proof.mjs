@@ -60,9 +60,12 @@ async function go(page, url) { await page.goto(`${BASE}${url}`, { waitUntil: 'lo
 const shot = (page, name) => page.screenshot({ path: path.join(outDir, `${name}-${W}x${H}-${LANG}.png`) });
 const key = async (page, k, n = 1, ms = 160) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await sleep(ms); } };
 /** « Skip » has no key (journal Passe MA1): the bar's button asks, « Yes » after the question's breath */
+// (the hand alone, journal Passe CC11: no « Skip » in a bout by hand, so the result card is reached by giving the bout up from the pause: a defeat, its card the same page)
 const skipBout = async (page) => {
-  await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-  await sleep(550);
+  await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="pause"]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await sleep(650);
+  await page.evaluate(() => document.querySelector('#ah-pause [data-p="giveup"]')?.click());
+  await sleep(650);
   await page.evaluate(() => document.querySelector('#ah-pause [data-p="yes"]')?.click());
   await sleep(800);
 };
@@ -169,16 +172,13 @@ try {
   {
     const page = await newPage();
     await go(page, state('v2-day1-morning')); await readNews(page);
-    // the conditions belong to the computer's fights alone: by hand, a new game's mode, the page lists none (journal Passes SO2, RT2), so the game is left to the computer first
-    await page.evaluate(() => { __game.act({ type: 'setMode', mode: 'auto' }); __ui.openSkills(false); }); await sleep(900);
+    // the hand alone (journal Passe CC11): the skills page lists no condition and C opens none; the catalogue stays and the foot stands inside the card and the window
+    await page.evaluate(() => __ui.openSkills(false)); await sleep(900);
     await key(page, 'c', 1, 500);
-    const geo = await page.evaluate(() => { const card = document.querySelector('.pm-skills'), foot = document.querySelector('.pm-skills .pm-foot'), conds = document.querySelector('.sk-conds'); const c = card.getBoundingClientRect(), f = foot.getBoundingClientRect(); const btns = [...foot.querySelectorAll('.pm-btn')].map((x) => x.getBoundingClientRect()); return { cardBottom: Math.round(c.bottom), footBottom: Math.round(f.bottom), win: innerHeight, conds: !!conds, inside: btns.every((r) => r.bottom <= innerHeight + 0.5 && r.bottom <= c.bottom + 0.5 && r.top >= c.top), n: btns.length }; });
-    check(geo.conds && geo.inside && geo.footBottom <= geo.cardBottom + 1 && geo.footBottom <= geo.win, `the conditions open, the foot's ${geo.n} buttons are inside the card (bottom ${geo.footBottom} of ${geo.cardBottom}) and the window (${geo.win})`);
-    const sees = await page.evaluate(() => [...document.querySelectorAll('.sk-conds [data-fk]')].every((x) => { const r = x.getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; }));
-    check(sees, 'every line of the conditions is in the window');
-    await shot(page, 'conditions');
-    await key(page, 'Escape', 1, 400);
-    check(await page.evaluate(() => !document.querySelector('.sk-conds') && !!document.querySelector('.pm-skills .sk-tiles') && getComputedStyle(document.querySelector('.pm-skills .sk-tiles')).display !== 'none'), 'closed, the catalogue is back');
+    const geo = await page.evaluate(() => { const card = document.querySelector('.pm-skills'), foot = document.querySelector('.pm-skills .pm-foot'); const c = card.getBoundingClientRect(), f = foot.getBoundingClientRect(); return { conds: !!document.querySelector('.sk-conds'), footBottom: Math.round(f.bottom), cardBottom: Math.round(c.bottom), win: innerHeight }; });
+    check(!geo.conds && geo.footBottom <= geo.cardBottom + 1 && geo.footBottom <= geo.win, `no condition opens, the foot is inside the card (bottom ${geo.footBottom} of ${geo.cardBottom}) and the window (${geo.win})`);
+    await shot(page, 'no-conditions');
+    check(await page.evaluate(() => !!document.querySelector('.pm-skills .sk-tiles') && getComputedStyle(document.querySelector('.pm-skills .sk-tiles')).display !== 'none'), 'the catalogue stays');
     await page.close();
   }
   {

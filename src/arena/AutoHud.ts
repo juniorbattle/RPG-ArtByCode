@@ -29,7 +29,7 @@ export interface AutoTexts extends DynTexts {
   pauseBtn: string; pauseSub: string;
   /** the pause's menu (the operator's play-test of 04/12/2026, journal Passe MA1): no press skips a bout; its two questions, each saying what it does; `giveUpFree` the training's,
    *  `giveUpReview` a bout watched again; `cineSkip` a cinematic's own skip line, which skips the animation and never the bout */
-  resumeBtn: string; skipBtn: string; giveUpBtn: string; launch: string; skipAsk: string; skipWhat: string; skipWhatHand: string; giveUpAsk: string; giveUpWhat: string; giveUpFree: string; giveUpReview: string; yes: string; no: string; cineSkip: string;
+  resumeBtn: string; skipBtn: string; giveUpBtn: string; launch: string; skipAsk: string; skipWhat: string; giveUpAsk: string; giveUpWhat: string; giveUpFree: string; giveUpReview: string; yes: string; no: string; cineSkip: string;
   charging: (name: string) => string; order: string; secs: (n: number) => string; waiting: string; clash: string;
   /** lot 2 of « La Brute »: the opening's tag and float, an interruption, a parry, where a blow landed (the duel's multiplier), a skill's uses */
   openOn: string; opened: string; interrupted: string; parried: string; inBreak: (k: number) => string; inOpen: (k: number) => string;
@@ -46,13 +46,13 @@ export interface AutoTexts extends DynTexts {
 }
 export type UltMiss = 'guarded' | 'dodged' | 'parried' | 'cut' | 'lost' | 'missed';
 const EN_EXTRA = { speed: '×2', speedSub: 'twice as fast', speedOn: 'back to ×1', skip: 'Skip', skipSub: 'to the result', pauseBtn: 'Pause', pauseSub: 'the bout waits',
-  resumeBtn: 'Resume', skipBtn: 'Skip the bout', giveUpBtn: 'Give up', launch: 'Launch a skill', skipAsk: 'Skip the bout?', skipWhat: 'The rest of the bout is played without you, straight to the result.', skipWhatHand: 'The computer finishes the fight for you, from this moment.',
+  resumeBtn: 'Resume', skipBtn: 'Skip the bout', giveUpBtn: 'Give up', launch: 'Launch a skill', skipAsk: 'Skip the bout?', skipWhat: 'The rest of the bout is played without you, straight to the result.',
   giveUpAsk: 'Give up?', giveUpWhat: 'Giving up is a defeat, as when the bout is left.', giveUpFree: 'Nothing is at stake in training: you go back to the Cité and lose nothing.', giveUpReview: 'Nothing changes: you go back to the training ground.', yes: 'Yes', no: 'No', cineSkip: 'Skip the animation', charging: (n: string) => `Charging ${n}`, order: 'Your order', secs: (n: number) => `${n} s`, waiting: 'At your next choice', clash: 'Clash',
   openOn: 'Open', opened: 'Open!', interrupted: 'Interrupted', parried: 'Parried', inBreak: (k: number) => `in the break ×${k}`, inOpen: (k: number) => `in the opening ×${k}`, price: (n: number) => `${n} AP`, points: (h: number, c: number) => `${h} of ${c} action points`, noPoints: 'Not enough AP',
   ultMiss: { guarded: 'Ultimate guarded', dodged: 'Ultimate dodged', parried: 'Ultimate parried', cut: 'Ultimate cut', lost: 'Ultimate lost', missed: 'Ultimate missed' }, stripped: 'Disarmed', sapped: 'Sapped', reflected: 'Thorns', marks: { rend: 'Armour rent', winded: 'Winded', hobble: 'Hobbled', crack: 'Guard broken' }, states: { poison: 'Poison', burn: 'Burn', blind: 'Blinded', bleed: 'Bleeding', curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen', crit: 'Critical!' };
 const comma = (k: number): string => String(k).replace('.', ',');
 const FR_EXTRA = { speed: '×2', speedSub: 'deux fois plus vite', speedOn: 'retour à ×1', skip: 'Passer', skipSub: 'au résultat', pauseBtn: 'Pause', pauseSub: 'le combat attend',
-  resumeBtn: 'Reprendre', skipBtn: 'Passer le combat', giveUpBtn: 'Abandonner', launch: 'Lancer une compétence', skipAsk: 'Passer le combat ?', skipWhat: 'La fin du combat se joue sans vous, jusqu’au résultat.', skipWhatHand: 'L’ordinateur finit le combat à votre place, à partir de maintenant.',
+  resumeBtn: 'Reprendre', skipBtn: 'Passer le combat', giveUpBtn: 'Abandonner', launch: 'Lancer une compétence', skipAsk: 'Passer le combat ?', skipWhat: 'La fin du combat se joue sans vous, jusqu’au résultat.',
   giveUpAsk: 'Abandonner ?', giveUpWhat: 'Abandonner est une défaite, comme quitter le combat.', giveUpFree: 'Rien n’est en jeu à l’entraînement : vous revenez à la Cité sans rien perdre.', giveUpReview: 'Rien ne change : vous revenez au terrain d’entraînement.', yes: 'Oui', no: 'Non', cineSkip: 'Passer l’animation', charging: (n: string) => `Charge : ${n}`, order: 'Votre ordre', secs: (n: number) => `${n} s`, waiting: 'À votre prochain choix', clash: 'Entrechoc',
   openOn: 'Faille', opened: 'Faille !', interrupted: 'Interrompu', parried: 'Paré', inBreak: (k: number) => `dans la rupture ×${comma(k)}`, inOpen: (k: number) => `dans la faille ×${comma(k)}`, price: (n: number) => `${n} PA`, points: (h: number, c: number) => `${h} point${h > 1 ? 's' : ''} d’action sur ${c}`, noPoints: 'Pas assez de PA',
   ultMiss: { guarded: 'Ultime gardée', dodged: 'Ultime esquivée', parried: 'Ultime parée', cut: 'Ultime coupée', lost: 'Ultime perdue', missed: 'Ultime manquée' }, stripped: 'Désarmé', sapped: 'Sapé', reflected: 'Épines', marks: { rend: 'Armure fendue', winded: 'Souffle coupé', hobble: 'Jarret tranché', crack: 'Garde brisée' }, states: { poison: 'Poison', burn: 'Brûlure', blind: 'Aveuglé', bleed: 'Saignement', curse: 'Maudit', paralysis: 'Paralysé' }, missed: 'Manqué', frozen: 'Figé', crit: 'Critique !' };
@@ -131,6 +131,8 @@ body.cdt-settings #ah-pause>div{visibility:hidden}
 .ah-b.slot.met{overflow:visible}.ah-b.slot.met .mo{display:block}
 html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
 @media (max-width:1240px){.ah-b.slot .rk{display:none!important}}
+/* the rank tag hangs over its key and is wider than the key once the condition badge is gone (the hand alone, journal Passe CC11): the key is as wide as its tag where the tag shows */
+@media (min-width:1241px){.ah-b.slot.rk-ultimate{min-width:122px}.ah-b.slot.rk-super{min-width:100px}}
 /* a laptop window (journal Passe DA3): the bar's single row no longer holds the controls' second lines beside the four skills' (« Comme l’automatique », « deux fois plus vite »: 7 labels cut at 1280 px wide in French); the controls keep their key and their name, the sentence is in the guide and the tutorial */
 @media (min-width:1241px) and (max-width:1500px){#arena-hud.auto .ah-b.ctl em{display:none}#arena-hud.auto .ah-b.ctl{grid-template-columns:auto auto}#arena-hud.auto .ah-b.ctl b{grid-row:1 / span 2;align-self:center}#arena-hud.auto .ah-b{column-gap:8px;padding:0 8px 0 4px}}
 #arena-hud .ah-tags b.op{color:var(--ds-accent);border-color:var(--ds-accent)}
@@ -391,7 +393,8 @@ export class AutoHud {
     this.cls('fast', sp, 'active', fast);
     const sub = fast ? t.speedOn : t.speedSub;
     this.set('spsub', sub, () => { sp.querySelector('em')!.textContent = sub; });
-    for (const id of ['speed', 'skip', 'pause']) this.cls(`on${id}`, this.btn.get(id)!, 'on', !over);
+    // (a bout fought by hand has no « Skip » control, the operator's PQ-9, journal Passe CC11: the controls it has only)
+    for (const id of ['speed', 'skip', 'pause']) { const c = this.btn.get(id); if (c) this.cls(`on${id}`, c, 'on', !over); }
     // the pause's control: in the accent and saying how to go on while the bout waits
     const pb = this.btn.get('pause')!, ps = paused ? t.resumePad ?? t.resume : t.pauseSub;
     this.cls('ispaused', pb, 'active', paused && !over);
@@ -458,7 +461,7 @@ export class AutoHud {
   private impact(e: ReplayEvent): void {
     const t = this.t, to = e.to as Seat, res = e.result as string, total = Number(e.total ?? e.damage);
     const sub0 = res === 'dodged' ? '' : e.inBreak ? t.inBreak(AUTO_RULES.brk.dmg) : e.inOpen ? t.inOpen(AUTO_RULES.open.dmg) : '';
-    // a critical hit says so under its number (the operator's PQ-9 / RC-1, journal Passe CC11)
+    // a critical hit says so under its number (the operator's PQ-10, journal Passe CC11)
     const sub = e.crit && res === 'hit' ? [t.crit, sub0].filter(Boolean).join(' · ') : sub0;
     const prev = this.last[to];
     // a later blow of the same action: the action's total so far in the float its first blow opened, drawn again so that it reads (a guarded first blow and a

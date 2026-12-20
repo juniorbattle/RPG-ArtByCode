@@ -55,7 +55,7 @@ if (kind === 'fight' || kind === 'qfight') {
   // a lost fight needs a player the sharps' leader can beat: wounded, the sand's health halved
   if (want === 'opponent') s0.player.injury = 2;
   let found = 0;
-  for (let k = 1; k <= 120 && !found; k++) { const c = structuredClone(s0); c.seed = k; const r = G.advance(c, kind === 'qfight' ? { type: 'faceSharps', how: 'fight' } : { type: 'answer', how: 'fight' }); if (r.ok && AM.autoOutcome(r.state, 'challenge').winner === want) { s0.seed = k; found = k; } }
+  for (let k = 1; k <= 120 && !found; k++) { const c = structuredClone(s0); c.seed = k; const r = G.advance(c, kind === 'qfight' ? { type: 'faceSharps', how: 'fight' } : { type: 'answer', how: 'fight' }); if (r.ok && AM.autoOutcome(r.state, 'challenge', { hand: true }).winner === want) { s0.seed = k; found = k; } }
   if (!found) { console.log(`KO  no seed of 1 to 120 gives « ${want} » against the sharps' leader`); await server.close(); process.exit(1); }
   console.log(`Node: seed ${found}, the sharps' leader: ${want} wins`);
 }
@@ -215,7 +215,7 @@ try {
     await page.screenshot({ path: path.join(outDir, 'fight-2-gate.png') });
     await new Promise((r) => setTimeout(r, 450)); // an arena panel takes no press for a moment (journal Passe MA1)
     await page.evaluate(() => document.querySelector('.pm-overlay .pm-btn')?.click());
-    const atArena = await page.evaluate(() => window.__game.state()), node = AM.autoOutcome(atArena, 'challenge');
+    const atArena = await page.evaluate(() => window.__game.state()), node = AM.autoOutcome(atArena, 'challenge', { hand: true });
     const end = await page.evaluate(() => { const a = window.__arena, s = a.sim; for (let i = 0; i < 60 * 600 && !(s.over && document.querySelector('.pm-overlay')); i++) a.update(1 / 60); return { over: s.over, t: s.t }; });
     await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 20000 });
     const outcome = await page.evaluate(() => window.__outcome);

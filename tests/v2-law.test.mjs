@@ -262,17 +262,17 @@ test('a reprisal (lot L2b, the operator\'s note on EV-2): a robbed owner\'s grud
   assert.match(G.advance(night, { type: 'challenge', who: 'corra', stake: 'coins' }).reason, /a debt, not for sport/);
   const paid = act(night, { type: 'payMuscle' }).state;
   assert.equal(paid.player.coins, 30); assert.equal(paid.v2.reprisal, undefined); assert.equal(paid.town.mara, night.town.mara + 15);
-  // faced: her sheet on her rival's profile; won, the muscle gone and a little name; lost, the purse, the pieces back, a heavy blow's wound
+  // faced: her sheet on her rival's profile; won, the muscle gone and a little name; lost, the purse, the pieces back, a wound when an ultimate knocks the player down (RC-2)
   const f = act(night, { type: 'faceMuscle' }).state;
   assert.deepEqual(f.v2.challenge, { who: 'corra', day: 2, reprisal: true });
   const sh = MATCH.challengeSheetFor(f); assert.equal(sh.id, 'rp:corra:2'); assert.equal(sh.sides[1].fighters[0].profile, 'orla');
-  const won = act(f, { type: 'challengeResult', outcome: { winner: 'player', playerHp: 900, playerMaxHp: 2200, opponentHp: 0, opponentMaxHp: 2500, finisher: 'heavy' } }).state;
+  const won = act(f, { type: 'challengeResult', outcome: { winner: 'player', playerHp: 900, playerMaxHp: 2200, opponentHp: 0, opponentMaxHp: 2500, finisher: 'ultimate' } }).state;
   assert.equal(won.v2.reprisal, undefined); assert.equal(won.player.reputation, Math.min(100, f.player.reputation + 2)); assert.equal(won.player.coins, f.player.coins);
   const holding = structuredClone(f); holding.player.items.push('whetstone'); holding.v2.thefts.push({ day: 1, from: 'mara', item: 'whetstone', seen: 'found' });
-  const lost = act(holding, { type: 'challengeResult', outcome: { winner: 'opponent', playerHp: 0, playerMaxHp: 2200, opponentHp: 900, opponentMaxHp: 2500, finisher: 'heavy' } }).state;
+  const lost = act(holding, { type: 'challengeResult', outcome: { winner: 'opponent', playerHp: 0, playerMaxHp: 2200, opponentHp: 900, opponentMaxHp: 2500, finisher: 'ultimate' } }).state;
   assert.equal(lost.player.coins, holding.player.coins - 20); assert.ok(!held(lost, 'whetstone')); assert.equal(lost.player.injury, holding.player.injury + 1);
   const light = act(holding, { type: 'challengeResult', outcome: { winner: 'opponent', playerHp: 0, playerMaxHp: 2200, opponentHp: 900, opponentMaxHp: 2500, finisher: 'light' } }).state;
-  assert.equal(light.player.injury, holding.player.injury, 'no heavy blow, no wound');
+  assert.equal(light.player.injury, holding.player.injury, 'no ultimate, no wound');
   // ignored: at the dawn after its last night, she takes her due
   const late = structuredClone(dawn); late.day = 3; late.slot = 'evening'; late.player.coins = 12; const l3 = [];
   L.v2Dawn(late, emitTo(l3), LOSE);

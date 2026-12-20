@@ -290,13 +290,13 @@ try {
     const slow = await page.evaluate(() => window.__arena.speed);
     check(fast === 2 && slow === 1, `X: ×2 (${fast}), and back (${slow})`);
     await press(B.START);
-    // the pause is a menu (journal Passe MA1): « Resume » in focus under the pad's Start, then « Skip the bout », « Give up » and, since journal Passe RG3, the settings under the pad's Y (RG-2)
+    // the pause is a menu (journal Passe MA1): « Resume » in focus under the pad's Start, then « Give up » (no « Skip the bout » in a bout fought by hand: journal Passe CC11) and, since journal Passe RG3, the settings under the pad's Y (RG-2)
     const pause = await page.evaluate(() => ({ paused: window.__arena.paused, on: !!document.querySelector('#ah-pause.on'), focus: document.activeElement?.dataset?.p ?? null, lines: [...document.querySelectorAll('#ah-pause .ah-pm > button')].map((x) => x.dataset.p).join(), cap: document.querySelector('#ah-pause [data-p="resume"] kbd')?.getAttribute('aria-label') ?? null, set: document.querySelector('#ah-pause .ah-set kbd')?.getAttribute('aria-label') ?? null }));
     await page.screenshot({ path: path.join(outDir, '2-pause.png') });
     // (a menu that has just come up takes no press for a moment)
     await sleep(450); await press(B.START);
     const resumed = await page.evaluate(() => window.__arena.paused);
-    check(pause.paused && pause.on && pause.focus === 'resume' && pause.lines === 'resume,skip,giveup,settings' && pause.cap === 'Menu' && pause.set === 'Y' && !resumed, `Start opens the pause's menu and Start resumes: ${JSON.stringify({ ...pause, resumed })}`);
+    check(pause.paused && pause.on && pause.focus === 'resume' && pause.lines === 'resume,giveup,settings' && pause.cap === 'Menu' && pause.set === 'Y' && !resumed, `Start opens the pause's menu and Start resumes: ${JSON.stringify({ ...pause, resumed })}`);
     // a blow taken by Ren in the script: the pad rumbles
     await page.waitForFunction(() => (window.__rumbles ?? []).length > 0, { timeout: 60000 }).catch(() => {});
     const rumbles = await page.evaluate(() => window.__rumbles ?? []);
@@ -306,18 +306,18 @@ try {
     const kept = await page.evaluate(() => ({ over: window.__arena.sim.over, fade: !!window.__arena.skipFade, overlay: !!document.querySelector('.pm-overlay') }));
     check(!kept.over && !kept.fade && !kept.overlay, `A (Cross) skips nothing: ${JSON.stringify(kept)}`);
     const ask = () => page.evaluate(() => ({ paused: window.__arena.paused, focus: document.activeElement?.dataset?.p ?? null, title: document.querySelector('#ah-pause .ah-pm b')?.textContent ?? '' }));
-    // Start, down to « Skip the bout » (past the hand's skills), A: the question, « No » held; down to « Yes », A: the rest played without the player
+    // Start, down to « Give up » (past the hand's skills), A: the question, « No » held; down to « Yes », A: the bout is lost (CM-13), a defeat
     await press(B.START); await sleep(450); await press(B.DOWN); await press(B.DOWN);
     const line = await ask();
-    check(line.paused && line.focus === 'skip', `Start, then down to « Skip the bout »: ${JSON.stringify(line)}`);
+    check(line.paused && line.focus === 'giveup', `Start, then down to « Give up »: ${JSON.stringify(line)}`);
     await press(B.A);
     const q = await ask();
-    check(q.focus === 'no' && /Skip the bout\?/.test(q.title), `A asks, « No » in focus: ${JSON.stringify(q)}`);
+    check(q.focus === 'no' && /Give up\?/.test(q.title), `A asks, « No » in focus: ${JSON.stringify(q)}`);
     await page.screenshot({ path: path.join(outDir, '2-ask.png') });
     await sleep(450); await press(B.DOWN); await press(B.A);
     await page.waitForSelector('.pm-overlay .pm-btn', { timeout: 30000 }).catch(() => {});
-    const won = await page.evaluate(() => ({ over: window.__arena.sim.over, t: window.__arena.sim.t }));
-    check(won.over, `« Yes » plays the bout to its end: ${won.t.toFixed(1)} s`);
+    const won = await page.evaluate(() => ({ over: window.__outcome?.winner === 'opponent' && !!document.querySelector('.pm-overlay .pm-btn'), t: window.__arena.auto?.t ?? 0 }));
+    check(won.over, `« Yes » gives the bout up, a defeat: the result page after ${won.t.toFixed(1)} s`);
     // a bout won offers its cards: A on a card asks (journal Passe MA1), B keeps it, B again leaves them for later
     await sleep(450);
     if (await page.evaluate(() => !!document.querySelector('.pm-cards-slot button'))) {

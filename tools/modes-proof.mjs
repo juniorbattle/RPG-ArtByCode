@@ -31,7 +31,7 @@ async function newPage() {
   page.on('pageerror', (e) => { fails++; console.log('KO  page error:', e.message); });
   return page;
 }
-const ready = async (page) => { await page.waitForFunction('window.__ready === true || window.__error', { timeout: 600000 }); await sleep(1500); };
+const ready = async (page) => { await page.waitForFunction('window.__ready === true || window.__error', { timeout: 600000 }); await page.waitForFunction('window.__ui || window.__arena', { timeout: 600000 }); await sleep(1500); };
 const key = async (page, k, n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await sleep(130); } };
 try {
   // ---- the skills page on the training ground (a square)

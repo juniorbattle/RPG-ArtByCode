@@ -222,7 +222,8 @@ try {
     // BL1-10 (lot 2 of « La Brute », journal Passe BL2): what one light attack and one heavy blow take from the other's bar, as the duel strikes them (an oracle
     // written here from src/combat/auto.ts hitOnce: each hit its share of the power, at least 1; the Attack against the Defence, the share taken, the form)
     [lb('auto.sheet.lightRow'), bar(bout.ren.light, bout.ren, bout.foe, forms[0]), bar(bout.foe.light, bout.foe, bout.ren, forms[1])],
-    [lb('auto.sheet.heavyRow'), bar(bout.ren.heavy, bout.ren, bout.foe, forms[0]), bar(bout.foe.heavy, bout.foe, bout.ren, forms[1])],
+    // the critical hit in the heavy blow's place (journal Passe CC11): its chance by Speed, for each
+    [lb('auto.sheet.critRow'), pc(Math.min(1, AU.AUTO_RULES.crit.perViv * bout.ren.viv)), pc(Math.min(1, AU.AUTO_RULES.crit.perViv * bout.foe.viv))],
     [lb('auto.sheet.states'), inLang(() => SCO.stateListText(ADS.autoStatesOf(bout.ren))) || '—', SCO.scoutTier(st0, bout.foeId) >= 1 ? inLang(() => SCO.stateListText(ADS.autoStatesOf(bout.foe))) || '—' : '?'],
     [lb('auto.sheet.resist'), inLang(() => SCO.resistListText(ADS.autoResistsOf(bout.ren))) || '—', SCO.scoutTier(st0, bout.foeId) >= 1 ? inLang(() => SCO.resistListText(ADS.autoResistsOf(bout.foe))) || '—' : '?'],
   ];
@@ -236,10 +237,10 @@ try {
   await page.focus('[data-fk="slot:3"]');
   await page.keyboard.press('a');
   const st1 = await page.evaluate(() => window.__game.state());
-  // the order set on the match sheet is kept for its rival (lot 2 of « La Brute »: « un plan par rival »), the general plan unchanged
-  const order = st1.v2.kit.plans?.[bout.foeId]?.order ?? [];
-  check(order[2] === last && order.length === 4 && JSON.stringify(st1.v2.kit.order) === JSON.stringify(st0.v2.kit.order), `A sets the order in the game, kept for ${bout.foeId}: ${order.join(', ')}`);
-  actions.push({ type: 'setOrder', skills: order, foe: bout.foeId });
+  // the order set on the match sheet is the game's order of the four (the hand alone since journal Passe CC11: no plan kept for a rival any more, `setOrder` takes no `foe`)
+  const order = st1.v2.kit.order ?? [];
+  check(order[2] === last && order.length === 4 && !st1.v2.kit.plans, `A sets the order in the game, no plan kept for a rival: ${order.join(', ')}`);
+  actions.push({ type: 'setOrder', skills: order });
   await page.screenshot({ path: path.join(outDir, 'sheet-2-order.png') });
   await page.keyboard.press('Enter');
   const to = await page.evaluate(() => window.__go);

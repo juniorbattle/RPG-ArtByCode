@@ -874,7 +874,7 @@ export class TownUi {
       [tx('auto.sheet.guard'), `${pc(rr.guard)} · ${pc(rr.guardSkill)}`, `${pc(fr.guard)} · ${pc(fr.guardSkill)}`],
       // BL1-10 (« Garder ; le dire au lot 2 sur la fiche de match »): what one light attack (its blows together, § 35.6) and one heavy blow take from the other's bar
       [tx('auto.sheet.lightRow'), bar(ren.light, ren, foe, form[0]), bar(foe.light, foe, ren, form[1])],
-      // the critical hit replaces the heavy blow (the operator's PQ-9 / RC-1, journal Passe CC11): its chance by Speed, for each
+      // the critical hit replaces the heavy blow (the operator's PQ-10, journal Passe CC11): its chance by Speed, for each
       [tx('auto.sheet.critRow'), pc(Math.min(1, AUTO_RULES.crit.perViv * ren.viv)), pc(Math.min(1, AUTO_RULES.crit.perViv * foe.viv))],
       // the harmful states each puts on the other and resists (the operator's GE-8 « Ainsi », journal Passe GP4-2): the opponent's read from the scouting (its style, tier 1)
       [tx('auto.sheet.states'), stateListText(autoStatesOf(ren)) || '—', foeKnown ? stateListText(autoStatesOf(foe)) || '—' : '?'],

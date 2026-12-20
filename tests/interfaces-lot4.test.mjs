@@ -200,7 +200,7 @@ test('IA-09, C-02: the duel\'s foot says its pause, with the player\'s key; a cl
   assert.match(HUD, /\$\{ctl\('pause', 'pause', t\.pauseBtn, t\.pauseSub\)\}/);
   assert.match(HUD, /const ctl = \(id: 'speed' \| 'skip' \| 'pause', act: 'attack' \| 'pause' \| null/);
   assert.match(HUD, /hand \? '' : ctl\('skip', null, /, 'no key skips the bout from the bar (journal Passe MA1), and no bar of a bout by hand has the control at all (journal Passe CC11)');
-  assert.match(HUD, /for \(const id of \['speed', 'skip', 'pause'\]\) this\.cls/);
+  assert.match(HUD, /for \(const id of \['speed', 'skip', 'pause'\]\) \{ const c = this\.btn\.get\(id\); if \(c\) this\.cls/);   // a bout by hand has no « Skip » control: the loop skips a missing one (journal Passe CC11)
   assert.match(HUD, /pauseBtn: 'Pause', pauseSub: 'the bout waits'/); assert.match(HUD, /pauseBtn: 'Pause', pauseSub: 'le combat attend'/);
   assert.match(HUD, /#arena-hud \.ah-b\.ctl kbd\{width:max-content;min-width:30px;flex:none\}/, 'a cap is never squeezed under its word');
   assert.match(src('src/arena/ArenaApp.ts'), /else if \(id === 'pause'\) \{ this\.paused = !this\.paused && !this\.moment \? true : false;/);

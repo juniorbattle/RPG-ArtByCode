@@ -171,12 +171,12 @@ test('the save keeps it and a game that never uses it keeps its fingerprint', ()
 test('the laboratory\'s curious player takes a last challenge and brings the super it won in place of its support; the switch turns it off (journal Passe SU4)', () => {
   assert.equal(L.LAB_LAST.on, true);
   const policy = L.POLICIES.curious;
-  // (seed 101 since the action points, journal Passe CC10: the games changed with the race, seed 110 no longer reaches a last challenge)
-  const on = L.autoplay(101, policy, 'Ren', 200, 'v2').state;
+  // (seed 109 since the critical hit in the heavy blow's place and the race fitted again, journal Passe CC11: seed 101 takes a last challenge against Vessa but brings no super; seed 101 since the action points, journal Passe CC10)
+  const on = L.autoplay(109, policy, 'Ren', 200, 'v2').state;
   assert.ok(on.v2.lastChallenged?.vessa !== undefined, 'a last challenge taken');
   assert.ok(on.v2.kit.loadout.some((id) => SB.SKILL_BOOK[id]?.lastBy), 'a super brought');
   assert.equal(on.v2.kit.loadout.filter((id) => SB.SKILL_BOOK[id]?.lastBy).length, 1, 'one super at most (SK-2)');
   L.LAB_LAST.on = false;
-  try { const off = L.autoplay(101, policy, 'Ren', 200, 'v2').state; assert.ok(!off.v2.lastChallenged, 'none with the switch off'); assert.ok(!off.v2.kit.loadout.some((id) => SB.SKILL_BOOK[id]?.lastBy)); }
+  try { const off = L.autoplay(109, policy, 'Ren', 200, 'v2').state; assert.ok(!off.v2.lastChallenged, 'none with the switch off'); assert.ok(!off.v2.kit.loadout.some((id) => SB.SKILL_BOOK[id]?.lastBy)); }
   finally { L.LAB_LAST.on = true; }
 });

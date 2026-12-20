@@ -653,7 +653,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
       charge[seat] = null; continue;
     }
     const first = !!c;
-    // a critical hit (the operator's PQ-9 / RC-1, journal Passe CC11) wears the old heavy blow's gesture: the script is read ahead, so its run-up is known
+    // a critical hit (the operator's PQ-10, journal Passe CC11) wears the old heavy blow's gesture: the script is read ahead, so its run-up is known
     const cr = e.ev === 'hit' && !e.miss && !!e.crit;
     const lead = first ? cap(Math.min(cr ? WIND.heavy : kind === 'light' ? WIND.light : kind === 'heavy' ? WIND.heavy : WIND.skill, 0.6 * len)) : cap(Math.min(WIND.nextHit, 0.8 * (e.t - prevHit[seat])));
     wins[seat].push({ name: cr ? 'heavy' : animOf(a), t0: e.t - lead, impactAt: lead, dur: lead + WIND.follow, ...(first ? {} : { follow: true }), id, kind: cr ? 'heavy' : kind, family: familyOf(a) ?? 'offensive' });
