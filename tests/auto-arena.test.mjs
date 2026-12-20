@@ -169,7 +169,7 @@ test('the replay\'s HUD: both charges on the timeline, the gauges as the script 
       const g = ga / AU.AUTO_RULES.gauge.max * 100, gr = h.ren.broken ? 100 : h.ren.gaugePct;
       assert.ok(Math.abs(gr - g) < 0.5 || h.ren.broken, `the gauge at ${e.t}: ${gr} for ${g}`);
     }
-    if (e.ev === 'charge' && e.who === 'ren' && e.act !== 'light' && e.act !== d.ren.heavy.id && !h.over) { charged++; assert.ok(h.slots.find((s) => s.id === e.act).charging, `${e.act} lit while charging`); }
+    if (e.ev === 'charge' && e.who === 'ren' && e.act !== 'light' && !h.over) { charged++; assert.ok(h.slots.find((s) => s.id === e.act).charging, `${e.act} lit while charging`); }
     // the points Ren holds: the last line of his that says them (a light hit that landed, a payment), at that instant
     const said = r.log.slice(0, i + 1).reverse().find((x) => x.who === d.ren.id && x.pa !== undefined);
     if (said && last && Math.abs(rp.t - e.t) < 0.01 && !h.over) { pointed++; assert.equal(h.ren.pa, said.pa, `his points at ${e.t}`); }
@@ -191,9 +191,9 @@ test('the gauge at the blow that fills it (journal Passe LC5\'s note, fixed on t
     const d = duelOf(foe, stage, seed, loadout, order, weapon), r = d.result, rp = new AV.AutoReplay(r, { ren: d.ren, marek: d.foe }), max = AU.AUTO_RULES.gauge.max;
     // the wards and boosts under way at each line, from the script alone
     const eff = [];
-    for (const e of r.log) if (e.ev === 'ward' || e.ev === 'boost') { const f = e.who === d.ren.id ? d.ren : d.foe, a = [f.light, f.heavy, ...f.skills].find((x) => x?.id === e.act); eff.push({ who: e.who, kind: e.ev, from: e.t, to: e.t + (a.ward ?? a.boost).dur }); }
+    for (const e of r.log) if (e.ev === 'ward' || e.ev === 'boost') { const f = e.who === d.ren.id ? d.ren : d.foe, a = [f.light, ...f.skills].find((x) => x?.id === e.act); eff.push({ who: e.who, kind: e.ev, from: e.t, to: e.t + (a.ward ?? a.boost).dur }); }
     const on = (who, kind, t) => eff.some((x) => x.who === who && x.kind === kind && x.from <= t && t < x.to);
-    const hitsOf = (who, act) => { const f = who === d.ren.id ? d.ren : d.foe; return ([f.light, f.heavy, ...f.skills].find((x) => x?.id === act)?.hits ?? [1]).length; };
+    const hitsOf = (who, act) => { const f = who === d.ren.id ? d.ren : d.foe; return ([f.light, ...f.skills].find((x) => x?.id === act)?.hits ?? [1]).length; };
     const seat = (who) => (who === d.ren.id ? 'ren' : 'marek'), byLine = new Map();
     // each blow's impact, in the order of the script's blows
     const imps = [];

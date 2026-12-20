@@ -1,6 +1,6 @@
 // The action points of the duel (the operator's PQ-16 and the decisions of briefs/combat-atb-pa.md: A1 « plafond 4, un au départ », BN-1 « 1,25 s », BN-2 the prices 2 / 3 / 4, BN-6, BN-7, RC-1 the chain,
 // U-29 the patient plan, U-53 the four skills, journal Passes CC9 / CC10): each rule against an oracle written from the decisions, on hand-made fighters and on the game's own duels, never read from the code.
-// Lot L1 of the build: the points in the duel; the hand alone, the critical hit and the removal of the heavy blow are lot L1 bis.
+// Lot L1 of the build: the points in the duel; the hand alone, the critical hit and the removal of the heavy blow are lot L1 bis (tests/combat-crit.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load.mjs';
@@ -17,12 +17,11 @@ const { FR_TEXTS: FRT } = await load('/src/narrative/text/fr-texts.ts');
 const RIVALS = Object.keys(ST.RIVAL_SHEETS);
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
-/** a hand-made fighter: one light attack (power 100, no gauge, one hit, 1 s), a heavy blow that never goes, no skill; a skill has no price unless given */
+/** a hand-made fighter: one light attack (power 100, no gauge, one hit, 1 s), no skill; a skill has no price unless given */
 const act = (o = {}) => ({ id: 'light', kind: 'light', charge: 1, power: 100, gauge: 0, hits: [1], gap: 0.3, ...o });
-const noHeavy = () => act({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 });
-const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: act(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
+const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: act(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', light: act({ charge: 1e7, power: 1 }), brain: 'rival', ...o });
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.hpScale = 1; r.cap = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.crit.perViv = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.hpScale = 1; r.cap = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 const duel = (A, B, seed, R, o = {}) => AU.autoDuel(A, B, seed, { rules: R, log: true, ...o });
 const lights = (r, who = 'a') => r.log.filter((e) => e.who === who && e.act === 'light' && ['hit', 'guarded', 'dodged'].includes(e.ev));
 
@@ -131,7 +130,7 @@ test('BN-2: the prices — an ultimate 4, a super 3, a technique 2 or, if its ef
   // the price is written data of each skill: built into the action, a skill with none refused at build time
   const ren = AD.autoRen({ ...ST.REN_BASE }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} });
   for (const s of ren.skills) assert.equal(s.price, AD.AUTO_PRICE[s.id]);
-  assert.equal(ren.light.price, undefined); assert.equal(ren.heavy.price, undefined, 'the heavy blow is no skill: no price, its cooldown (until lot L1 bis)');
+  assert.equal(ren.light.price, undefined); assert.ok(!('heavy' in ren), 'no heavy blow any more: a critical hit takes its place (lot L1 bis)');
   for (const id of RIVALS) { const f = AD.autoFoe(id, AD.autoRaceSheet(id, 0, 0)); for (const s of f.skills) assert.equal(s.price, AD.AUTO_PRICE[s.id], `${id}: ${s.id}`); }
 });
 
@@ -225,7 +224,7 @@ test('U-29: the patient plan keeps the points for the dear skill; a brawler spen
   const firstCheap = r.log.find((e) => e.ev === 'pay' && e.act === 'ch');
   assert.ok(firstCheap && (firstCheap.pa >= 3 - 1e-9 || firstCheap.pa + firstCheap.cost >= 4 - 1e-9), `the cheap skill leaves with 3 left, or at the cap: ${JSON.stringify(firstCheap)}`);
   assert.ok(firstCheap.t > 3, 'not at the first point it can be paid');
-  // the greedy way (a brawler's, a style whose heavy blow is « ready ») spends it as soon as it is paid
+  // the greedy way (a brawler's: the style greedy) spends it as soon as it is paid
   const g = duel(fighter({ skills: [cheap, dear], tactic: ['ready', 'never'] }), dummy(), 5, rules({ maxT: 30 }), { deciders: { player: AU.autoGreedy } });
   assert.ok(g.log.find((e) => e.ev === 'pay' && e.act === 'ch').t < firstCheap.t, 'the brawler spends first');
   // a rival fighter's duel: same rules, same start, no income bonus, each side's points by its own light hits
@@ -253,7 +252,7 @@ test('the race refitted for the points (PB-3: the planner at 50 % in the semi-fi
 
 test('the words: the price and the points said in both languages, nothing of the uses, the gap or the breath left in the tables of the skills\' pages', () => {
   const slots = (x) => (x.match(/\{[a-z]+\}/g) ?? []).sort().join();
-  for (const key of ['ui.order.price', 'ui.skill.price', 'ui.skill.whenChain', 'ui.skill.whenAllin', 'ui.skill.autoRally', 'ui.skill.autoAllin']) {
+  for (const key of ['ui.order.price', 'ui.skill.price', 'ui.skill.whenChain', 'ui.skill.whenAllin']) {
     assert.ok(EN[key] && FRT[key], key); assert.equal(slots(EN[key]), slots(FRT[key]), `${key}: the same slots`);
   }
   for (const key of ['ui.order.uses', 'ui.skill.uses', 'ui.skill.gap', 'ui.skill.regen', 'ui.skill.breath']) assert.ok(!(key in EN) && !(key in FRT), `${key} is gone`);

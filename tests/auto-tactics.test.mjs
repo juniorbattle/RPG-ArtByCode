@@ -28,7 +28,7 @@ const CONTROL = 'page : tout comme l’automatique (le contrôle)';
 const duel = (mode, foe, seed) => AU.autoDuel(renOf(), foeOf(foe), seed, { log: true, deciders: { player: TAC.deciderOf(TAC.MODES[mode], AU.autoDecider) } });
 
 test('the laboratory is built on what the game exports: a function that is gone stops it by its name', () => {
-  for (const f of ['planChoice', 'condHolds', 'autoRole', 'autoSkillChoice', 'heavyWhen', 'offensive', 'autoDecider', 'patientView', 'DECIDERS']) {
+  for (const f of ['planChoice', 'condHolds', 'autoRole', 'autoSkillChoice', 'offensive', 'autoDecider', 'patientView', 'DECIDERS']) {
     assert.throws(() => makeTactics({ ...AU, [f]: undefined }, AD), new RegExp(f), `auto.ts without ${f}`);
   }
   for (const f of ['autoCondsFor', 'AUTO_CONDS_OF']) assert.throws(() => makeTactics(AU, { ...AD, [f]: undefined }), new RegExp(f), `autoData.ts without ${f}`);
@@ -73,14 +73,15 @@ test('the modes do what their names say: the support as soon as it is ready, or 
   }
 });
 
-test('the page\'s lines are the ones the game accepts: `legal` is its own autoCondOf, a line it refuses is the automatic\'s', () => {
-  // the equivalence, for every skill of the catalogue and every condition
+test('the page\'s lines are the ones the game accepts: a line is kept when it is the skill\'s role\'s or its family\'s, else it is the automatic\'s (the page that set them left with the hand alone, journal Passe CC11: the rule stays the plans\')', () => {
+  // the equivalence, for every skill of the catalogue and every condition, the rule written from the tables
   for (const [id, d] of Object.entries(AD.AUTO_SKILLS)) for (const c of AU.AUTO_CONDS) {
-    assert.equal(TAC.legal({ id, family: d.family }, c), AD.autoCondOf({ tactic: { [id]: c } }, id), `${id} / ${c}`);
+    const role = AD.AUTO_ROLES[id]?.role, ok = c === 'auto' || (role ? AD.AUTO_CONDS_BY_ROLE[role] : AD.AUTO_CONDS_OF[d.family]).includes(c) || AD.AUTO_CONDS_OF[d.family].includes(c);
+    assert.equal(TAC.legal({ id, family: d.family }, c), ok ? c : 'auto', `${id} / ${c}`);
   }
   const t1 = { id: 't1', kind: 'skill', family: 'offensive', role: 'punish', power: 50, uses: 2, charge: 2 };
   const t4 = { id: 't4', kind: 'skill', family: 'offensive', role: 'exploit', power: 90, uses: 2, charge: 4 };
-  const x = { skills: [t4, t1], heavy: { id: 'heavy', kind: 'heavy', charge: 1 }, light: { id: 'light', kind: 'light', charge: 0.7 } };
+  const x = { skills: [t4, t1], light: { id: 'light', kind: 'light', charge: 0.7 } };
   // a hand-made view (the decision's inputs only: the fighter on its side, the heavy blow's rule reads it)
   const side = (o = {}) => ({ hp: 100, maxHp: 100, g: 0, broken: false, stunEnd: 0, act: null, at: 0, ward: null, openUntil: 0, hasteUntil: 0, slowUntil: 0, next: null, combo: null, ...o });
   const view = (o = {}) => { const me = side({ x, ...o.me }), foe = side(o.foe); return { t: 10, me, foe, rules: AU.AUTO_RULES, usable: () => true, gauge: (s) => s.g, chargeOf: (_, a) => a.charge, rand: () => 0.5 }; };

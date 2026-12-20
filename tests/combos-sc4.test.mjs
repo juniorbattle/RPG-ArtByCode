@@ -22,7 +22,7 @@ const never = () => A({ charge: 1e7 });
 const little = () => A({ charge: 0.5, power: 1 });
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: little(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', brain: 'rival', light: never(), ...o });
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 100; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.clash = null; r.whiff = 0; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.crit.perViv = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 100; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.clash = null; r.whiff = 0; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 // the hand-made players choose as soon as a skill can be paid (the greedy decider): the patient plan that keeps points for a dear skill is tests/combat-pa.test.mjs's
 const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, trace: true, deciders: { player: AU.autoGreedy }, ...o });
 const quick = (id, o = {}) => ({ ...AD.autoSkill(id, 1), charge: 0.5, price: 1, ...(AD.autoSkill(id, 1).boost ? {} : { power: 100, gauge: 0 }), ...o });
@@ -162,7 +162,7 @@ test('the words in both languages: when each counts, and the guide\'s sentence o
   assert.equal(T.tx('ui.skill.whenBurst', k), '×4.5 on an opponent under a state, slowed, or disarmed in the last 12 s: another skill or a weapon has to set it up.');
   assert.equal(inFrench(() => T.tx('ui.skill.whenBurst', { k: T.num(4.5), win: 12 })), '×4,5 sur un adversaire sous un état, ralenti, ou désarmé depuis 12 s au plus : une autre compétence ou une arme doit le préparer.');
   assert.equal(inFrench(() => T.tx('ui.skill.whenChain', { k: 6, price: 3, win: 15 })), '×6 juste après une compétence de 3 points d’action ou plus qui a touché, depuis 15 s au plus.');
-  for (const key of ['ui.skill.autoBurst', 'ui.skill.autoChain', 'scout.role.burst', 'scout.role.chain']) assert.ok(EN[key] && FR[key], key);
+  for (const key of ['scout.role.burst', 'scout.role.chain']) assert.ok(EN[key] && FR[key], key);
   assert.match(EN['tut.ch.duel.body'], /one action never takes more than \{cap\} %/);
   assert.match(FR['tut.ch.duel.body'], /une action n’ôte jamais plus de \{cap\}\s%/);
   assert.ok(fs.readFileSync(path.join(ROOT, 'src/ui/tutorial.ts'), 'utf8').includes('cap: pct(R.cap)'));

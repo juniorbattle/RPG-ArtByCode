@@ -20,8 +20,8 @@ const S = await load('/src/arena/fx/spellShapes.ts');
 const HEXES = Object.entries(AD.AUTO_ROLES).filter(([, r]) => r.role === 'hex').map(([id]) => id).sort();
 const RIVALS = Object.keys(ST.RIVAL_SHEETS);
 const KIT = ['q_hex', 'q_dust', 'q_palsy', 't1'];
-const duel = (foe, seed) => {
-  const { result, ren, foe: f } = AV.sceneAutoDuel(foe, seed, { loadout: KIT });
+const duel = (foe, seed, kit = KIT) => {
+  const { result, ren, foe: f } = AV.sceneAutoDuel(foe, seed, { loadout: kit });
   return { result, ren, replay: new AV.AutoReplay(result, { ren, marek: f }) };
 };
 
@@ -172,8 +172,9 @@ test('nothing bursts on the caster when a spell takes hold: its events say it is
   const SFX = fs.readFileSync(path.join(ROOT, 'src/audio/sfx.ts'), 'utf8');
   assert.match(SFX, /case 'chargeRelease':/);
   let spells = 0, others = 0;
-  for (const foe of ['marek', 'orla', 'tobin']) {
-    const { replay } = duel(foe, 1337);
+  // (the three spells' kit, then a kit of one spell and two plain skills: the release of a skill that is no spell, the heavy blow's place now the critical hit's, journal Passe CC11)
+  for (const [foe, kit] of ['marek', 'orla', 'tobin'].flatMap((f) => [[f, KIT], [f, ['q_hex', 't2', 't1', 'd1']]])) {
+    const { replay } = duel(foe, 1337, kit);
     while (!replay.over) {
       replay.step();
       const evs = replay.drain();

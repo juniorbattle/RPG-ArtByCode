@@ -46,10 +46,10 @@ test('IA-03: K and the match sheet on a short window: four places in a row, the 
     '.pm-card.pm-skills .pm-self,.pm-overlay .pm-card.pm-skills .pm-self.pm-match{display:none}', // the foe's column (its name stands in the header)
     ':has(.sk-conds)', // the conditions of a place take the room of the catalogue while they are open
   ]) assert.ok(k.includes(needle), `K on a short window: ${needle.slice(0, 70)}`);
-  // what the small controls of a place did stays on the keys of the foot (Space, C, A, D): the foot lists them, the places lose their buttons, not their function
+  // what the small controls of a place did stays on the keys of the foot (Space, A, D: no C any more, the plan's conditions left, journal Passe CC11): the foot lists them, the places lose their buttons, not their function
   assert.ok(/\.sk-ctl[^{]*\{display:none\}/.test(k.replace(/\n/g, ' ')) || k.includes('.sk-ctl'), 'the places lose their small buttons');
   const sk = src('src/ui/skills.ts');
-  for (const key of ["'Space', tx(verb", "footBtn('C', tx('ui.skill.when')", 'moveBtn(\'left\')', 'moveBtn(\'right\')']) assert.ok(sk.includes(key), `the foot still offers ${key}`);
+  for (const key of ["'Space', tx(verb", 'moveBtn(\'left\')', 'moveBtn(\'right\')']) assert.ok(sk.includes(key), `the foot still offers ${key}`);
   // the sheet says whom it is against in its header, on a short window only
   assert.ok(sk.includes('<span class="sk-foe">${esc(host.foeName)}</span>'), 'the rival\'s name stands in the sheet\'s header');
   assert.ok(sk.includes("solo || !host.foeName ? ''"), 'never on the hero\'s own page');

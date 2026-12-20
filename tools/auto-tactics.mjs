@@ -6,7 +6,7 @@
 // automatic does): since the model « La Brute » (journal Passe BL1) the duel has none of the former AP, and since lot 2 (journal Passe BL2) its plan is `planChoice`,
 // a condition per skill among its role's. The former file read `AU.tacticChoice` and the AP (both gone): it skipped the modes that needed them and measured the others
 // against a duel without the rule they named (« à PA pleins » played as the same tactic three times). So no mode here speaks of AP any more, the page's modes keep
-// to the lines the page offers a skill (its role's, or its family's; one the page refuses is the automatic's, as the game's `autoCondOf` makes it), and a function of the
+// to the lines the page offers a skill (its role's, or its family's; one the page refuses is the automatic's, as the game's `autoCondOf` made it before journal Passe CC11), and a function of the
 // game that is gone stops the laboratory with its name (tests/auto-tactics.test.mjs) instead of being skipped.
 
 /** a keyed draw in [0, 1) (the hands' own stream, never the duel's) */
@@ -14,7 +14,7 @@ function h(a, b, c, d) { let x = (a * 2654435761 + b * 40503 + c * 9973 + d * 31
 
 /** `AU` the game's src/combat/auto.ts, `AD` its src/combat/autoData.ts (both as the laboratory loads them) */
 export function makeTactics(AU, AD) {
-  for (const f of ['planChoice', 'condHolds', 'autoRole', 'autoSkillChoice', 'heavyWhen', 'offensive', 'autoDecider', 'patientView', 'DECIDERS']) if (typeof AU?.[f] === 'undefined') throw new Error(`tools/auto-tactics.mjs: src/combat/auto.ts exports no ${f} any more`);
+  for (const f of ['planChoice', 'condHolds', 'autoRole', 'autoSkillChoice', 'offensive', 'autoDecider', 'patientView', 'DECIDERS']) if (typeof AU?.[f] === 'undefined') throw new Error(`tools/auto-tactics.mjs: src/combat/auto.ts exports no ${f} any more`);
   for (const f of ['autoCondsFor', 'AUTO_CONDS_OF']) if (typeof AD?.[f] === 'undefined') throw new Error(`tools/auto-tactics.mjs: src/combat/autoData.ts exports no ${f} any more`);
   const offensive = AU.offensive;
   /** a skill's family as the plan's page sorts it: 'w' a ward or a defensive skill, 'b' a boost or a support, 'o' the rest */
@@ -28,9 +28,9 @@ export function makeTactics(AU, AD) {
     return (v, x) => {
       const lines = typeof spec === 'function' ? spec(x) : spec;
       const conds = x.skills.map((s, i) => { const c = lines[i] ?? 'auto'; return c === 'cue' ? (holds('cue', v, x, s) ? 'ready' : 'never') : c; });
-      // (the automatic's patience: the points kept for a dear skill, but for a brawler whose style swings its heavy blow as soon as it is ready: journal Passe CC10)
-      const seen = x.style?.heavy === 'ready' ? v : AU.patientView(v, x);
-      return AU.planChoice(seen, x, conds) ?? (AU.heavyWhen(v, x) ? x.heavy : x.light);
+      // (the automatic's patience: the points kept for a dear skill, but for a brawler whose style spends them as soon as it can pay: journal Passe CC10; the heavy blow left with the critical hit, journal Passe CC11)
+      const seen = x.style?.greedy ? v : AU.patientView(v, x);
+      return AU.planChoice(seen, x, conds) ?? x.light;
     };
   }
   /** a careless hand: on top of a decider, one time in `p` at a choice where a skill can go, a skill drawn among those that can go (`which`: 'all', 'supports',

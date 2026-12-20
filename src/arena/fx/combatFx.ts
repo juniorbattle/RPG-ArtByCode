@@ -198,7 +198,7 @@ export function installCombatFx(scene: THREE.Scene, camera: THREE.Camera, params
           const to = e.to as FighterId, heavy = e.kind === 'heavy' || e.damage >= 20;
           // an enchaînement's later blows (the duel played by the computer: `follow`) draw their side's plain light blow, the action's own recipe on its first
           // blow only (a shock ring appears once, on the blow: lot 4, journal Passe LC6)
-          if (e.result === 'hit') { if (e.follow || !ahead.delete(blowKey(e.from, e.action, e.line))) blow(e.follow ? blowRecipe('', 'light', e.from) : blowRecipe(e.action, e.kind, e.from), F, to); }
+          if (e.result === 'hit') { if (e.follow || !ahead.delete(blowKey(e.from, e.action, e.line))) blow(e.crit ? blowRecipe(e.from === 'ren' ? 'heavy' : 'm_heavy', 'heavy', e.from) : e.follow ? blowRecipe('', 'light', e.from) : blowRecipe(e.action, e.kind, e.from), F, to); }
           else if (e.result === 'guarded') blow(RECIPES[heavy ? 'guardHeavy' : 'guard'], F, to);
           else if (e.result === 'guardbreak') blow(RECIPES.break, F, to);
         } else if (e.type === 'clash') blow(RECIPES[e.kind === 'light' ? 'guard' : 'guardHeavy'], F, e.to as FighterId);

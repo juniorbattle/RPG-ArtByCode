@@ -51,13 +51,14 @@ const ROLE = {
 };
 const PRICE = (role, cls) => (role === 'exploit' ? 4 : role === 'breaker' || cls === 'L' ? 3 : 2);
 
-test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap), the light attack of RC-1; the heavy blow keeps DB5-3', () => {
+test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap), the light attack of RC-1; no heavy blow (PQ-9, L1 bis)', () => {
   const C = AD.AUTO_CADENCE, c = C.charge, w = C.power;
   assert.deepEqual([C.charge, C.gap, C.effect], [1.8, 3, 3], 'RY-1, RY-2: the rhythm ×3 of SY-03');
   // the model's numbers (§ 32.2), with the blows' weights of journal Passe BE1 (the operator's question of 13/11/2026 on the skills' damage): every skill ×0.55 of the
   // model's ×1.2, the light attack ×1.75 and the heavy blow ×1.5; the exploits ×0.36 their charge (×0.4 in the model) with the opener's opening of 4 s
   assert.deepEqual([AD.AUTO_BRUTE.charge, AD.AUTO_BRUTE.roleCharge.exploit, AD.AUTO_BRUTE.usePower], [0.6, 0.6, 0.66], 'the skills ×0.6 their charge, the exploits ×0.36, each ×0.66 its power');
-  assert.deepEqual([AD.AUTO_WEIGHT.light, AD.AUTO_WEIGHT.heavy, AD.AUTO_WEIGHT.skills, AD.AUTO_LIGHT.power, AD.AUTO_SKILLS.heavy.powerK], [1.75, 1.5, 0.55, 10.5, 1.5], 'the blows\' weights (journal Passe BE1)');
+  assert.deepEqual([AD.AUTO_WEIGHT.light, AD.AUTO_WEIGHT.skills], [1.75, 0.55], 'the blows\' weights (journal Passe BE1)');
+  assert.ok(near(AD.AUTO_LIGHT.power, 10.5 / 1.225) && !('heavy' in AD.AUTO_WEIGHT), 'the light attack\'s weight divided by the mean of a hit: the critical hit takes the heavy blow\'s share (journal Passe CC11)');
   assert.deepEqual([AU.AUTO_RULES.opener, AD.AUTO_SKILLS.d1.ward.dur, AD.AUTO_SKILLS.k_iron.ward.dur], [4, 4.5, 5.6], 'the opener\'s opening 4 s, the protections half as long (journal Passe BE1)');
   assert.deepEqual([AD.AUTO_WEAPONS['training-sword'].hits, AD.AUTO_WEAPONS['imported-blade'].hits, AD.AUTO_WEAPONS['duelist-sabre'].hits], [[0.85, 0.85], [0.8, 0.8], [0.47, 0.47, 0.47]], 'the weapons (journal Passe BE1)');
   assert.equal(SK.SKILLS.heavy.charge[0], 1.7); assert.equal(SK.SKILLS.t4.charge[0], 7.65);
@@ -66,10 +67,7 @@ test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap
     const ren = AD.autoRen(ST.REN_BASE, { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: lv, t4: lv, d1: lv, s1: lv, heavy: lv } }, { weapon: 'imported-blade' });
     assert.deepEqual([ren.light.kind, ren.light.hits.length, ren.light.gap], ['light', 3, 0.32 * C.gap]);
     assert.ok(ren.light.charge === 1.25 && !('ap' in ren.light) && !('price' in ren.light), 'the light attack 1.25 s (BN-1), three hits at most (RC-1: tests/combat-pa.test.mjs), no price');
-    assert.ok(near(ren.heavy.power, 120 * (1.7 / 7.65) * 1.5 * SK.LEVEL_POWER[lv - 1] * w), 'the heavy blow ×1.5 (journal Passe BE1)');
-    // SY-02 (A3): the heavy blow, a base attack outside the four, its DB5-3 cooldown (5 × its first-level charge), no role nor uses
-    assert.deepEqual([ren.heavy.kind, ren.heavy.id, ren.heavy.role, ren.heavy.uses, ren.heavy.price], ['heavy', 'heavy', undefined, undefined, undefined]);
-    assert.ok(near(ren.heavy.charge, SK.SKILLS.heavy.charge[lv - 1] * c) && near(ren.heavy.cooldown, 5 * 1.7 * c));
+    assert.ok(!('heavy' in ren), 'no heavy blow: a critical hit takes its place');
     for (const s of ren.skills) {
       const [role, cls] = ROLE[s.id], k = role === 'exploit' ? 0.6 * 0.6 : 0.6;
       assert.equal(s.role, role, s.id); assert.equal(s.price, PRICE(role, cls, s.id), `${s.id}: its price`); assert.ok(!('uses' in s) && !('cooldown' in s) && !('breath' in s) && !('regen' in s), `${s.id}: no uses, no gap, no breath`);
@@ -91,16 +89,16 @@ test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap
 
 test('SY-01 with PB-1 and PQ-16: the rivals on the same tables, their skills\' prices, the same light attack, each its style', () => {
   const C = AD.AUTO_CADENCE, c = C.charge, w = C.power;
-  /** the styles of § 32.2, written here: the dodge and the guard ×, the heavy blow as soon as ready for the brawlers, Cassius's brace a parry */
-  const STYLE = { vessa: [2, 0.5], tobin: [0.8, 0.4, 'ready'], cassius: [1.3, 1.2], orla: [0.6, 1, 'ready'], ilse: [0.5, 1.6], marek: [0.3, 1.3], rhosk: [0.3, 0.8] };
+  /** the styles of § 32.2, written here: the dodge and the guard ×, the points spent as soon as they can pay for the brawlers (the greedy plan), Cassius's brace a parry */
+  const STYLE = { vessa: [2, 0.5], tobin: [0.8, 0.4, true], cassius: [1.3, 1.2], orla: [0.6, 1, true], ilse: [0.5, 1.6], marek: [0.3, 1.3], rhosk: [0.3, 0.8] };
   for (const id of RIVALS) for (const stage of [0, 1, 2]) {
     const f = AD.autoFoe(id, ST.RIVAL_SHEETS[id], { stage }), p = Math.min(0.9, 0.06 * ST.RIVAL_SHEETS[id].viv), E = 1 + p + p * p;
     assert.equal(f.tempo, 10, `${id}: Speed 10 for its tables`);
     assert.deepEqual([f.light.kind, f.light.hits.length], ['light', 3], `${id}: its light attack, three hits at most`);
     assert.ok(f.light.charge === 1.25 && f.light.hits.every((h) => near(h, 1.1 / E, 1e-3)), `${id}: 1.25 s, three equal shares of the chain's expected value`);
-    assert.ok(near(f.heavy.charge, 1.7 * c) && near(f.heavy.cooldown, 5 * 1.7 * c), `${id}: the heavy blow at level 1, DB5-3`);
-    const [dodge, guard, heavy] = STYLE[id];
-    assert.deepEqual([f.style.dodge, f.style.guard, f.style.heavy], [dodge, guard, heavy], `${id}: its style`);
+    const [dodge, guard, greedy] = STYLE[id];
+    assert.deepEqual([f.style.dodge, f.style.guard, !!f.style.greedy], [dodge, guard, !!greedy], `${id}: its style`);
+    assert.ok(!('heavy' in f), `${id}: no heavy blow`);
     for (const s of f.skills) {
       const [role, cls] = ROLE[s.id], parry = id === 'cassius' && s.id === 'm_brace';
       assert.equal(s.role, parry ? 'parry' : role, `${id} ${s.id}`); assert.equal(s.price, PRICE(role, cls, s.id), `${id} ${s.id}: its price at stage ${stage}`); assert.ok(!('uses' in s) && !('cooldown' in s), `${id} ${s.id}: no uses, no gap`);
@@ -125,11 +123,10 @@ const W = (g) => (g * AU.AUTO_RULES.gauge.blows) / AU.AUTO_RULES.gauge.max;
 /** a hand-made fighter: one light attack (power 100, no gauge, one hit, 1 s), a heavy blow that never goes (a charge for ever: no opponent stays open or broken
  *  that long), no skill */
 const act = (o = {}) => ({ id: 'light', kind: 'light', charge: 1, power: 100, gauge: 0, hits: [1], gap: 0.3, ...o });
-const noHeavy = () => act({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 });
-const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: act(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
+const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: act(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', light: act({ charge: 1e7, power: 1 }), brain: 'rival', ...o });
 /** the rules with only what a test isolates: no form, no reaction, no gauge decay, the light attack's charge ×1, health ×1, unless given */
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.cap = 0; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.crit.perViv = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.cap = 0; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (typeof v === 'object') Object.assign(r[k], v); else r[k] = v; } return r; };
 const blows = (r, who = 'a') => r.log.filter((e) => e.who === who && ['hit', 'guarded', 'dodged'].includes(e.ev));
 const duel = (A, B, seed, R, o = {}) => AU.autoDuel(A, B, seed, { rules: R, log: true, ...o });
 
@@ -211,14 +208,12 @@ test('AC-02: an enchaînement strikes its hits `gap` apart, each its share of th
   assert.ok(near(c[1].at - c[1].t, 1.35, 0.011));
 });
 
-test('PQ-16: a skill leaves as many times as its price lets the points go, nothing else gaps it; the heavy blow comes back 5 × its charge (DB5-3)', () => {
+test('PQ-16: a skill leaves as many times as its price lets the points go, nothing else gaps it', () => {
   const sk = act({ id: 'sk', kind: 'skill', charge: 1, price: 1 });
   const starts = duel(fighter({ skills: [sk], tactic: ['ready'] }), dummy(), 2, rules({ maxT: 120, pa: { start: 3 } })).log.filter((e) => e.act === 'sk' && e.ev === 'charge').map((e) => e.t);
   assert.equal(starts.length, 3, 'three points, a price of one, no income: three uses, then never again');
   // with no pause, the three leave one right after the other (a light attack of one second between them at most)
   for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] < 4);
-  // the heavy blow alone keeps its cooldown, and the lucky ribbon's still shortens it (lot L3 takes that effect away with the heavy blow)
-  assert.ok(near(AD.autoHeavy(3).cooldown, 5 * AD.autoCharge('heavy', 1) * AD.AUTO_CADENCE.charge));
   for (const id of ['t1', 't4', 'k_cry']) assert.ok(!('uses' in AD.autoSkill(id, 3)) && AD.autoSkill(id, 3).price === AD.AUTO_PRICE[id]);
 });
 
@@ -376,8 +371,7 @@ test('determinism: the same seed gives the same duel, another seed another', () 
 const side = (o = {}) => ({ ward: null, broken: false, act: null, at: 0, stunEnd: 0, hp: 100, maxHp: 100, openUntil: 0, hasteUntil: 0, slowUntil: 0, next: null, combo: null, x: { style: undefined }, ...o });
 const view = (o = {}) => ({ t: 10, me: side(o.me), foe: side(o.foe), rules: AU.AUTO_RULES, usable: o.usable ?? ((a) => !(a.cooldown >= 1e9)), gauge: (s) => s?.g ?? 0, chargeOf: (_, a) => a.charge, rand: () => 0.99 });
 const sk = (id, role, o = {}) => ({ id, kind: 'skill', role, charge: 3, uses: 2, ...o });
-const heavy = (o = {}) => ({ id: 'heavy', kind: 'heavy', charge: 1, ...o });
-const X = (skills, tactic) => ({ ...fighter(), heavy: heavy({ cooldown: 1e9 }), skills, tactic });
+const X = (skills, tactic) => ({ ...fighter(), skills, tactic });
 
 test('SY-01: one automatic for every fighter, Ren as a rival', () => {
   assert.equal(AU.DECIDERS.player, AU.DECIDERS.rival);
@@ -392,7 +386,7 @@ test('SL1-3 changed by PB-1: the automatic plays the general plan, its rule by e
   assert.ok(C(ex, { foe: { hp: 24 } }) && !C(ex, { foe: { hp: 26 } }) && C(ex, { me: { hp: 29 } }) && !C(ex, { me: { hp: 31 } }));
   // the punish, the piercer and the breaker as soon as they are ready
   assert.ok(C(pu, {}) && C(pi, {}) && C(br, {}));
-  // the opener when another skill or the heavy blow can profit from it (or no exploit in the kit)
+  // the opener when another skill can profit from it (or no exploit in the kit)
   const op = sk('k_sunder', 'opener');
   assert.ok(C(op, {}, X([op, pu])), 'no exploit in the kit');
   assert.ok(!C(op, { usable: (a) => a !== ex && !(a.cooldown >= 1e9) }, X([op, ex])) && C(op, {}, X([op, ex])), 'an exploit ready to follow');
@@ -410,7 +404,7 @@ test('SL1-3 changed by PB-1: the automatic plays the general plan, its rule by e
   // the slow on a big action coming, or late (past half of either health); the load when something can follow it
   const sl = sk('k_cry', 'slow', { boost: { dur: 12 } }), lo = sk('k_focus', 'load', { boost: { dur: 15 } });
   assert.ok(C(sl, { foe: { act: { kind: 'skill' }, at: 15 } }) && !C(sl, {}) && C(sl, { foe: { hp: 49 } }) && C(sl, { me: { hp: 49 } }));
-  assert.ok(C(lo, {}, X([lo, pu])) && !C(lo, { usable: (a) => a === lo }, X([lo, pu])), 'something to follow it (here the heavy blow is never ready)');
+  assert.ok(C(lo, {}, X([lo, pu])) && !C(lo, { usable: (a) => a === lo }, X([lo, pu])), 'something to follow it');
   // the first that holds in the order; none: the base attacks
   assert.equal(AU.autoSkillChoice(view({}), X([ex, pu, br])), pu);
   assert.equal(AU.autoSkillChoice(view({}), X([ex])), null);
@@ -433,17 +427,16 @@ test('SY-08 with PB-1: a plan\'s conditions, « dans une faille » and « au dé
   assert.equal(used.length, 2);
 });
 
-test('SY-02 (A3) with PB-1: the heavy blow — when the opponent cannot defend when it lands (broken, charging an action that exposes it, open), as soon as ready for a brawler\'s style; its cooldown; else the light attack', () => {
-  const x = (o = {}, style) => ({ ...fighter(), heavy: heavy(o), skills: [], ...(style ? { style } : {}) });
-  const v = (o = {}, style) => { const w = view(o); w.me.x = { style }; return w; };
-  assert.equal(AU.autoDecider(v({ foe: { broken: true, stunEnd: 12 } }), x()).id, 'heavy', 'broken long enough');
-  assert.equal(AU.autoDecider(v({ foe: { broken: true, stunEnd: 10.5 } }), x()).id, 'light', 'risen before it lands');
-  assert.equal(AU.autoDecider(v({ foe: { act: { kind: 'skill' }, at: 11.5 } }), x()).id, 'heavy', 'it lands while the opponent charges a skill');
-  assert.equal(AU.autoDecider(v({ foe: { act: { kind: 'light' }, at: 15 } }), x()).id, 'light', 'a light attack does not expose');
-  assert.equal(AU.autoDecider(v({ foe: { openUntil: 12 } }), x()).id, 'heavy', 'the opponent open long enough');
-  assert.equal(AU.autoDecider(v({ foe: { openUntil: 10.5 } }), x()).id, 'light');
-  assert.equal(AU.autoDecider(v({}, { dodge: 1, guard: 1, heavy: 'ready' }), x()).id, 'heavy', 'a brawler: as soon as ready');
-  assert.equal(AU.autoDecider(v({}, { dodge: 1, guard: 1, heavy: 'ready' }), x({ cooldown: 1e9 })).id, 'light', 'its cooldown');
+test('PQ-9 (L1 bis) with PQ-16: no heavy blow — the automatic chooses a skill or the light attack; the patient plan keeps three points for a dear skill, a greedy style spends as soon as it can pay', () => {
+  const t1 = sk('t1', 'punish', { price: 2 }), dear = sk('t4', 'exploit', { price: 4 }), x = (style) => ({ ...fighter(), skills: [t1, dear], ...(style ? { style } : {}) });
+  const v = (pa, style) => { const w = view({ me: { pa }, usable: (a) => (a.price ?? 0) <= pa }); w.me.x = { style }; return w; };
+  assert.equal(AU.autoDecider(v(3), x()).id, 'light', 'the patient plan keeps three points for a dear skill');
+  assert.equal(AU.autoDecider(v(4), x()).id, 't1', 'at the cap the patient plan spends');
+  const g = { dodge: 1, guard: 1, greedy: true };
+  assert.equal(AU.autoDecider(v(3, g), x(g)).id, 't1', 'a greedy style spends as soon as it can pay');
+  assert.equal(AU.autoDecider(v(1, g), x(g)).id, 'light', 'a skill the points cannot pay never leaves');
+  assert.equal(AU.autoDecider(v(4), { ...fighter(), skills: [] }).id, 'light', 'nothing but the light attack');
+  assert.ok(!('heavy' in fighter()) && !('heavies' in AU.autoDuel(fighter(), dummy(), 1, { rules: rules({ maxT: 5 }) }).n[0]), 'no heavy blow, nothing counted for it');
 });
 
 // ------------------------------------------------------------------------------------------------------------------ the race and the gear

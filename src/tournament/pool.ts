@@ -175,7 +175,8 @@ export function applyPlayerDuel(s: GameState, o: DuelOutcome, emit: Emit): void 
   // an injury: knocked down by a heavy blow, or a win paid for with nearly all one's health (GAMEPLAY § 11: the failure opens answers); in a
   // version 2 game the knock-down alone (the operator's V2B1-1 « A. K.O. par un coup puissant », journal Passe V2B1): the charge is paid in
   // health, and a win never wounds
-  const hurt = (!won && o.finisher === 'heavy') || (!isV2(s) && won && o.playerHp / o.playerMaxHp < 0.15);
+  // (the operator's RC-2 « Un K.O. par un ultime blesse », journal Passe CC11, replaces it for a version 2 game: a K.O. by an ultimate wounds, a critical hit alone does not)
+  const hurt = (!won && o.finisher === (isV2(s) ? 'ultimate' : 'heavy')) || (!isV2(s) && won && o.playerHp / o.playerMaxHp < 0.15);
   if (hurt) P.injury = Math.min(2, P.injury + 1);
   // Master Corvin's note of the bout (lot 3 of « La Brute »), outside the fingerprint
   if (s.v2) keepOutcomeNote(s, o, 'bout');

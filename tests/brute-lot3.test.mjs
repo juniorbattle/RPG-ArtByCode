@@ -111,7 +111,7 @@ test('the plan in words: each rival skill\'s moment its own condition (AUTO_STYL
       assert.ok(plan.includes(`${SC.anySkillName(s.id)} ${when}`), `${id} ${s.id}: ${plan}`);
       assert.ok(style.includes(`${SC.anySkillName(s.id)} (${T.tx(`ui.role.${role}`)})`), `${id} ${s.id}: ${style}`);
     }
-    if (AD.AUTO_STYLES[id].heavy === 'ready') assert.ok(style.includes(T.tx('auto.style.heavy', { name })));
+    if (AD.AUTO_STYLES[id].greedy) assert.ok(style.includes(T.tx('auto.style.greedy', { name })));
     // in French too, nothing left unsaid
     inFrench(() => { for (const x of [SC.planText(id, name), SC.planText(id, name, 2, 7), SC.styleText(id, name)]) assert.ok(!/[{}]/.test(x), x); });
   }
@@ -208,7 +208,8 @@ test('a note against the duel\'s own counts and the arena\'s replay: the damage 
     const d = duelOf(foe, 1, seed, loadout), note = AN.boutNote(d.result, d.ren, d.foe, { day: 4, foe, kind: 'bout' }), N = d.result.n;
     assert.equal(note.dmg[0] + note.dmg[1] + note.dmg[2], N[0].dmg, `${foe} ${loadout}: Ren's damage`);
     assert.equal(note.taken[0] + note.taken[1] + note.taken[2], N[1].dmg, 'the damage taken');
-    assert.equal(note.dmg[1] + note.dmg[2], N[0].skillDmg, 'the heavy blow and the skills: the duel\'s own count');
+    assert.equal(note.dmg[2], N[0].skillDmg, 'the skills: the duel\'s own count (the critical hits, the heavy blow\'s place, are light attacks\' damage)');
+    assert.equal(note.dmg[1] > 0, d.result.log.some((e) => e.who === d.ren.id && e.crit && e.ev === 'hit'), 'the critical hits counted apart');
     assert.deepEqual(note.open, [N[0].opened, N[1].opened]);
     assert.deepEqual(note.breaks, [N[0].breaks, N[1].breaks]);
     assert.equal(note.clashes, Math.max(0, d.result.log.filter((e) => e.ev === 'clash').length));

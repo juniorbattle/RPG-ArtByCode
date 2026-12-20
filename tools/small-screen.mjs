@@ -87,7 +87,7 @@ const PAGES = [
   { name: 'list-q-sand', state: 'v2-training-morning', open: '__ui.openHere()', root: '.pm-talk' },
   { name: 'tournament', state: quay, open: '__ui.openBoard()', root: '.pm-overlay' },
   { name: 'skills', state: quay, open: '__ui.openSkills(false)', root: '.pm-overlay' },
-  { name: 'skills-manual', state: quay, open: "__game.act({ type: 'setMode', mode: 'manual' }); __ui.openSkills(false)", root: '.pm-overlay' },
+  { name: 'skills-manual', state: quay, open: "__ui.openSkills(false)", root: '.pm-overlay' },
   { name: 'skills-conds', state: quay, open: '__ui.openSkills(false)', root: '.pm-overlay', keys: ['c'] },
   { name: 'sheet-conds', state: afternoon, open: '__ui.openMatchSheet()', root: '.pm-overlay', keys: ['c'] },
   { name: 'sheet', state: afternoon, open: '__ui.openMatchSheet()', root: '.pm-overlay' },

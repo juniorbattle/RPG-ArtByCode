@@ -52,17 +52,17 @@ test('the replay tells Ren\'s charge of a skill as the charge\'s tier, its relea
     for (const e of log) {
       if (e.t > koAt) break;
       // (PB-1: a charge of his cut by the opponent's interruption, or his blow parried, leaves there, without a blow)
-      if (e.who !== d.ren.id && (e.ev === 'interrupt' || e.ev === 'parry') && open.c) { want.push({ type: 'chargeRelease', t: e.t, idx: open.c.act === d.ren.heavy.id ? 1 : ladder.get(open.c.act) }); open.c = null; continue; }
+      if (e.who !== d.ren.id && (e.ev === 'interrupt' || e.ev === 'parry') && open.c) { want.push({ type: 'chargeRelease', t: e.t, idx: ladder.get(open.c.act) }); open.c = null; continue; }
       // (BL1-8: a clash ends both charges where the blows meet; a light attack lost to a big action ends that one alone)
-      if (e.ev === 'clash') { if ((!e.beat || e.who === d.ren.id) && open.c) { want.push({ type: 'chargeRelease', t: e.t, idx: open.c.act === d.ren.heavy.id ? 1 : ladder.get(open.c.act) }); open.c = null; } continue; }
+      if (e.ev === 'clash') { if ((!e.beat || e.who === d.ren.id) && open.c) { want.push({ type: 'chargeRelease', t: e.t, idx: ladder.get(open.c.act) }); open.c = null; } continue; }
       if (e.who !== d.ren.id) continue;
       // (a harmful state taking hold or ticking, his bleeding on a charge's start, is no action leaving: journal Passe GP4-2)
       if (e.ev === 'afflict' || e.ev === 'tick') continue;
       // (his heavy blow, a base attack since SY-02, the first tier: the operator's SL1-6 « Sa charge au premier palier (au lot 2) »)
-      if (e.ev === 'charge') { open.c = e.act === d.ren.light.id ? null : e; if (open.c) want.push({ type: 'chargeTier', t: e.t, idx: e.act === d.ren.heavy.id ? 1 : ladder.get(e.act) }); continue; }
+      if (e.ev === 'charge') { open.c = e.act === d.ren.light.id ? null : e; if (open.c) want.push({ type: 'chargeTier', t: e.t, idx: ladder.get(e.act) }); continue; }
       // (his parry and his interruption are about the opponent's action, not one of his leaving)
       if (e.ev === 'break' || e.ev === 'parry' || e.ev === 'interrupt') continue;
-      if (open.c) { want.push({ type: 'chargeRelease', t: e.t, idx: open.c.act === d.ren.heavy.id ? 1 : ladder.get(open.c.act) }); open.c = null; }
+      if (open.c) { want.push({ type: 'chargeRelease', t: e.t, idx: ladder.get(open.c.act) }); open.c = null; }
     }
     const got = evs.filter((e) => e.type === 'chargeTier' || e.type === 'chargeRelease');
     assert.equal(got.length, want.length, `${d.foe.id}: one tier a charge of a skill, one release an action leaving`);
@@ -79,7 +79,7 @@ test('the replay tells Ren\'s charge of a skill as the charge\'s tier, its relea
       const before = log.filter((e) => e.who === d.ren.id && e.t <= b.t && e.ev !== 'break'), last = before.reverse().find((e) => e.ev === 'charge' || e.ev === 'hit' || e.ev === 'guarded' || e.ev === 'dodged' || e.ev === 'ward' || e.ev === 'boost');
       const charging = last?.ev === 'charge' && last.act !== d.ren.light.id, end = b.t + AU.AUTO_RULES.brk.stun, leaves = last ? log.find((e) => e.who === d.ren.id && e.t > last.t && e.ev !== 'charge' && e.ev !== 'break') : null;
       const hold = evs.find((e) => e.type === 'chargeHold' && Math.abs(e.t - end) <= rp.D.dt + 1e-9);
-      if (charging && leaves && leaves.t > end + rp.D.dt && end < koAt) { assert.ok(hold && hold.idx === (last.act === d.ren.heavy.id ? 1 : ladder.get(last.act)), `${d.foe.id}: the breath again at ${end}`); holds++; }
+      if (charging && leaves && leaves.t > end + rp.D.dt && end < koAt) { assert.ok(hold && hold.idx === (ladder.get(last.act)), `${d.foe.id}: the breath again at ${end}`); holds++; }
       else assert.ok(!hold || charging, `${d.foe.id}: no breath after a stun out of a charge`);
     }
     assert.ok(!evs.some((e) => (e.type === 'chargeTier' || e.type === 'chargeHold' || e.type === 'chargeRelease') && e.who !== 'ren'), 'a rival\'s charge tells no tier');
@@ -105,7 +105,9 @@ test('which sound plays: the tier\'s note at the level its skill was released at
       if (e.type === 'chargeHold') assert.deepEqual(ids, [], 'the breath goes on without its note');
       if (e.type === 'impact' && e.result === 'hit') {
         const plain = e.from === 'ren' ? 'light' : 'm_slash';
-        if (e.follow) { assert.deepEqual(ids, [plain], `${e.action}'s later blow`); assert.equal(S.crowdOf(e), null); follows++; }
+        // a critical hit plays the heavy blow's sound, its first blow or a later one (the operator's PQ-9, journal Passe CC11)
+        if (e.crit) assert.deepEqual(ids, [e.from === 'ren' ? 'heavy' : 'm_heavy'], 'a critical hit');
+        else if (e.follow) { assert.deepEqual(ids, [plain], `${e.action}'s later blow`); assert.equal(S.crowdOf(e), null); follows++; }
         else if (['t1', 't3'].includes(e.action)) { assert.deepEqual(ids, [e.action], 'its first blow its own'); own++; }
       }
       const h = S.holdOf(e, rp.tiers, hold);
@@ -170,7 +172,7 @@ test('the music\'s rule F on this duel: the lead aside on the opponent\'s sequen
     // the oracle, from the script: the intervals where the opponent charges an offensive action other than its light attack and its combo (to its first blow),
     // and where Ren charges a skill or his heavy blow (rule F's « la charge lourde », SL1-6: to the line it leaves on); the stuns; the first blow that leaves a fighter under 30 %
     const log = d.result.log, koAt = d.result.t, ivs = { seq: [], ch: [], stun: [] };
-    const light = new Set([d.foe.light.id, d.ren.light.id]), big = (who, act) => { const f = who === d.ren.id ? d.ren : d.foe, a = [f.light, f.heavy, ...f.skills].find((x) => x?.id === act); return a && !light.has(act) && !a.ward && !a.boost; };
+    const light = new Set([d.foe.light.id, d.ren.light.id]), big = (who, act) => { const f = who === d.ren.id ? d.ren : d.foe, a = [f.light, ...f.skills].find((x) => x?.id === act); return a && !light.has(act) && !a.ward && !a.boost; };
     const open = {}; let lowAt = Infinity;
     for (const e of log) {
       // (a harmful state taking hold or ticking ends no charge; the music reads health from the blows: journal Passe GP4-2)

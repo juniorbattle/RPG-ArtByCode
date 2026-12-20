@@ -169,7 +169,7 @@ try {
       check(!(await page.$('.tu-band')), 'the four bands done');
       // the hand's places (the four keys or the D-pad), nothing of the computer (AU-1, AU-2)
       check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills .sk-mode, .pm-skills [data-fk="mode"]')), 'the sheet shows the hand\'s places and nothing of the computer');
-      check((await state()).v2.kit.mode === 'manual' && (await hash()) === h0, 'the game\'s own kit untouched, its fingerprint the same');
+      check(!('mode' in (await state()).v2.kit) && (await hash()) === h0, 'the game\'s own kit untouched, its fingerprint the same');
       // Enter goes onto the lists (the foot's primary button)
       await page.evaluate(() => document.activeElement?.blur?.());
       await page.focus('.pm-foot .pm-btn.primary');
@@ -194,7 +194,7 @@ try {
       const sMid = await page.evaluate(() => window.__game.state());
       check(sMid.v2.$trained === true, 'the mark $trained is written when the bout ends');
       check((await hash()) === h0, 'the fingerprint is still the one before the training (the mark is a « $ » key)');
-      check(sMid.v2.kit.mode === 'manual' && sMid.player.coins === s0.player.coins && !(sMid.v2.cards) && !(sMid.v2.$notes?.length) && sMid.log.length === s0.log.length, 'no coin, card, note, health or log line');
+      check(!('mode' in sMid.v2.kit) && sMid.player.coins === s0.player.coins && !(sMid.v2.cards) && !(sMid.v2.$notes?.length) && sMid.log.length === s0.log.length, 'no coin, card, note, health or log line');
       await press('Enter'); // « Back to the city »
       await nextPage('the town again');
       const s2 = await state();

@@ -27,11 +27,11 @@ test('what a skill does is the duel\'s own: every skill at every level, the gear
   // the duel played by the computer since lot 2 (journal Passe LC3): the skill as the bout's Ren brings it (src/combat/autoMatch.ts autoBoutOf, his four in his order),
   // its damage by DB7-1's formula against the opponent's Defence, what it adds to that opponent's gauge by its Endurance (written here), its charge at Ren's Speed
   const st = G.makeV2(G.namedState('day2-afternoon'));
-  for (const gear of GEARS) for (const id of Object.keys(SB.SKILL_BOOK)) for (let level = 1; level <= SK.MAX_LEVEL; level++) {
+  for (const gear of GEARS) for (const id of Object.keys(SB.SKILL_BOOK).filter((x) => x !== 'heavy')) for (let level = 1; level <= SK.MAX_LEVEL; level++) {
     const s = structuredClone(st); Object.assign(s.v2.gear, gear); s.v2.kit.levels[id] = level;
     if (!s.v2.kit.loadout.includes(id)) s.v2.kit.loadout = [id, ...s.v2.kit.loadout.slice(1)];
-    // the heavy attack: a base attack of every fighter since SY-02 (journal Passe SY2), never one of the four: the bout's heavy blow
-    const b = AM.autoBoutOf(s), a = id === 'heavy' ? b.ren.heavy : b.ren.skills.find((x) => x.id === id), f = P.skillFigures(s, id, level), e = a.ward ?? a.boost;
+    // (the heavy blow left the duel with lot L1 bis, journal Passe CC11: the critical hit took its place; its legacy entry in the book is no skill of the page)
+    const b = AM.autoBoutOf(s), a = b.ren.skills.find((x) => x.id === id), f = P.skillFigures(s, id, level), e = a.ward ?? a.boost;
     assert.ok(a, `${id} brought`);
     const k = (2 * b.ren.atk) / (b.ren.atk + b.foe.def);
     assert.equal(f.ap, a.ap ?? 0, `${id} ${level}`);
@@ -55,7 +55,7 @@ test('the order the page shows is the duel\'s: the four in the order the automat
   }
   // three chosen of four: the three, in the automatic's order
   assert.deepEqual(P.autoOrderView(st, st.v2.kit.loadout.slice(0, 3)).map((x) => x.id), AD.autoDefaultOrder(st.v2.kit.loadout.slice(0, 3), st.v2.kit.levels));
-  for (const id of Object.keys(SB.SKILL_BOOK)) for (let level = 1; level < SK.MAX_LEVEL; level++) {
+  for (const id of Object.keys(SB.SKILL_BOOK).filter((x) => x !== 'heavy')) for (let level = 1; level < SK.MAX_LEVEL; level++) {
     const a = P.skillFigures(st, id, level), b = P.skillFigures(st, id, level + 1);
     assert.ok(b.damage >= a.damage && b.gauge >= a.gauge && b.dur >= a.dur && b.charge <= a.charge, `${id} ${level}`);
   }

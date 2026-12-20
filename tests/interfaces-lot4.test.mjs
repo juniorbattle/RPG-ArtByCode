@@ -199,7 +199,7 @@ test('IA-09, B-13: the board and Master Corvin say where and when to watch a riv
 test('IA-09, C-02: the duel\'s foot says its pause, with the player\'s key; a click on it pauses and resumes', () => {
   assert.match(HUD, /\$\{ctl\('pause', 'pause', t\.pauseBtn, t\.pauseSub\)\}/);
   assert.match(HUD, /const ctl = \(id: 'speed' \| 'skip' \| 'pause', act: 'attack' \| 'pause' \| null/);
-  assert.match(HUD, /\$\{ctl\('skip', null, /, 'no key skips the bout from the bar (journal Passe MA1)');
+  assert.match(HUD, /hand \? '' : ctl\('skip', null, /, 'no key skips the bout from the bar (journal Passe MA1), and no bar of a bout by hand has the control at all (journal Passe CC11)');
   assert.match(HUD, /for \(const id of \['speed', 'skip', 'pause'\]\) this\.cls/);
   assert.match(HUD, /pauseBtn: 'Pause', pauseSub: 'the bout waits'/); assert.match(HUD, /pauseBtn: 'Pause', pauseSub: 'le combat attend'/);
   assert.match(HUD, /#arena-hud \.ah-b\.ctl kbd\{width:max-content;min-width:30px;flex:none\}/, 'a cap is never squeezed under its word');
@@ -234,7 +234,8 @@ test('IA-10, C-24: the first lesson of the duel is two sentences and the pause l
   }
   assert.match(EN['tut.duel.start.body'], /^The computer fights this bout as you prepared it\. You use your \{n\} skills in your order/);
   // what the lesson no longer says is in the guide: who may fight for the player, and the rivals' rules (the hand first since AU-1, journal Passe RT2)
-  assert.match(EN['tut.ch.duel.body'], /you may leave it to the computer, which launches your skills when their conditions hold; your rivals fight by the same rules, each in their own style/);
+  assert.match(EN['tut.ch.duel.body'], /Your rivals fight by the same rules, each in their own style/);
+  assert.doesNotMatch(EN['tut.ch.duel.body'], /leave it to the computer/, 'no computer for the player any more');
 });
 
 test('IA-08, IA-02: the guide\'s keys say Page ↓ and Page ↑ (the line « Page ↓ for more » said it only where it is needed)', () => {

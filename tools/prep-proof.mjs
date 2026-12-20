@@ -74,14 +74,8 @@ try {
   check(norm(fromMenu.text).includes(norm(tx('prep.sheet.ahead', { day: 2, name: 'Vessa Lark' }))), 'the sheet of the bout to come: its day, the plan kept for her, the rehearsal playing it');
   check(norm(fromMenu.text).includes(norm(tx('prep.sheet.formDay'))), `the form of the day « ${tx('prep.sheet.formDay')} »`);
   check(!fromMenu.foot.some((t) => t.includes(tx('v2.skills.keep'))), `no way into the arena before the day: ${fromMenu.foot.join(' | ')}`);
-  // a bout of the tournament is always fought by hand (journal Passe SO2, the operator's MS-2): its sheet shows the keys and no condition, so the plan kept for Vessa, which the rehearsal and « Skip »
-  // play, is set here by the game's own action (the plan is the skills page's in auto, a challenge's sheet, or this action)
-  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 0 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills [data-fk="mode"]')), 'the sheet of a bout of the tournament shows the keys and no condition, and nothing of the computer (MS-2, AU-1)');
-  const planAct = { type: 'setTactic', skill: 'd1', cond: 'incoming', foe: 'vessa' };
-  check((await page.evaluate((a) => window.__ui.run(a), planAct)).ok, 'the plan kept for Vessa set by the action');
-  const planned = await page.evaluate(() => window.__game.state().v2.kit.plans?.vessa ?? null), pk = planned?.tactic ? Object.keys(planned.tactic)[0] : null;
-  check(!!pk, `a plan set on the sheet, kept for Vessa: ${JSON.stringify(planned)}`);
-  if (pk) done.push({ type: 'setTactic', skill: pk, cond: planned.tactic[pk], foe: 'vessa' });
+  // the sheet shows the keys and no condition (the hand alone, journal Passe CC11): no plan to set for Vessa, the order of the four is the one played, the rehearsal an estimate
+  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 0 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills [data-fk="mode"]')), 'the sheet of a bout of the tournament shows the keys, no condition, no computer');
   await shot('0-sheet-ahead');
   await page.keyboard.press('Escape');
   // the skills page reckons against her (no longer the pool's Marek)
@@ -114,8 +108,8 @@ try {
   const news = to ? await openTown(to) : '';
   const st1 = await page.evaluate(() => window.__game.state()), reh = st1.v2.$rehearsals?.vessa;
   check(!!reh && reh.wins === nodeReh.wins && reh.n === PR.REHEARSAL.n, `the rehearsal's chances the game's: ${reh?.wins} of ${reh?.n} (Node ${nodeReh.wins})`);
-  // the rehearsal plays the plan set on her sheet (GP-12)
-  if (pk && reh?.ren) { const order = reh.ren.skills.map((x) => x.id), i = order.indexOf(pk); check(i >= 0 && reh.ren.tactic?.[i] === planned.tactic[pk], `the rehearsal plays the plan kept for Vessa (${pk}: ${reh.ren.tactic?.[i]})`); }
+  // (the rehearsal plays the default plan, an estimate: no plan of the player's in it, journal Passe CC11)
+  if (reh?.ren) check(!('tactic' in reh.ren), 'the rehearsal plays no plan of the player\'s: an estimate');
   check(news.includes(norm(tx('prep.rehearse.log', { name: 'Vessa Lark', wins: nodeReh.wins, n: nodeReh.n }))), `its line in the news: ${news.slice(0, 160)}`);
 
   // 2. the notebook, from the menu

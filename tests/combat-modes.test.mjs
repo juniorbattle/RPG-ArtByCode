@@ -55,33 +55,19 @@ test('« Skip » in manual: from the hand-off the plan launches the skills, the 
   }
 });
 
-test('MS-1: a new game starts in manual; setMode: auto or manual, in the kit, auto the absence of the key (a save from before); MS-2: a bout of the tournament is fought by hand in either mode, a fight outside it by the mode', () => {
-  let st = G.makeV2(G.namedState('day1-morning'));
-  const act = (a) => { const r = G.advance(st, a); assert.ok(r.ok, r.reason); st = r.state; return st; };
-  // MS-1 « A · Manuel pour toute partie neuve ; une partie déjà commencée garde son mode (décision A3 : change CM-08) » (journal Passe SO2)
-  assert.equal(st.v2.kit.mode, 'manual', 'a new game is in manual');
-  assert.equal(V2.v2KitOf(st).mode, 'manual');
-  act({ type: 'setMode', mode: 'auto' });
-  assert.ok(!('mode' in st.v2.kit), 'auto is the absence of the key: what a save from before holds');
-  const old = structuredClone(st); assert.equal(V2.v2KitOf(old).mode, undefined, 'a game begun before stays in auto');
-  const autoHash = G.hash(st);
-  act({ type: 'setMode', mode: 'manual' });
-  assert.equal(st.v2.kit.mode, 'manual');
-  assert.notEqual(G.hash(st), autoHash, 'the mode is in the fingerprint');
-  assert.equal(G.deserialize(G.serialize(st)).v2.kit.mode, 'manual', 'kept by the save');
-  assert.ok(!G.advance(st, { type: 'setMode', mode: 'semi' }).ok, 'no third mode');
-  assert.ok(!G.advance(G.namedState('day1-morning'), { type: 'setMode', mode: 'manual' }).ok, 'a version 2 game only');
-  // the hand: the bout of the tournament always (MS-2 « B · L’auto permis seulement hors tournoi (défis, vols, événements) ; les combats du tournoi à la main »), a fight outside it by the mode
-  assert.equal(AM.handIn(st, 'bout'), true); assert.equal(AM.handIn(st, 'challenge'), true, 'manual: a challenge by hand too');
-  act({ type: 'setMode', mode: 'auto' });
-  assert.equal(AM.handIn(st, 'bout'), true, 'auto: a bout of the tournament is still by hand');
-  assert.equal(AM.handIn(st, 'challenge'), false, 'auto: a fight outside the tournament is the plan\'s');
-  const d = G.namedState('v2-day2-afternoon');
-  d.v2.kit.mode = 'manual'; delete d.v2.kit.mode;
-  const b = AM.autoBoutOf(d);
-  assert.equal(b.ren.hand, true, 'auto, the day\'s bout: the bout\'s Ren is a hand fighter all the same');
-  d.v2.kit.mode = 'manual';
-  assert.equal(AM.autoBoutOf(d).ren.hand, true, 'manual: the bout\'s Ren is a hand fighter');
+test("the hand alone (the operator's PQ-9, journal Passe CC11; it replaces MS-1, MS-2 and AU-1): a new game's kit holds no mode, setMode is gone, every fight of the player is by hand, the rehearsal and the previews play the plan", () => {
+  const st = G.makeV2(G.namedState('day1-morning'));
+  assert.ok(!('mode' in st.v2.kit) && !('tactic' in st.v2.kit) && !('plans' in st.v2.kit), 'a new game holds no mode, no tactic and no plan');
+  assert.equal(V2.v2KitOf(st).mode, undefined);
+  for (const a of [{ type: 'setMode', mode: 'auto' }, { type: 'setMode', mode: 'manual' }, { type: 'setTactic', skill: 't4', cond: 'open' }]) assert.ok(!G.advance(st, a).ok, a.type + ' is gone');
+  assert.equal(AM.handIn, undefined, 'no question left: the hand is the only way to fight');
+  // an older save that held the auto mode, a tactic and plans: ignored, the same fight by hand
+  const d = G.namedState('v2-day2-afternoon'), b = AM.autoBoutOf(d);
+  assert.equal(b.ren.hand, true, 'the day\'s bout: the bout\'s Ren is a hand fighter');
+  const old = structuredClone(d);
+  Object.assign(old.v2.kit, { mode: 'auto', tactic: { t4: 'never' }, plans: { [b.foeId]: { tactic: { t1: 'never' } } } });
+  assert.deepEqual(AM.autoBoutOf(old).ren, b.ren, 'an older save\'s mode, tactic and plans are ignored');
+  for (const kind of ['challenge', 'seize', 'caught', 'reprisal', 'event']) assert.equal(AM.autoBoutOf(d, kind)?.ren.hand ?? true, true, kind);
   assert.equal(AM.autoFightersFor(d, b.foeId, b.stage, b.round).ren.hand, undefined, 'the rehearsal and the previews play the plan');
   // `autoOutcome` plays the PLAN unless the arena asks for the hand: the laboratory, the off-screen resolution and a « Skip » at the first instant
   assert.ok(skillCharges(AM.autoOutcome(d, 'bout', { log: true }).duel.log).length > 0, 'by the plan: skills leave');
@@ -89,15 +75,14 @@ test('MS-1: a new game starts in manual; setMode: auto or manual, in the kit, au
   assert.equal(AM.autoOutcome(d, 'bout', { hand: true }).bout.ren.hand, true);
 });
 
-test('a skill that replaces another takes its place in every order kept (the general plan\'s and each rival\'s); the heavy blow is still refused', () => {
+test('a skill that replaces another takes its place in the order of the four; the heavy blow is gone from the catalogue of the four', () => {
   let st = G.makeV2(G.namedState('day1-morning'));
   const act = (a) => { const r = G.advance(st, a); assert.ok(r.ok, r.reason); st = r.state; return st; };
   st.v2.kit.levels.k_cry = 1;
   act({ type: 'setOrder', skills: ['d1', 's1', 't4', 't1'] });
-  act({ type: 'setOrder', skills: ['t1', 't4', 's1', 'd1'], foe: 'vessa' });
   act({ type: 'setLoadout', skills: ['t1', 't4', 'd1', 'k_cry'] });
-  assert.deepEqual(st.v2.kit.order, ['d1', 'k_cry', 't4', 't1'], 'the newcomer at the leaver\'s place in the general order');
-  assert.deepEqual(st.v2.kit.plans.vessa.order, ['t1', 't4', 'k_cry', 'd1'], 'and in a rival\'s plan');
+  assert.deepEqual(st.v2.kit.order, ['d1', 'k_cry', 't4', 't1'], 'the newcomer at the leaver\'s place in the order');
+  assert.ok(!('plans' in st.v2.kit), 'no plan kept for a rival any more');
   assert.ok(!G.advance(st, { type: 'setLoadout', skills: ['heavy', 't4', 'd1', 'k_cry'] }).ok);
 });
 
@@ -121,13 +106,9 @@ test('CM-13 (it changed SY-10): a duel the page leaves before its end is LOST, w
   assert.deepEqual(AM.leftOutcome(AM.autoOutcome(m, 'bout')), outcome, 'the result written does not depend on the mode');
 });
 
-test('the words: « Off: never in auto » (CM-12), « Skip » that finishes the fight (CM-10 as AU-1 worded it), both languages, the modes named', () => {
-  assert.equal(EN['auto.cond.never'], 'Off: never in auto');
-  assert.equal(FR['auto.cond.never'], 'Désactivée : jamais en auto');
-  assert.equal(EN['auto.skip.hand'], 'finish the fight');
-  assert.equal(FR['auto.skip.hand'], 'finir le combat');
-  assert.deepEqual([EN['v2.mode.auto'], EN['v2.mode.manual'], FR['v2.mode.auto'], FR['v2.mode.manual']], ['Auto', 'Manual', 'Auto', 'Manuel']);
-  assert.ok(!/rend/.test(FR['auto.skip.hand']), 'no « rend »: the operator doubted the word');
+test('the words: the hand\'s only (PQ-9): no mode, plan, computer or « Skip » line left for the player, the defeat of a bout left said, both languages', () => {
+  for (const k of ['auto.skip.hand', 'v2.mode.label', 'v2.mode.manual', 'v2.mode.bad', 'v2.tactic.label', 'ui.sk.computer', 'ui.sk.takeBack', 'ui.sk.modeAuto', 'v2.arena.byComputer']) assert.ok(!(k in EN) && !(k in FR), k + ' is gone');
+  assert.equal(EN['v2.mode.auto'], 'Auto'); assert.equal(FR['v2.mode.auto'], 'Auto'); // the rivals' and the review replays' badge
   assert.match(EN['v2.arena.leaveLoses'], /defeat/); assert.match(FR['v2.arena.leaveLoses'], /défaite/);
   assert.ok(T, 'the text module loads');
 });

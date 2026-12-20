@@ -37,7 +37,7 @@ const press = (st, offer) => withDocument(() => {
 const arena = (over = {}) => {
   const calls = [];
   const a = Object.assign(Object.create(ArenaApp.prototype), {
-    auto: { over: false }, sim: {}, lesson: false, gaveUp: false, skipFade: null, paused: false, moment: false, speed: 1, snd: null, hud: null, told: false, opts: {},
+    auto: { over: false, fighters: { ren: { hand: false } } }, sim: {}, lesson: false, gaveUp: false, skipFade: null, paused: false, moment: false, speed: 1, snd: null, hud: null, told: false, opts: {},
     cineRun: { cut: () => calls.push('cineCut') }, beginSkip: () => calls.push('SKIP'), askSkip: () => calls.push('asks'), togglePause: () => calls.push('pause'),
     openSettings: () => calls.push('settings'), press: (i) => calls.push(`skill${i + 1}`),
   }, over);
@@ -79,9 +79,14 @@ test('scenario 3: Cross (the dodge) does not skip a bout, and neither does the b
   const film = arena();
   film.a.action('dodge', true);
   assert.deepEqual(film.calls, ['cineCut']);
+  // a replay nobody plays (a rehearsal watched again, the arena's own page): the bar's « Skip » asks first
   const bar = arena({ cineRun: null });
   bar.a.action('skip', true, 'hud');
   assert.deepEqual(bar.calls, ['asks']);
+  // a fight the player fights by hand has no « Skip » at all (the operator's PQ-9, journal Passe CC11)
+  const hand = arena({ cineRun: null, auto: { over: false, fighters: { ren: { hand: true } } } });
+  hand.a.action('skip', true, 'hud'); hand.a.action('confirmSkip', true, 'hud');
+  assert.deepEqual(hand.calls, [], 'no skip in a fight by hand');
 });
 
 // ------------------------------------------------------------------------------------------------- the duel's pause
@@ -105,7 +110,7 @@ test('the pause: Options (Start) opens it; skipping and giving up only once conf
   assert.deepEqual(quit.calls, []);
   assert.equal(quit.a.speed, 1);
   // after the K.O. or while a lesson is read: neither
-  for (const state of [{ auto: { over: true } }, { lesson: true }]) {
+  for (const state of [{ auto: { over: true, fighters: { ren: { hand: false } } } }, { lesson: true }]) {
     const none = arena({ paused: true, ...state, opts: { match: { onGiveUp: () => left.push(2) } } });
     none.a.action('confirmSkip', true); none.a.action('confirmGiveUp', true);
     assert.ok(!none.calls.includes('SKIP'));
@@ -148,7 +153,7 @@ test('given up in a game: the defeat of a bout left (CM-13); in training and in 
 test('what one press does is what costs nothing and is taken back at once; every other action asks', async () => {
   const C = await load('/src/ui/confirm.ts');
   // the list written out from the decision (walking, talking, the gear, the four skills, the plan, the way of deciding, a scene seen)
-  assert.deepEqual([...C.ONE_PRESS].sort(), ['equip', 'move', 'setLoadout', 'setMode', 'setOrder', 'setTactic', 'talk', 'unequip', 'watched']);
+  assert.deepEqual([...C.ONE_PRESS].sort(), ['equip', 'move', 'setLoadout', 'setOrder', 'talk', 'unequip', 'watched']);
   const free = { action: { type: 'equip' } };
   assert.equal(C.needsConfirm(free), false);
   // the same action asks as soon as it spends or leads to a fight

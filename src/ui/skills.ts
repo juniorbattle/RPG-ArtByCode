@@ -142,9 +142,8 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   const fit = scrollFade(detail), side = card.querySelector('.pm-match') as HTMLElement | null;
   if (side) scrollFade(side);
   scrollFade(tiles);
-  // the places' box scrolls only while a place's conditions are open (they take the catalogue's place, a short window holding the four places and the five lines in it): then it fades
-  // like every box that scrolls (the text check of tools/ui-text.mjs: a box that holds more than it shows has its fade); the rest of the time it is the row of four cards it always was
-  const fitPlaces = scrollFade(places); places.classList.remove('pm-scroll');
+  // the places' box: four cards in a row; it fades like every box that scrolls if a short window cuts it (the conditions that once took the catalogue's place left with the plan, journal Passe CC11)
+  scrollFade(places); places.classList.remove('pm-scroll');
   const close = footBtn('Esc', closeLabel(), () => host.close());
   // the match sheet ahead of its bout (GP-12) has no way in: the plan set on it is kept for that rival until the day. On a sheet Enter enters the arena; Space places and removes
   const go = solo || !host.enter ? null : footBtn('Enter', host.enterLabel ?? tx('v2.skills.keep'), () => host.enter?.(), true);

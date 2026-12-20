@@ -106,7 +106,7 @@ try {
    *  (the arena page reads them from the browser's storage): the duel played by the computer, the hand's presses counted by `window.__arena.presses` */
   const bout = async (mode) => {
     await game('', 'v2-day2-afternoon');
-    await page.evaluate((m) => { window.__game.act({ type: 'setMode', mode: m }); window.__ui.openMatchSheet(); }, mode);
+    await page.evaluate(() => { window.__ui.openMatchSheet(); });
     await sleep(800);
     await tap('Enter', 'Enter');
     const to = await until(() => window.__go ?? null, 5000, 'the arena\'s address');
@@ -116,7 +116,7 @@ try {
     await sleep(900);
     await tap('Enter', 'Enter');   // the gate: the mode said and that leaving the bout is a defeat
     await sleep(900);
-    check(await page.evaluate((m) => !!window.__arena.auto.fighters.ren.hand === (m === 'manual'), mode), `the bout is played in the ${mode} mode`);
+    check(await page.evaluate(() => !!window.__arena.auto.fighters.ren.hand), 'the bout is played by hand (the hand alone, journal Passe CC11)');
   };
   const presses = () => page.evaluate(() => window.__arena.presses.length);
   const speed = () => page.evaluate(() => window.__arena.speed);

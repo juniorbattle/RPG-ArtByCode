@@ -117,19 +117,20 @@ test('GP-12: the skills page reckons against the next opponent (no longer the po
   assert.match(EN['ui.skill.against'], /\{name\}, your next opponent \(day \{day\}\)/); assert.ok(FR['ui.skill.against']);
 });
 
-test('GP-12: a plan set on the sheet the day before is kept for that rival and the rehearsal plays it', () => {
+test('GP-12 (the hand alone, journal Passe CC11): no plan to set for a rival; the order of the four set on the sheet shapes the shadow bout, which the rehearsal plays as an estimate', () => {
   const d1 = at(G.namedState('v2-training-morning'), 1, 'morning', 'training'); d1.facts.push('scouted:vessa');
   const before = PR.runRehearsal(d1);
-  const s = act(d1, { type: 'setTactic', skill: 't1', cond: 'broken', foe: 'vessa' });
-  assert.deepEqual(s.v2.kit.plans.vessa.tactic, { t1: 'broken' });
-  const sh = PR.shadowBout(s), i = sh.ren.skills.findIndex((x) => x.id === 't1');
-  assert.equal(sh.ren.tactic[i], 'broken', 'the shadow bout plays the plan kept for Vessa');
-  assert.notEqual(PR.shadowKey(sh), before.key, 'a rehearsal of before no longer holds « with this plan »');
+  assert.ok(!G.advance(d1, { type: 'setTactic', skill: 't1', cond: 'broken', foe: 'vessa' }).ok, 'a plan is no longer set');
+  const order = [...d1.v2.kit.loadout].reverse(), s = act(d1, { type: 'setOrder', skills: order });
+  const sh = PR.shadowBout(s);
+  assert.deepEqual(sh.ren.skills.map((x) => x.id), order, 'the shadow bout plays the order set');
+  assert.ok(!('tactic' in sh.ren), 'with no plan of the player\'s');
+  assert.notEqual(PR.shadowKey(sh), before.key, 'a rehearsal of before no longer holds « with this order »');
   const r = act(s, { type: 'rehearse' }).v2.$rehearsals.vessa;
-  assert.equal(r.ren.tactic[r.ren.skills.findIndex((x) => x.id === 't1')], 'broken');
-  // the real bout plays it too, on its day
+  assert.deepEqual(r.ren.skills.map((x) => x.id), order);
+  // the real bout is fought by hand, in the same order
   const d2 = at(s, 2, 'afternoon'), b = AM.autoBoutOf(d2);
-  assert.equal(b.ren.tactic[b.ren.skills.findIndex((x) => x.id === 't1')], 'broken');
+  assert.deepEqual(b.ren.skills.map((x) => x.id), order); assert.equal(b.ren.hand, true);
 });
 
 test('GP-12: the town opens it from the menu, the board and Master Corvin; the day\'s bout keeps its way into the arena', () => {
@@ -145,7 +146,7 @@ test('GP-12: the town opens it from the menu, the board and Master Corvin; the d
 
 // ------------------------------------------------------------------------------------------------- GP-13: a short sheet before a challenge
 
-test('GP-13: the sand\'s door opens a short sheet: the fighter, the rival a fighter of the town fights like, the stake, what a win gives, a plan kept for them', () => {
+test('GP-13: the sand\'s door opens a short sheet: the fighter, the rival a fighter of the town fights like, the stake, what a win gives; the player fights by hand, no plan kept for them', () => {
   const U = src('src/ui/townUi.ts');
   assert.match(U, /b\.addEventListener\('click', \(\) => this\.openChallengeSheet\(\(\) => this\.openHere\(\)\)\);/);
   assert.match(U, /enter: \(\) => \{ writeSave\(this\.st\); this\.closeModal\(\); this\.host\.reload\(\{ scene: 'arena', challenge: '1' \}\); \}/);
@@ -155,13 +156,12 @@ test('GP-13: the sand\'s door opens a short sheet: the fighter, the rival a figh
     assert.match(line, new RegExp(`${g.name} fights on the model of ${RIVALS[g.profile].name}`));
   }
   for (const k of ['prep.challenge.like', 'prep.challenge.stakeCoins', 'prep.challenge.stakeName', 'prep.challenge.reprisal', 'prep.challenge.teach', 'prep.challenge.raise', 'prep.challenge.go', 'prep.challenge.pick']) { assert.ok(EN[k], k); assert.ok(FR[k], `${k} in French`); }
-  // a plan set on it for a fighter of the town is kept for them and the duel on the sand plays it
+  // the duel on the sand is fought by hand, with no plan of the player's (journal Passe CC11)
   const st = at(G.namedState('v2-training-morning'), 1, 'morning', 'training');
   let s = act(st, { type: 'challenge', who: 'aldric', stake: 'coins' });
-  s = act(s, { type: 'setTactic', skill: 't1', cond: 'broken', foe: 'aldric' });
   const b = AM.autoBoutOf(s, 'challenge');
-  assert.equal(b.foeId, 'aldric'); assert.equal(b.ren.tactic[b.ren.skills.findIndex((x) => x.id === 't1')], 'broken');
-  // the tournament's bouts keep the general plan
+  assert.equal(b.foeId, 'aldric'); assert.equal(b.ren.hand, true); assert.ok(!('tactic' in b.ren));
+  // the tournament's bouts too
   const n = AM.autoNextBout(s); assert.equal(n.ren.tactic, undefined);
 });
 

@@ -30,6 +30,8 @@ const W: Action = { type: 'wait' };
 /** fixed results of the arena, for the named states past a bout */
 const WON: Action = { type: 'fight', outcome: { winner: 'player', playerHp: 120, playerMaxHp: 200, opponentHp: 0, opponentMaxHp: 600, finisher: 'tech' } };
 const LOST: Action = { type: 'fight', outcome: { winner: 'opponent', playerHp: 0, playerMaxHp: 200, opponentHp: 300, opponentMaxHp: 600, finisher: 'heavy' } };
+/** a version 2 game's bout lost by a K.O. from an ultimate, which wounds (the operator's RC-2, journal Passe CC11); today's game keeps the heavy blow's */
+const LOST_V2: Action = { type: 'fight', outcome: { winner: 'opponent', playerHp: 0, playerMaxHp: 200, opponentHp: 300, opponentMaxHp: 600, finisher: 'ultimate' } };
 
 // lot L3 (journal Passe EVL5): the strap cut in the night before the semi-final (seed 1842 until the race of journal Passe DB3, seed 23 since: Cassius taunted on the festival square the first night, every pool bout won,
 // both signs on day 4, the cut through (in second place at 1842, first at 23), the strap cut that night), Lio's room asked of Orla, the semi's opponent, on day 6's morning; then the
@@ -43,7 +45,7 @@ const STRAP6: readonly Action[] = [W, W, { type: 'move', to: 'lanterns' }, { typ
 const POOL_WON: readonly Action[] = [W, W, W, W, WON, W, W, W, W, W, WON, W, W, WON, W];
 const SAND9: readonly Action[] = [...POOL_WON, W, WON, W, W, W, W, W, W, W];
 // lot L6 (journal Passe EVL11): every pool bout lost; the strap's game with Lady Edda's word (the forecourt, day 7) and Sergeant Hale told (the quay)
-const POOL_LOST: readonly Action[] = [W, W, W, W, LOST, W, W, W, W, W, LOST, W, W, LOST, W];
+const POOL_LOST: readonly Action[] = [W, W, W, W, LOST_V2, W, W, W, W, W, LOST_V2, W, W, LOST_V2, W];
 const UNMASK7: readonly Action[] = [...STRAP6, WON, W, { type: 'talk', who: 'edda' }, { type: 'move', to: 'district' }, { type: 'report' }, W, W, { type: 'move', to: 'lanterns' }];
 
 /** a state may carry its own seed (lot L4: Rhosk out of the title needs another draw of the pool than 1842's), taken unless a seed is asked for */
@@ -96,7 +98,7 @@ export const NAMED_STATES: Record<string, { about: string; script: readonly Acti
   // every bout won, the crowning's evening on the forecourt
   'v2-gate-day6': { about: 'a version 2 game on day 6\'s morning, on the forecourt: every pool bout lost, the Gate bouts today', script: [...POOL_LOST, { type: 'move', to: 'forecourt' }], v2: true },
   'v2-semi-won': { about: 'a version 2 game on day 6\'s evening, on the forecourt: every bout won, the semi-final too', script: [...POOL_WON, W, WON, { type: 'move', to: 'forecourt' }], v2: true },
-  'v2-semi-lost': { about: 'a version 2 game on day 6\'s evening, on the forecourt: the pool won, the semi-final lost', script: [...POOL_WON, W, LOST, { type: 'move', to: 'forecourt' }], v2: true },
+  'v2-semi-lost': { about: 'a version 2 game on day 6\'s evening, on the forecourt: the pool won, the semi-final lost', script: [...POOL_WON, W, LOST_V2, { type: 'move', to: 'forecourt' }], v2: true },
   'v2-unmasked-night': { about: 'a version 2 game on day 7\'s evening, on the festival square: the strap cut before the semi-final, Lady Edda names House Dree, Sergeant Hale told', script: UNMASK7, v2: true, seed: 23 },
   'v2-epilogue': { about: 'a version 2 game on day 10\'s evening, on the forecourt: every bout won, the hero crowned', script: [...POOL_WON, W, WON, W, W, W, W, W, W, W, W, W, W, W, WON, { type: 'move', to: 'forecourt' }], v2: true },
   // lot L6 (the festival of day 9, journal Passe EVL11): its morning on the festival square, the good turns there (tools/festival-flow.mjs)

@@ -26,7 +26,7 @@ const A = (o = {}) => ({ id: 'light', kind: 'light', charge: 1, power: 100, gaug
 const noHeavy = () => A({ id: 'heavy', kind: 'heavy', charge: 1e9, power: 1 });
 const fighter = (o = {}) => ({ id: 'a', side: 'ren', hp: 1e6, atk: 10, def: 10, end: 10, viv: 10, tempo: 10, taken: 1, light: A(), heavy: noHeavy(), skills: [], brain: 'player', ...o });
 const dummy = (o = {}) => fighter({ id: 'b', side: 'foe', light: A({ charge: 1e7, power: 1 }), brain: 'rival', ...o });
-const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && !Array.isArray(v)) r[k] = { ...r[k], ...v }; else r[k] = v; } return r; };
+const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES)); r.form = 0; r.crit.perViv = 0; r.react.dodge = 0; r.react.guard = 0; r.gauge.decay = 0; r.maxT = 200; r.lightCharge = 1; r.hpScale = 1; r.chain = { perViv: 1, pmax: 1 }; r.pa.hit = 0; for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && !Array.isArray(v)) r[k] = { ...r[k], ...v }; else r[k] = v; } return r; };
 const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, log: true, ...o });
 
 test('GE-1 / GE-2 / GE-3 and GC-1 / GC-3: six states and their numbers, a state never ends a duel; the decisions quoted where they are built', () => {

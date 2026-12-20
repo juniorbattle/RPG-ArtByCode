@@ -20,10 +20,9 @@ const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
 /** the default seeds, read in Node on the race of journal Passe SK4 (the audit of journal Passe GP1 found 1842 stale for two of them): Orla on day 1's morning
  *  beats Aster on 1842 and loses on 5; Corra on day 3's evening loses on 1842 and wins on 2 (seeds 1 to 20 scanned by the game's own autoOutcome); since the sheet
- *  before the sand (journal Passe GP3) both duels are played with the plan the tool sets on it (SHEET_PLAN): Orla beats Aster on 1 with it (journal Passe PN1's rebase) */
+ *  before the sand (journal Passe GP3) both duels were played with the plan the tool set on it; since the hand alone (journal Passe CC11) there is none: the duel is the plan's from the
+ *  first instant, as « Skip » at the start would play it, and Node decides it the same way; the seeds are read again on that duel */
 const DEFAULT_SEED = { 'challenge:win': '5', 'challenge:lose': '1', 'reprisal:win': '1842', 'reprisal:lose': '2' };
-/** the plan C sets on the sheet before the sand on a new game's kit: its list's first skill, Rampart (`d1`), its role's next condition after « auto »; Node plays it too */
-const SHEET_PLAN = { skill: 'd1', cond: 'incoming' };
 const [outDir, kind, mode, seedArg, who = 'orla'] = process.argv.slice(2);
 if (!outDir || !['challenge', 'reprisal'].includes(kind) || !['win', 'lose'].includes(mode)) throw new Error('usage: node tools/challenge-flow.mjs <outDir> <challenge|reprisal> <win|lose> [seed] [who]');
 const seedS = seedArg && seedArg !== '-' ? seedArg : DEFAULT_SEED[`${kind}:${mode}`];
@@ -43,9 +42,6 @@ const LOSE = { next: () => 0.999, fork() { return this; } };
 const pre = [];
 let s0 = G.makeV2(G.newGame(+seedS >>> 0, 'Aster'));
 const step = (a, rng) => { const r = G.advance(s0, a, rng); if (!r.ok) throw new Error(`${a.type}: ${r.reason}`); s0 = r.state; pre.push({ a, forced: !!rng }); };
-// a game starts in manual since journal Passe SO2 (MS-1): the flow sets AUTO first, the mode a challenge's or a reprisal's sand takes (MS-2: only the tournament's bouts are always by hand), so the sheet's plan is set
-// and the duel is the plan's, as Node decides it
-step({ type: 'setMode', mode: 'auto' });
 // (the day's bout, when the slot to reach comes after it, is won as the reprisal's wait wins it)
 const boutDue = () => s0.slot === 'afternoon' && s0.tournament.matches.some((m) => m.day === s0.day && !m.winner && (m.a === 'player' || m.b === 'player'));
 if (kind === 'challenge') while (s0.slot !== AT[who][1]) step(boutDue() ? { type: 'fight', outcome: { winner: 'player', playerHp: 120, playerMaxHp: 200, opponentHp: 0, opponentMaxHp: 600, finisher: 'tech' } } : { type: 'wait' });
@@ -71,7 +67,6 @@ const saved = G.serialize(s0), coins0 = s0.player.coins;
   const go = (a) => { const r = G.advance(s, a); if (!r.ok) throw new Error(`Node: ${a.type}: ${r.reason}`); s = r.state; };
   if (kind === 'challenge') { if (s.place !== AT[who][0]) go({ type: 'move', to: AT[who][0] }); go({ type: 'talk', who }); go({ type: 'challenge', who, stake: 'coins' }); }
   else { go({ type: 'talk', who: 'corra' }); go({ type: 'faceMuscle' }); }
-  go({ type: 'setTactic', ...SHEET_PLAN, foe: foeId });
   const AM0 = await server.ssrLoadModule('/src/combat/autoMatch.ts'), o = AM0.autoOutcome(s, 'challenge'), want = mode === 'win' ? 'player' : 'opponent';
   console.log(`Node: seed ${seedS}, ${foeId}: ${o.winner} wins at ${o.duel.t.toFixed(1)} s`);
   if (o.winner !== want) { console.log(`KO  seed ${seedS} gives « ${o.winner === 'player' ? 'win' : 'lose'} », not « ${mode} »: choose another seed`); await server.close(); process.exit(1); }
@@ -125,15 +120,8 @@ try {
     check(kind === 'challenge' ? /A win also offers 3 cards of stats: you take one\./.test(sheet.text) : !/cards of stats/.test(sheet.text), 'the sheet says what a win offers in cards');
     check(kind === 'challenge' ? sheet.text.includes('A challenge won adds no health') : !sheet.text.includes('A challenge won adds no health'), 'the vigour: a challenge gives none (GP-14), a reprisal says nothing of it');
     check(sheet.foot.some((t) => /Go onto the sand with these four/.test(t)), `its way in: ${sheet.foot.join(' | ')}`);
-    // a plan for them: C on the first skill selected, kept for that fighter (the page's own action, replayed in Node)
-    // (a plan is set on a place since journal Passe CM2, the operator's CM-04: C lists the first place's conditions, Down the next one, Enter keeps it)
-    await page.evaluate(() => document.querySelector('.pm-skills [data-fk="slot:0"]')?.focus());
-    const before = await page.evaluate((w) => JSON.stringify(window.__game.state().v2.kit.plans?.[w] ?? null), foeId);
-    await page.keyboard.press('c'); await new Promise((r) => setTimeout(r, 200)); await page.keyboard.press('ArrowDown'); await new Promise((r) => setTimeout(r, 150)); await page.keyboard.press('Enter');
-    const plan = await page.evaluate((w) => window.__game.state().v2.kit.plans?.[w] ?? null, foeId), k = plan?.tactic ? Object.keys(plan.tactic)[0] : null;
-    check(before === 'null' && !!k, `the plan set on the sheet, kept for ${foeName}: ${JSON.stringify(plan)}`);
-    check(k === SHEET_PLAN.skill && plan.tactic[k] === SHEET_PLAN.cond, `the plan Node played before the browser (${JSON.stringify(SHEET_PLAN)})`);
-    if (k) done.push({ type: 'setTactic', skill: k, cond: plan.tactic[k], foe: foeId });
+    // no plan to set for them any more (the hand alone, journal Passe CC11): the sheet offers no condition and no box for the computer
+    check(await page.evaluate(() => !document.querySelector('.pm-skills .sk-conds, .pm-skills .sk-slot .chip, .pm-skills [data-fk="mode"]')) && !(await page.evaluate(() => window.__game.state().v2.kit.plans)), 'the sheet offers no plan, no condition, no computer');
     await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-1b-sheet.png`) });
     // Enter goes onto the sand
     await page.keyboard.press('Enter');

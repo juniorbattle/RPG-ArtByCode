@@ -324,7 +324,7 @@ export class AutoReplay {
         if (tell && e.ev === 'dodged' && !e.miss && other === 'ren') this.emit({ type: 'reactStart', who: other, kind: 'dodge', cost: 0, early: false });
         // `follow`: an enchaînement's next blow (not its action's first); the first duel's tutorial reads it (lot 3, src/ui/duelTutorial.ts), the arena, the
         // effects, the stands and the sound do not; no AP since PB-1 (`apGain` 0)
-        if (tell) this.emit({ type: 'impact', from: seat, to: other, action: a.id, kind, result: e.ev === 'hit' ? 'hit' : e.ev, ...(e.miss ? { miss: true } : {}), damage: dmg, mitigated: 0, hp: o.side.hp, resist: o.g, follow: !first, apGain: 0, total: s.hitSum, inBreak, inOpen, line: e.t });
+        if (tell) this.emit({ type: 'impact', from: seat, to: other, action: a.id, kind: e.ev === 'hit' && e.crit ? 'heavy' : kind, ...(e.ev === 'hit' && e.crit ? { crit: true } : {}), result: e.ev === 'hit' ? 'hit' : e.ev, ...(e.miss ? { miss: true } : {}), damage: dmg, mitigated: 0, hp: o.side.hp, resist: o.g, follow: !first, apGain: 0, total: s.hitSum, inBreak, inOpen, line: e.t });
         if (e.hp !== undefined && e.hp <= 0) { this.ko(other, true); break; }
         // the openings the duel makes (src/combat/auto.ts hitOnce): an opener's first blow that lands opens its target; a big action dodged opens its striker
         if (first && e.ev !== 'dodged' && a.role === 'opener') this.open(other, e.t + AUTO_RULES.opener, 'opener', tell);
@@ -653,8 +653,10 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
       charge[seat] = null; continue;
     }
     const first = !!c;
-    const lead = first ? cap(Math.min(kind === 'light' ? WIND.light : kind === 'heavy' ? WIND.heavy : WIND.skill, 0.6 * len)) : cap(Math.min(WIND.nextHit, 0.8 * (e.t - prevHit[seat])));
-    wins[seat].push({ name: animOf(a), t0: e.t - lead, impactAt: lead, dur: lead + WIND.follow, ...(first ? {} : { follow: true }), id, kind, family: familyOf(a) ?? 'offensive' });
+    // a critical hit (the operator's PQ-9 / RC-1, journal Passe CC11) wears the old heavy blow's gesture: the script is read ahead, so its run-up is known
+    const cr = e.ev === 'hit' && !e.miss && !!e.crit;
+    const lead = first ? cap(Math.min(cr ? WIND.heavy : kind === 'light' ? WIND.light : kind === 'heavy' ? WIND.heavy : WIND.skill, 0.6 * len)) : cap(Math.min(WIND.nextHit, 0.8 * (e.t - prevHit[seat])));
+    wins[seat].push({ name: cr ? 'heavy' : animOf(a), t0: e.t - lead, impactAt: lead, dur: lead + WIND.follow, ...(first ? {} : { follow: true }), id, kind: cr ? 'heavy' : kind, family: familyOf(a) ?? 'offensive' });
     prevHit[seat] = e.t; charge[seat] = null;
     if (first && e.ev === 'hit' && !e.miss) strikes.push({ who: seat, action: id, land: e.t });
     // (a blow missed by its striker's blindness: the target does nothing)

@@ -240,7 +240,6 @@ test('CS-12: the words in English and in French, the roles, when each counts mor
   const roles = ['counter', 'topple', 'allin', 'burst', 'chain', 'bash', 'first', 'reprieve'];
   const slots = (s) => (s.match(/\{[^}]+\}/g) ?? []).sort().join(',');
   const keys = [...Object.keys(EIGHT).map((id) => `skill.${id}`), ...roles.map((r) => `ui.role.${r}`), ...roles.map((r) => `scout.role.${r}`),
-    ...roles.map((r) => `ui.skill.auto${r[0].toUpperCase()}${r.slice(1)}`.replace('autoAllin', 'autoAllin')),
     ...['Counter', 'Topple', 'Allin', 'Burst', 'Chain', 'Bash', 'First'].map((x) => `ui.skill.when${x}`), 'ui.skill.reprieve'];
   for (const k of keys) { assert.ok(EN[k], `${k} in English`); assert.ok(FR[k], `${k} in French`); assert.equal(slots(FR[k]), slots(EN[k]), `${k}: the same slots`); }
   for (const r of roles) assert.ok(SC.ROLE_WORD[r], `${r} has a word`);

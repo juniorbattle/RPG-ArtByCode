@@ -36,15 +36,16 @@ test('the automatic is the tactic of four « auto » lines', () => {
   }
   assert.equal(renOf().tactic, undefined, 'a kit without a tactic builds a fighter without one');
   assert.equal(renOf({ tactic: { t1: 'auto' } }).tactic, undefined, 'every line « auto »: none');
-  assert.deepEqual(renOf({ tactic: { t4: 'broken', s1: 'follow' } }).tactic, ['auto', 'follow', 'broken', 'auto'], 'in the order of the four (wards, boosts, offensive from the strongest)');
-  assert.deepEqual(renOf({ tactic: { d1: 'follow' } }).tactic, undefined, 'a condition its family does not take is the automatic\'s');
+  // the player has no plan any more (the operator's PQ-9, journal Passe CC11): a tactic an older save holds is ignored, the plan stays the rivals', the laboratory's and the rehearsal's
+  assert.equal(renOf({ tactic: { t4: 'broken', s1: 'follow' } }).tactic, undefined, 'an older save\'s tactic is ignored');
+  assert.equal(renOf({ tactic: { d1: 'follow' }, mode: 'manual', plans: { marek: { tactic: { t4: 'never' } } } }).tactic, undefined);
 });
 
 /** a hand-made view (the decision's inputs only) */
 const side = (o = {}) => ({ hp: 100, maxHp: 100, g: 0, broken: false, stunEnd: 0, act: null, at: 0, ward: null, openUntil: 0, hasteUntil: 0, slowUntil: 0, next: null, combo: null, ...o });
 const view = (o = {}) => { const me = side(o.me), foe = side(o.foe); return { t: 10, me, foe, rules: AU.AUTO_RULES, usable: o.usable ?? (() => true), gauge: (s) => s.g, chargeOf: (_, a) => a.charge, rand: () => 0.5 }; };
 const off = (id, power, role = 'punish', charge = 2) => ({ id, kind: 'skill', family: 'offensive', role, power, uses: 2, charge });
-const fighter = (skills, tactic) => ({ skills, tactic, heavy: { id: 'heavy', kind: 'heavy', charge: 1 }, light: { id: 'light', kind: 'light', charge: 0.7 } });
+const fighter = (skills, tactic) => ({ skills, tactic, light: { id: 'light', kind: 'light', charge: 0.7 } });
 
 test('SL1-3 as PB-1 changed it: the Thrust (an exploit) kept for an opening or a break long enough for it to land, or to finish; the Taille éclair (a punish) as soon as it is ready', () => {
   const t1 = off('t1', 50), t4 = off('t4', 90, 'exploit', 4), x = fighter([t4, t1]);
@@ -68,8 +69,7 @@ test('a tactic\'s conditions, against SY-08\'s words', () => {
   assert.ok(C('hurt', { me: { hp: 49 } }) && !C('hurt', { me: { hp: 50 } }));
   assert.ok(C('finish', { foe: { hp: 33 } }) && !C('finish', { foe: { hp: 34 } }));
   const boost = { id: 's1', kind: 'skill', family: 'support', role: 'haste', boost: { dur: 12 }, uses: 2, charge: 2 };
-  assert.ok(C('follow', {}, boost) && !C('follow', { usable: (a) => a === boost }, boost), 'another offensive skill, or the heavy blow, can follow it');
-  assert.ok(C('follow', { usable: (a) => a.kind === 'heavy' }, boost), 'the heavy blow ready is enough');
+  assert.ok(C('follow', {}, boost) && !C('follow', { usable: (a) => a === boost }, boost), 'another offensive skill can follow it');
   // PB-1's two: « dans une faille » (open or broken long enough for it to land), « au début » (the first 15 s)
   assert.ok(C('open', { foe: { openUntil: 13 } }) && !C('open', { foe: { openUntil: 11 } }));
   assert.ok(C('start', {}) && !AU.condHolds('start', { ...view({}), t: 16 }, fighter([t1]), t1));
@@ -79,18 +79,14 @@ test('a tactic\'s conditions, against SY-08\'s words', () => {
   assert.equal(AU.planChoice(view({}), fighter([t4, t1], ['finish', 'never']), ['finish', 'never']), null, 'no rule but its line\'s');
 });
 
-test('the tactic is part of the game: setTactic', () => {
-  let st = G.makeV2(G.namedState('day1-morning'));
-  const act = (a) => { const r = G.advance(st, a); assert.ok(r.ok, r.reason); st = r.state; return st; };
-  assert.equal(st.v2.kit.tactic, undefined);
-  const h0 = G.hash(st);
-  act({ type: 'setTactic', skill: 't4', cond: 'finish' });
-  assert.deepEqual(st.v2.kit.tactic, { t4: 'finish' });
-  assert.notEqual(G.hash(st), h0, 'in the fingerprint');
-  act({ type: 'setTactic', skill: 't4', cond: 'auto' });
-  assert.equal(st.v2.kit.tactic, undefined, '« auto » gives the line back');
-  assert.ok(!G.advance(st, { type: 'setTactic', skill: 'k_cry', cond: 'ready' }).ok, 'only one of the four');
-  assert.ok(!G.advance(st, { type: 'setTactic', skill: 'd1', cond: 'follow' }).ok, 'only a condition its family takes');
+test('the player has no tactic and no mode: setTactic and setMode are unknown actions, a kit holds none, a new game\'s kit has no mode (PQ-9, journal Passe CC11)', () => {
+  const st = G.makeV2(G.namedState('day1-morning'));
+  assert.equal(st.v2.kit.tactic, undefined); assert.equal(st.v2.kit.mode, undefined); assert.equal(st.v2.kit.plans, undefined);
+  for (const a of [{ type: 'setTactic', skill: 't4', cond: 'finish' }, { type: 'setMode', mode: 'auto' }]) { const r = G.advance(st, a); assert.ok(!r.ok && /Unknown action/.test(r.reason), a.type); }
+  // the order of the four stays: the places of the hand's keys
+  const r = G.advance(st, { type: 'setOrder', skills: [...st.v2.kit.loadout].reverse() });
+  assert.ok(r.ok); assert.deepEqual(r.state.v2.kit.order, [...st.v2.kit.loadout].reverse());
+  assert.equal(r.state.v2.kit.plans, undefined, 'a rival\'s own plan is not kept any more: the order is the general one');
 });
 
 test('the manual mode: nothing before the press changes, the skill leaves at the next choice once it is ready (a use left, its gap run out), one waits at a time', () => {

@@ -315,7 +315,7 @@ try {
     const page = await newPage({ pad: true, dpr: 2 });
     await go(page, `?play=1&noreload=1&state=v2-day2-afternoon&name=Ren&vis=0&tutorial=0&lang=${LANG}${REDUCED}`);
     await press(page, 0); await sleep(300);
-    await page.evaluate(() => { window.__game.act({ type: 'setMode', mode: 'manual' }); window.__ui.openMatchSheet(); }); await sleep(900);
+    await page.evaluate(() => { window.__ui.openMatchSheet(); }); await sleep(900);
     await press(page, 0); await sleep(900);
     const to = await page.evaluate(() => window.__go);
     await page.goto(new URL(to, BASE).href, { waitUntil: 'load', timeout: 600000 }); await ready(page); await sleep(1500);

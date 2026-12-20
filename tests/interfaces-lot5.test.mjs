@@ -190,10 +190,10 @@ test('IA-12, B-16: while the conditions of a place are open they take the catalo
   assert.match(STYLE, /\.pm-skills \.pm-goods:has\(\.sk-conds\) \.sk-bar,\.pm-skills \.pm-goods:has\(\.sk-conds\) \.sk-tiles,\.pm-skills \.pm-goods:has\(\.sk-conds\) \.pm-detail\{display:none\}/);
 });
 
-test('IA-12, B-16: the places\' box fades like every box that scrolls, while the conditions are open (the text check found it holding more than it shows on a phone held sideways)', () => {
+test('IA-12, B-16: the places\' box still fades like every box that scrolls; the conditions that made it scroll are gone with the plan (journal Passe CC11)', () => {
   const SK = src('src/ui/skills.ts');
-  assert.match(SK, /const fitPlaces = scrollFade\(places\); places\.classList\.remove\('pm-scroll'\);/);
-  assert.match(SK, /places\.classList\.toggle\('pm-scroll', conds\);\n\s+if \(conds\) fitPlaces\(\); else delete places\.dataset\.more;/);
+  assert.match(SK, /scrollFade\(places\); places\.classList\.remove\('pm-scroll'\);/);
+  assert.doesNotMatch(SK, /places\.classList\.toggle\('pm-scroll'/);
 });
 
 test('IA-12, A-16: a list\'s row cut by the top edge is brought whole once the keyboard has moved a line into view, unless that pushes the focused line out', () => {

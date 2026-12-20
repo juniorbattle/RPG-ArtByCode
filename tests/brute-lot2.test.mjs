@@ -53,46 +53,23 @@ test('the plan\'s conditions: each role\'s, the laboratory\'s as its plans were 
     'rend', 'winded', 'hobble', 'crack', 'daze'];
   assert.deepEqual(Object.fromEntries(Object.entries(AD.AUTO_CONDS_BY_ROLE).filter(([r]) => !NEW.includes(r))), lab, 'the page offers what the laboratory measured');
   for (const [id, x] of Object.entries(AD.AUTO_ROLES)) if (AD.AUTO_SKILLS[id] && !NEW.includes(x.role)) assert.deepEqual(AD.autoCondsFor(id), lab[x.role], id);
-  let st = G.makeV2(G.namedState('day1-morning'));
-  // the Estoc (an exploit) takes « dans une faille », the Rampart (a ward) does not; a family's condition of before still holds (a plan written before lot 2)
-  assert.ok(G.advance(st, { type: 'setTactic', skill: 't4', cond: 'open' }).ok);
-  assert.ok(!G.advance(st, { type: 'setTactic', skill: 'd1', cond: 'open' }).ok);
-  assert.equal(AD.autoCondOf({ tactic: { t4: 'hurt' } }, 't4'), 'hurt', 'the offensive family\'s « hurt », kept for a plan of before');
-  assert.equal(AD.autoCondOf({ tactic: { d1: 'follow' } }, 'd1'), 'auto', 'neither its role\'s nor its family\'s');
+  // the conditions are the rivals' and the laboratory's plans now: the player has none to set (the operator's PQ-9, journal Passe CC11), no action takes them
+  const st = G.makeV2(G.namedState('day1-morning'));
+  for (const a of [{ type: 'setTactic', skill: 't4', cond: 'open' }, { type: 'setMode', mode: 'auto' }]) assert.ok(!G.advance(st, a).ok, a.type);
 });
 
-test('a plan kept for a rival: set on its match sheet, begun from the general plan, played by the bouts against that rival only, in the save', () => {
+test('no plan kept for a rival any more: the order is the general one, the plans and the tactic of an older save are ignored by every bout', () => {
   let st = G.newGame(1, 'Aster'); G.makeV2(st);
   for (let i = 0; i < 4; i++) st = G.advance(st, { type: 'wait' }).state;
   const b0 = AM.autoBoutOf(st); assert.ok(b0, 'a bout of the day');
-  const foe = b0.foeId, other = RIVALS.find((x) => x !== foe);
-  const act = (a) => { const r = G.advance(st, a); assert.ok(r.ok, r.reason); st = r.state; };
-  act({ type: 'setTactic', skill: 't1', cond: 'never' });
-  const general = { ...G.v2KitOf(st).tactic };
-  // the match sheet's: the rival's plan, begun from the general one
-  act({ type: 'setTactic', skill: 't4', cond: 'open', foe });
-  act({ type: 'setOrder', skills: ['t4', 't1', 's1', 'd1'], foe });
-  const k = G.v2KitOf(st);
-  assert.deepEqual(k.tactic, general, 'the general plan unchanged');
-  assert.deepEqual(k.plans[foe].tactic, { ...general, t4: 'open' }, 'the rival\'s begun from the general');
-  assert.deepEqual(k.plans[foe].order, ['t4', 't1', 's1', 'd1']);
-  // the bout against that rival plays it; a bout against another the general one
-  const b = AM.autoBoutOf(st);
-  assert.deepEqual(b.ren.skills.map((a) => a.id), ['t4', 't1', 's1', 'd1']);
-  assert.deepEqual(b.ren.tactic, ['open', 'never', 'auto', 'auto']);
-  const vsOther = AD.autoRen(ST.REN_BASE, AD.autoKitFor(k, other));
-  assert.deepEqual(vsOther.tactic, AD.autoTacticOf(k, AD.autoOrderOf(k)), 'another rival: the general plan');
-  // the page's order is the rival's on its match sheet, the general one elsewhere
-  assert.deepEqual(PV.autoOrderView(st, k.loadout, foe).map((x) => x.id), ['t4', 't1', 's1', 'd1']);
-  assert.deepEqual(PV.autoOrderView(st, k.loadout).map((x) => x.id), AD.autoOrderOf(k));
-  // in the fingerprint and the save; a bad name refused
-  const copy = G.v2KitOf(JSON.parse(JSON.stringify(st)));
-  assert.deepEqual(copy.plans, k.plans);
-  assert.ok(!G.advance(st, { type: 'setTactic', skill: 't4', cond: 'open', foe: 'Not a name!' }).ok);
-  // a plan written before lot 2 (no plans) plays as it did
-  let old = G.newGame(1, 'Aster'); G.makeV2(old);
-  for (let i = 0; i < 4; i++) old = G.advance(old, { type: 'wait' }).state;
-  assert.deepEqual(AM.autoBoutOf(old).ren, b0.ren);
+  const foe = b0.foeId;
+  // an older save: a tactic, a plan kept for this rival and the auto mode written in the kit
+  const old = structuredClone(st);
+  Object.assign(old.v2.kit, { tactic: { t1: 'never', t4: 'open' }, mode: 'manual', plans: { [foe]: { order: ['t4', 't1', 's1', 'd1'], tactic: { t4: 'open' } } } });
+  const b = AM.autoBoutOf(old);
+  assert.deepEqual(b.ren, b0.ren, 'the bout is the same duel: nothing of the old plan is read');
+  assert.ok(!('tactic' in b.ren) && b.ren.hand === true, 'a hand fighter, with no plan');
+  assert.deepEqual(PV.autoOrderView(old, old.v2.kit.loadout, foe).map((x) => x.id), PV.autoOrderView(old, old.v2.kit.loadout).map((x) => x.id), 'the page\'s order is the general one against any rival');
 });
 
 test('the replay tells the openings as the duel makes them: each fighter\'s openings made, against the duel\'s own count', () => {
@@ -138,7 +115,7 @@ test('a parry is drawn: the striker\'s big blow reaching the parrier, who blocks
   let seen = 0;
   for (const loadout of KITS) for (const seed of [1, 2, 3, 4, 5, 6]) {
     const d = duelOf('cassius', 2, seed, loadout), ids = { [d.ren.id]: 'ren', [d.foe.id]: 'marek' };
-    const { wins, reacts } = AV.windowsOf(d.result.log, ids, { ren: new Map([d.ren.light, d.ren.heavy, ...d.ren.skills].map((a) => [a.id, a])), marek: new Map([d.foe.light, d.foe.heavy, ...d.foe.skills].map((a) => [a.id, a])) });
+    const { wins, reacts } = AV.windowsOf(d.result.log, ids, { ren: new Map([d.ren.light, ...d.ren.skills].map((a) => [a.id, a])), marek: new Map([d.foe.light, ...d.foe.skills].map((a) => [a.id, a])) });
     for (const e of d.result.log.filter((x) => x.ev === 'parry')) {
       const parrier = ids[e.who], striker = parrier === 'ren' ? 'marek' : 'ren';
       assert.ok(wins[striker].some((w) => w.id === e.act && Math.abs(w.t0 + w.impactAt - e.t) < 1e-9), 'the striker\'s blow lands at the parry');

@@ -18,7 +18,7 @@ export interface BoutNote {
   day: number; foe: string; kind: NoteKind; won: boolean;
   /** the duel's length (s) */
   t: number;
-  /** Ren's damage by source: his light attacks, his heavy blow, his skills */
+  /** Ren's damage by source: his light attacks, his critical hits (the heavy blow's place since journal Passe CC11), his skills */
   dmg: [number, number, number];
   /** the damage Ren took, by the same sources */
   taken: [number, number, number];
@@ -79,7 +79,7 @@ export function boutNote(r: AutoResult, ren: AutoFighter, foe: AutoFighter, meta
         if (first) { me.charging = null; me.combo = { a, left: (a.hits?.length ?? 1) - 1 }; } else me.combo!.left--;
         const broken = it.stunEnd > e.t + 1e-9, open = !broken && it.openUntil > e.t + 1e-9;
         const exposed = R.exposed && (!!it.charging || (!!it.combo && it.combo.left > 0));
-        const d = e.ev === 'dodged' ? 0 : e.dmg ?? 0, k = kindOf(a);
+        const d = e.ev === 'dodged' ? 0 : e.dmg ?? 0, k = e.ev === 'hit' && e.crit ? 1 : kindOf(a);
         if (e.miss) st.missed[i]++;
         if (i === 0) { dmg[k] += d; if (broken || open) inOpen += d; } else { taken[k] += d; if (k === 2 && !a.ward && !a.boost) foeDmg.set(a.id, (foeDmg.get(a.id) ?? 0) + d); }
         if (i === 0 && a.kind === 'skill') {

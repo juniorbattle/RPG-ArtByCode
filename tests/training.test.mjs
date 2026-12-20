@@ -37,8 +37,8 @@ test('EN-1, EN-3 and AU-2: Master Corvin on his approved townsfolk template, a p
   assert.ok(l.foe.atk >= l.ren.atk, 'Corvin\'s numbers follow Ren\'s');
   assert.equal(a.ren.hand, true, 'AU-2: the training is played by hand');
   assert.equal(plan.ren.hand, false, 'the plan\'s duel, the measure of his strength');
-  // the game's own choice for its fights outside the tournament does not decide the training
-  const m = game(); delete m.v2.kit.mode;
+  // an older save's mode does not decide the training: the hand alone (journal Passe CC11)
+  const m = game(); m.v2.kit.mode = 'auto';
   assert.equal(TB.trainingFighters(m).ren.hand, true);
   // the foe's weapon is the template's sword (his look: src/narrative/npcFighters.ts)
   assert.equal(NPC.NPC_FIGHTERS.corvin.look.weapon, 'sword');
@@ -99,20 +99,17 @@ test('EN-3: nothing at stake, nothing in the fingerprint: the mark is a « $ » 
   // today's game never trains
   const old = G.newGame(1, 'Ren');
   assert.equal(V2.trained(old), false);
-  // the sheet's copy: an order, a plan and a mode set on it never reach the game
+  // the sheet's copy: an order set on it never reaches the game (no plan, no mode: the hand alone, journal Passe CC11)
   let scratch = structuredClone(s);
   const four = [...scratch.v2.kit.loadout];
-  for (const a of [{ type: 'setOrder', skills: [...four].reverse(), foe: 'corvin' }, { type: 'setMode', mode: 'auto' }]) {
-    const r = G.advance(scratch, a); assert.ok(r.ok, r.reason); scratch = r.state;
-  }
-  assert.equal(scratch.v2.kit.mode, undefined, 'the copy set to auto (the game itself starts in manual, MS-1)');
-  assert.ok(scratch.v2.kit.plans?.corvin, 'a plan kept for Corvin in the copy');
+  { const r = G.advance(scratch, { type: 'setOrder', skills: [...four].reverse() }); assert.ok(r.ok, r.reason); scratch = r.state; }
+  assert.deepEqual(scratch.v2.kit.order, [...four].reverse(), 'the order set in the copy');
   assert.equal(G.hash(s), h0, 'the game itself untouched');
-  assert.equal(s.v2.kit.mode, 'manual');
-  assert.equal(s.v2.kit.plans, undefined);
-  // the kit the training plays is the copy's, and the copy's plan is the one Ren plays against Corvin
+  assert.equal(s.v2.kit.order, undefined);
+  assert.ok(!('mode' in s.v2.kit) && !('plans' in s.v2.kit) && !('tactic' in s.v2.kit), 'a game holds no mode, plan or tactic');
+  // the kit the training plays is the copy's: the order set on the sheet is the one Ren plays against Corvin
   const kitOf = (x) => TB.trainingFighters(x).ren.skills.map((k) => k.id).join();
-  assert.notEqual(kitOf(scratch), kitOf(s), 'the plan set on the sheet is the one the training plays');
+  assert.notEqual(kitOf(scratch), kitOf(s), 'the order set on the sheet is the one the training plays');
 });
 
 test('EN-3: the arena\'s training touches the game only through the mark, written when the bout ends (source)', () => {
@@ -171,7 +168,7 @@ test('EN-5 under AU-2: the sheet\'s bands light elements the page has, on a plai
   assert.match(town, /TRAIN_WORDS, true\)/);
   assert.equal(tu.match(/\{ title: 'train\.s\d\.title'/g).length, 4);
   // the training's sheet is the hand's
-  assert.match(town, /scratch\.v2\.kit\.mode = 'manual'/);
+  assert.doesNotMatch(town, /scratch\.v2\.kit\.mode/, 'no mode to set on the copy: the hand alone (journal Passe CC11)');
 });
 
 test('the texts: every training key in both languages with the same slots, the name capitalised where a sentence begins, the figures never written in a text', () => {

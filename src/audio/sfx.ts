@@ -56,9 +56,9 @@ export function sfxOf(e: { type: string } & Record<string, unknown>, tiers: numb
       if (e.result === 'guardbreak') return [cue('break', pan, 'break')];
       // an enchaînement's later blows (the duel played by the computer, AC-02: `follow`) play their side's plain light blow, the action's own sound on its first
       // blow only (Taille éclair's bolt, Tourbillon's three cuts are written once: lot 4, journal Passe LC6)
-      if (e.follow) return [cue(foe ? 'm_slash' : 'light', pan, 'hit')];
+      if (e.follow && !e.crit) return [cue(foe ? 'm_slash' : 'light', pan, 'hit')];
       // (a town fighter's skill plays the sound of the skill it borrows: NC-10, journal Passe SK4)
-      const action = looksOf(String(e.action)), id = OWN.has(action) ? action : foe ? (e.kind === 'heavy' ? 'm_heavy' : 'm_slash') : e.kind === 'heavy' ? 'heavy' : 'light';
+      const action = looksOf(String(e.crit ? (foe ? 'm_heavy' : 'heavy') : e.action)), id = OWN.has(action) ? action : foe ? (e.kind === 'heavy' ? 'm_heavy' : 'm_slash') : e.kind === 'heavy' ? 'heavy' : 'light';
       return [cue(id, pan, e.kind === 'heavy' || e.kind === 'skill' || (e.damage as number) >= 20 ? 'heavy' : 'hit')];
     }
     case 'effect': { const a = looksOf(String(e.action)); return [cue(SUPPORT.has(a) ? a : e.family === 'defensive' ? 'd1' : 's1', SIDE(e.who))]; }

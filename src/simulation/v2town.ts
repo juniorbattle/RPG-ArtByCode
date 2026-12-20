@@ -360,9 +360,9 @@ function payFine(s: GameState, c: V2Caught, mult: number, emit: Emit): void {
   if (c.shop && fine < c.fine * mult) s.player.reputation = clamp(s.player.reputation - (c.night ? 3 : 4));
   emit({ kind: 'consequence', id: mult > 1 ? 'caught:lost' : 'caught:paid', cause: 'action:steal', visible: true, text: mult > 1 && masterOf(c.by) ? tx('v2.caught.lostFor', { name: fighterName(c.by), champion: foeName(c.by), fine }) : tx(mult > 1 ? 'v2.caught.lost' : 'v2.caught.paid', { name: fighterName(c.by), fine }) });
 }
-/** a heavy blow's knockdown wounds as in an official bout (V2B1-1, « A. K.O. par un coup puissant »), the town duels of GP-01 like the reprisal */
+/** a K.O. by an ultimate wounds as in an official bout (the operator's RC-2 « Un K.O. par un ultime blesse », journal Passe CC11, which replaces V2B1-1), the town duels of GP-01 like the reprisal */
 function woundOnHeavy(s: GameState, o: DuelOutcome, cause: string, emit: Emit): void {
-  if (o.winner === 'player' || o.finisher !== 'heavy') return;
+  if (o.winner === 'player' || o.finisher !== 'ultimate') return;
   s.player.injury = Math.min(2, s.player.injury + 1);
   emit({ kind: 'consequence', id: 'player-injured', cause, visible: true, text: tx('duel.injured') });
 }
