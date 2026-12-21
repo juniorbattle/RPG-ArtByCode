@@ -109,19 +109,19 @@ test('Q-03: Sister Anwen\'s herbs — Fenwick\'s river moss on the quay at night
   f = pass(f); assert.equal(f.quests.herbs, 'failed'); assert.equal(f.competitors.ilse.preparation, Math.min(100, ilse + 25));
 });
 
-test('Q-04: Master Corvin\'s treatise — bought back from Pip on the festival square (15) before the end of day 7, studied with him by day (a slot): a skill a level up, to 4 at most', () => {
+test('Q-04: Master Corvin\'s treatise — bought back from Pip on the festival square (15) before the end of day 7, studied with him by day (a slot): a skill a level up, to the one cap of 3 at most (PROVISIONAL reward since journal Passe CC19, pending the operator\'s choice)', () => {
   let st = act(at(v2(), 'training', 'morning', 3), { type: 'talk', who: 'corvin' });
   assert.equal(st.quests.treatise, 'asked');
   refused(at(st, 'lanterns', 'morning'), { type: 'buyTreatise' }, /Pip/);
   st = at(st, 'lanterns', 'afternoon'); const c0 = st.player.coins; st = act(st, { type: 'buyTreatise' });
   assert.equal(st.player.coins, c0 - 15); assert.equal(st.quests.treatise, 'bought');
-  st = at(st, 'training', 'morning', 4); st.v2.kit.levels.t1 = 3;
+  st = at(st, 'training', 'morning', 4); st.v2.kit.levels.t1 = 2;
   const offered = G.actions(st).filter((o) => o.action.type === 'studyTreatise').map((o) => o.action.skill);
   assert.ok(offered.includes('t1') && !offered.includes('heavy'), offered.join());
   st = act(st, { type: 'studyTreatise', skill: 't1' });
-  assert.equal(st.v2.kit.levels.t1, 4, 'past the training\'s 3'); assert.equal(st.quests.treatise, 'done');
+  assert.equal(st.v2.kit.levels.t1, 3, 'up to the one cap'); assert.equal(st.quests.treatise, 'done');
   const four = structuredClone(st); four.quests.treatise = 'bought';
-  assert.ok(!G.actions(four).some((o) => o.action.type === 'studyTreatise' && o.action.skill === 't1'), 'a skill at 4: never past it');
+  assert.ok(!G.actions(four).some((o) => o.action.type === 'studyTreatise' && o.action.skill === 't1'), 'a skill at the cap of 3: never past it');
   // the deadline: the end of day 7, Vessa strengthened; once bought, the study waits
   let f = act(at(v2(), 'training', 'afternoon', 7), { type: 'talk', who: 'corvin' }); f = at(f, 'training', 'evening'); const fc = structuredClone(f); delete fc.quests.treatise;
   const vessa = pass(fc).competitors.vessa.preparation;
@@ -160,7 +160,7 @@ test('Q-07: the journal\'s « In progress » page: every quest taken, the open f
   assert.deepEqual(e.map((q) => [q.id, q.state]), [['cargo', 'open'], ['herbs', 'open'], ['treatise', 'open'], ['sharps', 'open']]);
   assert.match(e[0].step, /temper/); assert.equal(e[0].deadline, null, 'the crate delivered: nothing can fail any more');
   assert.match(e[1].step, /Anwen/); assert.match(e[1].deadline, /day 5/); assert.match(e[1].reward, /\+45 health/);
-  assert.match(e[2].step, /Pip/); assert.match(e[2].deadline, /day 7/); assert.match(e[2].reward, /level 4/);
+  assert.match(e[2].step, /Pip/); assert.match(e[2].deadline, /day 7/); assert.match(e[2].reward, /level 3/);
   assert.match(e[0].reward, /Attack \+1/);
   const done = structuredClone(st); done.quests.cargo = 'done'; done.quests.sharps = 'failed';
   assert.deepEqual(J.questEntries(done).map((q) => [q.id, q.state]), [['herbs', 'open'], ['treatise', 'open'], ['cargo', 'done'], ['sharps', 'failed']]);

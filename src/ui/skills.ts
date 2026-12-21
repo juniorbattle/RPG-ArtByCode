@@ -256,8 +256,8 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     const why = takes(id), lv = lvOf(id), vs = host.vs?.() ?? null, f = skillFigures(st, id, lv, vs), up = nextLevel(st, id), k = SKILL_BOOK[id];
     // whom the skills page reckons its figures against (GP-12: the next opponent, no longer the pool's Marek)
     const against = solo ? figuresAgainst(st) : null, vsLine = against ? tx('ui.skill.against', { name: RIVALS[against.foe]?.name ?? against.foe, day: against.day }) : '';
-    // the next level: the practice sand's up to its cap, then Master Corvin's lesson (the operator's NC-11, journal Passe SK4)
-    const next = !up ? tx('ui.skill.top') : up.by === 'lesson' ? tx('ui.skill.lesson', { level: up.level, price: up.price, day: up.day }) : tx('ui.skill.drill', { level: up.level });
+    // the next level: the practice sand's, up to the one cap (the operator's NV-1: Master Corvin's lessons of the levels 4 and 5 are gone, journal Passe CC19)
+    const next = !up ? tx('ui.skill.top') : tx('ui.skill.drill', { level: up.level });
     // a rival's signature says whom it was learnt from (SK-4), and a skill a fighter of the town teaches its teacher (NC-10: « Apprise de Lucan Rook »)
     const from = k?.signature ? RIVALS[k.signature]?.name ?? k.signature : k?.teacher ? PEOPLE[k.teacher]?.name ?? GENERICS[k.teacher]?.name ?? k.teacher : null;
     const sig = from ? tx('ui.skill.signature', { name: from }) : '';

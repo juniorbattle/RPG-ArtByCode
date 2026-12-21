@@ -15,20 +15,13 @@ import type { AutoCond } from '../combat/auto';
  *  a challenge in town (lot V4: `learnFromChallenge`). The four are chosen at the match sheet (`setLoadout`, a minor action). Only a version 2
  *  game offers these actions; the default game never lists them. Pure. */
 
-/** training raises a skill to this level at most, and so does a challenge won (the operator's GP-16 « Les corriger », journal Passe GP2: a challenge of the second
- *  phase took a skill to level 4 without a lesson); the levels above come from Master Corvin's lessons alone (« proposé ») */
-export const TRAIN_CAP = 3;
-/** Master Corvin's lessons (the operator's NC-11 « (a) Les leçons de maître Corvin, 30 / 60 pièces », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV,
- *  journal Passe SK4): from the bracket's first day, a skill drilled to the training's cap is taken a level further, a slot and its price (level 4, level 5); the
- *  training stays at TRAIN_CAP. Measured in journal Passe SK3: the titles unchanged, the free slots limiting, the purse of day 10 given a use */
-export const LESSON = { day: 6, price: { 4: 30, 5: 60 } as Readonly<Record<number, number>> };
-/** a lesson's price to reach this level (0: none) */
-export const lessonPrice = (level: number): number => LESSON.price[level] ?? 0;
+/** the one cap of a skill's level, whatever raises it: training, the winner's card, a challenge won, the sand's lesson and the treatise (the operator's NV-1 « B · Trois niveaux, marches
+ *  élargies (×1,15 puis ×1,3), un seul plafond », journal Passes CC17 / CC19). Before, drilling, the card and a challenge stopped at 3 and Master Corvin's lessons took a skill to 4 (30 coins) and
+ *  5 (60 coins) from day 6, the treatise to 4: those lessons are gone with the levels they sold (`deserialize` reads an older save). The name stays for what it governs, the sand */
+export const TRAIN_CAP = MAX_LEVEL;
 /** the master's fifth off of the day (his open lesson, the event v2-masterclass; the day after a challenge won, v2-challenge-fame « teaches the winner at a fifth
- *  off »): on the skills he sells and, since the operator's GP-16 « Les corriger » (journal Passe GP2), on his lessons too */
+ *  off »): on the skills he sells (the flag keeps the name `lesson:` it was written under) */
 const masterDiscount = (s: GameState): number => (s.flags[`lesson:${s.day}`] ? 0.8 : 1);
-/** what a lesson to this level costs today: its price, less the master's fifth off of the day */
-export const lessonCost = (s: GameState, level: number): number => Math.round(lessonPrice(level) * masterDiscount(s));
 
 /** the version 2's state of a game (created with its flag, makeV2) */
 export function v2State(s: GameState): V2State {
@@ -103,7 +96,6 @@ export function skillPrice(s: GameState, id: string): number {
 export type V2SkillAction =
   | { type: 'buySkill'; skill: string }
   | { type: 'drillSkill'; skill: string }
-  | { type: 'lessonSkill'; skill: string }
   | { type: 'setLoadout'; skills: string[] }
   | { type: 'setOrder'; skills: string[] };
 
@@ -132,35 +124,11 @@ export const V2_SKILL_ACTIONS: { [K in V2SkillAction['type']]: ActionDef<Extract
     cost: () => 1,
     // lot L4 (EV-7 / EV-9): the sand shut the morning after a brawl, or taken by Rhosk (src/simulation/v2rivals.ts)
     check: (s, a) => (!isV2(s) ? tx('v2.only') : !atForecourt(s) ? tx('v2.train.notHere') : s.slot === 'evening' ? tx('train.closed') : sandRefusal(s) ?? (
-      !owns(s, a.skill) && SKILL_BOOK[a.skill]?.source !== 'train' ? tx('v2.drill.notBase') : levelOf(s, a.skill) >= TRAIN_CAP ? tx('v2.drill.capTop', { skill: skillName(a.skill), cap: TRAIN_CAP, day: LESSON.day }) : null)),
+      !owns(s, a.skill) && SKILL_BOOK[a.skill]?.source !== 'train' ? tx('v2.drill.notBase') : levelOf(s, a.skill) >= TRAIN_CAP ? tx('v2.drill.capTop', { skill: skillName(a.skill), cap: TRAIN_CAP }) : null)),
     apply: (s, a, _r, emit) => {
       const r = learnOrRaise(s, a.skill, TRAIN_CAP);
       s.player.reputation = clamp(s.player.reputation + 1);
       emit({ kind: 'action', id: `drill:${a.skill}`, cause: 'action:drillSkill', visible: true, text: r === 'learnt' ? tx('v2.drill.logLearn', { skill: skillName(a.skill) }) : tx('v2.drill.logRaise', { skill: skillName(a.skill), level: levelOf(s, a.skill) }) });
-    },
-  },
-  // Master Corvin's lesson (NC-11): from day 6, a skill at the training's cap (or one level above it) taken a level further, a slot and 30 or 60 coins
-  lessonSkill: {
-    by: 'corvin',
-    list: (s) => (isV2(s) && atForecourt(s) && s.day >= LESSON.day ? Object.values(SKILL_BOOK).filter((k) => levelOf(s, k.id) >= TRAIN_CAP && levelOf(s, k.id) < MAX_LEVEL).map((k) => ({ type: 'lessonSkill', skill: k.id })) : []),
-    label: (s, a) => tx('v2.lesson.label', { skill: skillName(a.skill), level: levelOf(s, a.skill) + 1, price: lessonCost(s, levelOf(s, a.skill) + 1) }),
-    cost: () => 1,
-    coins: (s, a) => lessonCost(s, levelOf(s, a.skill) + 1),
-    check: (s, a) => {
-      if (!isV2(s)) return tx('v2.only');
-      if (!atForecourt(s)) return tx('v2.buySkill.notHere');
-      if (s.slot === 'evening') return tx('v2.buySkill.closed');
-      if (s.day < LESSON.day) return tx('v2.lesson.early', { cap: TRAIN_CAP, day: LESSON.day });
-      const lv = levelOf(s, a.skill);
-      if (!SKILL_BOOK[a.skill] || lv < TRAIN_CAP) return tx('v2.lesson.drill', { skill: skillName(a.skill), cap: TRAIN_CAP });
-      if (lv >= MAX_LEVEL) return tx('v2.lesson.top', { skill: skillName(a.skill) });
-      const p = lessonCost(s, lv + 1);
-      return s.player.coins < p ? tx('v2.buySkill.poor', { price: p }) : null;
-    },
-    apply: (s, a, _r, emit) => {
-      const k = v2State(s).kit, to = (k.levels[a.skill] ?? 0) + 1, p = lessonCost(s, to);
-      s.player.coins -= p; k.levels[a.skill] = to;
-      emit({ kind: 'action', id: `lesson:${a.skill}`, cause: 'action:lessonSkill', visible: true, text: tx('v2.lesson.log', { skill: skillName(a.skill), price: p, level: to }) });
     },
   },
   setLoadout: {

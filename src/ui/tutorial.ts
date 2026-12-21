@@ -21,7 +21,7 @@ import { AUTO_LIGHT, AUTO_PRICE } from '../combat/autoData';
 import { CINE_RULE } from '../arena/cineRule';
 import { SIGNATURE_DAY } from '../combat/skillbook';
 import { REHEARSAL } from '../simulation/v2prep';
-import { LESSON, SAND_LESSON, TRAIN_CAP, lessonPrice } from '../simulation/v2skills';
+import { SAND_LESSON, TRAIN_CAP } from '../simulation/v2skills';
 import { autoOrderView } from '../simulation/preview';
 import { trained, v2KitOf } from '../simulation/v2';
 import { forgetLessons } from './duelTutorial';
@@ -340,7 +340,7 @@ export function chapterText(s: GameState, c: Chapter): string {
     case 'events': return `${tx(c.body, { mara: nameOf('mara'), hale: nameOf('hale'), odo: nameOf('odo'), room: STRONGROOM, hilde: nameOf('hilde'), tam: nameOf('tam'), anwen: nameOf('anwen'), corvin: nameOf('corvin'), lio: nameOf('lio') })}
 ${tx('tut.ch.events.sabotage', { eves: list([...EVES]), odo: nameOf('odo'), lock: SAB.lockFrom, tool: SAB.toolCoins, acc: SAB.accompliceCoins, watch: pct(SAB.accomplice), sa: pct(SAB.seen[EVES[0]]), sb: pct(SAB.seen[EVES[1]]), sc: pct(SAB.seen[EVES[2]]), da: EVES[0], db: EVES[1], dc: EVES[2], pulse: SAB.pulse, pct: forcePct(), blade: bladePct(), both: pct(SAB.both), rel: -SAB.grudgeRel, atk: num(grudgeAttack()), stepA: Math.round((STAGE_PRICE[0].k - 1) * 100), dayA: STAGE_PRICE[0].from, stepB: Math.round((STAGE_PRICE[1].k - 1) * 100), dayB: STAGE_PRICE[1].from })}`;
     // the duel played by the computer (lot 3, journal Passe LC5): the order of the four, the match sheet, the health of a bout (AUTO_RULES.hpScale, DB5)
-    case 'prepare': return `${tx(c.body, { train: TRAIN_POINT, trainHp: TRAIN_HP, base: REN_BASE.hp, vigour: VIGOUR_HP, sessions: TRAIN_MAX, hp: AUTO_RULES.hpScale, wound: pct(INJURY_HP), anwen: nameOf('anwen'), rehearse: REHEARSAL.n, cap: SAND_LESSON.cap, sday: SIGNATURE_DAY, lday: LESSON.day, pnext: lessonPrice(4), plast: lessonPrice(5) })}
+    case 'prepare': return `${tx(c.body, { train: TRAIN_POINT, trainHp: TRAIN_HP, base: REN_BASE.hp, vigour: VIGOUR_HP, sessions: TRAIN_MAX, hp: AUTO_RULES.hpScale, wound: pct(INJURY_HP), anwen: nameOf('anwen'), rehearse: REHEARSAL.n, cap: SAND_LESSON.cap, sday: SIGNATURE_DAY })}
 ${tx('tut.ch.prepare.train', { corvin: nameOf('corvin') })}
 ${tx('tut.ch.prepare.cards', { offered: CARD_RULES.offered, point: CARD.point, cap: CARD_RULES.levelCap, picks: CARD_RULES.picks, chal: CARD_RULES.challengeOffered })}`;
     // its numbers the duel's own (src/combat/auto.ts AUTO_RULES, src/combat/autoData.ts: the cooldown, the weapons' chains of blows)

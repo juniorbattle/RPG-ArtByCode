@@ -49,7 +49,7 @@ test('SK-7 / SK-8: each rival\'s signature attack, at its rival\'s numbers (the 
     assert.ok(f && f.family === 'offensive', `${id}: ${foe}'s attack`);
     assert.deepEqual([info.family, info.source, info.signature], ['offensive', 'challenge', foe], id);
     const p = K.chargeTime(PAT[role], 1);
-    for (let lv = 1; lv <= 5; lv++) assert.equal(K.chargeTime(id, lv), +(Math.round((f.charge * K.chargeTime(PAT[role], lv)) / p / 0.05) * 0.05).toFixed(2), `${id} level ${lv}`);
+    for (let lv = 1; lv <= 3; lv++) assert.equal(K.chargeTime(id, lv), +(Math.round((f.charge * K.chargeTime(PAT[role], lv)) / p / 0.05) * 0.05).toFixed(2), `${id} level ${lv}`);
     // in Ren's hands at level 1 as its rival plays it at the pool (level 1): the same charge, uses, gap, weight on the gauge; the power × the tuning
     const ren = AD.autoSkill(id, 1), riv = AD.autoFoeActions(foe, 0).skills.find((x) => x.id === id), k = { m_ironfall: 1.2, m_smite: 1.4 }[id] ?? 1;
     assert.deepEqual([ren.role, ren.uses, ren.cooldown, ren.gauge, +ren.charge.toFixed(6)], [riv.role, riv.uses, riv.cooldown, riv.gauge, +riv.charge.toFixed(6)], id);
@@ -97,7 +97,7 @@ test('SK-7: before day 6 a challenge teaches the first day\'s three their suppor
   for (const id of ['k_iron', 'k_feint', 'k_sunder', 't2']) assert.ok(['buy', 'train'].includes(SB.SKILL_BOOK[id].source), id);
   // a skill is drilled up to the cap and no higher; Master Corvin's lessons beyond it since journal Passe SK4 (NC-11)
   const s = v2(); s.v2.kit.levels.m_smite = 1;
-  assert.deepEqual(P.nextLevel(s, 'm_smite'), { level: 2, by: 'drill' }); s.v2.kit.levels.m_smite = S.TRAIN_CAP; assert.equal(P.nextLevel(s, 'm_smite').by, 'lesson');
+  assert.deepEqual(P.nextLevel(s, 'm_smite'), { level: 2, by: 'drill' }); s.v2.kit.levels.m_smite = S.TRAIN_CAP; assert.equal(P.nextLevel(s, 'm_smite'), null, 'at the one cap nothing is left to reach (no lesson since journal Passe CC19)');
 });
 
 test('SK-6 / SK-10: an ultimate at full strength at least; Breach, Orla\'s shoulder and Marek\'s Iron Fall at an ordinary weight on the gauge, only a breaker heavier', () => {
@@ -119,7 +119,7 @@ test('SK-11: the ranks and the signatures by their names, in English and in Fren
   const names = { m_ironfall: ['Iron Fall', 'Chute de Fer'], m_smite: ['Temple Smite', 'Frappe du Temple'], m_wild: ['Wild Swing', 'Coup sauvage'], m_cleave: ['Northern Cleave', 'Taille du Nord'], m_riposte: ['Gilded Riposte', 'Riposte dorée'], m_shoulder: ['Dockside Shoulder', 'Coup d’épaule des docks'], m_lunge: ['Quickblade Lunge', 'Fente de la Lame-Vive'] };
   for (const [id, [en, fr]] of Object.entries(names)) { assert.equal(T.skillName(id), en); assert.equal(inFrench(() => T.skillName(id)), fr); }
   // the guide says the structure, its day the game's
-  const prep = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: SB.SIGNATURE_DAY, lday: S.LESSON.day, pnext: S.lessonPrice(4), plast: S.lessonPrice(5) });
+  const prep = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: SB.SIGNATURE_DAY });
   assert.match(prep, /an exploitation or a finishing blow is an ultimate, a breaker \(or a blow that breaks the armour, the wind, the legs, the guard or the head\) a super, every other skill a technique\. Four places are for techniques, one for the super, one for the ultimate\. Before day 6, .*; from day 6, beating a rival out of the title, or one of those three, teaches you their signature attack\./);
 });
 

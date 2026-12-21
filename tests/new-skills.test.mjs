@@ -1,6 +1,6 @@
 // The new skills (journal Passe SK4; the operator's sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, twelve of twelve at the recommendation): NC-1 five skills
 // taught by the town fighters, NC-2 the Leg Sweep set aside (Corra teaches nothing), NC-3 to NC-7 their numbers, NC-8 who teaches and when, NC-9 the rank rule (« finir »
-// an ultimate), NC-10 the words, the borrowed effects and sounds, NC-11 Master Corvin's lessons for levels 4 and 5, NC-12 the curious player's same-rank rule. Each rule
+// an ultimate), NC-10 the words, the borrowed effects and sounds, NC-11 Master Corvin's lessons for levels 4 and 5 (gone since journal Passe CC19, the operator's NV-1), NC-12 the curious player's same-rank rule. Each rule
 // against an oracle written from the decisions, on hand-made fighters.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,7 +47,7 @@ test('NC-1 / NC-9 / NC-12: twenty-four skills; the five of the town fighters, ea
   // NC-2: the Leg Sweep set aside; Corra taught nothing then, and teaches the Last Stand since the sheet of journal Passe SK5 (NK-11: tests/new-skills-sk5.test.mjs)
   assert.equal(SB.SKILL_BOOK.n_sweep, undefined); assert.equal(SB.taughtBy('corra'), 'q_last');
   // the decisions quoted word for word where they are built
-  for (const [f, words] of [['src/combat/autoData.ts', ['« Adopter ces cinq, enseignées par les combattants de la ville »', '« Ces nombres »', '« Garder la règle »', SHEET]], ['src/combat/skillbook.ts', ['« L’écarter ; Corra n’enseigne rien »', '« Ainsi »', SHEET]], ['src/simulation/v2skills.ts', ['« (a) Les leçons de maître Corvin, 30 / 60 pièces »', SHEET]]]) {
+  for (const [f, words] of [['src/combat/autoData.ts', ['« Adopter ces cinq, enseignées par les combattants de la ville »', '« Ces nombres »', '« Garder la règle »', SHEET]], ['src/combat/skillbook.ts', ['« L’écarter ; Corra n’enseigne rien »', '« Ainsi »', SHEET]]]) {
     const src = joined(f); for (const w of words) assert.ok(src.includes(w), `${f}: ${w}`);
   }
 });
@@ -143,32 +143,23 @@ test('NC-8: a town fighter teaches its skill in both phases, learnt then raised 
   st.day = 7; S.learnFromChallenge(st, 'lucan', () => {}); assert.equal(st.v2.kit.levels.n_grace, 2, 'raised in the second phase');
 });
 
-test('NC-11: Master Corvin\'s lessons from day 6, a slot and 30 then 60 coins, a skill drilled to level 3 taken to 4 then 5; refused before, below the cap, at the top, without the coins, at night', () => {
-  assert.deepEqual(S.LESSON, { day: 6, price: { 4: 30, 5: 60 } });
-  const base = v2(); base.place = 'training'; base.v2.kit.levels.t4 = S.TRAIN_CAP; base.player.coins = 100;
-  refused(base, { type: 'lessonSkill', skill: 't4' }, /^Master Corvin teaches beyond level 3 from day 6\.$/);
-  let st = structuredClone(base); st.day = 6; st.slot = 'morning';
-  refused(st, { type: 'lessonSkill', skill: 't1' }, /^Drill Flash Cut to level 3 on the practice sand first\.$|^Drill .* to level 3 on the practice sand first\.$/);
-  const slot = st.slot;
-  st = act(st, { type: 'lessonSkill', skill: 't4' });
-  assert.deepEqual([st.v2.kit.levels.t4, st.player.coins], [4, 70]); assert.notEqual(st.slot, slot, 'a slot');
-  // (the list prices: an open lesson the slot's events may bring takes a fifth off his lessons too since GP-16, tested apart in tests/v2-skills.test.mjs)
-  for (const k of Object.keys(st.flags)) if (k.startsWith('lesson:')) delete st.flags[k];
-  st.slot = 'morning'; st = act(st, { type: 'lessonSkill', skill: 't4' });
-  assert.deepEqual([st.v2.kit.levels.t4, st.player.coins], [5, 10]);
-  st.slot = 'morning'; refused(st, { type: 'lessonSkill', skill: 't4' }, /is at its highest level\.$/);
-  const poor = structuredClone(base); poor.day = 6; poor.player.coins = 29; refused(poor, { type: 'lessonSkill', skill: 't4' }, /^Master Corvin wants 30 coins\.$/);
-  const night = structuredClone(base); night.day = 6; night.slot = 'evening'; refused(night, { type: 'lessonSkill', skill: 't4' }, /by day/);
-  // offered on the training ground, in Corvin's words, with its price; said in French
-  const off = structuredClone(base); off.day = 6;
-  const o = G.actions(off).find((x) => x.action.type === 'lessonSkill' && x.action.skill === 't4');
-  assert.ok(o?.ok); assert.equal(o.label, `Take Master Corvin's lesson in ${T.skillName('t4')} (to level 4; 30 coins)`);
-  assert.match(FR['v2.lesson.label'], /^Prendre la leçon de maître Corvin en \{skill\} \(au niveau \{level\} ; \{price\} pièces\)$/);
-  // the page's next level and the guide say the same
-  assert.deepEqual(P.nextLevel(off, 't4'), { level: 4, by: 'lesson', price: 30, day: 6 });
-  assert.match(EN['ui.skill.lesson'], /^From day \{day\}, Master Corvin's lesson takes it to level \{level\} for \{price\} coins\.$/);
-  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6, lday: S.LESSON.day, pnext: S.lessonPrice(4), plast: S.lessonPrice(5) });
-  assert.match(g, /Drilling stops at level 3; from day 6, Master Corvin's lessons take a skill one level higher for 30 coins, then one more for 60\./);
+test('NC-11 gone (NV-1, journal Passe CC19): Master Corvin\'s lessons of the levels 4 and 5 no longer exist; the one cap is 3 whatever raises a skill', () => {
+  // the operator's NV-1 « B · Trois niveaux, marches élargies (×1,15 puis ×1,3), un seul plafond »: the lessons were NC-11 (30 and 60 coins from day 6)
+  assert.equal(S.LESSON, undefined); assert.equal(S.lessonPrice, undefined); assert.equal(S.lessonCost, undefined);
+  assert.equal(K.MAX_LEVEL, 3); assert.equal(S.TRAIN_CAP, K.MAX_LEVEL, 'one cap for every source');
+  const base = v2(); base.place = 'training'; base.day = 9; base.slot = 'morning'; base.v2.kit.levels.t4 = S.TRAIN_CAP; base.player.coins = 500;
+  assert.ok(!G.actions(base).some((o) => o.action.type === 'lessonSkill'), 'no lesson offered, on day 9 with coins');
+  refused(base, { type: 'lessonSkill', skill: 't4' });
+  // drilling stops at the cap and says it
+  refused(base, { type: 'drillSkill', skill: 't4' }, /is at level 3, the highest a skill reaches\.$/);
+  assert.equal(P.nextLevel(base, 't4'), null); assert.deepEqual(P.nextLevel({ ...base, v2: { ...base.v2, kit: { ...base.v2.kit, levels: { ...base.v2.kit.levels, t4: 2 } } } }, 't4'), { level: 3, by: 'drill' });
+  // no text of the lessons is left in either language, nor in the guide's chapters
+  for (const table of [EN, FR]) {
+    assert.ok(!Object.keys(table).some((k) => k.startsWith('v2.lesson.') || k === 'ui.skill.lesson'), 'the lessons\' texts are gone');
+    assert.ok(!/lday|pnext|plast/.test(table['tut.ch.prepare.body']), 'the guide\'s chapter reads no lesson price');
+  }
+  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6 });
+  assert.match(g, /Level 3 is the highest a skill reaches\./);
   assert.match(g, /The town's own fighters, beaten in a challenge, teach you their skill, and raise it by a level when you beat them again from day 6\./);
 });
 

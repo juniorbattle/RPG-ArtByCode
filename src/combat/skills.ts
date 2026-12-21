@@ -1,7 +1,7 @@
 import type { DynActionDef, DynActionId } from './dynamic';
 
 /** The player's skills and their levels (the operator's decision AV-8, « Un niveau par compétence », journal Passes AV1 / V1): each skill of
- *  the catalogue has a level, 1 to 5, that sets its power and its charge time under the three-button command (AV-5, the charged attack « comme
+ *  the catalogue has a level, 1 to 3 (five before journal Passe CC19, the operator's NV-1), that sets its power and its charge time under the three-button command (AV-5, the charged attack « comme
  *  Cyan », AV-7: the attack held passes its tiers one after the other, the skills ranked by their charge time). There is no level of the
  *  player (PROJECT_MASTER_CONTRACT § 7: no single level statistic). The action points stay (AV-6): a skill still costs its AP. Behind the
  *  version 2's flag (src/simulation/v2.ts). Pure data and pure functions.
@@ -12,18 +12,32 @@ import type { DynActionDef, DynActionId } from './dynamic';
  *  par exemple.. »): no tier of its own at 2 s any more (HEAVY_AT and the floor « 0.25 s after it » are gone), it is brought or not among the four
  *  like the others, with its levels; and every charge time is a little shorter: CHARGE_TRIM of the times of journal Passe V1 (the operator's CH-1 « 0,85 (−15 %) », journal Passe CH2). */
 
-export const MAX_LEVEL = 5;
-/** each level's power: damage, a ward's or a boost's duration */
-export const LEVEL_POWER = [1.0, 1.1, 1.2, 1.3, 1.4] as const;
+/** three levels, one cap for every source (the operator's NV-1 « B · Trois niveaux, marches élargies (×1,15 puis ×1,3), un seul plafond », journal Passe CC17; his note on the first sheet:
+ *  « cinq niveau de progression semble trop important »): drilling, the winner's card, a challenge won and the treatise all stop here, and Master Corvin's lessons of the levels 4 and 5 are gone */
+export const MAX_LEVEL = 3;
+/** each level's power: damage, a ward's or a boost's duration (NV-1: wider steps, ×1.0, ×1.15, ×1.3, where the five levels went ×1.0 to ×1.4 by 0.1: the top is 7 % under the former level 5's and the same as its level 4's) */
+export const LEVEL_POWER = [1.0, 1.15, 1.3] as const;
+/** the place on the former scale of five levels each of the three takes its charge time from (NV-1, journal Passe CC19): level 1 its level 1, level 2 halfway between the former levels 2 and 3
+ *  (the power's ×1.15 is halfway between ×1.1 and ×1.2), level 3 the former level 4 (×1.3 too). The tables below keep the five times the skills were measured on (AC-12's test, the sheets of
+ *  their passes); `threeOf` reads the three the game plays */
+export const FORMER_LEVEL = [1, 2.5, 4] as const;
 /** the charge times' share of journal Passe V1's (« legerement plus courts », journal Passe CH1; the operator's CH-1 « 0,85 (−15 %) », journal Passe CH2),
  *  rounded to 0.05 s */
 export const CHARGE_TRIM = 0.85;
 
+/** a skill's charge times on the former scale of five levels (the measured tables below) */
 export type Times = readonly [number, number, number, number, number];
+/** the three the game plays */
+export type Charge3 = readonly [number, number, number];
+/** the three levels' times of a table of five: a time read at a former level, or halfway between two of them, to 0.05 s (a half up) */
+export const threeOf = (t: Times): Charge3 => FORMER_LEVEL.map((f) => {
+  const lo = Math.floor(f), x = f === lo ? t[lo - 1] : (t[lo - 1] + t[lo]) / 2;
+  return +(Math.round(x / 0.05 + 1e-9) * 0.05).toFixed(2);
+}) as unknown as Charge3;
 export interface SkillDef {
   id: DynActionId;
-  /** the charge time at each level (s), level 1 first: shorter as the level rises */
-  charge: Times;
+  /** the charge time at each of the three levels (s), level 1 first: shorter as the level rises */
+  charge: Charge3;
   /** how the skill is learnt (lot V2): bought from the weapon master, trained on the practice sand, or won by a challenge in town */
   source: 'start' | 'buy' | 'train' | 'challenge';
 }
@@ -76,12 +90,12 @@ export const SUPER_CHARGE: Record<string, Times> = {
   b_rend: [4.6, 4.3, 3.95, 3.7, 3.4], b_wind: [4.2, 3.9, 3.6, 3.35, 3.1], b_hobble: [4.0, 3.7, 3.45, 3.2, 2.95], b_crack: [4.4, 4.1, 3.8, 3.5, 3.25], b_daze: [6.6, 6.15, 5.7, 5.3, 4.9],
 };
 export const SKILLS: Record<string, SkillDef> = {
-  ...Object.fromEntries(Object.entries(BASE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: trimmed(t), source: SOURCE[id] }])),
-  ...Object.fromEntries(Object.entries(SIGNATURE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'challenge' as const }])),
-  ...Object.fromEntries(Object.entries(TOWN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'challenge' as const }])),
-  ...Object.fromEntries(Object.entries(EXTRA_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
-  ...Object.fromEntries(Object.entries(WHEN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
-  ...Object.fromEntries(Object.entries(SUPER_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: t, source: 'buy' as const }])),
+  ...Object.fromEntries(Object.entries(BASE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: threeOf(trimmed(t)), source: SOURCE[id] }])),
+  ...Object.fromEntries(Object.entries(SIGNATURE_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: threeOf(t), source: 'challenge' as const }])),
+  ...Object.fromEntries(Object.entries(TOWN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: threeOf(t), source: 'challenge' as const }])),
+  ...Object.fromEntries(Object.entries(EXTRA_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: threeOf(t), source: 'buy' as const }])),
+  ...Object.fromEntries(Object.entries(WHEN_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: threeOf(t), source: 'buy' as const }])),
+  ...Object.fromEntries(Object.entries(SUPER_CHARGE).map(([id, t]) => [id, { id: id as DynActionId, charge: threeOf(t), source: 'buy' as const }])),
 };
 
 export const clampLevel = (n: number): number => Math.max(1, Math.min(MAX_LEVEL, Math.round(n)));
@@ -101,4 +115,19 @@ export function atLevel(a: DynActionDef, level: number): DynActionDef {
   if (out.ward) out.ward.dur = +(a.ward!.dur * k).toFixed(2);
   if (out.boost) out.boost.dur = +(a.boost!.dur * k).toFixed(2);
   return out;
+}
+
+/** what Master Corvin's lesson to the former level 5 cost (the lessons of the levels 4 and 5 were 30 and 60 coins from day 6: NC-11, journal Passe SK4). A skill that reached the former level 5 was bought
+ *  by a lesson (the treatise stopped at 4, the training and a challenge at 3): taken back to the one cap (the operator's NV-1) it is given that price again, the one level it loses in power (×1.4 to ×1.3). A
+ *  former level 4 loses nothing: its ×1.3 and its charge time are the new level 3's to the digit */
+export const FORMER_FIFTH_LESSON = 60;
+/** an older save's levels read at the one cap (journal Passe CC19): every level above `MAX_LEVEL` taken down to it, the coins to give back returned (60 for each skill that stood at the former level 5) */
+export function capSavedLevels(levels: Record<string, number>): number {
+  let back = 0;
+  for (const [id, lv] of Object.entries(levels)) {
+    if (!(lv > MAX_LEVEL)) continue;
+    if (lv >= 5) back += FORMER_FIFTH_LESSON;
+    levels[id] = MAX_LEVEL;
+  }
+  return back;
 }

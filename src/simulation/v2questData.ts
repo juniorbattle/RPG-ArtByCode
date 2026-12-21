@@ -1,5 +1,6 @@
 import type { GameState, PlaceId, SlotId } from './state';
 import type { TextKey } from '../narrative/text';
+import { MAX_LEVEL } from '../combat/skills';
 
 /** The town's quests' data (the operator's GP-09, journal Passe GP2; the rules: src/simulation/v2quests.ts): a leaf module, imported by the gear and the duel
  *  without the action table. Pure. */
@@ -36,8 +37,10 @@ export const QUEST = {
   herbsPrice: 5, treatisePrice: 15, sharpsPrice: 15,
   /** the draught: health added to the next bout or challenge (once) */
   draughtHp: 45,
-  /** the treatise: a skill one level up, past the training's cap, to this level at most */
-  treatiseCap: 4,
+  /** the treatise: a skill one level up, to this level at most. PROVISIONAL (journal Passe CC19): it was « a level past the training's 3, to 4 », a reward that three levels and one cap
+   *  (the operator's NV-1) leave without meaning; until the operator chooses the new reward (options in the hand-over note of that pass) it raises a skill below the cap by one level, as the code did,
+   *  at most to the one cap */
+  treatiseCap: MAX_LEVEL,
   /** a failed quest: the rival's preparation (AC-17: +1 visible Attack point per 25) and the giver's goodwill */
   failPrep: 25, failGoodwill: -10,
   /** a quest done: the giver's goodwill */

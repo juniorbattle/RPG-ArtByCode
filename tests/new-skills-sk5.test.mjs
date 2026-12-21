@@ -70,7 +70,7 @@ test('NK-1 / NK-11 / NK-12: thirty-three skills and the heavy blow (forty-one si
 
 test('NK-2 to NK-10 and NK-15: their numbers in the duel at level 1 (the charge of the skill each is measured against, its price, its effect), the rules\' own, a condition a role', () => {
   const C1 = AD.AUTO_CADENCE, B = AD.AUTO_BRUTE, rl = AU.AUTO_RULES;
-  for (const [id, [, , , , , base]] of Object.entries(NINE)) for (let lv = 1; lv <= 5; lv++) assert.equal(K.chargeTime(id, lv), K.chargeTime(base, lv), `${id} charges as ${base}, level ${lv}`);
+  for (const [id, [, , , , , base]] of Object.entries(NINE)) for (let lv = 1; lv <= 3; lv++) assert.equal(K.chargeTime(id, lv), K.chargeTime(base, lv), `${id} charges as ${base}, level ${lv}`);
   assert.deepEqual(Object.keys(NINE).map((id) => K.chargeTime(id, 1)), [3.0, 3.4, 3.0, 4.25, 3.0, 4.25, 4.25, 3.0, 7.65]);
   // the prices (BN-2): the hexes and Thorn Guard and Flurry 2 points, Remedy, Fury and Rally (a long pause) 3, the Last Stand an ultimate 4; no gap, no stock, no breath
   const s = Object.fromEntries(Object.keys(NINE).map((id) => [id, AD.autoSkill(id, 1)]));
@@ -328,7 +328,7 @@ test('NK-13: the words in English and in French (names, roles, descriptions buil
   assert.equal(hit('q_last'), 't4'); assert.equal(R.blowRecipe('q_last', 'skill', 'ren').id, 'q_last', 'a drawing of its own since journal Passe VX25');
   assert.deepEqual([SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_remedy', family: 'support' }, 5)[0].id, SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_thorns', family: 'defensive' }, 5)[0].id], ['s1', 'k_iron']);
   // the guide says where they come from and what they do (the chapters' own sentences)
-  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6, lday: S.LESSON.day, pnext: S.lessonPrice(4), plast: S.lessonPrice(5) });
+  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6 });
   assert.match(g, /On the training ground Master Corvin sells fourteen skills, spells, supports and eight that count more in their moment, two more are drilled on the practice sand, and Corra Dunmere, beaten in a challenge, teaches the Last Stand\./);
   assert.match(EN['tut.ch.duel.body'], /A hex puts one on the opponent without a blow; a remedy cures yours\./);
   assert.match(FR['tut.ch.prepare.body'], /Corra Dunmere/); assert.match(FR['tut.ch.duel.body'], /sort|maléfice/i);

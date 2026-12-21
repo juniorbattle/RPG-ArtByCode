@@ -52,7 +52,7 @@ test('the sheets of the DB7 sheet: Ren at the start, the seven rivals, their gro
   assert.deepEqual([ST.stageOf(2), ST.stageOf(5), ST.stageOf(6), ST.stageOf(8), ST.stageOf(10, true), ST.stageOf(9)], [0, 0, 1, 1, 2, 1]);
   // the light attack 1 % of a bar of 600 (DB5-5), the Thrust 20 % (DB5-1); a skill by its charge time at level 1, its level's power over it
   assert.deepEqual([ST.POWER.light, ST.POWER.thrust], [6, 120]);
-  assert.equal(ST.skillPower('t4', 1), 120); assert.equal(+ST.skillPower('t4', 5).toFixed(6), 168);
+  assert.equal(ST.skillPower('t4', 1), 120); assert.equal(+ST.skillPower('t4', 3).toFixed(6), 156); // ×1.3 at the top of the three levels (journal Passe CC19: 168 at the former level 5)
   assert.equal(+ST.skillPower('t1', 1).toFixed(6), +(120 * K.chargeTime('t1', 1) / K.chargeTime('t4', 1)).toFixed(6));
   // the formula: x1 at equal stats, x4/3 at twice the Defence, x2/3 at half; never zero
   assert.equal(ST.hitFactor(10, 10), 1); assert.equal(ST.hitFactor(20, 10), 4 / 3); assert.equal(ST.hitFactor(5, 10), 2 / 3); assert.ok(ST.hitFactor(1, 100) > 0);
@@ -73,9 +73,9 @@ test('a duel\'s numbers come from both fighters\' stats: health, every blow by t
   assert.equal(a.light.resist, +(0.5 * 10 / O.end).toFixed(2)); assert.equal(a.m_slash.resist, +(6 * 10 / R.end).toFixed(2));
   // the charge: each skill's time at its level x 10 / Speed
   for (const t of d.tiers.slice(1)) assert.equal(t.at, +(K.chargeTime(t.id, 1) * 10 / R.viv).toFixed(3), t.id);
-  // a level raises a skill's power: the Thrust at level 3
+  // a level raises a skill's power: the Thrust at level 3, ×1.3 since the three levels of journal Passe CC19
   const l3 = duel('orla', { ren: R, kit: { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: 1, t4: 3, d1: 1, s1: 1, heavy: 1 } } });
-  assert.equal(l3.data.actions.t4.damage, Math.round(120 * 1.2 * k(R.atk, O.def)));
+  assert.equal(l3.data.actions.t4.damage, Math.round(120 * 1.3 * k(R.atk, O.def)));
   // the stage: Marek in the final
   assert.equal(duel('marek', { stage: 2 }).data.fighters.marek.maxHp, 2275);
   // a state's shares on top: an injury on Ren's health, a rival's preparation on its blows, the night's tampering
@@ -220,7 +220,7 @@ test('the pages read the stats (DB7-7): the gear page Ren\'s five, the skills pa
   assert.deepEqual([n.atk, n.def, n.end, n.viv], [x.atk, x.def, x.end, x.viv]);
   assert.deepEqual(P.STAT_IDS.slice(0, 5), ['hp', 'atk', 'def', 'end', 'viv']);
   // the duel played by the computer's power since lot 2 (journal Passe LC3): its own table (src/combat/autoData.ts)
-  for (let lv = 1; lv <= 5; lv++) assert.equal(P.skillFigures(st, 't4', lv).power, +(AD.autoPower('t4', lv) * AD.AUTO_CADENCE.power * AD.AUTO_BRUTE.usePower).toFixed(1)); // at the common cadence (SY-03), ×1.2 under the model (PB-1)
+  for (let lv = 1; lv <= 3; lv++) assert.equal(P.skillFigures(st, 't4', lv).power, +(AD.autoPower('t4', lv) * AD.AUTO_CADENCE.power * AD.AUTO_BRUTE.usePower).toFixed(1)); // at the common cadence (SY-03), ×1.2 under the model (PB-1)
   assert.equal(P.skillFigures(st, 'd1', 1).power, 0, 'a ward has no power');
   // the match sheet: both fighters as the duel builds them (src/combat/autoMatch.ts autoBoutOf), side by side
   // (since GP-12 the next bout's, its form of the day said on the day: src/combat/autoMatch.ts autoNextBout)

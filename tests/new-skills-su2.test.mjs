@@ -55,7 +55,7 @@ test('SU-1 / SU-2 / SU-8: five skills of the rank super, each its role, its pric
     assert.equal(info.teacher, undefined, `${id}: sold, not taught (the second route, by a challenge, is left « à déterminer », SU-8)`);
     assert.equal(T.skillName(id), en, id); assert.equal(inFrench(() => T.skillName(id)), fr, id);
     assert.equal(K.chargeTime(id, 1), K.SUPER_CHARGE[id][0], `${id} level 1`);
-    assert.ok([1, 2, 3, 4, 5].every((lv) => K.chargeTime(id, lv) < K.chargeTime(id, Math.max(1, lv - 1)) || lv === 1), `${id}: a higher level charges faster`);
+    assert.ok([1, 2, 3].every((lv) => K.chargeTime(id, lv) < K.chargeTime(id, Math.max(1, lv - 1)) || lv === 1), `${id}: a higher level charges faster`);
   }
   // 46 skills and the heavy blow: forty-one, the five of these supers
   assert.equal(Object.keys(SB.SKILL_BOOK).length, 47);
@@ -77,8 +77,9 @@ test('SU-1 / SU-2 / SU-8: five skills of the rank super, each its role, its pric
 
 test('SU-3 to SU-7: the numbers of the five, the rules\' own, one condition a role', () => {
   assert.deepEqual(AU.AUTO_RULES.supers, { needHit: false, rend: { k: 0.5, dur: 12 }, winded: { k: 0.4, dur: 12 }, hobble: { dur: 14 }, crack: { dur: 14 }, daze: { freeze: 5.5 } });
-  assert.deepEqual(Object.fromEntries(Object.keys(FIVE).map((id) => [id, [1, 2, 3, 4, 5].map((lv) => K.chargeTime(id, lv))])), {
-    b_rend: [4.6, 4.3, 3.95, 3.7, 3.4], b_wind: [4.2, 3.9, 3.6, 3.35, 3.1], b_hobble: [4, 3.7, 3.45, 3.2, 2.95], b_crack: [4.4, 4.1, 3.8, 3.5, 3.25], b_daze: [6.6, 6.15, 5.7, 5.3, 4.9] });
+  assert.deepEqual(Object.fromEntries(Object.keys(FIVE).map((id) => [id, [1, 2, 3].map((lv) => K.chargeTime(id, lv))])), {
+    // the three levels of journal Passe CC19 (the former level 1, halfway between the former 2 and 3, the former 4; the table K.SUPER_CHARGE keeps the five they were measured on)
+    b_rend: [4.6, 4.15, 3.7], b_wind: [4.2, 3.75, 3.35], b_hobble: [4, 3.6, 3.2], b_crack: [4.4, 3.95, 3.5], b_daze: [6.6, 5.95, 5.3] });
   // the Hamstring cannot be dodged and the Guardbreaker goes through a guard (the blow that breaks them must land); the Concussion waits long
   assert.equal(AD.autoSkill('b_hobble', 1).undodge, true); assert.equal(AD.autoSkill('b_crack', 1).pierce, true);
   // the prices (BN-2, BN-6): a super 3 points, the Concussion, which waits long, one more

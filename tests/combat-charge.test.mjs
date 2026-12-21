@@ -39,13 +39,13 @@ test('the tiers (journal Passe CH1): a tap the light attack, then the four skill
   assert.deepEqual(d.tiers.map((t) => t.at), [0, 3, 3.4, 4.25, 7.65]);
   assert.deepEqual(d.tiers.map((t) => t.ap), [0, 2, 2, 3, 4]);
   assert.ok(!d.tiers.some((t) => t.id === 'heavy'), 'no tier of its own for the heavy attack');
-  // the levels change the order: Rampart at level 1 (3.0 s) behind Flash cut at level 5 (3.0 x 0.85 = 2.55 s); the Thrust at level 3 (7.4 x 0.85)
-  const k = V.v2DuelData('marek', { seed: 1, playerName: 'R', opponentName: 'M', kit: { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: 5, t4: 3, d1: 1, s1: 1 } } });
-  assert.deepEqual(k.tiers.map((t) => [t.id, t.at]), [['light', 0], ['t1', 2.55], ['d1', 3], ['s1', 4.25], ['t4', 6.3]]);
-  // the heavy attack brought: a skill of 1 AP at 2 s x 0.85, shorter by level (level 3: 1.7 x 0.85)
+  // the levels change the order: Rampart at level 1 (3.0 s) behind Flash cut at level 3 (2.75 s, three levels since journal Passe CC19); the Thrust at level 2 (6.65 s)
+  const k = V.v2DuelData('marek', { seed: 1, playerName: 'R', opponentName: 'M', kit: { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: 3, t4: 2, d1: 1, s1: 1 } } });
+  assert.deepEqual(k.tiers.map((t) => [t.id, t.at]), [['light', 0], ['t1', 2.75], ['d1', 3], ['s1', 4.25], ['t4', 6.65]]);
+  // the heavy attack brought: a skill of 1 AP at 2 s x 0.85, shorter by level (level 3: 1.35 s since journal Passe CC19)
   const h = duel('marek', HK);
   assert.deepEqual(h.tiers.map((t) => [t.id, t.at, t.ap]), [['light', 0, 0], ['heavy', 1.7, 1], ['d1', 3, 2], ['t1', 3.4, 2], ['s1', 4.25, 3]]);
-  assert.equal(duel('marek', { ...HK, levels: { ...HK.levels, heavy: 3 } }).tiers[1].at, 1.45);
+  assert.equal(duel('marek', { ...HK, levels: { ...HK.levels, heavy: 2 } }).tiers[1].at, 1.5);
   // a tie keeps the slots' order; no floor any more (the old one: 0.25 s after the heavy's tier)
   const tie = C.chargeTiers(['t2', 't1'], { t1: 4, t2: 4 }, d.data);
   assert.deepEqual(tie.map((t) => t.id), ['light', 't2', 't1']);
@@ -214,14 +214,15 @@ test('the K.O. ends the duel and the charge with it, unlaunched (V2-2, journal P
 
 test('a level per skill (AV-8): its power and its charge time; no level of the player (PROJECT § 7)', () => {
   const base = D.DYNAMIC_DATA.actions.t4;
-  for (let lv = 1; lv <= 5; lv++) {
+  assert.deepEqual([...K.LEVEL_POWER], [1, 1.15, 1.3], 'NV-1: three levels, wider steps'); assert.equal(K.MAX_LEVEL, 3);
+  for (let lv = 1; lv <= K.MAX_LEVEL; lv++) {
     const a = K.atLevel(base, lv);
-    assert.equal(a.damage, Math.round(base.damage * (1 + 0.1 * (lv - 1))));
+    assert.equal(a.damage, Math.round(base.damage * K.LEVEL_POWER[lv - 1]));
     assert.ok(K.chargeTime('t4', lv) <= 10 && K.chargeTime('t4', lv) >= 5);
     if (lv > 1) assert.ok(K.chargeTime('t4', lv) < K.chargeTime('t4', lv - 1));
   }
-  assert.equal(K.clampLevel(9), 5); assert.equal(K.clampLevel(0), 1);
-  assert.equal(K.atLevel(D.DYNAMIC_DATA.actions.d1, 3).ward.dur, +(6 * 1.2).toFixed(2));
+  assert.equal(K.clampLevel(9), 3); assert.equal(K.clampLevel(0), 1);
+  assert.equal(K.atLevel(D.DYNAMIC_DATA.actions.d1, 3).ward.dur, +(6 * 1.3).toFixed(2));
   assert.throws(() => K.chargeTime('nope', 1), /no skill/);
   const st = G.makeV2(G.newGame(1842, 'Ren'));
   assert.ok(!('level' in st.player), 'no level of the player');

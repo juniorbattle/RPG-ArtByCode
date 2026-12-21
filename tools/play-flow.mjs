@@ -62,7 +62,7 @@ try {
   // the version 2: the match sheet first (lot V9, P6), its four skills kept
   if (V2) {
     const sheet = await page.evaluate(() => document.querySelector('.pm-overlay .pm-card')?.textContent ?? '');
-    check(sheet.includes(FOE[day]) && /Enter the arena with these four|Entrer dans l’arène avec ces quatre/.test(sheet), 'the match sheet names the opponent');
+    check(sheet.includes(FOE[day]) && /Enter the arena with these|Entrer dans l’arène avec celles-ci/.test(sheet), 'the match sheet names the opponent');
     // Enter enters the arena from any line of the sheet (journal Passe UM11)
     await page.evaluate(() => document.activeElement?.blur?.() ?? 0); await page.focus('.pm-glist .pm-btn'); await page.keyboard.press('Enter');
   }

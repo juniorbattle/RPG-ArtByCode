@@ -172,7 +172,8 @@ test('the numbers of the decision: seeds 1..50 give Passe V2B1\'s wounds a game,
   // (0.16 against 0.64 with the stock of uses of the operator's NK-20, journal Passe SK6)
   // (0.1 against 1.14 with the action points, journal Passe CC10)
   // (0.1 against 0.36 with RC-2 and the critical hit, journal Passe CC11)
-  assert.equal(+reference.rates.playerInjured.toFixed(2), 0.1);
+  // (0.12 against 0.1 with the three levels of the operator's NV-1, journal Passe CC19: the rivals' levels 2 and 3 of the bracket and the final are ×1.15 and ×1.3 where they were ×1.1 and ×1.2; the race is not refitted, lot L4's)
+  assert.equal(+reference.rates.playerInjured.toFixed(2), 0.12);
   assert.ok(reference.rates.playerInjured < idle.rates.playerInjured, 'the player who prepares the duel is wounded less often than the idle one');
   assert.ok(prepared.eventCounts['healer-offer'] > 0 && idle.eventCounts['healer-offer'] > 0, 'the healer still writes to the wounded');
 });

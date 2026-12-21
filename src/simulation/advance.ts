@@ -5,6 +5,7 @@ import { ACTIONS, type Action, type ActionDef } from './actions';
 import { endSlot } from './slot';
 import { initialState, CONTENT_ID } from './content';
 import { PLANS_PER_RIVAL, playerMatch } from '../tournament/pool';
+import { capSavedLevels } from '../combat/skills';
 import { PLAYER_ID, RIVALS } from '../narrative/roster';
 import { computePulse } from '../tournament/pulse';
 import { inEnglish, refOf, tx, type TextRef } from '../narrative/text';
@@ -160,6 +161,9 @@ export function deserialize(text: string): GameState {
   // game has no such kit and is read as it was
   if (st.v2?.kit && !(st.v2.kit.levels.heavy > 0)) st.v2.kit.levels.heavy = 1;
   if (st.v2?.kit) heavyOutOfFour(st.v2.kit);
+  // a version 2 game saved with five levels of skill (the operator's NV-1 « Trois niveaux… un seul plafond », journal Passe CC19): every level above the one cap taken down to it, a skill that stood at
+  // the former fifth level (bought by a lesson of 60 coins) given that price back; a game with no skill past the cap is untouched, its fingerprint the same
+  if (st.v2?.kit) { const back = capSavedLevels(st.v2.kit.levels); if (back > 0) st.player.coins += back; }
   // a version 2 game saved while a challenge won counted for the vigour: counted again on the tournament's bouts won alone (the operator's GP-14 « La vigueur pour
   // les combats du tournoi seulement (décision A3 : précise DB7-4) », journal Passe GP2); the health a challenge gave is the rule's to take back
   // (written only when it differs: a game without a win keeps no field, its fingerprint the same before and after a reload)

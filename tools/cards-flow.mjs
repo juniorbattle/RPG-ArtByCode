@@ -1,8 +1,8 @@
 // The winner's card in a browser (the operator's CL-2, journal Passe CV1; src/simulation/v2cards.ts, src/ui/cardsPage.ts): a new game's first bout (day 2's afternoon) played
 // in the arena page, the result page's cards (a row of tiles, « Decide later »), the card taken at the keyboard, at a fake pad, or left for the list; Node replays the actions the
 // pages applied (the arena's own outcome included) and finds the same fingerprint.
-//   node tools/cards-flow.mjs <outDir> <keys|later|pad> [seed=9]   (DEV server: BASE_URL, W / H, CHROME_PATH / CHROME_ARGS / READY_MS as tools/play-flow.mjs;
-//   PAGE_LANG=fr: every page in French, the texts read from the game's own French table; seed 9 wins day 2's bout of a new game since the race fitted last)
+//   node tools/cards-flow.mjs <outDir> <keys|later|pad> [seed=3]   (DEV server: BASE_URL, W / H, CHROME_PATH / CHROME_ARGS / READY_MS as tools/play-flow.mjs;
+//   PAGE_LANG=fr: every page in French, the texts read from the game's own French table; seed 3 wins day 2's bout of a new game (seed 9 no longer does, with or without the three levels: journal Passe CC19))
 //   keys:  Right moves to the second tile, Enter takes it, « Back to the city » then leaves; the number key 3 taking the purse in a second run is not played here (the tiles' keys are
 //          the page's own: tests/v2-cards.test.mjs reads them in the source)
 //   later: Esc on the result page leaves the cards waiting; the town's list (Q) holds them first, under their own title, and a line there takes one
@@ -14,7 +14,7 @@ import { createServer } from 'vite';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
-const [outDir, mode, seedS = '9'] = process.argv.slice(2);
+const [outDir, mode, seedS = '3'] = process.argv.slice(2);
 if (!outDir || !['keys', 'later', 'pad'].includes(mode)) throw new Error('usage: node tools/cards-flow.mjs <outDir> <keys|later|pad> [seed]');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/', W = +(process.env.W || 1280), H = +(process.env.H || 720), READY = +(process.env.READY_MS || 600000);
 const LANG = process.env.PAGE_LANG === 'fr' ? 'fr' : 'en';
@@ -140,7 +140,7 @@ try {
     check(JSON.stringify(st.v2.cards.stats) !== '{}' || taken.startsWith('skill:') || taken.startsWith('purse:'), 'its effect is kept');
     const after = await page.evaluate(() => ({ tiles: document.querySelectorAll('.pm-cardrow .cd-tile').length, foot: [...document.querySelectorAll('.pm-overlay .pm-foot button')].map((x) => x.textContent.trim()), slot: document.querySelector('.pm-cards-slot')?.textContent ?? '', active: document.activeElement?.textContent ?? '' }));
     const backLabel = await T('ui.arena.back');
-    check(after.tiles === 0 && after.foot.length === 1 && after.foot[0].includes(backLabel) && /Enter|⏎|A/.test(after.foot[0]), `the cards leave, the foot says « ${after.foot[0]} »`);
+    check(after.tiles === 0 && after.foot.length === 1 && after.foot[0].includes(backLabel) && /Enter|Entrée|⏎|A/.test(after.foot[0]), `the cards leave, the foot says « ${after.foot[0]} »`);
     check(after.slot.length > 10, `the page says what was taken: ${after.slot.trim().slice(0, 80)}`);
     check(after.active.includes(backLabel), 'the back button has the keyboard');
     await page.screenshot({ path: path.join(outDir, `${mode}-2-taken.png`) });

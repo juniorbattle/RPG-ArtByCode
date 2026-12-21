@@ -4,6 +4,7 @@ import type { ActionDef } from './actions';
 import type { Emit } from './advance';
 import { isV2 } from './v2';
 import { STAT_CARDS, cardGain, type CardStat } from '../combat/stats';
+import { MAX_LEVEL } from '../combat/skills';
 import { skillName, tx, type TextKey } from '../narrative/text';
 
 /** The winner's card (the operator's CL-2 « Version légère : deux cartes par victoire (stat, niveau de compétence, bourse) », the sheet
@@ -22,10 +23,10 @@ export interface V2CardOffer { day: number; foe: string; stage: string; cards: V
 export interface V2Cards { offers: V2CardOffer[]; taken: string[]; stats: Partial<Record<CardStat, number>> }
 
 /** the offer's numbers (« proposés », measured: briefs/combat-auto.md § 45): `offered` the cards drawn after a win, `picks` how many of them the player takes, `purse`
- *  the purse card's coins as a share of the bout's own purse, `levelCap` the level a skill card cannot take a skill beyond (the training's, `TRAIN_CAP`: the levels above
- *  are Master Corvin's lessons), `stages` the bouts that offer (not the final, which no bout follows) */
+ *  the purse card's coins as a share of the bout's own purse, `levelCap` the level a skill card cannot take a skill beyond (the one cap of the three levels, `MAX_LEVEL`: the operator's NV-1,
+ *  journal Passe CC19; Master Corvin's lessons of the levels above are gone), `stages` the bouts that offer (not the final, which no bout follows) */
 export const CARD_RULES = {
-  offered: 3, picks: 1, purse: 0.5, levelCap: 3,
+  offered: 3, picks: 1, purse: 0.5, levelCap: MAX_LEVEL,
   /** a challenge won in town offers this many cards of stats alone (the operator's CV-3 « Aussi les défis gagnés en ville », his note « mais uniquement 3 cartes de la famille des
    *  stats », journal Passe CV3): a challenge already gives its own skill and stake */
   challengeOffered: 3,

@@ -63,7 +63,7 @@ test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap
   assert.deepEqual([AD.AUTO_WEAPONS['training-sword'].hits, AD.AUTO_WEAPONS['imported-blade'].hits, AD.AUTO_WEAPONS['duelist-sabre'].hits], [[0.85, 0.85], [0.8, 0.8], [0.47, 0.47, 0.47]], 'the weapons (journal Passe BE1)');
   assert.equal(SK.SKILLS.heavy.charge[0], 1.7); assert.equal(SK.SKILLS.t4.charge[0], 7.65);
   assert.equal(AD.AUTO_SKILLS.k_sunder.powerK, 1.6, 'Breach ×1.6 at T3 of the action points (journal Passe CC13; ×0.6 at AC-12\'s test before, journal Passe BL1)');
-  for (let lv = 1; lv <= 5; lv++) {
+  for (let lv = 1; lv <= SK.MAX_LEVEL; lv++) {
     const ren = AD.autoRen(ST.REN_BASE, { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: lv, t4: lv, d1: lv, s1: lv, heavy: lv } }, { weapon: 'imported-blade' });
     assert.deepEqual([ren.light.kind, ren.light.hits.length, ren.light.gap], ['light', 3, 0.32 * C.gap]);
     assert.ok(ren.light.charge === 1.25 && !('ap' in ren.light) && !('price' in ren.light), 'the light attack 1.25 s (BN-1), three hits at most (RC-1: tests/combat-pa.test.mjs), no price');

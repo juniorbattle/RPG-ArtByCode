@@ -1,6 +1,6 @@
 import { AUTO_RULES, autoDuel, type AutoAction, type AutoBrain, type AutoCond, type AutoEffect, type AutoFamily, type AutoFighter, type AutoGearFx, type AutoInflict, type AutoResult, type AutoRole, type AutoStateId, type AutoStyle } from './auto';
 import { POWER, RIVAL_SHEETS, type FighterStats, type Stage } from './stats';
-import { LEVEL_POWER, SKILLS, clampLevel, type Times } from './skills';
+import { LEVEL_POWER, SKILLS, clampLevel } from './skills';
 
 /** The duel played by the computer: its own data (lot 1 of the first redesign, briefs/combat-auto.md § 17.3; the same tables for every fighter since lot 1 of
  *  the second, § 26, journal Passes SY1 / SY2). The fighters of the duel of before (src/combat/v2duel.ts, profiles.ts, dynamic.ts) are left as they are for
@@ -65,7 +65,7 @@ export interface AutoSkillDef {
   ward?: AutoEffect;
   boost?: AutoEffect;
   /** its charge times by level when they are not the catalogue's */
-  charge?: Times;
+  charge?: readonly number[];
 }
 /** a skill's weight on the gauge, in blows of the default count (RY-3): two light hits (the skills fill it more, DB-5), × its gaugeK (a breaker) */
 const GAUGE_SKILL = 2, BREAKER = 1.5;

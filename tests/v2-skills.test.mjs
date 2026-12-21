@@ -26,7 +26,7 @@ test('the catalogue: twelve skills and the heavy attack (journal Passe CH1), sin
   const all = Object.keys(SB.SKILL_BOOK), sigs = Object.values(SB.SIGNATURES), ids = all.filter((id) => !sigs.includes(id));
   assert.equal(all.length, 47, `${all.length} skills and the heavy attack (forty-six since the five supers of journal Passe SU2)`); assert.equal(sigs.length, 7);
   // a signature is a rival\'s attack, its numbers the duel played by the computer\'s (tests/skill-structure.test.mjs); the three-button duel never carries it
-  for (const id of sigs) { assert.equal(SB.SKILL_BOOK[id].family, 'offensive'); assert.equal(SB.SKILL_BOOK[id].source, 'challenge'); for (let lv = 2; lv <= 5; lv++) assert.ok(K.chargeTime(id, lv) < K.chargeTime(id, lv - 1), id); }
+  for (const id of sigs) { assert.equal(SB.SKILL_BOOK[id].family, 'offensive'); assert.equal(SB.SKILL_BOOK[id].source, 'challenge'); for (let lv = 2; lv <= 3; lv++) assert.ok(K.chargeTime(id, lv) < K.chargeTime(id, lv - 1), id); }
   assert.deepEqual({ ...SB.SKILL_BOOK.heavy }, { id: 'heavy', family: 'offensive', source: 'start' });
   for (const f of ['offensive', 'defensive', 'support']) assert.ok(ids.filter((id) => SB.SKILL_BOOK[id].family === f).length >= 2, f);
   // the heavy attack costs its AP under the three buttons (1, « proposé »), free under the old scheme
@@ -35,10 +35,11 @@ test('the catalogue: twelve skills and the heavy attack (journal Passe CH1), sin
     const a = SB.skillAction(id), info = SB.SKILL_BOOK[id];
     assert.equal(a.family, info.family, id); assert.ok((id === 'heavy' ? charged.heavy.apCost : a.apCost ?? 0) >= 1, `${id} costs AP (AV-6)`);
     // the charge times trimmed to 0.85 of journal Passe V1's (journal Passe CH1): the heavy attack from 1.7 s, the others from 2 s, none over 8.5 s
-    for (let lv = 1; lv <= 5; lv++) { assert.ok(K.chargeTime(id, lv) >= (id === 'heavy' ? 1.25 : 2) && K.chargeTime(id, lv) <= 8.5, id); if (lv > 1) assert.ok(K.chargeTime(id, lv) < K.chargeTime(id, lv - 1), id); }
+    for (let lv = 1; lv <= 3; lv++) { assert.ok(K.chargeTime(id, lv) >= (id === 'heavy' ? 1.25 : 2) && K.chargeTime(id, lv) <= 8.5, id); if (lv > 1) assert.ok(K.chargeTime(id, lv) < K.chargeTime(id, lv - 1), id); }
   }
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => K.chargeTime('heavy', lv)), [1.7, 1.55, 1.45, 1.35, 1.3]);
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => K.chargeTime('t4', lv)), [7.65, 6.95, 6.3, 5.7, 5.1]);
+  // three levels since journal Passe CC19 (the operator's NV-1): the former level 1, halfway between the former 2 and 3, the former 4
+  assert.deepEqual([1, 2, 3].map((lv) => K.chargeTime('heavy', lv)), [1.7, 1.5, 1.35]);
+  assert.deepEqual([1, 2, 3].map((lv) => K.chargeTime('t4', lv)), [7.65, 6.65, 5.7]);
   // the three ways, and every challenge skill has its teacher
   for (const src of ['start', 'buy', 'train', 'challenge']) assert.ok(ids.some((id) => SB.SKILL_BOOK[id].source === src), src);
   for (const id of ids.filter((x) => SB.SKILL_BOOK[x].source === 'buy')) assert.ok(SB.SKILL_BOOK[id].price >= 30, `${id} is dear`);
@@ -103,7 +104,7 @@ test('drilling on the practice sand: a slot; a base skill learnt at level 1, an 
   st = act(st, { type: 'drillSkill', skill: 't1' });
   assert.equal(st.v2.kit.levels.t1, 2);
   st.slot = 'morning'; st.v2.kit.levels.t1 = 3;
-  refused(st, { type: 'drillSkill', skill: 't1' }, /no higher than level 3/);
+  refused(st, { type: 'drillSkill', skill: 't1' }, /is at level 3, the highest a skill reaches/);
   refused(st, { type: 'drillSkill', skill: 'k_cry' }, /base skills/);
   st.slot = 'evening'; refused(st, { type: 'drillSkill', skill: 't4' }, /closes at dusk/);
 });
@@ -113,7 +114,7 @@ test('a challenge won teaches the fighter\'s skill, then raises it up to level 3
   assert.equal(S.learnFromChallenge(st, 'orla', emit), 'k_cry');
   assert.equal(st.v2.kit.levels.k_cry, 1);
   for (let i = 0; i < 6; i++) S.learnFromChallenge(st, 'orla', emit);
-  // the operator's GP-16 « Les corriger » (journal Passe GP2): the sand teaches up to the training's cap, Master Corvin's lessons beyond; at the cap the fighter
+  // the operator's GP-16 « Les corriger » (journal Passe GP2): the sand teaches up to the one cap (the lessons beyond it are gone since journal Passe CC19); at the cap the fighter
   // teaches nothing more, so the challenge's label names no skill
   assert.equal(S.TRAIN_CAP, 3);
   assert.equal(st.v2.kit.levels.k_cry, S.TRAIN_CAP);
@@ -132,14 +133,14 @@ test('a challenge won teaches the fighter\'s skill, then raises it up to level 3
 });
 
 test('GP-16: a town fighter beaten again from day 6 raises a skill drilled to level 3 no further, and the challenge then promises none; below the cap it is raised', () => {
-  // the defect found in journal Passe GP1: Lucan's Finishing Blow learnt in the first phase, drilled to 3, then a second-phase challenge took it to 4 without a lesson
+  // the defect found in journal Passe GP1: Lucan's Finishing Blow learnt in the first phase, drilled to 3, then a second-phase challenge took it to 4 without a lesson (there is no level 4 any more)
   const st = v2(), events = [], emit = (e) => { events.push(e); return e; };
   assert.equal(S.learnFromChallenge(st, 'lucan', emit), 'n_grace');
   st.v2.kit.levels.n_grace = S.TRAIN_CAP; st.day = 7;
   assert.equal(S.learnFromChallenge(st, 'lucan', emit), null);
-  assert.equal(st.v2.kit.levels.n_grace, S.TRAIN_CAP, 'level 3 kept: the lessons alone go beyond');
+  assert.equal(st.v2.kit.levels.n_grace, S.TRAIN_CAP, 'level 3 kept: nothing goes beyond');
   assert.deepEqual(events.map((e) => e.id), ['skill:learnt'], 'nothing said: nothing taught');
-  assert.deepEqual(P.nextLevel(st, 'n_grace'), { level: 4, by: 'lesson', price: S.lessonPrice(4), day: S.LESSON.day });
+  assert.equal(P.nextLevel(st, 'n_grace'), null);
   // the negative control: at level 2 the second phase raises it, to the cap
   const low = v2(); low.v2.kit.levels.n_grace = 2; low.day = 7;
   assert.equal(S.learnFromChallenge(low, 'lucan', () => {}), 'n_grace'); assert.equal(low.v2.kit.levels.n_grace, 3);
@@ -151,18 +152,9 @@ test('GP-16: a town fighter beaten again from day 6 raises a skill drilled to le
   assert.match(label(at), /\(won: twice back\)$/);
 });
 
-test('GP-16: the day of Master Corvin\'s fifth off (the day after a challenge won, his open lesson), his lessons cost a fifth less too; the list price any other day', () => {
-  const base = v2(); base.place = 'training'; base.slot = 'morning'; base.day = 6; base.v2.kit.levels.t4 = S.TRAIN_CAP; base.player.coins = 100;
+test('GP-16: the day of Master Corvin\'s fifth off (the day after a challenge won, his open lesson) takes a fifth off the skills he sells; the list price any other day (his lessons of the levels 4 and 5 are gone, journal Passe CC19)', () => {
+  const base = v2(); base.place = 'training'; base.slot = 'morning'; base.day = 6; base.player.coins = 100;
   const off = structuredClone(base); off.flags['lesson:6'] = true;
-  const opt = (s) => G.actions(s).find((o) => o.action.type === 'lessonSkill' && o.action.skill === 't4');
-  assert.deepEqual([opt(base).coins, opt(off).coins], [30, 24]);
-  assert.equal(opt(off).label, `Take Master Corvin's lesson in ${T.skillName('t4')} (to level 4; 24 coins)`);
-  assert.equal(P.nextLevel(off, 't4').price, 24, 'the skills page says the price of the day');
-  let s = act(off, { type: 'lessonSkill', skill: 't4' });
-  assert.deepEqual([s.v2.kit.levels.t4, s.player.coins], [4, 76]);
-  s.slot = 'morning'; s.flags['lesson:6'] = true; s = act(s, { type: 'lessonSkill', skill: 't4' });
-  assert.deepEqual([s.v2.kit.levels.t4, s.player.coins], [5, 28], 'level 5: 60 less a fifth');
-  // the same fifth as on the skills he sells, and the event says it
   assert.equal(S.skillPrice(off, 'k_sunder'), Math.round(S.skillPrice(base, 'k_sunder') * 0.8));
   const fame = V2_EVENTS.find((e) => e.id === 'v2-challenge-fame');
   assert.ok(fame.outcomes.every((o) => o.effects.some((x) => x.tomorrow === 'lesson')), 'the day after a challenge won');
@@ -178,7 +170,7 @@ test('the bout takes the player\'s kit: its four skills at their levels, the new
   // since journal Passe DB8: its power (the Thrust's 120 by its charge time at level 1, x 1.1 at level 2) by the formula against the opponent's Defence
   const F = M.foeSheetOf(sh.sides[1].fighters[0], sh.stage);
   const kr = (2 * 10) / (10 + F.def);
-  assert.equal(d.data.actions.k_sunder.damage, Math.round(120 * (K.chargeTime('k_sunder', 1) / K.chargeTime('t4', 1)) * 1.1 * kr));
+  assert.equal(d.data.actions.k_sunder.damage, Math.round(120 * (K.chargeTime('k_sunder', 1) / K.chargeTime('t4', 1)) * 1.15 * kr));
   const r = B.runV2BotDuel(d.data, d.tiers, { skill: 0.7, seed: 9 });
   assert.ok(r.winner, 'a K.O.');
   // levels make a kit stronger: today's four at level 3 beat Marek where level 1 often loses (the bot at 0.5, eight duels)
