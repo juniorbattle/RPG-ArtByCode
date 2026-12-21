@@ -215,7 +215,7 @@ function questStep(st: GameState, at: (place: PlaceId, a: Action) => Action | nu
       if (!due('treatise')) return null;
       if (q.treatise === 'asked') return purse >= QUEST.treatisePrice + spare ? at('lanterns', { type: 'buyTreatise' }) : null;
       if (q.treatise !== 'bought') return null;
-      const four = v2KitOf(st).loadout as string[], best = [...four].filter((k) => levelOf(st, k) > 0 && levelOf(st, k) < QUEST.treatiseCap).sort((a, b) => levelOf(st, b) - levelOf(st, a))[0];
+      const four = v2KitOf(st).loadout as string[], best = [...four].filter((k) => levelOf(st, k) > 0 && levelOf(st, k) < QUEST.treatiseTo).sort((a, b) => levelOf(st, b) - levelOf(st, a))[0];
       return best ? at('training', { type: 'studyTreatise', skill: best }) : null;
     },
     () => (!due('sharps') ? null : q.sharps === 'asked' ? (marksOf(st) === 0 ? at('district', { type: 'askWatch' }) : purse >= QUEST.sharpsPrice + spare ? at('lanterns', { type: 'faceSharps', how: 'pay' }) : null) : q.sharps === 'watch' ? at('lanterns', { type: 'faceSharps', how: 'watch' }) : null),

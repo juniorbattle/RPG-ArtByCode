@@ -3,7 +3,7 @@ import type { ActionDef } from './actions';
 import type { Emit } from './advance';
 import { isV2, v2KitOf } from './v2';
 import { available } from './roles';
-import { learnOrRaise, levelOf } from './v2skills';
+import { levelOf, v2State } from './v2skills';
 import { MAX_LEVEL } from '../combat/skills';
 import { marksOf } from './v2law';
 import { nextBoutOf, scoutTier } from './v2scout';
@@ -21,7 +21,7 @@ export * from './v2questData';
  *  - the quay: the Steel Cargo, rewritten (Tam, Sergeant Hale, Bram: src/simulation/roles.ts askPapers / haul / temper) for what the forge does not sell, the
  *    Wyrmsteel tier beyond the forge's last (src/simulation/v2gear.ts weaponTier);
  *  - the forecourt: Sister Anwen's herbs (Fenwick's river herbs on the quay at night, the draught brewed with her): health in the next bout;
- *  - the training ground: Master Corvin's treatise (bought back from Pip on the festival square, studied with him): a skill one level up, past the training's cap;
+ *  - the training ground: Master Corvin's treatise (bought back from Pip on the festival square, studied with him): a skill taken straight to the one cap, level 3 (the operator's « A : niveau 3 d'un coup », journal Passe CC20);
  *  - the festival square: Lio's card sharps (paid off, or faced with the watch Sergeant Hale lends): Lio's word on each next opponent's plan, the eve of the bout.
  *  A quest is offered by talking to its giver (src/narrative/dialogue.ts onTalk), on its days; it fails at the end of its deadline's slot when its stage is still
  *  among `before`: the giver's goodwill falls and a rival gains (`failRival`, its preparation: AC-17's Attack points). The state is `GameState.quests` (a stage by
@@ -127,7 +127,7 @@ type T = { [K in V2QuestAction['type']]: ActionDef<Extract<V2QuestAction, { type
 const add = (s: GameState, who: string, n: number) => { s.town[who] = clamp((s.town[who] ?? 0) + n, -100, 100); };
 const v2 = (s: GameState): string | null => (isV2(s) ? null : tx('v2.only'));
 /** a skill the treatise can raise: owned, under the treatise's cap (the heavy blow is a base attack: never) */
-const studiable = (s: GameState): string[] => Object.keys(v2KitOf(s).levels).filter((id) => id !== 'heavy' && SKILL_BOOK[id] && levelOf(s, id) > 0 && levelOf(s, id) < QUEST.treatiseCap);
+const studiable = (s: GameState): string[] => Object.keys(v2KitOf(s).levels).filter((id) => id !== 'heavy' && SKILL_BOOK[id] && levelOf(s, id) > 0 && levelOf(s, id) < QUEST.treatiseTo);
 
 export const V2_QUEST_ACTIONS: T = {
   // ---------------------------------------------------------------- Sister Anwen's herbs: Fenwick's river herbs on the quay at night, the draught brewed with her
@@ -170,12 +170,12 @@ export const V2_QUEST_ACTIONS: T = {
   studyTreatise: {
     by: 'corvin',
     list: (s) => (isV2(s) && s.place === 'training' && s.quests.treatise === 'bought' ? studiable(s).map((skill) => ({ type: 'studyTreatise', skill })) : []),
-    label: (s, a) => tx('v2.quest.treatise.studyLabel', { skill: skillName(a.skill), level: levelOf(s, a.skill) + 1 }),
+    label: (_s, a) => tx('v2.quest.treatise.studyLabel', { skill: skillName(a.skill), level: QUEST.treatiseTo }),
     cost: () => 1,
     check: (s, a) => v2(s) ?? available(s, 'corvin') ?? (s.quests.treatise !== 'bought' ? tx('v2.quest.none') : s.slot === 'evening' ? tx('v2.quest.treatise.night')
-      : !studiable(s).includes(a.skill) ? tx('v2.quest.treatise.cap', { cap: QUEST.treatiseCap }) : null),
+      : !studiable(s).includes(a.skill) ? tx('v2.quest.treatise.cap', { cap: QUEST.treatiseTo }) : null),
     apply: (s, a, _r, emit) => {
-      learnOrRaise(s, a.skill, Math.min(MAX_LEVEL, QUEST.treatiseCap));
+      v2State(s).kit.levels[a.skill] = Math.min(MAX_LEVEL, QUEST.treatiseTo);
       s.quests.treatise = 'done'; add(s, 'corvin', QUEST.doneGoodwill);
       emit({ kind: 'action', id: 'quest:treatise:done', cause: 'quest:treatise', visible: true, text: tx('v2.quest.treatise.studyLog', { skill: skillName(a.skill), level: levelOf(s, a.skill) }) });
     },

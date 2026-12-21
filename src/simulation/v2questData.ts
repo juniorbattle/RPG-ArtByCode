@@ -37,10 +37,9 @@ export const QUEST = {
   herbsPrice: 5, treatisePrice: 15, sharpsPrice: 15,
   /** the draught: health added to the next bout or challenge (once) */
   draughtHp: 45,
-  /** the treatise: a skill one level up, to this level at most. PROVISIONAL (journal Passe CC19): it was « a level past the training's 3, to 4 », a reward that three levels and one cap
-   *  (the operator's NV-1) leave without meaning; until the operator chooses the new reward (options in the hand-over note of that pass) it raises a skill below the cap by one level, as the code did,
-   *  at most to the one cap */
-  treatiseCap: MAX_LEVEL,
+  /** the treatise: the skill studied is taken straight to this level, the one cap (the operator's answer on the treatise's reward, 2026-12-21, word for word « A : niveau 3 d'un coup »,
+   *  journal Passe CC20; it replaces « a skill one level up, past the training's cap, to level 4 », which three levels and one cap left without meaning) */
+  treatiseTo: MAX_LEVEL,
   /** a failed quest: the rival's preparation (AC-17: +1 visible Attack point per 25) and the giver's goodwill */
   failPrep: 25, failGoodwill: -10,
   /** a quest done: the giver's goodwill */

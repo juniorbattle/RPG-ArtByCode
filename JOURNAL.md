@@ -1297,6 +1297,20 @@ Question posée à l'opérateur par la séance de coordination ; rien ne s'écri
 
 **Pensée** : quand on resserre une échelle, mieux vaut garder la table mesurée telle quelle et la relire à de nouveaux points (`threeOf`) que la réécrire : l'ancien niveau le plus haut reste exactement ce qu'on a mesuré, et un ancien état se lit sans migration.
 
+## Passe CC20 — La récompense du traité : une compétence directement au niveau 3 (2026-12-21)
+
+**Demande** : l'opérateur a répondu dans la conversation, mot pour mot, « A : niveau 3 d'un coup », à la question laissée ouverte par la Passe CC19 (la récompense de la quête Q-04, le traité de Maître Corvin, une fois les cinq niveaux ramenés à trois). Pas une décision A3 ; aucun changement de `contracts/`.
+
+### Ce qui est construit [OK]
+- **Le traité porte la compétence étudiée directement au niveau 3**, le plafond unique (`QUEST.treatiseTo` = `MAX_LEVEL`, qui remplace `treatiseCap`, provisoire) : d'un niveau 1, deux niveaux d'un coup ; une compétence déjà au niveau 3 n'est pas proposée et l'étude la refuse, avec sa raison (« le traité n'a rien à ajouter à une compétence déjà au niveau 3 »). Le joueur choisit toujours la compétence, comme avant ; la quête garde son chemin (15 pièces à Pip, un créneau, avant la fin du jour 7), son échec (+ 25 de préparation à Vessa) et la bonne grâce de Maître Corvin. La récompense s'écrit dans l'état réel du jeu (`v2State`), jamais dans la copie que rend `v2KitOf`.
+- **Les textes** (anglais et français, mêmes `{slots}`) : la page « En cours », l'étiquette de l'étude (« jusqu'au niveau 3 d'un coup ») et son récit disent le niveau atteint ; le journal et le laboratoire lisent `treatiseTo`. L'épreuve `tools/treatise-options.mjs` garde ses options comme trace (`none` est désormais cette récompense).
+- **Mesure** (graines 101 à 200, 100 parties, course non recalée) : planificateur 32 %, référence 38 %, curieux 63 % des titres, finales 56 / 66 / 70 %, combats gagnés 85,4 / 85,8 / 87,8 % (la mesure de la Passe CC19 pour l'option A : 32 / 37 / 63 %, dans le bruit) ; la course sera recalée au lot L4.
+
+### Preuves
+`npx tsc --noEmit`, `npm test`, `npm run build`, `npm run art:validate` ; `tests/v2-quests.test.mjs` (Q-04 d'un niveau 1 au niveau 3, la compétence au sommet jamais proposée) et `tests/levels-nv1.test.mjs` (`treatiseTo` = plafond, `treatiseCap` disparu).
+
+**Pensée** : une récompense qui s'écrit dans un état doit passer par l'accesseur qui rend l'état lui-même, pas par la lecture qui en rend une copie (le test l'a attrapé avant tout joueur).
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1337,7 +1351,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
-- **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), **le contrat de gameplay § 2 et § 11 non modifié avant sa confirmation dans la conversation (BL-1, BL-3)** ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux : la récompense du traité reste provisoire, trois options mesurées attendent l'opérateur)** ; QT-3 ne l'est pas : chantier à lancer, la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
+- **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), **le contrat de gameplay § 2 et § 11 non modifié avant sa confirmation dans la conversation (BL-1, BL-3)** ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; QT-3 ne l'est pas : chantier à lancer, la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
 - Les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » : son avis n'est pas donné.
 - Le panache : aussi sur les défaites (aujourd'hui oui) ? plus rare, à partir du second geste ? (CV2)
 - L'ouverture : « Sur le parvis » (le jeu) ou « Au parvis » (sa fiche) ? (OV4)

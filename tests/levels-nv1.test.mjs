@@ -1,7 +1,7 @@
 // The three levels of a skill (journal Passe CC19; the operator's NV-1, word for word « B · Trois niveaux, marches élargies (×1,15 puis ×1,3), un seul plafond », read back on the
 // revised simplification fiche https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi, journal Passe CC17; his note on the first fiche: « cinq niveau de progression semble trop important »).
 // Each rule against an oracle written from the decision: the cap, the power of each level, the charge time of each level read from the former scale of five, the one cap of every source,
-// the rivals' levels, an older save at the former levels 4 and 5, the reward of the treatise left provisional.
+// the rivals' levels, an older save at the former levels 4 and 5, the treatise taking a skill straight to the cap (journal Passe CC20).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load.mjs';
@@ -71,10 +71,10 @@ test('NV-1: the duel reads the three levels (power and charge of a skill, the le
   for (const id of Object.values(SB.SIGNATURES)) assert.deepEqual([1, 2, 3].map((lv) => K.chargeTime(id, lv)), [...K.threeOf(K.SIGNATURE_CHARGE[id])], id);
 });
 
-test('NV-1: Master Corvin\'s lessons of the levels 4 and 5 are gone, the treatise\'s reward is provisional and stays inside the cap', () => {
+test('NV-1: Master Corvin\'s lessons of the levels 4 and 5 are gone, the treatise takes a skill straight to the cap (the operator\'s A, 2026-12-21)', () => {
   assert.ok(!Object.keys(G.actions(Object.assign(v2(), { place: 'training', day: 9 })).map((o) => o.action.type)).includes('lessonSkill'));
   assert.equal(S.LESSON, undefined); assert.equal(S.lessonPrice, undefined); assert.equal(S.lessonCost, undefined);
-  assert.equal(QD.QUEST.treatiseCap, K.MAX_LEVEL, 'provisional: a skill one level up, at most to the cap (the operator chooses the reward)');
+  assert.equal(QD.QUEST.treatiseTo, K.MAX_LEVEL, 'A: niveau 3 d\'un coup'); assert.equal(QD.QUEST.treatiseCap, undefined);
   for (const t of [EN, FR]) for (const k of Object.keys(t)) assert.ok(!/^v2\.lesson\./.test(k) && k !== 'ui.skill.lesson', k);
 });
 

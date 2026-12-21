@@ -109,17 +109,17 @@ test('Q-03: Sister Anwen\'s herbs — Fenwick\'s river moss on the quay at night
   f = pass(f); assert.equal(f.quests.herbs, 'failed'); assert.equal(f.competitors.ilse.preparation, Math.min(100, ilse + 25));
 });
 
-test('Q-04: Master Corvin\'s treatise — bought back from Pip on the festival square (15) before the end of day 7, studied with him by day (a slot): a skill a level up, to the one cap of 3 at most (PROVISIONAL reward since journal Passe CC19, pending the operator\'s choice)', () => {
+test('Q-04: Master Corvin\'s treatise — bought back from Pip on the festival square (15) before the end of day 7, studied with him by day (a slot): a skill taken straight to level 3, the one cap (the operator\'s « A : niveau 3 d\'un coup », journal Passe CC20)', () => {
   let st = act(at(v2(), 'training', 'morning', 3), { type: 'talk', who: 'corvin' });
   assert.equal(st.quests.treatise, 'asked');
   refused(at(st, 'lanterns', 'morning'), { type: 'buyTreatise' }, /Pip/);
   st = at(st, 'lanterns', 'afternoon'); const c0 = st.player.coins; st = act(st, { type: 'buyTreatise' });
   assert.equal(st.player.coins, c0 - 15); assert.equal(st.quests.treatise, 'bought');
-  st = at(st, 'training', 'morning', 4); st.v2.kit.levels.t1 = 2;
+  st = at(st, 'training', 'morning', 4); st.v2.kit.levels.t1 = 1;
   const offered = G.actions(st).filter((o) => o.action.type === 'studyTreatise').map((o) => o.action.skill);
   assert.ok(offered.includes('t1') && !offered.includes('heavy'), offered.join());
   st = act(st, { type: 'studyTreatise', skill: 't1' });
-  assert.equal(st.v2.kit.levels.t1, 3, 'up to the one cap'); assert.equal(st.quests.treatise, 'done');
+  assert.equal(st.v2.kit.levels.t1, 3, 'from level 1 straight to the cap, two levels at once'); assert.equal(st.quests.treatise, 'done');
   const four = structuredClone(st); four.quests.treatise = 'bought';
   assert.ok(!G.actions(four).some((o) => o.action.type === 'studyTreatise' && o.action.skill === 't1'), 'a skill at the cap of 3: never past it');
   // the deadline: the end of day 7, Vessa strengthened; once bought, the study waits

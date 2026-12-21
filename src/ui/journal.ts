@@ -18,7 +18,7 @@ export function questEntries(s: GameState): QuestEntry[] {
     const st = s.quests[id];
     if (!st) continue;
     const step = questStep(s, id), state = st === 'done' ? 'done' : st === 'failed' ? 'failed' : 'open';
-    out.push({ id, state, title: tx(TITLE[id]), step: step?.text ?? null, place: step ? placeName(step.place, true) : null, deadline: questDeadline(s, id), reward: tx(REWARD[id], { atk: QUEST.wyrmAtk, hp: QUEST.draughtHp, cap: QUEST.treatiseCap }) });
+    out.push({ id, state, title: tx(TITLE[id]), step: step?.text ?? null, place: step ? placeName(step.place, true) : null, deadline: questDeadline(s, id), reward: tx(REWARD[id], { atk: QUEST.wyrmAtk, hp: QUEST.draughtHp, cap: QUEST.treatiseTo }) });
   }
   const rank = { open: 0, done: 1, failed: 2 } as const;
   return out.sort((a, b) => rank[a.state] - rank[b.state]);
