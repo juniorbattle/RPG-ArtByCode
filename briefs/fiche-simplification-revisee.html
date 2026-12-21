@@ -1,0 +1,303 @@
+<title>Fiche d’arbitrages — le kit, les niveaux, l’entraînement</title>
+<meta name="claude:search" content="Fiche de décisions à trois cartes pour un jeu de combat en tournoi : la taille du kit de compétences, le nombre de niveaux de compétence et la progression de l’entraînement. Chaque carte donne le contexte, des options, une recommandation et un champ de note ; les choix sont enregistrés. Page claire en colonne, avec un tableau comparatif par carte. Aussi appelée fiche d’arbitrages ou questionnaire de décision.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); white-space: pre-line; }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.tblw { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 620px; }
+.tbl th, .tbl td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl td:first-child { font-weight: 600; white-space: nowrap; }
+.tbl td.recc { background: var(--rec-soft); }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions de l’opérateur · 21/12/2026 · fiche révisée</span>
+    <h1>Fiche d’arbitrages — le kit, les niveaux, l’entraînement</h1>
+    <p class="lede">Tu as tranché huit cartes de la première fiche et laissé une note sur trois autres. Je les reprends ici à la lumière de tes notes, avec des options refaites ; il n’y a que ces trois cartes. Clique ton choix ; une note est facultative. Rien ne change dans le jeu tant que tu n’as pas répondu.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l’enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <section class="after" aria-labelledby="h-done">
+    <h2 id="h-done">Déjà répondu, rien à refaire</h2>
+    <p>BL-1 « A · La retirer : plus aucune blessure du joueur » · BL-2 « A · Garder les blessures des rivaux » · BL-3 « A · Les retirer » · ET-1 « A · 20 s (poison, saignement, malédiction, paralysie) et 15 s (brûlure, cécité) » · ET-2 « A · Même présence qu’aujourd’hui, par des poses rares et longues » · ET-3 « A · 15 s au moins pour les sorts, force recalée à la construction » · QT-1 « A · Garder quatre quêtes » · QT-2 « A · Une vie maximale permanente en plus (valeur mesurée à la construction) ».</p>
+    <p class="src">Le contrat de gameplay (§ 2 et § 11) cite la blessure du joueur : ta réponse BL-1 est consignée mot pour mot, mais le contrat n’est modifié qu’après ta confirmation dans la conversation. Rien n’est construit avant que cette fiche soit remplie.</p>
+  </section>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne mot pour mot (journal, AGENTS.md, spécification), puis chaque décision devient un petit chantier mesuré. La course (les chances de titre) est recalée une seule fois, au lot L4, avec tous les nombres retenus.</p>
+    <p class="src">Sources : JOURNAL.md (Passes CC13 à CC16), AGENTS.md, briefs/combat-atb-pa.md, la première fiche (briefs/fiche-simplification.html).</p>
+  </section>
+</div>
+
+<script>
+// Fiche révisée : trois cartes, reprises de la première fiche d’après les notes de l’opérateur. `table` : un tableau sous le contexte (colonne `recCol` mise en valeur).
+const GROUPS = [
+  { id: 'kit', title: 'Le kit', sub: 'Ta note : plus d’options, pas tout mesurer, une touche pour les grosses.', fam: 'var(--ronce)', items: [
+    { id: 'KT-1', tag: 'kit · révisée', title: 'Un kit plus large : cinq ou six places, les grosses attaques à part',
+      ctx: 'Ta note, mot pour mot : « il faut pas aussi tout mesurer, le jeu doit etre agreble a jouer avec des options ... d’ou la proposition de 5-6 places... peut etre une touche comme R1 permet d’avoir ascces au attaques super/ultimes ».\nJe te lis ainsi : plus de « deux grosses compétences au plus » mesuré paire par paire ; un kit plus large, dont les supers et les ultimes se lancent à part. Je garde donc la règle d’aujourd’hui, un ultime et un super au plus (SK-2), mais elle devient la nature des places au lieu d’un refus qu’il faut expliquer : quatre places de techniques, une place de super, une place d’ultime. Rien de nouveau à mesurer : aucune paire de supers n’est possible.\nAujourd’hui : quatre places (touches 1 à 4, les quatre directions de la croix, quatre cases à l’écran), un kit de deux techniques, un super et un ultime au mieux. Le catalogue compte 33 techniques, 8 supers, 5 ultimes. À six places, un kit porte quatre techniques, un super et un ultime.\nCe que cela ne change pas : les points d’action. Ils plafonnent à 4, une technique coûte 2, un super 3, un ultime 4, et on en gagne un par coup léger qui touche. Six places donnent plus de choix, pas plus de coups : on choisit mieux, on ne lance pas plus. À la manette, R1 (RB) et L1 (LB) sont libres dans le duel (la croix lance les compétences, X ou RT attaque, B ou LT garde, A esquive, Start pause, Y les réglages).\nCe que cela change partout : la page des compétences et la fiche de match (six cartes au lieu de quatre, les deux grosses à part), la barre du duel (six boutons, dont le super et l’ultime déjà marqués d’un signe), le petit écran 568 × 320 à reprendre, le remappage (deux actions de plus), le tutoriel, le combat d’entraînement, et la course recalée à L4 (le kit est plus riche). Les rivaux gardent leurs kits ; ce sont les mêmes règles, pas la même taille de kit : à confirmer à la construction.',
+      table: { recCol: 2, head: ['', 'A · 4 + 2, un bouton chacune', 'B · 4 + 2, R1 ouvre les grosses', 'C · six places libres', 'D · cinq places'], rows: [
+        ['Les places', '4 techniques + 1 super + 1 ultime', 'Les mêmes six places que A', 'Six places sans rang imposé', '4 techniques + 1 grosse (un super OU un ultime)'],
+        ['Règle SK-2', 'Devient la nature des places', 'Idem A', 'À rouvrir : jusqu’à 2 grosses, paires de supers jamais mesurées', 'Un seul au choix : plus simple que SK-2'],
+        ['Clavier', '1 à 4 les techniques, 5 le super, 6 l’ultime', 'Idem A', '1 à 6, dans l’ordre du kit', '1 à 5'],
+        ['Manette', 'Croix = techniques ; RB = super, LB = ultime (une pression)', 'Croix = techniques ; RB tenue, puis croix haut = super, bas = ultime (deux gestes) ; LB reste libre', 'Croix = places 1 à 4 ; RB tenue + gauche / droite = places 5 et 6', 'Croix = 4 places ; RB = la grosse'],
+        ['Lisibilité', 'La plus directe', 'Un geste de plus pour une grosse, qui coûte 3 à 4 points et ne part presque jamais en rafale ; place gardée pour plus de grosses plus tard', 'La plus libre, la moins claire (quel rang est où ?)', 'Simple, mais une grosse de moins'],
+        ['À mesurer avant', 'Rien (course recalée à L4)', 'Rien (course recalée à L4)', 'Les paires de supers, ce que tu ne veux pas', 'Rien']] },
+      rec: 'B : six places, comme ta note (R1 ouvre les grosses), avec la règle SK-2 gardée telle quelle, donc rien à mesurer. A et B ont les mêmes places : seule la manière de les atteindre diffère, et elle se change sans toucher au duel ; si le geste de plus de B te gêne à l’essai, on passe à A. D est le plus sobre, C demande les mesures que tu ne veux pas faire.',
+      opts: ['A · Six places (4 + 2), un bouton pour chaque grosse (RB le super, LB l’ultime)', 'B · Six places (4 + 2), R1 tenu ouvre les grosses (croix haut = super, bas = ultime)', 'C · Six places libres, deux grosses au plus (paires de supers à mesurer)', 'D · Cinq places : quatre techniques et une grosse au choix', 'E · Garder quatre places'], recIdx: 1,
+      src: 'src/combat/autoData.ts (KIT_RANK_MAX, kitRankFault) ; src/input/pad.ts (DUEL, BTN) ; journal Passes SK2 (SK-2), SU2, CC12 ; ta note sur KT-1 (fiche du 21/12)' },
+  ]},
+  { id: 'niveaux', title: 'Les niveaux de compétence', sub: 'Ta réponse et ta note ne vont pas ensemble : je les reprends.', fam: 'var(--voile)', items: [
+    { id: 'NV-1', tag: 'niveaux · révisée', title: 'Moins de cinq niveaux : lesquels, et que devient le haut de la montée ?',
+      ctx: 'Tu as coché « B · Cinq niveaux, deux marches » et noté : « mais... cinq niveau de progression semble trop important ». Les deux se contredisent ; la case B était ma recommandation. Je lis ta note comme ton avis, et je te laisse confirmer (la dernière option garde les cinq si c’était voulu).\nCe qu’est un niveau : +10 % de puissance par niveau (×1,0 au niveau 1, ×1,4 au niveau 5), une charge plus courte (l’Estoc charge 33 % plus vite au niveau 5), des protections et renforts plus longs. Il ne change plus le nombre d’utilisations (les points d’action l’ont remplacé). Le rang (technique, super, ultime) est une autre chose.\nD’où l’on monte aujourd’hui : l’entraînement aux lices, la carte du vainqueur et le défi gagné s’arrêtent déjà au niveau 3 ; les niveaux 4 et 5 ne viennent que des leçons de maître Corvin (dès le jour 6, un créneau, 30 pièces puis 60) et de la quête du traité (jusqu’au niveau 4). C’est ce « jusqu’à 4 » qui t’avait troublé.\nRéduire les niveaux, c’est donc surtout couper ces deux sources hautes : le haut de la montée de puissance en fin de partie, une dépense de pièces pour les compétences (les pièces servent toujours aux pièces d’équipement de fin de tournoi, à 80–100 pièces, et à l’avance du greffier), et la récompense du traité à choisir de nouveau (un niveau jusqu’au plafond, ou un autre gain permanent : dis-le en note).',
+      table: { recCol: 2, head: ['', 'A · Trois niveaux, marches de +10 %', 'B · Trois niveaux, marches élargies', 'C · Quatre niveaux', 'D · Garder cinq'], rows: [
+        ['Puissance (niveaux 1 / 2 / 3 / 4 / 5)', '×1,0 / 1,1 / 1,2', '×1,0 / 1,15 / 1,3 (le plafond d’un niveau 4 d’aujourd’hui ; chiffres à fixer à la construction)', '×1,0 / 1,1 / 1,2 / 1,3', '×1,0 / 1,1 / 1,2 / 1,3 / 1,4'],
+        ['Plafond de puissance en fin de partie', '−14 % (de ×1,4 à ×1,2)', '−7 % (de ×1,4 à ×1,3)', '−7 %', 'Aucun'],
+        ['Leçons de maître Corvin', 'Retirées', 'Retirées', 'Une seule, le niveau 4 (30 pièces, dès le jour 6)', 'Deux (30 et 60 pièces)'],
+        ['Quête du traité', 'Récompense à choisir de nouveau', 'Récompense à choisir de nouveau', 'Garde son niveau 4', 'Inchangée'],
+        ['Un seul plafond pour toutes les sources', 'Oui, 3', 'Oui, 3', 'Non : 3, puis une marche', 'Non : 3, puis deux marches'],
+        ['Course', 'Recalée à L4', 'Peu touchée, recalée à L4', 'Peu touchée, recalée à L4', 'Inchangée']] },
+      rec: 'B : trois niveaux, un seul plafond pour toutes les sources (l’entraînement, les cartes et les défis y mènent déjà). Je garde l’ampleur d’un niveau 4 d’aujourd’hui en élargissant les marches, pour ne pas perdre presque toute la force de fin de partie. C ne simplifie pas autant (il garde « 3, puis une marche »), A fait perdre le plus.',
+      opts: ['A · Trois niveaux, marches de +10 % (le plafond baisse à ×1,2)', 'B · Trois niveaux, marches élargies (×1,15 puis ×1,3), un seul plafond', 'C · Quatre niveaux (le 4 par une leçon de Corvin ou le traité)', 'D · Garder cinq niveaux, comme j’avais coché'], recIdx: 1,
+      src: 'src/combat/skills.ts (MAX_LEVEL, LEVEL_POWER, BASE_CHARGE) ; src/simulation/v2skills.ts (TRAIN_CAP, LESSON) ; v2cards.ts ; v2questData.ts (treatiseCap) ; journal Passes SK3, SK4, CV1, QE2 ; ta réponse et ta note sur NV-1 (fiche du 21/12)' },
+  ]},
+  { id: 'entrainement', title: 'L’entraînement', sub: 'Ta note : on est dans un RPG, la progression reste bonne.', fam: 'var(--astre)', items: [
+    { id: 'QT-3', tag: 'entraînement · révisée', title: 'L’entraînement : une progression qui reste',
+      ctx: 'Ta note, mot pour mot : « oui mais on est dans un rpg donc le concept de progression reste bon... si il s’entraine il est normal qui surpasse des opposants avec le temps ». Je la lis comme : l’entraînement doit laisser une trace durable, pas seulement servir un combat. (Si je t’avais proposé le contraire, garder pour le prochain combat, c’était pour éviter de faire monter la puissance sans mesure.)\nAujourd’hui : jusqu’à deux séances avant chaque combat (un créneau chacune), +1 à une statistique ou +20 de santé, valable pour le prochain combat seulement ; le reste de ta montée est durable (les victoires +24 de vie maximale, les cartes, l’équipement, les niveaux). Les rivaux, eux, ont déjà une progression qui reste : leur santé et leurs statistiques montent à chaque étape, et leur préparation s’accumule.\nLa taille de l’effet : environ cinq combats par partie, donc au plus une dizaine de séances. Sans plafond, toutes sur l’Attaque, cela ferait jusqu’à +10 points d’une statistique de 10, du même ordre que l’équipement entier (la lame importée +8, un palier de forge +4). Chaque séance coûte un créneau, pris sur le travail, le repérage ou la répétition : la progression a un prix.\nCe que cela change : la quête des herbes (QT-2, que tu as tranchée pour une vie maximale permanente) et la séance de santé deviennent la même famille de gain ; le joueur du laboratoire (le planner) s’entraîne avant chaque combat et monterait, donc la course est recalée à L4 ; la fiche de match montre déjà l’entraînement du rival comme des points d’Attaque, elle montrera celui du joueur de la même façon.',
+      rec: 'A : permanent, avec un plafond par statistique. Chaque séance reste pour toujours (+1 point, ou +20 de vie maximale), deux séances avant chaque combat comme aujourd’hui, et un total plafonné par statistique (de l’ordre de +3, la vie +60 au plus : valeurs mesurées à la construction). On garde l’idée d’un héros qui s’entraîne et dépasse ses adversaires avec le temps, sans qu’un joueur ne puisse tout verser dans une statistique.',
+      opts: ['A · Permanent, avec un plafond par statistique (de l’ordre de +3, la vie +60)', 'B · Permanent, sans autre plafond que les deux séances avant un combat', 'C · Garder pour le prochain combat seulement'], recIdx: 0,
+      src: 'src/simulation/v2gear.ts (TRAIN_MAX, TRAIN_HP, v2Stats) ; src/tournament/lab.ts (le planner s’entraîne) ; journal Passes DB8, DB11, CC15 ; ta note sur QT-3 (fiche du 21/12)' },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  if (it.table) {
+    const t = el('table', { class: 'tbl' });
+    t.append(el('thead', {}, el('tr', {}, ...it.table.head.map((h) => el('th', {}, h)))));
+    t.append(el('tbody', {}, ...it.table.rows.map((r) => el('tr', {}, ...r.map((v, i) => el('td', { class: i === it.table.recCol ? 'recc' : '' }, v.replace(/ (%|s )/g, '\u00a0$1')))))));
+    c.append(el('div', { class: 'tblw' }, t));
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d’un document
+// en cours d’écriture : repris dans l’état, la boucle d’écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l’enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d’arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d’écriture, ou modifié ici il y a moins de 5 s, garde son état local : l’écho du serveur l’écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l’enregistrement perdue : recharge la page.'));
+})();
+</script>
