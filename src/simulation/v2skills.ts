@@ -6,7 +6,7 @@ import { LAST_SKILL, SIGNATURES, SIGNATURE_DAY, SKILL_BOOK, taughtBy } from '../
 import { MAX_LEVEL, chargeTime } from '../combat/skills';
 import { joined, skillName, tx, type TextKey } from '../narrative/text';
 import { sandRefusal } from './v2rivals';
-import { AUTO_SKILLS, autoOrderOf, kitRankFault } from '../combat/autoData';
+import { AUTO_SKILLS, autoOrderOf, KIT_PLACES, kitRankFault } from '../combat/autoData';
 import type { AutoCond } from '../combat/auto';
 
 /** The skills of a version 2 game (lot V2, C4; the operator's decision AV-9 « Achat, entraînement et défi », journal Passe V2): the skills the
@@ -171,13 +171,14 @@ export const V2_SKILL_ACTIONS: { [K in V2SkillAction['type']]: ActionDef<Extract
     cost: () => 0,
     check: (s, a) => {
       if (!isV2(s)) return tx('v2.only');
-      if (!Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) return tx('v2.loadout.four');
+      // one to six different skills (the operator's KT-1 « B · Six places (4 + 2) », journal Passe CC18: four techniques, a super, an ultimate; a place may stay empty)
+      if (!Array.isArray(a.skills) || a.skills.length < 1 || a.skills.length > KIT_PLACES || new Set(a.skills).size !== a.skills.length) return tx('v2.loadout.four');
       // the heavy attack, a base attack of every fighter since SY-02 (A3): never one of the four (SL1-7)
       if (a.skills.includes('heavy')) return tx('v2.loadout.heavy');
       for (const id of a.skills) if (!owns(s, id)) return tx('v2.loadout.notOwned', { skill: SKILL_BOOK[id] ? skillName(id) : id });
-      // one ultimate and one super at most among the four (the operator's SK-2 « Quatre places : une ultime au plus, une super au plus », journal Passe SK2)
+      // a place takes the rank it is for: four techniques, one super and one ultimate at most (SK-2, now the nature of the places: KT-1)
       const fault = kitRankFault(a.skills);
-      if (fault) return tx(fault === 'ultimate' ? 'v2.loadout.ultimate' : 'v2.loadout.super');
+      if (fault) return tx(fault === 'ultimate' ? 'v2.loadout.ultimate' : fault === 'super' ? 'v2.loadout.super' : 'v2.loadout.technique');
       return null;
     },
     apply: (s, a, _r, emit) => {

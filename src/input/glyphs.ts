@@ -65,6 +65,12 @@ export function capOf(f: PadFamily, b: Btn, style: GlyphStyle = 'outline'): { ht
   return { html: `<span class="pad-l">${label}</span>`, shape: 'pill', label };
 }
 
+/** two buttons held together in one cap, the layer's shoulder and the D-pad's direction (the big skills, journal Passe CC18): « R1 + ▲ », a pill whose height is the cap's */
+export function comboCap(f: PadFamily, bs: readonly [Btn, Btn], style: GlyphStyle = 'outline'): { html: string; shape: 'round' | 'pill'; label: string } {
+  const a = capOf(f, bs[0], style), b = capOf(f, bs[1], style);
+  return { html: `${a.html}<span class="pad-l pad-plus">+</span>${b.html}`, shape: 'pill', label: `${a.label} + ${b.label}` };
+}
+
 /** the caps' styles, beside the design system's keycap (src/ui/design/system.ts): the same outline, height and colour; round for a face button */
 export const PAD_CSS = `
 kbd.pad{display:inline-flex!important;align-items:center;justify-content:center;gap:0;vertical-align:middle}
@@ -72,6 +78,7 @@ kbd.pad.round{width:28px;min-width:28px!important;height:28px;padding:0!importan
 kbd.pad.pill{border-radius:13px!important;min-width:40px!important}
 kbd.pad .pad-l{display:block;line-height:26px}
 kbd.pad .pad-s{display:block}
+kbd.pad .pad-plus{padding:0 3px}
 kbd.pad.fill{border-color:transparent!important;color:var(--ds-ink)!important}
 kbd.pad.fill .pad-l{font-weight:700}
 `;

@@ -1,7 +1,7 @@
 // The player's keys (the remapping sheet, journal Passes RM1 / RM2, ten of ten at the recommendation), proven at the keyboard in a browser that does not
 // announce automation. The keys are typed as a real keyboard sends them (the DevTools protocol's key events, trusted, each with its place `code` and the
 // character `key`), a fake gamepad defined before the page's scripts:
-//   1. a fresh profile: nothing kept, today's keys (W walks, the list's cap Q, the controls' twenty-two lines in forty-four slots: walking, ×2, Skip, Pause and, since the
+//   1. a fresh profile: nothing kept, today's keys (W walks, the list's cap Q, the controls' twenty-four lines in forty-eight slots: walking, ×2, Skip, Pause and, since the
 //      hand of journal Passe SL3, the first to the fourth skill on 1 to 4; the duel's rows named as the duel plays them);
 //   2. the controls: Enter on a slot waits for a key, I typed: walk up is I, kept in `cite-du-tournoi.settings`, said on its line; I walks, W no more,
 //      the arrow still (RM-2); the title's line names I;
@@ -42,11 +42,11 @@ const KEY = (n) => t(`key.${n}`);
 const url = (q) => `${BASE}${q}${LQ && !q.includes('lang=') ? LQ : ''}`;
 /** the bare address, which shows the title screen to a person: in French it carries `title=1` (an address with parameters shows none by itself) and the language */
 const TITLE = L === 'fr' ? `${BASE}?title=1${LQ}` : BASE;
-/** the controls' starting keys by line in the page's reading order: each action's two slots, « — » an empty one (the walking's fifteen, then ×2, Skip, Pause, the hand's four) */
+/** the controls' starting keys by line in the page's reading order: each action's two slots, « — » an empty one (the walking's fifteen, then ×2, Skip, Pause, the hand's six) */
 const START = (lay) => [lay === 'azerty' ? 'Z' : 'W', KEY('up'), 'S', KEY('down'), lay === 'azerty' ? 'Q' : 'A', KEY('left'), 'D', KEY('right'), KEY('shift'), '—', 'E', KEY('space'), lay === 'azerty' ? 'A' : 'Q', '—',
-  'M', '—', 'J', '—', 'T', '—', 'K', '—', 'G', '—', 'V', '—', 'H', '—', 'N', '—', 'J', '—', 'L', 'A', KEY('space'), '—', '1', '—', '2', '—', '3', '—', '4', '—'].join(' ');
-/** twenty-two actions, two slots each */
-const SLOTS = 44;
+  'M', '—', 'J', '—', 'T', '—', 'K', '—', 'G', '—', 'V', '—', 'H', '—', 'N', '—', 'J', '—', 'L', 'A', KEY('space'), '—', '1', '—', '2', '—', '3', '—', '4', '—', '5', '—', '6', '—'].join(' ');
+/** twenty-four actions, two slots each */
+const SLOTS = 48;
 const gl = process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=d3d11'];
 const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--lang=en-US', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
 const XBOX = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)';
@@ -142,8 +142,8 @@ try {
   const start = await page.evaluate(() => [...document.querySelectorAll('.pm-slot')].map((x) => x.textContent).join(' '));
   check(start === START('qwerty'), `today's keys in the slots: ${start}`);
   // the duel's rows are named for the duel played by the computer (journal Passes LC3, CO1) and its hand (SL3): the attack's key gives ×2, the dodge's « Skip », 1 to 4 the skills
-  const rowNames = await page.evaluate(() => ['attack', 'dodge', 'pause', 'skill1', 'skill2', 'skill3', 'skill4'].map((a) => document.querySelector(`.pm-keys tr[data-row="${a}"] td`)?.textContent ?? ''));
-  check(rowNames.join('|') === ['set.keys.attack', 'set.keys.dodge', 'set.keys.pause', 'set.keys.skill1', 'set.keys.skill2', 'set.keys.skill3', 'set.keys.skill4'].map((k) => t(k)).join('|'), `the duel's rows: ${rowNames.join(' | ')}`);
+  const rowNames = await page.evaluate(() => ['attack', 'dodge', 'pause', 'skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6'].map((a) => document.querySelector(`.pm-keys tr[data-row="${a}"] td`)?.textContent ?? ''));
+  check(rowNames.join('|') === ['set.keys.attack', 'set.keys.dodge', 'set.keys.pause', 'set.keys.skill1', 'set.keys.skill2', 'set.keys.skill3', 'set.keys.skill4', 'set.keys.skill5', 'set.keys.skill6'].map((k) => t(k)).join('|'), `the duel's rows: ${rowNames.join(' | ')}`);
   check(await page.evaluate(() => !document.querySelector('.pm-keys tr[data-row="guard"]')), 'the guard (the earlier duel) has no line');
   await page.screenshot({ path: path.join(outDir, '1-controls.png') });
 
@@ -245,7 +245,7 @@ try {
   // the duel played by the computer, in the manual mode (the hand's keys do nothing in auto, journal Passe CM2)
   await bout('manual');
   const caps = await page.evaluate(() => ({ x2: document.querySelector('#ah-bar .ah-b.ctl[data-act="speed"] kbd')?.textContent, skip: document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"] kbd')?.textContent, hand: [...document.querySelectorAll('#ah-bar .ah-b.slot .ord kbd')].map((k) => k.textContent).join('') }));
-  check(caps.x2 === 'U' && caps.hand === 'Y234' && caps.skip === undefined, `the HUD's caps are the player's: ×2 ${caps.x2}, the hand ${caps.hand}; no key on « Skip » (journal Passe MA1)`);
+  check(caps.x2 === 'U' && caps.hand === 'Y236' && caps.skip === undefined, `the HUD's caps are the player's: ×2 ${caps.x2}, the hand ${caps.hand}; no key on « Skip » (journal Passe MA1)`);
   check((await speed()) === 1, 'the bout starts at ×1');
   await tap('KeyJ', 'j');
   check((await speed()) === 1, 'J (the old attack key) does not give ×2');

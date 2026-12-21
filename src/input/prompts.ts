@@ -1,5 +1,5 @@
-import { BTN, bindButton, capButton, type Btn, type CapPlace, type PadFamily } from './pad';
-import { capOf, PAD_CSS, type GlyphStyle } from './glyphs';
+import { BTN, bindButton, bindCombo, capButton, type Btn, type CapPlace, type PadFamily } from './pad';
+import { capOf, comboCap, PAD_CSS, type GlyphStyle } from './glyphs';
 
 /** The key caps of the interface as pad buttons (journal Passe MN1): while the pad was the last device used, every `<kbd>` the pages show holds
  *  the button the pad presses for that key in that place (src/input/pad.ts, `capButton`), drawn in the design system's keycap; a keyboard
@@ -54,6 +54,13 @@ export class Prompts {
     if (!this.mode) return;
     // a cap may name its own button (`data-pad-btn="LT"`: the skills page's « Earlier » and « Later »), else its action's, else its key's
     const own = k.dataset.padBtn ? (BTN as Record<string, Btn>)[k.dataset.padBtn] : undefined;
+    // a big skill's cap shows its two buttons, the layer's R1 and the D-pad's direction (journal Passe CC18)
+    const combo = own === undefined && k.dataset.bind ? bindCombo(k.dataset.bind) : null;
+    if (combo) {
+      const c = comboCap(this.mode.family, combo, this.mode.style);
+      k.dataset.txt = k.textContent ?? ''; k.innerHTML = c.html; k.classList.add('pad', c.shape); k.setAttribute('role', 'img'); k.setAttribute('aria-label', c.label);
+      return;
+    }
     const b = own !== undefined ? own : k.dataset.bind ? bindButton(k.dataset.bind, placeOf(k)) : capButton(capKey(k), placeOf(k));
     if (b === null) return;
     k.dataset.txt = k.textContent ?? '';

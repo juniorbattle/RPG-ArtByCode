@@ -40,7 +40,7 @@ test('the texts: in the table, numbers only through slots, every cap known (TU-5
   for (const k of tutKeys.filter((x) => /^tut\.(ch|hint)\./.test(x))) assert.doesNotMatch(EN[k], /\d/, `${k} writes a number: ${EN[k]}`);
   // a key in a text is a cap the gamepad and the keyboard layout redraw, never a letter in the prose
   // [Move] and [Run], the walk's keys and the run, since the remapping (journal Passe RM2, RM-6: the words « the arrow keys », « Shift » became caps that follow)
-  for (const k of tutKeys) for (const m of EN[k].matchAll(/\[([^\]]+)\]/g)) assert.ok(['E', 'Q', 'Menu', 'M', 'Space', 'Enter', 'Back', 'J', 'K', 'L', 'Pause', 'Move', 'Run', 'Left', 'Right', 'C', 'Hand', 'Journal'].includes(m[1]), `${k}: unknown cap [${m[1]}]`);
+  for (const k of tutKeys) for (const m of EN[k].matchAll(/\[([^\]]+)\]/g)) assert.ok(['E', 'Q', 'Menu', 'M', 'Space', 'Enter', 'Back', 'J', 'K', 'L', 'Pause', 'Move', 'Run', 'Left', 'Right', 'C', 'Hand', 'Big', 'Journal'].includes(m[1]), `${k}: unknown cap [${m[1]}]`);
   // an action's cap carries its action (data-bind) and shows the player's key; a fixed key's carries its English name (data-key) and shows its name
   const html = TU.rich('Press [E], then [Menu]; <b>x</b>');
   assert.match(html, /<kbd data-bind="talk" data-cap="hints">E<\/kbd>/);
@@ -323,7 +323,7 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   assert.match(duel, new RegExp(`stunned for ${R.brk.stun} seconds and takes ${R.brk.dmg} times the damage`));
   assert.match(duel, new RegExp(`up to ${pc(R.form)} % either way`));
   assert.doesNotMatch(duel, /riposte|priority|Hold \[J\]/, 'nothing of the duel of before');
-  assert.match(prep, /bring four skills \(a click puts one in a place or takes it out\) and set their order: in a bout you launch them yourself/);
+  assert.match(prep, /bring up to six skills, four techniques, a super and an ultimate \(a click puts one in its place or takes it out\), and set the order of the techniques: in a bout you launch them yourself/);
   assert.doesNotMatch(prep, /let the computer fight|\[C\] sets|uses in stock|heavy blow/, 'no mode, no condition, no stock of uses, no heavy blow in the guide (journal Passe CC11)');
   assert.doesNotMatch(prep + duel, /auto mode|manual mode|A switch there/);
   assert.match(duel, /Leaving a bout before its end loses it\./);

@@ -57,28 +57,28 @@ test('SK-7 / SK-8: each rival\'s signature attack, at its rival\'s numbers (the 
   }
 });
 
-test('SK-2: one ultimate and one super at most among the four; the match sheet\'s action refuses and says why, in English and in French', () => {
+test('SK-2, now the nature of the six places (the operator\'s KT-1, journal Passe CC18): one ultimate, one super and four techniques at most; the match sheet\'s action refuses and says why, in English and in French', () => {
   assert.equal(AD.kitRankFault(['t1', 't4', 'd1', 's1']), null, 'the start kit');
   assert.equal(AD.kitRankFault(['t3', 't4', 'd1', 's1']), null, 'one of each');
   assert.equal(AD.kitRankFault(['t4', 'm_ironfall', 'd1', 's1']), 'ultimate');
   assert.equal(AD.kitRankFault(['t3', 'm_wild', 'd1', 't4']), 'super');
-  assert.deepEqual(AD.KIT_RANK_MAX, { ultimate: 1, super: 1 });
+  assert.equal(AD.kitRankFault(['t1', 'k_cry', 'k_focus', 'd1', 's1', 'k_parry']), 'technique', 'five techniques: the four places of techniques are taken');
+  assert.equal(AD.kitRankFault(['t1', 'k_cry', 'k_focus', 'd1', 't3', 't4']), null, 'four techniques, a super and an ultimate: the six places');
+  assert.deepEqual(AD.KIT_RANK_MAX, { ultimate: 1, super: 1, technique: 4 });
   const st = v2();
   for (const id of ['m_ironfall', 't3', 'm_wild']) st.v2.kit.levels[id] = 1;
-  refused(st, { type: 'setLoadout', skills: ['t1', 't4', 'm_ironfall', 'd1'] }, /^One ultimate at most among your four\.$/);
-  refused(st, { type: 'setLoadout', skills: ['t1', 't3', 'm_wild', 'd1'] }, /^One super at most among your four\.$/);
+  refused(st, { type: 'setLoadout', skills: ['t1', 't4', 'm_ironfall', 'd1'] }, /^One ultimate at most: it has the sixth place\.$/);
+  refused(st, { type: 'setLoadout', skills: ['t1', 't3', 'm_wild', 'd1'] }, /^One super at most: it has the fifth place\.$/);
   const ok = act(st, { type: 'setLoadout', skills: ['t3', 'm_ironfall', 'd1', 's1'] });
   assert.deepEqual(ok.v2.kit.loadout, ['t3', 'm_ironfall', 'd1', 's1']);
-  assert.equal(FR['v2.loadout.ultimate'], 'Une ultime au plus parmi vos quatre.'); assert.equal(FR['v2.loadout.super'], 'Une super au plus parmi vos quatre.');
-  // the skills page (made again for the operator's CM-02 « A · Quatre places et un catalogue », journal Passe CM2) refuses the same, with the same words, says the rule above the four
-  // places and, on each skill that cannot come, why, before any click
+  assert.equal(FR['v2.loadout.ultimate'], 'Une ultime au plus : elle a la sixième place.'); assert.equal(FR['v2.loadout.super'], 'Une super au plus : elle a la cinquième place.');
+  assert.equal(FR['v2.loadout.technique'], 'Quatre techniques au plus : elles ont les quatre premières places.');
+  // the skills page puts a skill in the place of its rank (no refusal to explain: a super replaces the super, a technique asks which technique it replaces when the four are taken) and says
+  // the rule above the places
   const page = fs.readFileSync(path.join(ROOT, 'src/ui/skills.ts'), 'utf8');
-  assert.match(page, /kitRankFault\(next\)/); assert.match(page, /tx\('ui\.sk\.legend'\)/); assert.match(page, /tx\('ui\.sk\.rankTaken'/); assert.match(page, /v2\.loadout\.ultimate/);
-  // journal Passe PV5 (the operator's « Oui, corrige » of the sheet's long line, which made the catalogue's row taller and left one row of tiles): the tile says it short, its detail in full,
-  // right under the name
-  assert.match(page, /tx\('ui\.sk\.rankShort', \{ rank: cap\(tx\(RANK\[skillRank\(id\)\]\)\) \}\)/, 'the tile');
-  assert.match(page, /<p class="nm">\$\{esc\(skillName\(id\)\)\}<\/p>\$\{why \? `<p class="ab sk-why">\$\{esc\(why\)\}<\/p>` : ''\}/, 'the detail');
-  assert.equal(FR['ui.sk.rankShort'], '{rank} déjà portée'); assert.equal(FR['ui.sk.rankTaken'], 'Une {rank} au plus : {name} est à la place {n}.');
+  assert.match(page, /kitPlaces\(ids\(\)\)/); assert.match(page, /tx\('ui\.sk\.legend'\)/); assert.match(page, /tx\('ui\.sk\.replaces'/); assert.match(page, /tx\('ui\.sk\.fullTech'\)/);
+  assert.match(page, /<p class="nm">\$\{esc\(skillName\(id\)\)\}<\/p>\$\{why \? `<p class="ab sk-why">\$\{esc\(why\)\}<\/p>` : ''\}/, 'the detail says what bringing it would do, right under the name');
+  for (const k of ['ui.sk.rankTaken', 'ui.sk.rankShort']) assert.ok(!(k in EN) && !(k in FR), `${k} left with the refusal`);
 });
 
 test('SK-7: before day 6 a challenge teaches the first day\'s three their support or defence; from day 6 every rival its signature, named on the challenge', () => {
@@ -120,7 +120,7 @@ test('SK-11: the ranks and the signatures by their names, in English and in Fren
   for (const [id, [en, fr]] of Object.entries(names)) { assert.equal(T.skillName(id), en); assert.equal(inFrench(() => T.skillName(id)), fr); }
   // the guide says the structure, its day the game's
   const prep = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: SB.SIGNATURE_DAY, lday: S.LESSON.day, pnext: S.lessonPrice(4), plast: S.lessonPrice(5) });
-  assert.match(prep, /an exploitation or a finishing blow is an ultimate, a breaker \(or a blow that breaks the armour, the wind, the legs, the guard or the head\) a super, every other skill a technique\. Among your four, one ultimate and one super at most\. Before day 6, .*; from day 6, beating a rival out of the title, or one of those three, teaches you their signature attack\./);
+  assert.match(prep, /an exploitation or a finishing blow is an ultimate, a breaker \(or a blow that breaks the armour, the wind, the legs, the guard or the head\) a super, every other skill a technique\. Four places are for techniques, one for the super, one for the ultimate\. Before day 6, .*; from day 6, beating a rival out of the title, or one of those three, teaches you their signature attack\./);
 });
 
 test('the operator\'s note on SK-6: a failed ultimate plays no cinematic, its use spent; said over its striker, and the notebook\'s advice', () => {

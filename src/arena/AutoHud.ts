@@ -63,6 +63,9 @@ export const AUTO_TEXTS_FR: AutoTexts = { ...DYN_TEXTS_FR_GAME, ...FR_EXTRA };
 
 /** the additions to the arena HUD's rules: each card's charge on the timeline, the foot's four skills in their order, ×2 and « Skip » */
 const AUTO_CSS = `
+/* the big skills' layer (journal Passe CC18): R1 held, the four techniques fall back and the two big places stand out */
+#arena-hud.layer .ah-b.slot:not(.rk-super):not(.rk-ultimate){opacity:.4}
+#arena-hud.layer .ah-b.slot.rk-super,#arena-hud.layer .ah-b.slot.rk-ultimate{outline:2px solid var(--ds-accent);outline-offset:2px}
 /* the pause's menu (journal Passe MA1): the title, its buttons one under the other (the line in focus in the accent), the four skills in a row in the manual mode (CM-10: a press is taken in the pause too);
    a question takes its place, « No » first */
 body.cdt-settings #ah-pause>div{visibility:hidden}
@@ -157,6 +160,9 @@ html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
 .ah-b.ctl.active b,.ah-b.ctl.active em{color:var(--ds-accent)}
 #arena-hud .ah-b.ctl.active kbd{border-color:var(--ds-accent);color:var(--ds-accent)}
 @media (max-width:1240px){.ah-b.slot .ord{grid-row:1;margin-bottom:2px}}
+/* six skills (the kit of six places, journal Passe CC18): on a window of 900 px or less the names wrap and the buttons give up their side room, so that none is cut */
+@media (max-width:900px){#arena-hud #ah-bar{gap:3px}#arena-hud .ah-b{padding:2px 3px 4px}#arena-hud .ah-b b{white-space:normal;text-align:center;line-height:1.1}#arena-hud .ah-sep{margin:8px 0}#arena-hud .ah-b.ctl{flex:none}}
+@media (max-width:700px){#arena-hud .ah-mode{display:none}#arena-hud .ah-b.ctl{padding:2px 1px 4px}#arena-hud .ah-b.ctl kbd{min-width:0;padding:0 3px;font-size:var(--ds-fs-small);letter-spacing:0}#arena-hud .ah-b.ctl b{font-size:var(--ds-fs-small)}}
 @media (max-height:480px){#arena-hud .ah-ch{margin-top:3px;gap:2px}}
 `;
 
@@ -202,7 +208,7 @@ export class AutoHud {
   private pane = false;
   private view: 'menu' | 'skip' | 'giveup' = 'menu';
   private fromBar = false;
-  private handSkills: Array<{ id: string; name: string }> = [];
+  private handSkills: Array<{ id: string; name: string; place: number }> = [];
 
   /** `name(id)`: an action's name in the page's language (Ren's skills, a rival's skills and blows) */
   constructor(replay: AutoReplay, portraits: Record<Seat, HTMLCanvasElement | null>, names: Record<Seat, string>, private name: (id: string) => string, private t: AutoTexts = AUTO_TEXTS_EN, time: TimeOfDay | null = null, rep?: { text: string; face: string | null }) {
@@ -220,10 +226,12 @@ export class AutoHud {
     // the two modes (the operator's CM-07, journal Passe CM2): manual, a key cap on each skill and the ready one ringed; auto, its place in the order and its condition (the plan), no key
     const hand = !!replay.fighters.ren.hand;
     this.hand = hand;
-    this.handSkills = hand ? M.slots.map((s) => ({ id: s.id, name: name(s.id) })) : [];
+    // the six places in their order (the operator's KT-1, journal Passe CC18): the four techniques, the super, the ultimate; a skill without a place (a fifth technique, DEV) after them
+    const placed = [...M.slots].sort((x, y) => (x.place < 0 ? 9 : x.place) - (y.place < 0 ? 9 : y.place));
+    this.handSkills = hand ? placed.map((s) => ({ id: s.id, name: name(s.id), place: s.place })) : [];
     // an ultimate and a super stand out on the bar (the operator's request of 2026-12-01, « la mise en avant de la competences ultime en combat ( via le HUD ) car elles semblent se confondre avec
     // les autres competences .... pareil pour la competences super », journal Passe SO2): the rank's tab over the tile, its diamond before the name, a ring in the accent for the ultimate and in ivory for the super
-    const slots = M.slots.map((s, i) => { const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand ? bindCap(`skill${i + 1}` as 'skill1') : i + 1}</span><b>${this.name(s.id)}</b><em><span class="price">${t.price(s.price)}</span><span class="fam">${t.families[s.family] ?? ''}</span></em><i class="pg"></i></button>`; }).join('');
+    const slots = placed.map((s, i) => { const n = s.place >= 0 ? s.place + 1 : 0; const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-place="${s.place}" data-label="${n || i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${n || i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand && n ? bindCap(`skill${n}` as 'skill1') : n || i + 1}</span><b>${this.name(s.id)}</b><em><span class="price">${t.price(s.price)}</span><span class="fam">${t.families[s.family] ?? ''}</span></em><i class="pg"></i></button>`; }).join('');
     // « Skip » has no key of its own: it asks first, here and in the pause's menu (journal Passe MA1)
     const ctl = (id: 'speed' | 'skip' | 'pause', act: 'attack' | 'pause' | null, label: string, sub: string) => `<button class="ah-b ctl wide${act ? '' : ' nocap'}" type="button" data-act="${id}" aria-label="${label}${act ? ` (${actName(act)})` : ''}">${act ? bindCap(act) : ''}<b>${label}</b><em>${sub}</em></button>`;
     const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-pa" role="meter" aria-valuemin="0" aria-valuemax="${M[who].paCap}">${'<i></i>'.repeat(M[who].paCap)}</div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i><s class="zn"></s></div></div>${who === 'ren' && hand ? `<div class="ah-rx"><button type="button" tabindex="-1" data-rx="guard" aria-label="${t.reactGuard} (${actName('guard')}) · ${t.price(AUTO_RULES.reaction.guard)}">${bindCap('guard')}<b>${t.reactGuard}</b><em>${t.price(AUTO_RULES.reaction.guard)}</em></button><button type="button" tabindex="-1" data-rx="dodge" aria-label="${t.reactDodge} (${actName('dodge')}) · ${t.price(AUTO_RULES.reaction.dodge)}">${bindCap('dodge')}<b>${t.reactDodge}</b><em>${t.price(AUTO_RULES.reaction.dodge)}</em></button></div>` : ''}<div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
@@ -260,9 +268,12 @@ export class AutoHud {
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAction(b.dataset.rx!, true); });
     });
     // the hand (SY-09): a click on a skill's line presses it, as its key does
-    this.el.querySelectorAll<HTMLButtonElement>('.ah-b.slot').forEach((b, i) => {
-      this.btn.set(`slot:${b.dataset.slot}`, b); this.btn.set(`skill${i + 1}`, b);
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAction(`skill${i + 1}`, true); this.flash(`skill${i + 1}`); });
+    this.el.querySelectorAll<HTMLButtonElement>('.ah-b.slot').forEach((b) => {
+      const n = +(b.dataset.place ?? -1) + 1;
+      this.btn.set(`slot:${b.dataset.slot}`, b);
+      if (!n) return;
+      this.btn.set(`skill${n}`, b);
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAction(`skill${n}`, true); this.flash(`skill${n}`); });
     });
   }
 
@@ -271,7 +282,7 @@ export class AutoHud {
     const t = this.t, box = this.q<HTMLElement>('#ah-pause .ah-pm');
     const btn = (p: string, label: string, cap = '', cls = '') => `<button type="button" data-p="${p}"${cls ? ` class="${cls}"` : ''}>${cap}${label}</button>`;
     if (this.view === 'menu') {
-      const row = this.handSkills.length ? `<div class="ah-pm-row"><em>${t.launch}</em>${this.handSkills.map((s, i) => btn(`sk${i + 1}`, s.name)).join('')}</div>` : '';
+      const row = this.handSkills.length ? `<div class="ah-pm-row"><em>${t.launch}</em>${this.handSkills.filter((s) => s.place >= 0).map((s) => btn(`sk${s.place + 1}`, s.name)).join('')}</div>` : '';
       box.innerHTML = `<b>${t.pause}</b>${btn('resume', t.resumeBtn, bindCap('pause'))}${row}${this.hand ? '' : btn('skip', t.skipBtn)}${btn('giveup', t.giveUpBtn)}${btn('settings', tx('set.title'), keyCap('Esc'), 'ah-set')}`;
     } else {
       const skip = this.view === 'skip';
@@ -309,7 +320,7 @@ export class AutoHud {
     else if (p === 'no') {
       if (this.fromBar) this.onAction('resume', true);
       else { const was = this.view; this.view = 'menu'; this.renderPause(was === 'menu' ? undefined : was); }
-    } else if (/^sk[1-4]$/.test(p)) this.onAction(`skill${p.slice(2)}`, true);
+    } else if (/^sk[1-6]$/.test(p)) this.onAction(`skill${p.slice(2)}`, true);
   }
 
   /** the menu's keys: the arrows walk its lines (left and right inside the skills' row); the pause's key resumes; Esc goes back one step from a question, opens the settings
@@ -339,6 +350,9 @@ export class AutoHud {
     this.el.classList.toggle('still', on);
     if (!on) this.q('#ah-dmg').textContent = '';
   }
+
+  /** the big skills' layer (journal Passe CC18): R1 held, the bar lights the super and the ultimate the D-pad's up and down now launch and dims the four techniques */
+  layer(on: boolean): void { this.cls('layer', this.el, 'layer', on); }
 
   flash(id: string): void {
     const b = this.btn.get(id === 'attack' ? 'speed' : id); if (!b) return;

@@ -29,6 +29,7 @@ import { arenaRules, dynClip, dynClipFrame, dynKeys, dynPad, fxOn, tuneDyn, v2Ru
 import { AutoReplay, sceneAutoDuel, type ReplayEvent } from './autoView';
 import { AutoHud, AUTO_TEXTS_EN, AUTO_TEXTS_FR, autoActionName, type AutoTexts } from './AutoHud';
 import { AUTO_RULES, autoDuel, type AutoCommand, type AutoFighter, type AutoReact, type AutoResult } from '../combat/auto';
+import { kitPlaces } from '../combat/autoData';
 import { FloorUI } from './FloorUI';
 import { chargeHudModel, makeV2Duel, runV2Script, V2_PAD, V2_PRESETS } from './v2Arena';
 import { CHARGE_TEXTS_EN, CHARGE_TEXTS_FR } from './DynamicHud';
@@ -472,7 +473,7 @@ export class ArenaApp {
       else if (id === 'confirmGiveUp') this.giveUp();
       else if (id === 'settings') this.openSettings();
       else if (id === 'reset') { if (!this.opts.match) this.restart(); }
-      else if (/^skill[1-4]$/.test(id)) this.press(+id.slice(5) - 1, from === 'hud');
+      else if (/^skill[1-6]$/.test(id)) this.press(+id.slice(5) - 1, from === 'hud');
       return;
     }
     if (id === 'guard') { s.setGuard('ren', down); return; }
@@ -524,11 +525,12 @@ export class ArenaApp {
    *  order pressed now (the keys 1 to 4 of the remapping, the D-pad, a click on its line of the HUD) leaves at his next choice once its AP and its cooldown allow
    *  it; a later press replaces one still waiting. The duel is replayed with the presses so far (one draw per blow: the lines already played stay) and the replay
    *  goes on from now on the new script; « Skip » plays the rest by the tactic with the presses made. Nothing while a lesson is read or after the K.O. */
-  press(i: number, quiet = false): boolean {
+  press(place: number, quiet = false): boolean {
     const a = this.auto;
     // the two modes (the operator's CM-07, journal Passe CM2): in auto the plan launches the skills and the keys do nothing; in manual the player's presses do (a press is accepted in the pause too, CM-10)
     if (!a || a.over || this.lesson || this.skipFade || this.gaveUp || this.autoSeed === null || this.settingsOpen || !a.fighters.ren.hand) return false;
-    const sk = a.fighters.ren.skills[i];
+    // the `place`-th of the six places (the operator's KT-1, journal Passe CC18): the techniques 0 to 3, the super 4, the ultimate 5; an empty place presses nothing
+    const id = kitPlaces(a.fighters.ren.skills.map((x) => x.id))[place], sk = id ? a.fighters.ren.skills.find((x) => x.id === id) : undefined;
     if (!sk) return false;
     // the points held fall short of the price: the press is refused at once, with a signal, and never waits (the operator's PQ-16 « refus sans effet, avec un signal », journal Passe CC10)
     if (a.cannotPay(sk.id)) { if (!quiet) { this.onEvents([{ type: 'refuse', who: 'ren', action: sk.id, t: a.t }]); } return false; }
@@ -602,7 +604,7 @@ export class ArenaApp {
     // whichever pad was used last, X or RT the attack held, B or LT the guard held, A the dodge, Start the pause, View the page's restart; the
     // bands before and after the bout answer it as pages; the player's hits make it rumble (MN-9). Every other arena keeps pollPad, as before
     if (duelKeys) void import('../input/PadInput').then((m) => {
-      this.pad = m.installPad({ duel: (id, down) => { this.action(id, down); if (down) this.hud?.flash(id); }, sound: () => import('../audio/Sound').then((s) => s.sound()) });
+      this.pad = m.installPad({ duel: (id, down) => { this.action(id, down); if (down) this.hud?.flash(id); }, layer: (on) => { if (this.hud instanceof AutoHud) this.hud.layer(on); }, sound: () => import('../audio/Sound').then((s) => s.sound()) });
     });
   }
   /** the shared gamepad of a version 2 duel (src/input/PadInput.ts) */

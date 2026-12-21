@@ -1,5 +1,5 @@
 import { AUTO_RULES, autoDuel, autoWhen, isBlow, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
-import { autoFoe, autoRaceSheet, autoRen } from '../combat/autoData';
+import { autoFoe, autoRaceSheet, autoRen, kitPlaceOf } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
 import { GENERICS } from '../narrative/generics';
@@ -122,7 +122,7 @@ export interface AutoHudModel {
   /** Ren's four skills in his order: its price in action points (0 while a rally has made the next one free), whether it is the one charging, whether he holds enough to pay it (`usable`),
    *  the heavy blow's seconds left (`cool`: the only action that waits); `met`: it can be launched now and its moment would be there when it arrives, what it then counts more (×; 0 else):
    *  the button's mark (the operator's CS-10 « Oui, pour toutes les compétences sous condition », journal Passe SC2) */
-  slots: Array<{ id: string; family: string; price: number; charging: boolean; usable: boolean; waiting: boolean; met: number }>;
+  slots: Array<{ id: string; family: string; price: number; charging: boolean; usable: boolean; waiting: boolean; met: number; place: number }>;
   /** the reactions on offer (null: the opponent charges nothing Ren can answer) */
   react: AutoReactView | null;
 }
@@ -563,10 +563,11 @@ export class AutoReplay {
     const ren = this.s.ren;
     return {
       t: this.t, over: this.over, winner: this.over ? this.winner : null, ren: g('ren'), marek: g('marek'), react: this.reactions(),
-      slots: this.fighters.ren.skills.map((a) => {
+      slots: this.fighters.ren.skills.map((a, _i, all) => {
         const charging = ren.charge?.id === a.id, usable = this.canPay(a);
         const met = !this.over && !charging && usable ? this.momentOf(a) : 0;
-        return { id: a.id, family: familyOf(a) ?? 'offensive', price: ren.free ? 0 : a.price ?? 0, charging, usable, waiting: this.pressed?.skill === a.id && !this.over, met };
+        // its place of the six (the operator's KT-1, journal Passe CC18): the techniques 0 to 3, the super 4, the ultimate 5; -1 a fifth technique no place has
+        return { id: a.id, family: familyOf(a) ?? 'offensive', price: ren.free ? 0 : a.price ?? 0, charging, usable, waiting: this.pressed?.skill === a.id && !this.over, met, place: kitPlaceOf(all.map((x) => x.id), a.id) };
       }),
     };
   }

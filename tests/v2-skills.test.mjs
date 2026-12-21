@@ -61,7 +61,7 @@ test('a version 2 game starts with today\'s four skills at level 1, the heavy at
   const at = { ...structuredClone(st), place: 'training' };
   assert.ok(G.actions(at).some((o) => o.action.type === 'drillSkill' && o.action.skill === 'heavy' && o.ok));
   assert.deepEqual(act(at, { type: 'drillSkill', skill: 'heavy' }).v2.kit.levels.heavy, 2);
-  refused(st, { type: 'setLoadout', skills: ['heavy', 't1', 'd1', 's1'] }, /takes no place among the four/);
+  refused(st, { type: 'setLoadout', skills: ['heavy', 't1', 'd1', 's1'] }, /takes no place among the six/);
   for (const name of Object.keys(G.NAMED_STATES).filter((n) => !G.NAMED_STATES[n].v2)) {
     const d = G.namedState(name);
     assert.equal(d.v2, undefined, name);
@@ -120,8 +120,11 @@ test('a challenge won teaches the fighter\'s skill, then raises it up to level 3
   assert.deepEqual(events.map((e) => e.id), ['skill:learnt', 'skill:raised', 'skill:raised']);
   assert.equal(S.challengeSkill(st, 'orla'), null, 'nothing more to teach at the cap');
   assert.equal(S.learnFromChallenge(st, 'mara', emit), null);
-  refused(st, { type: 'setLoadout', skills: ['t1', 't4', 'd1'] }, /four/);
-  refused(st, { type: 'setLoadout', skills: ['t1', 't4', 'd1', 'd1'] }, /four/);
+  // one to six different skills since the operator's KT-1 (journal Passe CC18): three is allowed (a place may stay empty), none, a repeat and seven are not
+  refused(st, { type: 'setLoadout', skills: [] }, /one to six/);
+  refused(st, { type: 'setLoadout', skills: ['t1', 't4', 'd1', 'd1'] }, /one to six/);
+  refused(st, { type: 'setLoadout', skills: ['t1', 't4', 'd1', 's1', 'k_cry', 'k_focus', 'k_parry'] }, /one to six/);
+  assert.deepEqual(act(st, { type: 'setLoadout', skills: ['t1', 't4', 'd1'] }).v2.kit.loadout, ['t1', 't4', 'd1']);
   refused(st, { type: 'setLoadout', skills: ['t1', 't4', 'd1', 'k_focus'] }, /do not know Focus/);
   const s2 = act(st, { type: 'setLoadout', skills: ['k_cry', 't4', 'd1', 's1'] });
   assert.deepEqual(s2.v2.kit.loadout, ['k_cry', 't4', 'd1', 's1']);

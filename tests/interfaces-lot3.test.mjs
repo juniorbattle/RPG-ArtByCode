@@ -34,12 +34,12 @@ test('IA-03: every page of two columns keeps its two columns on a short window (
   assert.ok(media(style, '(max-width:700px)').some((b) => b.includes('grid-template-rows:auto minmax(0,1fr)')), 'a tall narrow window still stacks the columns');
 });
 
-test('IA-03: K and the match sheet on a short window: four places in a row, the filters, the catalogue beside the detail, the foot whole', () => {
+test('IA-03: K and the match sheet on a short window: the six places in a row, the filters, the catalogue beside the detail, the foot whole', () => {
   const style = src('src/ui/style.ts'), blocks = media(style, SHORT);
   const k = blocks.find((b) => b.includes('.pm-card.pm-skills .sk-places')) ?? '';
   assert.ok(k, 'a short-window block for the skills page');
   for (const needle of [
-    '.pm-card.pm-skills .sk-places{grid-column:1 / 3;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr))', // the four places in one row
+    '.pm-card.pm-skills .sk-places{grid-column:1 / 3;grid-row:2;grid-template-columns:repeat(6,minmax(0,1fr))', // the six places in one row (journal Passe CC18)
     '.pm-card.pm-skills .pm-glist.sk-tiles{grid-column:1;grid-row:4;grid-template-columns:minmax(0,1fr)', // the catalogue, one column, left
     '.pm-card.pm-skills .pm-goods .pm-detail{grid-column:2;grid-row:4', // the detail beside it
     '.pm-card.pm-skills .pm-goods .pm-foot{grid-column:1 / 3;grid-row:6', // the foot below, the whole width

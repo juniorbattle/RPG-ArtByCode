@@ -85,6 +85,11 @@ export function tabTo<T>(pages: readonly T[], shown: T | null, dir: -1 | 1): T |
 export const DUEL: Partial<Record<Btn, string>> = { [BTN.X]: 'attack', [BTN.RT]: 'attack', [BTN.B]: 'guard', [BTN.LT]: 'guard', [BTN.A]: 'dodge', [BTN.START]: 'pause', [BTN.VIEW]: 'reset', [BTN.Y]: 'settings',
   // the hand (lot 2 of the second redesign, journal Passe SL3; § 25.5 « la croix de la manette »): the D-pad's up, right, down, left the first to the fourth skill of the order
   [BTN.UP]: 'skill1', [BTN.RIGHT]: 'skill2', [BTN.DOWN]: 'skill3', [BTN.LEFT]: 'skill4' };
+/** the big skills' layer (the operator's KT-1 « B · Six places (4 + 2), R1 tenu ouvre les grosses (croix haut = super, bas = ultime) », journal Passe CC18): while R1 (RB) is held the D-pad
+ *  is the layer of the two places above the four techniques, up the super (the fifth place, the key 5), down the ultimate (the sixth, the key 6); left and right do nothing there, so that
+ *  a technique is never launched by a press meant for a big one. R1 is no other command of the duel (LB stays free): the guard, the dodge and the attack never wait for the layer */
+export const LAYER = BTN.RB;
+export const DUEL_BIG: Partial<Record<Btn, string>> = { [BTN.UP]: 'skill5', [BTN.DOWN]: 'skill6' };
 /** the duel's commands held down while their button is (any of their buttons) */
 export const HELD = new Set(['attack', 'guard']);
 
@@ -121,7 +126,11 @@ export function duelCommands(prev: readonly boolean[], now: readonly boolean[], 
       seen.add(id);
       const was = held(prev, id), is = held(now, id);
       if (is !== was) out.push({ id, down: is });
-    } else if (now[i] && !prev[i]) out.push({ id, down: true });
+    } else if (now[i] && !prev[i]) {
+      // the layer: with R1 held the D-pad's up and down are the big skills, left and right nothing (and only the D-pad's four are layered)
+      const hand = id.startsWith('skill') && map === DUEL;
+      if (hand && now[LAYER]) { const big = DUEL_BIG[i as Btn]; if (big) out.push({ id: big, down: true }); } else out.push({ id, down: true });
+    }
   }
   return out;
 }
@@ -185,9 +194,16 @@ export function bindButton(act: string, where: CapPlace): Btn | 'hide' | null {
     case 'run': return BTN.B; case 'talk': return BTN.A; case 'list': return BTN.Y; case 'map': return BTN.VIEW;
     case 'attack': return BTN.X; case 'guard': return BTN.B; case 'dodge': return BTN.A; case 'pause': return BTN.START;
     case 'skill1': return BTN.UP; case 'skill2': return BTN.RIGHT; case 'skill3': return BTN.DOWN; case 'skill4': return BTN.LEFT;
+    // the big skills ride the layer: no button alone, see `bindCombo`
+    case 'skill5': case 'skill6': return null;
     case 'mute': return 'hide';
     default: return where === 'menu' ? 'hide' : null;
   }
+}
+
+/** the buttons an action's cap shows together, the layer's R1 then the D-pad's direction (the keys 5 and 6 of the big skills): null for an action of one button */
+export function bindCombo(act: string): [Btn, Btn] | null {
+  return act === 'skill5' ? [LAYER, BTN.UP] : act === 'skill6' ? [LAYER, BTN.DOWN] : null;
 }
 
 /** the vibration on the player's hits in the duel (MN-9): strength 0..1 and length in ms, by what happened to Ren; nothing for a blow guarded */

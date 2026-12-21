@@ -9,19 +9,20 @@ import { num, skillName, tx, type TextKey } from '../narrative/text';
 import { PEOPLE } from '../narrative/people';
 import { GENERICS } from '../narrative/generics';
 import { SIGNATURE_DAY, SKILL_BOOK } from '../combat/skillbook';
-import { AUTO_ROLES, kitRankFault, skillRank } from '../combat/autoData';
+import { AUTO_ROLES, KIT_PLACES, kitPlaceOf, kitPlaces, skillRank } from '../combat/autoData';
 import { AUTO_RULES, type AutoRole } from '../combat/auto';
 import { closeLabel, el, esc, fillFoot, footBtn, scrollFade } from './style';
 import { ARROWS, arrowFocus } from './nav';
 
 /** The skills, and the match sheet that chooses them (journal Passe UM11, the audit of Passe UM10; the structure of the gear's page, journal Passe UM9), made again for the
  *  operator's request of 15/11/2026 (« il faut que ce soit intuitif », journal Passes CM1, CM2; the sheet https://claude.ai/artifact/KKxYTXc7z2Tvm1rhwYwC6J) in the look of the
- *  sheet's mock-up (the operator: « Ce n'est pas plutot un visuel comme cela pour la gestion des competences ? »):
- *  CM-02 « A · Quatre places et un catalogue »: the four places in a row of cards in the order the duel uses them (the plan's order, AC-09), each with its skill, its level, its
- *  uses and its condition (CM-04: the role's conditions listed, the current one marked), and below them every skill owned as a tile, a filter by family, each tile saying « place
- *  2 », « free » or why it cannot come (CM-05: one ultimate and one super at most, said before any click). A click or Enter on a skill puts it in a place (when the four are taken
- *  it asks which one it replaces) and on a place takes it out (the place stays free on the screen until another skill comes: Esc keeps the one that was there; the game keeps
- *  four skills, so a replacement is one move); Space does the same on a match sheet, where Enter enters the arena; the A and D keys (the pad's LT and RT) move a place earlier or later (CM-03; the four arrows walk the page as the gear page's, IA-06);
+ *  sheet's mock-up (the operator: « Ce n'est pas plutot un visuel comme cela pour la gestion des competences ? »), and again for his KT-1 « B · Six places (4 + 2), R1 tenu ouvre
+ *  les grosses » (journal Passe CC18; the sheet https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi):
+ *  SIX places in a row of cards, each with its key: four of techniques (the keys 1 to 4, the D-pad), one of super (5, R1 + up), one of ultimate (6, R1 + down). A place takes the rank
+ *  it is for (SK-2 « une ultime au plus, une super au plus » is the nature of the places, no refusal to explain): a technique goes to the first free of the four (or asks which one it
+ *  replaces when the four are taken), a super and an ultimate to their own place, replacing the one that held it. A place may stay empty. Below the places every skill owned is a tile
+ *  with a filter by family; a click or Enter on a skill puts it in its place and on a place's skill takes it out; Space does the same, and on a match sheet Enter enters the arena; the A and D
+ *  keys (the pad's LT and RT) move a technique earlier or later (CM-03; the four arrows walk the page as the gear page's, IA-06).
  *  The duel is the player's hand alone (the operator's PQ-9, journal Passe CC11: the automatic mode, the plans and the conditions of a skill are gone): the places show their key; the heavy blow
  *  is gone too, a critical hit takes its place. The skills page is the hero's alone (the whole width); the match sheet keeps the rival's sheet on its left. The numbers are the duel's
  *  (src/simulation/preview.ts). */
@@ -148,80 +149,94 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   // the match sheet ahead of its bout (GP-12) has no way in: the plan set on it is kept for that rival until the day. On a sheet Enter enters the arena; Space places and removes
   const go = solo || !host.enter ? null : footBtn('Enter', host.enterLabel ?? tx('v2.skills.keep'), () => host.enter?.(), true);
 
-  /** what the page holds besides the game: the skill selected, a skill waiting for its place (`pick`, the four being taken), a place emptied on the screen (`free`: the game still
-   *  holds its skill until another comes), the place whose conditions are listed, the family shown in the catalogue, the line said under the places */
-  const S: { sel: string; pick: string | null; free: number | null; filter: Filter; msg: string } = { sel: '', pick: null, free: null, filter: 'all', msg: '' };
-  const four = (): string[] => autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[]).map((t) => t.id);
+  /** what the page holds besides the game: the skill selected, a technique waiting for the place it replaces (`pick`, the four places of techniques being taken), the family shown in the
+   *  catalogue, the line said under the places */
+  const S: { sel: string; pick: string | null; filter: Filter; msg: string } = { sel: '', pick: null, filter: 'all', msg: '' };
+  /** the skills brought, in the order the game keeps them */
+  const ids = (): string[] => autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[]).map((t) => t.id);
+  /** the six places, a skill or null where a place is empty */
+  const six = (): Array<string | null> => kitPlaces(ids());
   const lvOf = (id: string): number => v2KitOf(host.state()).levels[id] ?? 1;
   const famOf = (id: string): 'offensive' | 'defensive' | 'support' => SKILL_BOOK[id]?.family ?? 'offensive';
-  /** where a skill stands: its place (0 to 3) or -1 */
-  const placeOf = (id: string): number => four().indexOf(id);
-  /** why a skill cannot be one of these four (SK-2, said before any click: CM-05), or '' */
-  const rankMsg = (id: string, of: string[], except = -1): string => {
-    const r = skillRank(id);
-    if (r === 'technique') return '';
-    const at = of.findIndex((x, i) => i !== except && x !== id && skillRank(x) === r);
-    return at < 0 ? '' : tx('ui.sk.rankTaken', { rank: tx(RANK[r]).toLowerCase(), name: skillName(of[at]), n: at + 1 });
+  /** where a skill stands: its place (0 to 5) or -1 */
+  const placeOf = (id: string): number => kitPlaceOf(ids(), id);
+  /** what bringing a skill that is not among them would do to the places, said in its detail (the one it replaces, or the choice it asks), or '' */
+  const takes = (id: string): string => {
+    if (placeOf(id) >= 0) return '';
+    const r = skillRank(id), cur = six();
+    if (r === 'technique') return cur.slice(0, 4).every(Boolean) ? tx('ui.sk.fullTech') : '';
+    const who = cur[r === 'super' ? 4 : 5];
+    return who ? tx('ui.sk.replaces', { name: skillName(who) }) : '';
   };
-  /** why a skill of the catalogue cannot come beside the places that count (one emptied on the screen does not), or '': its detail says it in full, its tile short (journal Passe PV5: the
-   *  long line made the tile's row taller, and one row of tiles only held) */
-  const refused = (id: string): string => (placeOf(id) >= 0 ? '' : rankMsg(id, four().map((x, i) => (i === S.free ? '' : x))));
   const said = (m: string): void => { S.msg = m; };
   const focusKey = (): string => (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-fk]')?.dataset.fk ?? '';
   const refocus = (k: string): void => { (card.querySelector<HTMLElement>(`[data-fk="${CSS.escape(k)}"]`) ?? card.querySelector<HTMLElement>('[data-fk]'))?.focus({ preventScroll: false }); };
 
-  /** the game's four and their order, in one move: `next` the ids by place; the order is set as the places show it (the newcomer takes the leaver's place) */
+  /** the game's skills and their order, in one move: `next` the ids as the places show them (the techniques in their order, then the super, then the ultimate) */
   const apply = (next: string[]): boolean => {
-    const now = four();
+    const now = ids();
     if (next.join() === now.join()) return true;
-    if (next.some((id) => !now.includes(id))) {
+    if (next.length !== now.length || next.some((id) => !now.includes(id))) {
       const r = host.act({ type: 'setLoadout', skills: next }) as { ok?: boolean } | undefined;
       if (r && r.ok === false) return false;
     }
     host.act({ type: 'setOrder', skills: next });
     return true;
   };
-  /** a skill into a place (a free place, or the one it replaces) */
-  const place = (id: string, at: number): void => {
-    const now = four(), next = [...now]; next[at] = id;
-    const fault = kitRankFault(next);
-    if (fault) { said(rankMsg(id, next, at) || tx(fault === 'ultimate' ? 'v2.loadout.ultimate' : 'v2.loadout.super')); return; }
-    if (!apply(next)) { said(tx('v2.loadout.four')); return; }
-    S.sel = id; S.pick = null; S.free = null; said(tx('ui.sk.placed', { name: skillName(id), n: at + 1 }));
+  /** the skills of a set of six places, as `apply` takes them: the techniques without a hole, then the super, then the ultimate */
+  const flat = (p: Array<string | null>): string[] => [...p.slice(0, 4).filter((x): x is string => !!x), ...p.slice(4).filter((x): x is string => !!x)];
+  /** a skill into its place: a super and an ultimate their own (replacing the one there), a technique `at` the place it replaces or the first free of the four (all four taken: it waits for the choice) */
+  const bring = (id: string, at = -1): void => {
+    const p = six(), r = skillRank(id);
+    if (r === 'super') p[4] = id; else if (r === 'ultimate') p[5] = id;
+    else {
+      const k = at >= 0 ? at : p.slice(0, 4).findIndex((x) => x === null);
+      if (k < 0) { S.sel = id; S.pick = id; said(''); return; }
+      p[k] = id;
+    }
+    if (!apply(flat(p))) { said(tx('v2.loadout.four')); return; }
+    S.sel = id; S.pick = null; said(tx('ui.sk.placed', { name: skillName(id), n: placeOf(id) + 1 }));
   };
+  /** the skill of a place taken out: the place stays empty (the techniques after it close up) */
+  const takeOut = (k: number): void => {
+    const p = six(), id = p[k];
+    if (!id) return;
+    p[k] = null;
+    if (!apply(flat(p))) { said(tx('v2.loadout.four')); return; }
+    S.pick = null; said(tx('ui.sk.out', { name: skillName(id), n: k + 1 }));
+  };
+  /** a technique earlier or later among the techniques (the keys follow the places) */
   const move = (k: number, by: -1 | 1): void => {
-    const o = four(), j = k + by;
-    if (j < 0 || j >= o.length) return;
-    [o[k], o[j]] = [o[j], o[k]];
-    host.act({ type: 'setOrder', skills: o });
-    S.free = null; S.pick = null; said('');
+    const p = six(), j = k + by;
+    if (k > 3 || j < 0 || j > 3 || !p[k] || !p[j]) return;
+    [p[k], p[j]] = [p[j], p[k]];
+    host.act({ type: 'setOrder', skills: flat(p) });
+    S.pick = null; said('');
     paint(`slot:${j}`);
   };
   // ---- the parts
   const paintLab = (): void => { placesLab.textContent = tx('ui.sk.placesManual'); };
+  /** what a free place takes, by its place */
+  const FREE = ['ui.sk.freeTech', 'ui.sk.freeTech', 'ui.sk.freeTech', 'ui.sk.freeTech', 'ui.sk.freeSuper', 'ui.sk.freeUlt'] as const;
   const slotHtml = (id: string | null, k: number): string => {
     const n = bindCap(`skill${k + 1}` as 'skill1');
-    if (id === null) {
-      const was = S.free === k ? four()[k] : '';
-      return `<div class="sk-slot free"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(was)}"><span class="n">${n}</span><b>${esc(tx('ui.sk.free'))}</b><small>${esc(tx('ui.sk.freeHint', { name: skillName(was) }))}</small></button></div>`;
-    }
+    if (id === null) return `<div class="sk-slot free"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}"><span class="n">${n}</span><b>${esc(tx('ui.sk.free'))}</b><small>${esc(tx(FREE[k]))}</small></button></div>`;
     const t = autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[]).find((x) => x.id === id);
     const meta = `${cap(tx(FAMILY[famOf(id)]))} · ${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.price', { n: t?.price ?? 0 })}`;
-    const cond = tx('ui.sk.byHand');
-    return `<div class="sk-slot${S.pick !== null ? ' armed' : ''}"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(id)}" aria-label="${k + 1}. ${esc(skillName(id))} · ${esc(meta)} · ${esc(cond)}"><span class="n">${n}</span><b>${esc(skillName(id))}</b><small>${esc(meta)}</small></button>`
+    const cond = tx('ui.sk.byHand'), mv = k < 4 ? `<button type="button" tabindex="-1" data-mv="${k}:-1" aria-label="${esc(tx('ui.order.earlier'))}"${k === 0 ? ' disabled' : ''}>‹</button><button type="button" tabindex="-1" data-mv="${k}:1" aria-label="${esc(tx('ui.order.later'))}"${!six()[k + 1] || k === 3 ? ' disabled' : ''}>›</button>` : '';
+    return `<div class="sk-slot${S.pick !== null && k < 4 ? ' armed' : ''}${k > 3 ? ' big' : ''}"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(id)}" aria-label="${k + 1}. ${esc(skillName(id))} · ${esc(meta)} · ${esc(cond)}"><span class="n">${n}</span><b>${esc(skillName(id))}</b><small>${esc(meta)}</small></button>`
       + `<p class="cd">${esc(cond)}</p>`
-      + `<span class="sk-ctl"><button type="button" tabindex="-1" data-mv="${k}:-1" aria-label="${esc(tx('ui.order.earlier'))}"${k === 0 ? ' disabled' : ''}>‹</button><button type="button" tabindex="-1" data-mv="${k}:1" aria-label="${esc(tx('ui.order.later'))}"${k === 3 ? ' disabled' : ''}>›</button><button type="button" tabindex="-1" data-rm="${k}">${esc(tx('ui.sk.remove'))}</button></span></div>`;
+      + `<span class="sk-ctl">${mv}<button type="button" tabindex="-1" data-rm="${k}">${esc(tx('ui.sk.remove'))}</button></span></div>`;
   };
   const paintPlaces = (): void => {
-    const o = four();
-    places.innerHTML = o.map((id, k) => slotHtml(S.free === k ? null : id, k)).join('');
+    places.innerHTML = six().map((id, k) => slotHtml(id, k)).join('');
     delete places.dataset.more;
   };
   const paintNote = (): void => {
     const pend = S.pick !== null ? tx('ui.sk.pick', { name: skillName(S.pick) }) : S.msg;
     // the line under the places: what was just done, else how the bout is fought
     const lines = [pend ? `<p class="sk-say" role="status">${esc(pend)}</p>` : `<p class="sk-say sk-modeline" role="status">${esc(tx('ui.sk.modeManual'))}</p>`];
-    // every page says what happens on its own and the rank rule (CM-05)
+    // every page says what happens on its own and what the six places take (CM-05, KT-1)
     lines.push(`<p class="sk-legend">${esc(tx('ui.sk.legend'))} ${esc(tx('ui.sk.alwaysLine', { list: [tx('ui.skill.light'), tx('ui.sk.guard'), tx('ui.sk.dodge')].join(', ') }))}</p>`);
     note.innerHTML = lines.join('');
   };
@@ -230,17 +245,15 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     bar.innerHTML = `<span class="sk-lab">${esc(tx('ui.sk.owned', { n: owned.length }))}</span><span class="sk-filters">${f('all', tx('ui.sk.all'))}${f('offensive', cap(tx(FAMILY.offensive)))}${f('defensive', cap(tx(FAMILY.defensive)))}${f('support', cap(tx(FAMILY.support)))}</span>`;
   };
   const paintTiles = (): void => {
-    const o = four();
     tiles.innerHTML = owned.filter((id) => S.filter === 'all' || famOf(id) === S.filter).map((id) => {
-      const at = o.indexOf(id), why = refused(id);
-      const st = at >= 0 ? tx('ui.sk.inPlace', { n: at + 1 }) : why ? tx('ui.sk.rankShort', { rank: cap(tx(RANK[skillRank(id)])) }) : tx('ui.sk.tileFree');
-      return `<button class="pm-btn sk-tile${why ? ' warn' : ''}" type="button" data-fk="tile:${esc(id)}" data-skill="${esc(id)}" aria-pressed="${at >= 0}"><b>${esc(skillName(id))}</b><small><span class="fam">${esc(cap(tx(FAMILY[famOf(id)])))} · </span>${esc(`${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })}`)}</small><span class="st">${esc(st)}</span></button>`;
+      const at = placeOf(id), st = at >= 0 ? tx('ui.sk.inPlace', { n: at + 1 }) : tx('ui.sk.tileFree');
+      return `<button class="pm-btn sk-tile" type="button" data-fk="tile:${esc(id)}" data-skill="${esc(id)}" aria-pressed="${at >= 0}"><b>${esc(skillName(id))}</b><small><span class="fam">${esc(cap(tx(FAMILY[famOf(id)])))} · </span>${esc(`${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })}`)}</small><span class="st">${esc(st)}</span></button>`;
     }).join('');
   };
   const paintDetail = (): void => {
     const st = host.state(), id = S.sel || owned[0];
     if (!id) { detail.innerHTML = ''; return; }
-    const why = refused(id), lv = lvOf(id), vs = host.vs?.() ?? null, f = skillFigures(st, id, lv, vs), up = nextLevel(st, id), k = SKILL_BOOK[id];
+    const why = takes(id), lv = lvOf(id), vs = host.vs?.() ?? null, f = skillFigures(st, id, lv, vs), up = nextLevel(st, id), k = SKILL_BOOK[id];
     // whom the skills page reckons its figures against (GP-12: the next opponent, no longer the pool's Marek)
     const against = solo ? figuresAgainst(st) : null, vsLine = against ? tx('ui.skill.against', { name: RIVALS[against.foe]?.name ?? against.foe, day: against.day }) : '';
     // the next level: the practice sand's up to its cap, then Master Corvin's lesson (the operator's NC-11, journal Passe SK4)
@@ -263,11 +276,11 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   };
   const paintFoot = (): void => {
     const fk = focusKey(), onSlot = /^slot:/.test(fk), onTile = fk.startsWith('tile:');
-    // what Space does on the control that has the keyboard: choose who fights, take a place's skill out, place a skill (or take it out again), choose a condition, a family
-    const verb = onSlot ? (S.free === slotOf(fk) ? 'ui.sk.keepHere' : 'ui.sk.remove') : fk.startsWith('filter:') ? 'ui.sk.choose' : onTile && placeOf(fk.slice(5)) >= 0 ? 'ui.sk.remove' : 'ui.sk.place';
+    // what Space does on the control that has the keyboard: take a place's skill out (or say what a free place takes), place a skill (or take it out again), choose a family
+    const verb = onSlot ? (six()[slotOf(fk)] ? 'ui.sk.remove' : 'ui.sk.choose') : fk.startsWith('filter:') ? 'ui.sk.choose' : onTile && placeOf(fk.slice(5)) >= 0 ? 'ui.sk.remove' : 'ui.sk.place';
+    const k = onSlot ? slotOf(fk) : -1, tech = k >= 0 && k < 4 && !!six()[k];
     fillFoot(foot, footBtn('Space', tx(verb as TextKey), () => activate(focusKey())),
-      onSlot ? moveBtn('left') : null, onSlot ? moveBtn('right') : null, go, close);
-    if (go) go.disabled = S.free !== null;
+      tech ? moveBtn('left') : null, tech ? moveBtn('right') : null, go, close);
   };
   /** journal Passe PV5: a window can be too short for a sheet as it stands (four narrow places wrap their long line while the catalogue keeps its two rows), the skill's detail crushed or
    *  the foot out of the card. It hangs on the width, the language and the sheet, so no size rule holds it: measured, and folded (src/ui/style.ts, .sk-tight: under 56 px of detail the name alone showed). Once folded
@@ -293,20 +306,20 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   function activate(fk: string): void {
     if (fk.startsWith('filter:')) { S.filter = fk.slice(7) as Filter; paint(fk); return; }
     if (fk.startsWith('slot:')) {
-      const k = +fk.slice(5);
-      if (S.pick !== null) { place(S.pick, k); paint(`slot:${k}`); return; }
-      if (S.free === k) { S.free = null; said(''); paint(`slot:${k}`); return; }
-      // a place taken out: free on the screen, its skill kept by the game until another comes (Esc keeps it)
-      const was = four()[k];
-      S.free = k; S.pick = null; said(tx('ui.sk.freed', { n: k + 1, name: skillName(was) })); paint(`slot:${k}`);
+      const k = +fk.slice(5), here = six()[k];
+      // a technique waiting for the place it replaces: any of the four takes it; the super's and the ultimate's places are not for it
+      if (S.pick !== null) { if (k < 4) { const id = S.pick; bring(id, k); paint(`slot:${k}`); } else { said(tx('ui.sk.pickTech')); paint(`slot:${k}`); } return; }
+      // a place with a skill takes it out (Esc keeps nothing to undo: the tile brings it back); a free one says what it takes
+      if (here) { takeOut(k); paint(`slot:${k}`); return; }
+      said(tx(FREE[k])); paint(`slot:${k}`);
       return;
     }
     if (fk.startsWith('tile:')) {
       const id = fk.slice(5), at = placeOf(id);
       S.sel = id;
-      if (at >= 0) { S.free = at; S.pick = null; said(''); paint(`slot:${at}`); return; }
-      if (S.free !== null) { const k = S.free; place(id, k); paint(`slot:${placeOf(id) >= 0 ? placeOf(id) : k}`); return; }
-      S.pick = id; said(''); paint('slot:0');
+      if (at >= 0) { takeOut(at); paint(`tile:${id}`); return; }
+      bring(id);
+      paint(S.pick !== null ? 'slot:0' : `tile:${id}`);
     }
   }
   card.addEventListener('click', (e) => {
@@ -345,19 +358,18 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
       return;
     }
     if (e.key === 'Escape') {
-      // the innermost thing first: a skill waiting for its place, a place emptied (its skill stays)
-      if (S.pick !== null) { S.pick = null; said(''); e.preventDefault(); e.stopPropagation(); paint(); return; }
-      if (S.free !== null) { const k = S.free; S.free = null; said(''); e.preventDefault(); e.stopPropagation(); paint(`slot:${k}`); }
+      // the innermost thing first: a technique waiting for the place it replaces
+      if (S.pick !== null) { S.pick = null; said(''); e.preventDefault(); e.stopPropagation(); paint(); }
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = slotOf(fk);
-    if (k >= 0 && S.free === null && !e.key.startsWith('Arrow') && (a.includes('left') || a.includes('right'))) { e.preventDefault(); e.stopPropagation(); move(k, a.includes('left') ? -1 : 1); return; }
+    if (k >= 0 && k < 4 && !e.key.startsWith('Arrow') && (a.includes('left') || a.includes('right'))) { e.preventDefault(); e.stopPropagation(); move(k, a.includes('left') ? -1 : 1); return; }
     if (k >= 0 && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopPropagation(); activate(fk); }
   });
   card.addEventListener('keyup', (e) => { if (e.key === ' ') e.preventDefault(); });
 
-  S.sel = four().find(Boolean) ?? owned[0] ?? '';
+  S.sel = ids()[0] ?? owned[0] ?? '';
   paint();
   return { root, focus: () => { refocus('slot:0'); } };
 }

@@ -44,30 +44,38 @@ try {
   const slots = () => page.evaluate(() => [...document.querySelectorAll('.pm-skills .sk-slot')].map((x) => (x.classList.contains('free') ? '·' : x.querySelector('.sk-main b')?.textContent)));
   const kit = () => page.evaluate(() => window.__game.state().v2.kit);
   const s0 = await slots();
-  check(s0.length === 4 && s0.every((x) => x !== '·'), `K opens four places in a row of cards: ${s0.join(', ')}`);
+  const filled = (a) => a.filter((x) => x !== '·').length;
+  check(s0.length === 6 && filled(s0) === 4 && s0[3] === '·' && s0[4] === '·' && s0[5] !== '·', `K opens six places in a row of cards (four of techniques, the super, the ultimate; the start kit holds three techniques and the Thrust): ${s0.join(', ')}`);
   const nothing = () => page.evaluate(() => !document.querySelector('.pm-skills .sk-modebox, .pm-skills .sk-mode, .pm-skills [data-fk="mode"], .pm-skills .sk-hand, .pm-skills .sk-conds, .pm-skills .sk-slot .chip, .pm-skills .sk-slot .cond'));
   check(await page.evaluate(() => !!document.querySelector('.pm-skills.pm-solo') && document.querySelectorAll('.pm-skills .sk-tile').length >= 5 && !!document.querySelector('.pm-skills .sk-filters')) && await nothing(), 'the page is the mock-up\'s: the whole width, the catalogue of tiles, the filters, no mode, no condition, no computer');
-  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4), 'the four places show their key');
+  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 6), 'the six places show their key');
   check(await page.evaluate(() => /launch each skill yourself|vous lancez vous-même chaque compétence/.test(document.querySelector('.pm-skills .sk-modeline')?.textContent ?? '')), 'the hand\'s line says that each skill is launched by its key');
   check(!('mode' in (await kit())) && !('tactic' in (await kit())) && !('plans' in (await kit())), 'a new game\'s kit holds no mode, no tactic, no plan');
   await page.screenshot({ path: path.join(outDir, '1-skills-hand.png') });
-  // Space on a place (on a square: CM-01): the place is free on the screen, the game keeps its skill; Esc keeps it, the page stays open
+  // Space on a place takes its skill out of the kit (the techniques close up); a technique brought into a free place; a fifth asks which place it replaces (KT-1)
   await page.focus('[data-fk="slot:0"]');
-  const k0 = (await kit()).loadout.join();
+  const k0 = (await kit()).loadout.length;
   await key(page, ' ');
   const s1 = await slots();
-  check(s1[0] === '·' && (await kit()).loadout.join() === k0, `Space on a square takes a place out: free on the screen (${s1.join(', ')}), the game keeps its skill`);
-  await key(page, 'Escape');
-  check((await slots())[0] !== '·' && (await page.evaluate(() => !!document.querySelector('.pm-skills'))), 'Esc keeps the skill and the page stays open');
-  // a skill that replaces another: a place freed, a tile placed in it (the order kept: the newcomer in the leaver's place)
-  await page.focus('[data-fk="slot:1"]'); await key(page, ' ');
-  const before = (await slots())[1];
-  await page.evaluate(() => document.querySelector('[data-fk="tile:k_cry"]')?.focus());
-  await key(page, ' ');
+  check((await kit()).loadout.length === k0 - 1 && filled(s1) === 3, `Space on a place takes its skill out of the kit (${s1.join(', ')}): the game now holds ${(await kit()).loadout.length}`);
+  await page.evaluate(() => document.querySelector('[data-fk="tile:k_cry"]')?.focus()); await key(page, ' ');
+  await page.evaluate(() => document.querySelector('[data-fk="tile:k_iron"]')?.focus()); await key(page, ' ');
   const s2 = await slots();
-  check(s2[1] !== before && s2.includes(await page.evaluate(() => document.querySelector('.pm-skills .sk-slot:nth-child(2) .sk-main b')?.textContent)) && (await kit()).loadout.length === 4, `a skill replaces another in its place: ${s2.join(', ')}`);
-  const ult = await page.evaluate(() => [...document.querySelectorAll('.pm-skills .sk-tile.warn')].map((x) => { x.focus(); return [x.querySelector('.st').textContent, document.querySelector('.pm-skills .pm-detail .sk-why')?.textContent ?? '']; }));
-  check(ult.length >= 1 && ult[0][0].length < 24 && /\d/.test(ult[0][1]), `a skill that cannot come says why before any click: « ${ult[0]?.[0]} » on the tile, « ${ult[0]?.[1]} » in its detail`);
+  check(filled(s2) === 5 && s2[3] !== '·', `two techniques fill the free places up to four (and the Thrust): ${s2.join(', ')}`);
+  await page.evaluate(() => document.querySelector('[data-fk="tile:k_feint"]')?.focus()); await key(page, ' ');
+  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot.armed').length === 4), 'a fifth technique asks which place it replaces (the four techniques armed)');
+  await key(page, 'Escape');
+  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot.armed').length === 0 && !!document.querySelector('.pm-skills')), 'Esc cancels the choice, the page stays open');
+  await page.evaluate(() => document.querySelector('[data-fk="tile:k_feint"]')?.focus()); await key(page, ' '); await page.focus('[data-fk="slot:1"]'); await key(page, ' ');
+  check(await page.evaluate(() => !!document.querySelector('.pm-skills [data-skill="k_feint"]')) && (await kit()).loadout.length === 5, 'a place chosen, the fifth technique takes its place; the kit holds four techniques and the Thrust');
+  // the super and the ultimate have their own place: a second ultimate takes the Thrust's place, never a technique's
+  await page.evaluate(() => document.querySelector('[data-fk="tile:m_ironfall"]')?.focus()); await key(page, ' ');
+  const s3 = await slots();
+  check(filled(s3) === 5 && s3[5] !== '·' && (await kit()).loadout.includes('m_ironfall') && !(await kit()).loadout.includes('t4'), `the ultimate's own place takes the new ultimate: ${s3.join(', ')}`);
+  await page.evaluate(() => document.querySelector('[data-fk="tile:t3"]')?.focus()); await key(page, ' ');
+  const s4 = await slots();
+  check(filled(s4) === 6 && s4[4] !== '·', `a super lands in the fifth place: ${s4.join(', ')}`);
+  await page.screenshot({ path: path.join(outDir, '1b-skills-six.png') });
   await page.close();
 
   // ---- a bout of the tournament, whatever an older save holds (an auto mode, a tactic, a plan kept for the rival): by hand, the same duel
@@ -81,7 +89,7 @@ try {
     await sleep(800);
     check(await nothing(), `${tag}: the match sheet offers nothing of the computer, no condition`);
     const sheet = await page.evaluate(() => ({ caps: document.querySelectorAll('.pm-skills .sk-slot .n kbd').length, text: document.querySelector('.pm-skills')?.textContent ?? '', crit: [...document.querySelectorAll('.pm-skills tr, .pm-skills .pm-row')].some((r) => /Critical hit chance|Chance de coup critique/.test(r.textContent)) }));
-    check(sheet.caps === 4, `${tag}: the four places show their key`);
+    check(sheet.caps === 6, `${tag}: the six places show their key`);
     check(sheet.crit || /Critical hit chance|Chance de coup critique/.test(sheet.text), `${tag}: the sheet's table says each fighter's chance of a critical hit`);
     check(!/heavy blow|coup puissant/i.test(sheet.text), `${tag}: no heavy blow on the sheet`);
     await page.screenshot({ path: path.join(outDir, `2-sheet-tournament${old ? '-old' : ''}.png`) });
@@ -113,7 +121,7 @@ try {
     await page.evaluate(() => { window.__ui.openHere(); const b = [...document.querySelectorAll('.pm-talk .pm-btn.primary')].find((x) => /sand|sable/.test(x.textContent)); b?.click(); });
     await sleep(800);
     check(await nothing(), `${tag}: the sheet offers no box « Let the computer fight this one », no condition`);
-    check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4), `${tag}: the places show their key`);
+    check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 6), `${tag}: the places show their key`);
     await page.screenshot({ path: path.join(outDir, '3-sheet-challenge.png') });
     await key(page, 'Enter');
     const to = await page.evaluate(() => window.__go);

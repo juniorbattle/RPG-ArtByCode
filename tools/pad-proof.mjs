@@ -259,10 +259,10 @@ try {
     await page.waitForSelector('.pm-skills', { timeout: 20000 }).catch(() => {});
     // the four places (a free place on the screen is not counted: journal Passe CM2, the operator's CM-02)
     const four = () => page.evaluate(() => String(document.querySelectorAll('.pm-skills .sk-slot:not(.free)').length));
-    const n0 = await four(); await press(B.X); const n1 = await four(); await press(B.X); const n2 = await four();
+    const n0 = await four(); await press(B.X); const n1 = await four();
     const sheetCaps = await caps(page, '.pm-skills .pm-foot kbd');
     // (no Y: a bout of the tournament is fought by hand, so its sheet lists no condition, journal Passe SO2)
-    check(n0 === '4' && n1 === '3' && n2 === '4' && sheetCaps.map((c) => c.label).join() === 'X,LT,RT,A,B', `the match sheet: X leaves a skill out and brings it back (${n0} ${n1} ${n2}), its foot X, the triggers LT and RT (the order: journal Passe IA4, IA-06, the D-pad walks the page as the gear page's), A, B (${sheetCaps.map((c) => `${c.key}:${c.label}`).join(' ')})`);
+    check(n0 === '4' && n1 === '3' && sheetCaps.map((c) => c.label).join() === 'X,LT,RT,A,B', `the match sheet: X takes the skill out of its place (${n0} ${n1}; the six places, journal Passe CC18), its foot X, the triggers LT and RT (the order: journal Passe IA4, IA-06, the D-pad walks the page as the gear page's), A, B (${sheetCaps.map((c) => `${c.key}:${c.label}`).join(' ')})`);
     // the order of the four (AC-09) at the triggers: the skill selected one place later (RT), else one earlier (LT); the D-pad moves the keyboard, never the order (journal Passe IA4, IA-06)
     const order = () => page.evaluate(() => [...document.querySelectorAll('.sk-slot .sk-main b')].map((x) => x.textContent).join(', '));
     const at0 = await focused(page), o0 = await order(); await press(B.RIGHT);
@@ -283,7 +283,23 @@ try {
     // the duel played by the computer (lot 2, journal Passe LC3): its foot shows ×2 under the attack's button and « Skip » under the dodge's; a bout of the
     // tournament is fought by hand (journal Passe SO2): the four skills of the order stand before them, on the D-pad's up, right, down and left
     const bar = await caps(page, '#ah-bar kbd');
-    check(bar.map((c) => `${c.key}:${c.label}`).join() === 'skill1:D-pad up,skill2:D-pad right,skill3:D-pad down,skill4:D-pad left,attack:X,pause:Menu', `the duel's foot shows the four skills on the D-pad, X (×2) and Menu (the pause), no button for « Skip »: ${bar.map((c) => `${c.key}:${c.label}`)}`);
+    check(bar.map((c) => `${c.key}:${c.label}`).join() === 'skill1:D-pad up,skill2:D-pad right,skill6:RB + D-pad down,attack:X,pause:Menu', `the duel's foot shows the techniques on the D-pad, the ultimate on RB + D-pad down (R1 held, the six places: journal Passe CC18), X (×2) and Menu (the pause), no button for « Skip »: ${bar.map((c) => `${c.key}:${c.label}`)}`);
+    // R1 held is the big skills' layer (journal Passe CC18, KT-1): the bar dims the techniques and rings the super and the ultimate, up is the super and down the ultimate, left and right nothing;
+    // R1 let go gives the four techniques back; the guard (LT), the dodge (A) and the attack (X) never wait for it
+    const pr = () => page.evaluate(() => window.__arena.presses.length);
+    const lay = () => page.evaluate(() => document.querySelector('#arena-hud')?.classList.contains('layer') ?? false);
+    // (a skill whose price the points cannot pay is refused and presses nothing: the bout runs until they can)
+    const afford = async (id) => { for (let i = 0; i < 90 && await page.evaluate((id) => window.__arena.auto.cannotPay(id), id); i++) await sleep(1000); };
+    await afford('t4');
+    const off0 = await lay(); await hold(B.RB, true); await frames(4); const on1 = await lay();
+    const p0 = await pr(); await press(B.LEFT); await press(B.RIGHT); const p1 = await pr();
+    await page.screenshot({ path: path.join(outDir, '2-layer.png') });
+    await press(B.DOWN); const p2 = await pr();
+    await hold(B.RB, false); await frames(4); const off2 = await lay();
+    check(!off0 && on1 && !off2 && p1 === p0 && p2 === p0 + 1, `R1 held lights the big skills' layer (${off0} ${on1} ${off2}), left and right press nothing (${p0} ${p1}), down presses the ultimate (${p2})`);
+    const firstSkill = await page.evaluate(() => window.__arena.auto.fighters.ren.skills[0].id); await afford(firstSkill);
+    const p3 = await pr(); await press(B.UP); const p4 = await pr();
+    check(p4 === p3 + 1, `without R1 the D-pad's up is the first technique again (${p3} → ${p4})`);
     await press(B.X); await frames(4);
     const fast = await page.evaluate(() => window.__arena.speed);
     await press(B.X); await frames(4);

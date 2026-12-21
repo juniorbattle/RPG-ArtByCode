@@ -112,10 +112,11 @@ const CSS = `
 .sk-lab{margin:0;font-size:var(--ds-fs-small);letter-spacing:.1em;text-transform:uppercase;color:var(--ds-muted)}
 .sk-modebox{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
 .sk-places-lab{padding:2px 0 8px}
-.sk-places{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:10px}
+.sk-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media (min-width:700px){.sk-places{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}}
 .sk-slot{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;border:1px solid var(--ds-line);padding:10px 12px 9px}
 .sk-slot:has(.sk-main.on),.sk-slot.armed{border-color:var(--ds-accent)}
 .sk-slot.free{border-style:dashed}
+.sk-slot{container-type:inline-size}
 .sk-slot .sk-main{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:0;text-align:left;width:100%;border-top:0}
 .sk-slot .sk-main.on,.sk-tile.on{box-shadow:none;padding-left:0}
 .sk-slot .sk-main .n{position:absolute;top:2px;right:11px;font:400 var(--ds-fs-small)/1 var(--ds-title);color:var(--ds-muted)}
@@ -201,7 +202,7 @@ const CSS = `
 @media (max-height:900px){.pm-overlay .pm-card.pm-two.pm-gear{grid-template-columns:minmax(0,480px) minmax(0,1fr)}.pm-gear .gp-lab{display:none}.pm-gear .pm-ghead img{width:48px;height:48px}}
 @media (max-width:1000px){.pm-gear .gp-casebox{grid-column:1}}
 @media (max-height:760px){.sk-legend{display:none}.pm-skills .pm-goods .pm-detail{max-height:18vh}.sk-slot{padding:7px 10px 6px;gap:5px}}
-@media (min-width:701px){.pm-skills:not(.pm-solo) .sk-places{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pm-skills:not(.pm-solo) .sk-slot .cd.chip .pre{display:none}}
+@media (min-width:701px){.pm-skills:not(.pm-solo) .sk-places{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.pm-skills:not(.pm-solo) .sk-slot .cd.chip .pre{display:none}}
 @media (max-height:800px){.pm-skills .pm-goods .pm-detail{max-height:min(14vh,104px);--fade:22px;scroll-padding-block:22px}.pm-skills:not(.pm-solo) .sk-tile small .fam{display:none}.pm-skills .sk-note{padding:4px 0 0}.pm-skills .sk-bar{padding:4px 0}.pm-skills .sk-places-lab{padding:0 0 4px}.pm-skills .pm-ghead{padding-bottom:6px}.pm-skills:not(.pm-solo) .sk-slot .sk-main small{display:none}}
 /* IA-05 « le pied reste » (journal Passe PV1): on a window of 700 px of height or less two rows of tiles and the foot no longer fit together (the breath's line, the hand's lines and
    the rank rule came after the rows were set), so the catalogue may shrink to one row, as G does there, with a shorter fade; on a narrow match sheet (the rival's column beside it)
@@ -375,7 +376,7 @@ html.cdt-reduced .pm-hero{animation:none}
   .pm-overlay .pm-card.pm-skills .sk-places-lab,.pm-overlay .pm-card.pm-skills .sk-slot .sk-main small,.pm-overlay .pm-card.pm-skills .sk-slot .cd,.pm-overlay .pm-card.pm-skills .sk-ctl,.pm-overlay .pm-card.pm-skills .sk-note p:not(.sk-say),.pm-overlay .pm-card.pm-skills .sk-bar .sk-lab,.pm-overlay .pm-card.pm-skills .sk-tile small,.pm-overlay .pm-card.pm-skills .sk-tile .st{display:none}
   .pm-overlay .pm-card.pm-skills .sk-note .sk-hand{padding:1px 0}
   .pm-overlay .pm-card.pm-skills .sk-note .sk-hand small{display:none}
-  .pm-overlay .pm-card.pm-skills .sk-places{grid-column:1 / 3;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .pm-overlay .pm-card.pm-skills .sk-places{grid-column:1 / 3;grid-row:2;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
   .pm-overlay .pm-card.pm-skills .sk-slot{padding:3px 8px 4px;gap:0}
   .pm-overlay .pm-card.pm-skills .sk-slot .sk-main b{padding-right:22px;font-size:var(--ds-fs-body);line-height:1.2}
   .pm-overlay .pm-card.pm-skills .sk-slot .sk-main .n{top:3px;right:6px}
@@ -409,6 +410,8 @@ html.cdt-reduced .pm-hero{animation:none}
   .pm-two:not(.pm-skills):not(.pm-wares):not(.pm-gear) .pm-col .pm-glist{flex:1 1 auto;max-height:none}
   .pm-two:not(.pm-skills):not(.pm-wares):not(.pm-gear) .pm-h{font-size:var(--ds-fs-title);margin-bottom:4px}
 }
+/* six narrow place cards (KT-1): the key goes before the name instead of over its end */
+@container (max-width:160px){.pm-skills .sk-places .sk-slot .sk-main{display:block}.pm-skills .sk-places .sk-slot .sk-main .n{position:static;float:left;margin:0 5px 0 0}.pm-skills .sk-places .sk-slot .sk-main b{display:block;padding-right:0}.pm-skills .sk-places .sk-slot .sk-main small{clear:both;padding-top:2px}.pm-skills .sk-places .sk-slot .cd:not(.chip){display:none}}
 `;
 
 export function injectStyle(): void {

@@ -78,18 +78,17 @@ test('IA-06: the skills page and the gear page share one rule for the arrows; a 
   assert.match(src('src/input/prompts.ts'), /k\.dataset\.padBtn \? \(BTN as Record<string, Btn>\)\[k\.dataset\.padBtn\]/, 'a cap may name its own button');
 });
 
-test('IA-06: « Take out » says what it does (it frees the place, the game keeps four), and the hand has its line', () => {
+test('IA-06 and KT-1: « Take out » takes a skill out of its place for good (a place may stay empty), and the hand has its line', () => {
   const k = src('src/ui/skills.ts');
-  assert.match(k, /S\.free === slotOf\(fk\) \? 'ui\.sk\.keepHere' : 'ui\.sk\.remove'/, 'on a place already freed Space keeps its skill');
-  assert.match(k, /said\(tx\('ui\.sk\.freed', \{ n: k \+ 1, name: skillName\(was\) \}\)\)/, 'freeing a place says so, and that Esc keeps the skill');
+  assert.match(k, /six\(\)\[slotOf\(fk\)\] \? 'ui\.sk\.remove' : 'ui\.sk\.choose'/, 'Space on a place takes its skill out, on a free place it says what it takes');
+  assert.match(k, /said\(tx\('ui\.sk\.out', \{ name: skillName\(id\), n: k \+ 1 \}\)\)/, 'taking a skill out says so');
   assert.match(k, /pend \? `<p class="sk-say" role="status">[\s\S]*?: `<p class="sk-say sk-modeline" role="status">\$\{esc\(tx\('ui\.sk\.modeManual'\)\)\}<\/p>`/, 'the hand\'s line takes the line a message uses when there is none');
-  for (const key of ['ui.sk.remove', 'ui.sk.keepHere', 'ui.sk.freed', 'ui.sk.modeManual']) {
+  for (const key of ['ui.sk.remove', 'ui.sk.out', 'ui.sk.modeManual', 'ui.sk.freeTech', 'ui.sk.freeSuper', 'ui.sk.freeUlt']) {
     assert.ok(EN[key] && FR_TEXTS[key], `${key} in both languages`);
     assert.equal(EN[key].match(/\{[a-z]+\}/g)?.sort().join() ?? '', FR_TEXTS[key].match(/\{[a-z]+\}/g)?.sort().join() ?? '', `${key}: the same slots`);
   }
-  assert.notEqual(EN['ui.sk.remove'], 'Take out', 'the old word that removed nothing');
-  assert.match(EN['ui.sk.freed'], /four/); assert.match(EN['ui.sk.modeManual'], /key/);
-  for (const key of ['ui.sk.modeAuto', 'ui.sk.modeTournament']) assert.ok(!(key in EN) && !(key in FR_TEXTS), `${key} left with the computer's mode (journal Passe CC11)`);
+  assert.equal(EN['ui.sk.remove'], 'Take out'); assert.match(EN['ui.sk.modeManual'], /key/);
+  for (const key of ['ui.sk.modeAuto', 'ui.sk.modeTournament', 'ui.sk.keepHere', 'ui.sk.freed', 'ui.sk.freeHint']) assert.ok(!(key in EN) && !(key in FR_TEXTS), `${key} left (journal Passes CC11, CC18)`);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- IA-05

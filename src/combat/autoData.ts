@@ -190,7 +190,27 @@ export const rankOfRole = (role: AutoRole): SkillRank => RANK_OF_ROLE[role] ?? '
 export const skillRank = (id: string): SkillRank => { const r = AUTO_ROLES[id]?.role; return r ? rankOfRole(r) : 'technique'; };
 /** the four brought (SK-2 « Quatre places : une ultime au plus, une super au plus »): at most this many of a rank; two ultimates won 73 % of the planner's finals
  *  instead of 50, two supers took his pool bouts to 1 min 26 (journal Passe SK1) */
-export const KIT_RANK_MAX: Partial<Record<SkillRank, number>> = { ultimate: 1, super: 1 };
+export const KIT_RANK_MAX: Partial<Record<SkillRank, number>> = { ultimate: 1, super: 1, technique: 4 };
+/** the six places of the player's kit (the operator's KT-1 « B · Six places (4 + 2), R1 tenu ouvre les grosses (croix haut = super, bas = ultime) », the sheet
+ *  https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi, journal Passes CC17 / CC18): four places of techniques (places 0 to 3: the keys 1 to 4, the D-pad), one of super (place 4:
+ *  the key 5, R1 + up), one of ultimate (place 5: the key 6, R1 + down). SK-2 « une ultime au plus, une super au plus » is no longer a refusal to explain, it is the nature of the
+ *  places: a place takes the rank it is for. A place may stay empty. The rivals keep their kits of four (« mêmes règles » is not « même taille de kit ») */
+export const KIT_PLACES = 6;
+export const PLACE_RANKS: readonly SkillRank[] = ['technique', 'technique', 'technique', 'technique', 'super', 'ultimate'];
+/** the skills brought, by place: the techniques in the order given (the first four), then the super, then the ultimate; null where a place is empty. A kit of the older four places
+ *  reads as it stood: its techniques in their order, its super and its ultimate on their own places (no migration of the save) */
+export function kitPlaces(ids: readonly string[]): Array<string | null> {
+  const out: Array<string | null> = Array(KIT_PLACES).fill(null), tech: string[] = [];
+  for (const id of ids) {
+    if (id === 'heavy') continue;
+    const r = skillRank(id);
+    if (r === 'technique') tech.push(id); else if (out[r === 'super' ? 4 : 5] === null) out[r === 'super' ? 4 : 5] = id;
+  }
+  tech.slice(0, 4).forEach((id, i) => { out[i] = id; });
+  return out;
+}
+/** the place of a skill among those brought (-1: it holds none, or a fifth technique no place has) */
+export const kitPlaceOf = (ids: readonly string[], id: string): number => kitPlaces(ids).indexOf(id);
 /** the rank a set of skills holds too many of (null: the rule holds) */
 export function kitRankFault(ids: readonly string[]): SkillRank | null {
   for (const [rank, max] of Object.entries(KIT_RANK_MAX) as [SkillRank, number][]) if (ids.filter((id) => skillRank(id) === rank).length > max) return rank;

@@ -76,7 +76,7 @@ test('the ultimate and the super stand out on the HUD\'s bar (the operator\'s re
   for (const sel of ['.ah-b.slot.rk-ultimate{', '.ah-b.slot.rk-super{', '.ah-b.slot.rk-ultimate b::before', '.ah-b.slot.rk-super b::before', '.ah-b.slot.rk-ultimate.ready{', 'html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}']) assert.ok(hud.includes(sel), sel);
   assert.ok(hud.includes('var(--ds-accent)') && !/rk-ultimate[^}]*#[0-9a-f]{3,6}/i.test(hud), 'the design system\'s tokens only');
   for (const k of ['ui.rank.ultimate', 'ui.rank.super']) assert.ok(EN[k] && FRT[k], k);
-  assert.match(hud, /data-label="\$\{i \+ 1\}\. \$\{this\.name\(s\.id\)\}\$\{rankTxt \? ` \(\$\{rankTxt\}\)` : ''\}"/, 'the rank is in the label that is read aloud');
+  assert.match(hud, /data-label="\$\{n \|\| i \+ 1\}\. \$\{this\.name\(s\.id\)\}\$\{rankTxt \? ` \(\$\{rankTxt\}\)` : ''\}"/, 'the rank is in the label that is read aloud');
 });
 
 test('PQ-9 (replaces MS-2 and AU-1): no sheet offers the computer, no mode to choose anywhere; the training\'s copy and every fight are the hand\'s', () => {

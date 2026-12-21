@@ -169,8 +169,8 @@ try {
       await press('Enter'); // understood
       await sleep(400);
       check(!(await page.$('.tu-band')), 'the four bands done');
-      // the hand's places (the four keys or the D-pad), nothing of the computer (AU-1, AU-2)
-      check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills .sk-mode, .pm-skills [data-fk="mode"]')), 'the sheet shows the hand\'s places and nothing of the computer');
+      // the hand's six places (the keys 1 to 6, or the D-pad and R1), nothing of the computer (AU-1, AU-2)
+      check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 6 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills .sk-mode, .pm-skills [data-fk="mode"]')), 'the sheet shows the hand\'s places and nothing of the computer');
       check(!('mode' in (await state()).v2.kit) && (await hash()) === h0, 'the game\'s own kit untouched, its fingerprint the same');
       // Enter goes onto the lists (the foot's primary button)
       await page.evaluate(() => document.activeElement?.blur?.());

@@ -1,4 +1,4 @@
-import { contextOf, duelCommands, edges, KEYS, navDir, ownPresses, padFamily, Repeater, rumbleOf, scrollOf, stepIndex, TAB, walkOf, type Dir, type PadContext, type PadFamily, type PadSnapshot } from './pad';
+import { contextOf, duelCommands, edges, KEYS, LAYER, navDir, ownPresses, padFamily, Repeater, rumbleOf, scrollOf, stepIndex, TAB, walkOf, type Dir, type PadContext, type PadFamily, type PadSnapshot } from './pad';
 import { capKey, prompts } from './prompts';
 import { MODALS, zoneFor } from './zone';
 import { tx } from '../narrative/text';
@@ -20,6 +20,8 @@ export interface PadHooks {
   walk?(w: PadWalk | null): void;
   /** the version 2's duel: a command down or up (attack and guard held) */
   duel?(id: string, down: boolean): void;
+  /** the big skills' layer (R1 held, journal Passe CC18): the duel's bar shows the two places the D-pad's up and down now launch */
+  layer?(on: boolean): void;
   /** a page's shoulders: the menu's neighbouring page */
   tab?(dir: -1 | 1): void;
   /** the version 2's sound engine (loaded on demand by the page): whether it waits for a gesture, and the attempt to start it */
@@ -110,6 +112,7 @@ export class PadInput {
     requestAnimationFrame(loop);
   }
 
+  private layerOn = false;
   private note(s: string): void { this.log.push(s); if (this.log.length > 200) this.log.shift(); }
 
   private use(mode: 'keys' | 'pad', family?: PadFamily): void {
@@ -158,6 +161,8 @@ export class PadInput {
     } else if (ctx === 'scene') {
       for (const b of down) { const k = KEYS.scene[b as keyof typeof KEYS.scene]; if (k) this.press(document.body, k); }
     } else if (ctx === 'duel') {
+      // the layer is told when R1 goes down or up (a layer held into another context is let go with `leave`)
+      if (snap.buttons[LAYER] !== !!was[LAYER]) { this.layerOn = !!snap.buttons[LAYER]; this.note(`layer ${this.layerOn ? 'on' : 'off'}`); this.hooks.layer?.(this.layerOn); }
       for (const c of duelCommands(was, snap.buttons)) {
         if (c.down) this.held.add(c.id); else this.held.delete(c.id);
         this.note(`duel ${c.id} ${c.down ? 'down' : 'up'}`);
@@ -191,6 +196,7 @@ export class PadInput {
     if (this.walking) { this.walking = false; this.hooks.walk?.(null); }
     for (const id of this.held) this.hooks.duel?.(id, false);
     this.held.clear();
+    if (this.layerOn) { this.layerOn = false; this.hooks.layer?.(false); }
   }
 
   /** a key pressed and released on an element, as the keyboard would; whether the page took it (preventDefault) */
