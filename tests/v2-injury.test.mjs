@@ -150,11 +150,13 @@ test('the numbers of the decision: seeds 1..50 give Passe V2B1\'s wounds a game,
   // (the action points of the operator's PQ-16 and the race fitted for them, journal Passe CC10: 0.62 and 1.14 before 0.58 and 0.64, 45.0 % of the bouts, the cut 60 %; the points
   // pace the skills, the lab's diligent and idle players are knocked down by a heavy blow more often again, the heavy blow still the rule of V2B1-1 until lot L1 bis)
   // (RC-2, lot L1 bis, journal Passe CC11: only an ultimate that knocks the player down wounds, a critical hit alone never: 0.36 and 0.36 against 0.62 and 1.14 with the heavy blow's knock-down)
-  assert.equal(+prepared.rates.playerInjured.toFixed(2), 0.36); assert.equal(+idle.rates.playerInjured.toFixed(2), 0.36);
+  // (lot L3, journal Passe CC13: the riposte stance 4 s and a light attack parried too, Breach ×1.6, Remedy 15 %: the prepared player 0.38 wounds a game against 0.36, one wound more in fifty games, and wins 0.502 of his
+  // bouts against 0.492; the idle player unchanged; the race not refitted, lot L4's)
+  assert.equal(+prepared.rates.playerInjured.toFixed(2), 0.38); assert.equal(+idle.rates.playerInjured.toFixed(2), 0.36);
   // (lot L4, journal Passe EVL7: 0.592 since Rhosk takes the training sand on the free day before a bracket bout, which the prepared player does not answer: seed 27
   // loses the major match it won; 0.596 before; 0.604 with the duel of journal Passe DB3)
   // (the critical hit and the race fitted again, journal Passe CC11: 0.492 of the bouts, the cut 0.84)
-  assert.equal(+prepared.rates.playerWins.toFixed(3), 0.492); assert.equal(prepared.v2.champion, 0); assert.equal(prepared.v2.madeCut, 0.84);
+  assert.equal(+prepared.rates.playerWins.toFixed(3), 0.502); assert.equal(prepared.v2.champion, 0); assert.equal(prepared.v2.madeCut, 0.84);
   // less than half as often until journal Passe DB9; at the sheet's strength the lab's prepared player, without his skills' levels, still less often than the idle one;
   // since lot 2 of the duel played by the computer (journal Passe LC3) the player who prepares the duel is the reference of AC-14 (the planner, Hilde's look, his kit
   // drilled): wounded far less often than the idle one (0.56 a game), the lab's diligent player no longer; since lot 1 of the second redesign (journal Passe SL1)

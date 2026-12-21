@@ -84,7 +84,9 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   s1: { family: 'support', boost: { dur: 12, dmg: 1.8, gauge: 2 } },
   // Sunder ×0.6 at AC-12's test under the model (journal Passe BL1: with the Thrust in an opening it was the best kit against nearly every rival, dominating the final)
   // Breach, Sunder before (the operator's SK-10 « Reçu », the sheet https://claude.ai/artifact/2KKiD7u2rzxtWc6NE9CfVX, journal Passe SK2): an opener weighs on the gauge as an ordinary skill (only a breaker weighs more; 2 before)
-  k_sunder: { family: 'offensive', powerK: 0.6 },
+  // (journal Passe CC13, BN-6 « reprise des cinq faibles »: ×1.6 since the action points, T3 of briefs/combat-atb-pa.md measured it at AC-12's test in its slot: −27 / −28 / −15 points at ×0.6, +5 / +19 / +32 at ×1.6, the pack of the other
+  // 2-point blows (Lunge +5 / +17 / +30); ×0.6 was the trim of journal Passe BL1, when an opener's opening of 4 s made it the best kit of the model)
+  k_sunder: { family: 'offensive', powerK: 1.6 },
   k_feint: { family: 'offensive', pierce: true },
   k_iron: { family: 'defensive', ward: { dur: 5.6, dmg: 0.3, gauge: 0.15 } },
   k_parry: { family: 'defensive', ward: { dur: 6.5, dmg: 0.05, gauge: 0.5 } },
@@ -292,19 +294,14 @@ export const AUTO_GEAR_FX: Record<string, AutoGearFx> = {
   'dock-leathers': { dodge: 1.3, guardChance: 0.85, resist: { ...STATE_ARMOUR_FAMILIES.leather } },
   // the iron ring: one's break shorter (−25 %: EQ-4, with its Endurance 3 for 32 coins)
   'iron-ring': { stun: 0.75 },
-  // the master's sash (EQ-5): the first charge at once, the gaps a tenth shorter; the champion's laurel: one's break 15 % shorter
-  'masters-sash': { firstFast: true, cd: 0.9 },
+  // the master's sash (EQ-5): the first charge at once; the champion's laurel: one's break 15 % shorter (its gaps a tenth shorter went with the cooldowns, journal Passe CC13)
+  'masters-sash': { firstFast: true },
   'champion-laurel': { stun: 0.85 },
   // the four charms that keep a state off (EQ-3)
   'bezoar-stone': { resist: { ...STATE_CHARM_FAMILIES.bezoar } },
   'salamander-charm': { resist: { ...STATE_CHARM_FAMILIES.salamander } },
   'wayfarer-hood': { resist: { ...STATE_CHARM_FAMILIES.hood } },
   'field-tourniquet': { resist: { ...STATE_CHARM_FAMILIES.tourniquet } },
-  // the lucky ribbon and the champion's token (their AP of before): the cooldowns and gaps −20 % (EQ-4: the ribbon with its +24 health) and −10 %
-  'lucky-ribbon': { cd: 0.8 },
-  // (the token left the game's catalogue, src/simulation/gear.ts, by the operator's GP-20 « Les corriger », journal Passe GP2: kept here as the laboratory's table
-  // has it, tests/combat-auto.test.mjs's port and tools/auto-final/port-identity.mjs wearing it against tools/auto-final/sim.mjs)
-  'champion-token': { cd: 0.9 },
   // the swift boots: the first charge of the duel at once
   'swift-boots': { firstFast: true },
 };

@@ -78,8 +78,8 @@ test('NK-2 to NK-10 and NK-15: their numbers in the duel at level 1 (the charge 
   assert.ok(Object.values(s).every((a) => !('uses' in a) && !('cooldown' in a) && !('regen' in a) && !('breath' in a)), 'no uses, no gap, no stock');
   // the price does not change with the level (BN-2)
   assert.deepEqual([1, 2, 3, 4, 5].map((lv) => AD.autoSkill('q_remedy', lv).price), [3, 3, 3, 3, 3]);
-  // the rules: Remedy 5 % of the health, the thorns return all, the frenzy 15 s × 1.75 given and × 1.25 taken, the flurry 15 s at 30 % of the charge, Rally one use back and 6 s of haste, the Last Stand × 3 under 45 %
-  assert.deepEqual([rl.mend, rl.thorns, rl.frenzy, rl.flurry, rl.rally, rl.laststand], [{ share: 0.05 }, { reflect: 1 }, { dur: 15, dealt: 1.75, taken: 1.25 }, { dur: 15, k: 0.3 }, { haste: 6 }, { hi: 3, lo: 1, below: 0.45 }]);
+  // the rules: Remedy 15 % of the health (5 % until journal Passe CC13, BN-6 « reprise des cinq faibles »: T3 of the action points found it 55 to 70 points under an empty place), the thorns return all, the frenzy 15 s × 1.75 given and × 1.25 taken, the flurry 15 s at 30 % of the charge, Rally one use back and 6 s of haste, the Last Stand × 3 under 45 %
+  assert.deepEqual([rl.mend, rl.thorns, rl.frenzy, rl.flurry, rl.rally, rl.laststand], [{ share: 0.15 }, { reflect: 1 }, { dur: 15, dealt: 1.75, taken: 1.25 }, { dur: 15, k: 0.3 }, { haste: 6 }, { hi: 3, lo: 1, below: 0.45 }]);
   // the states the hexes put: length (the state's own × the skill's) and strength; NK-21 "Raccourcir les durées pour que rien ne couvre plus de 60 % du duel": 12 s each, the card's 28 s and 17.6 s shortened,
   // their strength raised since by NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % » (journal Passe SK7): 49 % of the blows missing, −75 % of the Attack, 60 % of the actions frozen
   const inf = AD.AUTO_SKILL_STATES;
@@ -135,26 +135,27 @@ test('NK-2 Blinding Powder / NK-3 Hex / NK-4 Numbing Touch: a state put on the o
   assert.ok(afs[1].len <= 12 + 1e-9 && afs[1].len > 11, 'a length of 12 s, not 24');
 });
 
-test('NK-5 Remedy: 5 % of one\'s maximum health given back at once (never over the maximum), every state of one\'s own cured', () => {
+test('NK-5 Remedy: 15 % of one\'s maximum health given back at once (5 % before journal Passe CC13; never over the maximum), every state of one\'s own cured', () => {
+  const SH = AU.AUTO_RULES.mend.share, MAXH = 2000, SHARE = Math.round(MAXH * SH);
   const heal = (e) => e.ev === 'heal' && e.act === 'q_remedy';
-  // hurt: the health lost since the start, over the share of 5 % of 2000 (100): a big loss gives 100
-  const lost = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 5 })], tactic: ['ready'] }), dummy({ light: A({ charge: 0.5, power: 30 }) }), 21, rules({ maxT: 12 }));
+  // hurt: the health lost since the start, over the share of 15 % of 2000 (300): a big loss gives 300
+  const lost = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 5 })], tactic: ['ready'] }), dummy({ light: A({ charge: 0.5, power: 90 }) }), 21, rules({ maxT: 12 }));
   const h = lost.log.find(heal); assert.ok(h, 'healed');
-  assert.deepEqual([h.who, h.dmg], ['a', 100]); assert.ok(2000 - (h.hp - h.dmg) > 100, 'more than a share was lost');
+  assert.deepEqual([h.who, h.dmg], ['a', SHARE]); assert.ok(MAXH - (h.hp - h.dmg) > SHARE, 'more than a share was lost');
   // a small loss: capped by what was lost (never over the maximum)
   const cap = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1.2 })], tactic: ['ready'] }), dummy({ light: A({ charge: 0.5, power: 20 }) }), 22, rules({ maxT: 3 }));
-  const c = cap.log.find(heal); assert.ok(c && c.hp <= 2000 && c.dmg === 2000 - (c.hp - c.dmg) && c.dmg < 100, `${c?.dmg} given back, the health at ${c?.hp}`);
+  const c = cap.log.find(heal); assert.ok(c && c.hp <= 2000 && c.dmg === 2000 - (c.hp - c.dmg) && c.dmg < SHARE, `${c?.dmg} given back, the health at ${c?.hp}`);
   // the states: a poison put on it by every blow reaches three doses, the remedy empties them, the next blow poisons afresh at one dose
   const poisoned = duel(fighter({ hp: 5000, skills: [quick('q_remedy', { charge: 6 })], tactic: ['ready'] }), dummy({ light: A({ charge: 1, power: 10 }), gfx: { inflict: { state: 'poison', chance: 1 } } }), 23, rules({ maxT: 14 }));
   const hh = poisoned.log.find(heal), af = poisoned.log.filter((e) => e.ev === 'afflict' && e.who === 'b' && e.state === 'poison');
   assert.equal(Math.max(...af.filter((e) => e.t < hh.t).map((e) => e.dose)), 3, 'three doses before');
   assert.equal(af.find((e) => e.t > hh.t).dose, 1, 'one dose after: the states were cured');
-  // the automatic uses it only when something is to mend (a loss past 7.5 % of the health, or a state), never at full health
+  // the automatic uses it only when something is to mend (a loss past 1.5 shares of the health (22.5 %), or a state), never at full health
   const calm = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy(), 24, rules({ maxT: 60 }));
   assert.ok(!calm.log.some(heal), 'full health: nothing to mend');
-  const hurt = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy({ light: A({ charge: 0.5, power: 30 }) }), 24, rules({ maxT: 20 }));
+  const hurt = duel(fighter({ hp: 2000, skills: [quick('q_remedy', { charge: 1, price: 0, cooldown: 1 })], tactic: ['auto'], light: A({ charge: 1, power: 1 }) }), dummy({ light: A({ charge: 0.5, power: 60 }) }), 24, rules({ maxT: 20 }));
   const first = hurt.log.find(heal); assert.ok(first, 'hurt: it heals');
-  assert.ok(1 - (first.hp - first.dmg) / 2000 >= 0.075 - 1e-9, 'not before a loss of 7.5 %');
+  assert.ok(1 - (first.hp - first.dmg) / 2000 >= SH * 1.5 - 1e-9, 'not before a loss of 1.5 shares');
 });
 
 test('NK-6 Thorn Guard: the blows through the ward take 60 % of their damage and gauge, and the striker takes back as much as was taken; a blow that finishes the striker ends the duel', () => {

@@ -62,7 +62,7 @@ test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap
   assert.deepEqual([AU.AUTO_RULES.opener, AD.AUTO_SKILLS.d1.ward.dur, AD.AUTO_SKILLS.k_iron.ward.dur], [4, 4.5, 5.6], 'the opener\'s opening 4 s, the protections half as long (journal Passe BE1)');
   assert.deepEqual([AD.AUTO_WEAPONS['training-sword'].hits, AD.AUTO_WEAPONS['imported-blade'].hits, AD.AUTO_WEAPONS['duelist-sabre'].hits], [[0.85, 0.85], [0.8, 0.8], [0.47, 0.47, 0.47]], 'the weapons (journal Passe BE1)');
   assert.equal(SK.SKILLS.heavy.charge[0], 1.7); assert.equal(SK.SKILLS.t4.charge[0], 7.65);
-  assert.equal(AD.AUTO_SKILLS.k_sunder.powerK, 0.6, 'Sunder ×0.6 at AC-12\'s test (journal Passe BL1)');
+  assert.equal(AD.AUTO_SKILLS.k_sunder.powerK, 1.6, 'Breach ×1.6 at T3 of the action points (journal Passe CC13; ×0.6 at AC-12\'s test before, journal Passe BL1)');
   for (let lv = 1; lv <= 5; lv++) {
     const ren = AD.autoRen(ST.REN_BASE, { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: lv, t4: lv, d1: lv, s1: lv, heavy: lv } }, { weapon: 'imported-blade' });
     assert.deepEqual([ren.light.kind, ren.light.hits.length, ren.light.gap], ['light', 3, 0.32 * C.gap]);
@@ -77,11 +77,11 @@ test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap
     }
   }
   assert.ok(!AD.autoRen(ST.REN_BASE, { loadout: ['heavy', 't1', 't4', 's1'], levels: {} }).skills.some((s) => s.id === 'heavy'), 'never one of the four');
-  // what each role carries besides: Tourbillon cannot be dodged, Fente goes through the guard and a ward, the Feint through the guard; a parry's window of 3 s
+  // what each role carries besides: Tourbillon cannot be dodged, Fente goes through the guard and a ward, the Feint through the guard; a parry's window of 4 s (LP-4, journal Passe CC13: it was 3 s)
   // that takes 95 %; a support its role's effect (the haste ×0.7 15 s, the slow ×1.4 12 s, the load ×2 and ×1.5 on the gauge, 15 s)
   const one = (id) => AD.autoSkill(id, 1);
   assert.ok(one('t3').undodge && one('t2').pierce && one('t2').pierceWard && one('k_feint').pierce && !one('t1').pierce);
-  assert.deepEqual([one('k_parry').ward.dur, one('k_parry').ward.dmg], [3, 0.05]);
+  assert.deepEqual([one('k_parry').ward.dur, one('k_parry').ward.dmg], [4, 0.05]);
   assert.deepEqual([AU.AUTO_RULES.haste, AU.AUTO_RULES.slow, AU.AUTO_RULES.load], [{ k: 0.7, dur: 15 }, { k: 1.4, dur: 12 }, { dmg: 2, gauge: 1.5, dur: 15 }]);
   assert.deepEqual([one('s1').boost.dur, one('k_cry').boost.dur, one('k_focus').boost.dur], [15, 12, 15]);
   for (const id of Object.keys(AD.AUTO_SKILLS)) if (id !== 'heavy') assert.ok(AD.AUTO_ROLES[id], `${id} has a role`);
@@ -219,7 +219,7 @@ test('PQ-16: a skill leaves as many times as its price lets the points go, nothi
 
 test('PB-1: the opening (« la faille ») — neither guard nor dodge, ×1.25 taken; made by an opener (4 s), an interrupt (6 s, its action cut, its use spent, 1 s before it acts), a parry (a big blow taken, 6 s) or a big action dodged (2.5 s)', () => {
   // (an opener's opening 4 s: the laboratory's 8 shortened to 5 at AC-12's test, journal Passe BL1, then to 4 with the blows' weights, journal Passe BE1)
-  assert.deepEqual([AU.AUTO_RULES.open.dmg, AU.AUTO_RULES.whiff, AU.AUTO_RULES.opener, AU.AUTO_RULES.interrupt, AU.AUTO_RULES.parry], [1.25, 2.5, 4, { open: 6, stagger: 1 }, { open: 6, dur: 3 }]);
+  assert.deepEqual([AU.AUTO_RULES.open.dmg, AU.AUTO_RULES.whiff, AU.AUTO_RULES.opener, AU.AUTO_RULES.interrupt, AU.AUTO_RULES.parry], [1.25, 2.5, 4, { open: 6, stagger: 1 }, { open: 6, dur: 4 }]);
   // an opener: the target certain to guard and dodge takes every blow for 4 s after it, ×1.25
   const sure = rules({ react: { dodge: 0, guard: 1, cap: 1 }, maxT: 30 });
   const opener = act({ id: 'op', kind: 'skill', role: 'opener', charge: 1, price: 1, pierce: true });
@@ -498,8 +498,10 @@ test('AC-11 (A3): every stat point of every piece and of the forge ×2, the pena
   const ren = AD.autoRen(VG.v2Stats(st), { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }, { gear: VG.wornPieces(st), pieceViv: VG.piecesViv(st) });
   assert.equal(AD.AUTO_PIECE_VIV, 0.5);
   assert.ok(near(ren.viv, VG.v2Stats(st).viv - 0.5 * (2 + 2)), 'the sabre +2 and the boots +2 count +2 in the duel');
-  assert.deepEqual(ren.gfx, { lastPierce: true, gauge: 0.7, firstFast: true, cd: 0.8 });
-  assert.deepEqual(AD.autoGearFx(['lucky-ribbon', 'champion-token']), { cd: 0.8 * 0.9 }, 'two numbers multiplied');
+  assert.deepEqual(ren.gfx, { lastPierce: true, gauge: 0.7, firstFast: true });
+  // the cooldowns' shortening (the ribbon's and the token's) left with the cooldowns: no piece carries `cd` any more (journal Passe CC13)
+  assert.deepEqual(AD.autoGearFx(['lucky-ribbon', 'champion-token']), {});
+  assert.ok(!Object.values(AD.AUTO_GEAR_FX).some((fx) => 'cd' in fx), 'no gear effect on a cooldown');
 });
 
 // ------------------------------------------------------------------------------------------------------------------ 3. the game: every version 2 game

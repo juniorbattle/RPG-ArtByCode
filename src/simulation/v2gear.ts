@@ -209,7 +209,6 @@ export function pieceFx(id: string): string[] {
   if (e.dodge !== undefined) out.push(tx(e.dodge > 1 ? 'gear.fx.dodgeMore' : 'gear.fx.dodgeLess', { pct: pct(e.dodge) }));
   if (e.guardChance !== undefined) out.push(tx('gear.fx.guardLess', { pct: pct(e.guardChance) }));
   if (e.stun !== undefined) out.push(tx('gear.fx.stun', { pct: pct(e.stun) }));
-  if (e.cd !== undefined) out.push(tx('gear.fx.cd', { pct: pct(e.cd) }));
   if (e.firstFast) out.push(tx('gear.fx.firstFast'));
   for (const [st, k] of Object.entries(e.resist ?? {})) { const key = (k >= 1 ? RESIST_OFF : RESIST_HALF)[st as AutoStateId]; if (key) out.push(tx(key)); }
   return out;

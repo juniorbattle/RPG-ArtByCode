@@ -7,7 +7,6 @@ import { piecesViv, v2Mods, v2Stats, wornPieces } from '../simulation/v2gear';
 import { v2KitOf } from '../simulation/v2';
 import { GENERICS } from '../narrative/generics';
 import { NPC_BASE, NPC_FIGHTERS } from '../narrative/npcFighters';
-import { allyCd } from '../narrative/v2story';
 import { SAB, foeBlunted, foeCut, foeGrudge } from '../simulation/v2sabotage';
 import { AUTO_RULES, autoDuel, autoFormsOf, autoWinner, type AutoFighter, type AutoReactPolicy, type AutoResult } from './auto';
 import { autoFoe, autoGenericSheet, autoKitFor, autoPrepPoints, autoRaceSheet, autoRen, autoRound } from './autoData';
@@ -48,11 +47,8 @@ export function autoBoutOf(st: GameState, kind: 'bout' | 'challenge' = 'bout'): 
 export function autoFightersFor(st: GameState, foeId: string, stage: Stage, round: number, o2: { hand?: boolean; day?: number } = {}): Pick<AutoBout, 'ren' | 'foe' | 'prep'> {
   const o = { id: foeId }, mods = v2Mods(st), g = GENERICS[o.id];
   const ren = autoRen(autoRenStats(st), autoKitFor(v2KitOf(st), o.id), { weapon: st.v2?.gear?.weapon, hpShare: mods.hp, taken: mods.taken, effect: mods.effect, gear: wornPieces(st), pieceViv: piecesViv(st) });
-  // Orla's advice from the gate (BL1-6): the gaps and the cooldown × 0.9, on top of the gear's
   // the hand: in the player's own fight (`hand`), Ren's skills leave by his presses; the rehearsal, the previews and the lab play the default plan
   if (o2.hand) ren.hand = true;
-  const ally = allyCd(st);
-  if (ally !== 1) ren.gfx = { ...ren.gfx, cd: (ren.gfx?.cd ?? 1) * ally };
   const c = st.competitors[o.id], grudge = o2.day !== undefined ? foeGrudge(st, o2.day, o.id) : 0;
     // a townsperson who fights themselves (journal Passe PN1, src/narrative/npcFighters.ts): NPC_BASE's sheet at the stage, their shares, their weapon's kit
     const npc = NPC_FIGHTERS[o.id];

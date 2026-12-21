@@ -12,7 +12,7 @@ import { hitFactor } from './stats';
  *  and a GAP between two uses, fast, medium or long by its type (DB5-3 changed for the skills by PB-1); a ROLE each (exploit, punish, pierce, breaker, opener,
  *  interrupt, ward, parry, haste, slow, load), decided by the PLAN (a condition per skill, SY-08, in the order of the four, AC-09), the automatic playing the
  *  general plan (SL1-3 changed by PB-1). The OPENING (« la faille »): a fighter open neither guards nor dodges and takes ×1.25, opened by an opener (Sunder,
- *  5 s), an interrupt (the Feint on a big action charged, 6 s, its use lost, 1 s before it acts again), a parry (a big blow taken in its 3 s window, 6 s,
+ *  5 s), an interrupt (the Feint on a big action charged, 6 s, its use lost, 1 s before it acts again), a parry (a blow taken in its 4 s window, a light attack too, 6 s,
  *  no counter-blow: AC-07) or a big action dodged (2.5 s). Each rival its STYLE under the same rules (its pieces' guard and dodge, its plan).
  *  The gear's effects on top of its points (`gfx`). Each fighter's form of the day ±15 % (AC-08). An off-screen bout is the same duel (AC-18).
  *  ONE DRAW PER BLOW (SY-04): a reaction's draw is keyed by the striker, its action's rank and the hit's rank, the initiative by the side, a decision's by the
@@ -89,11 +89,9 @@ export interface AutoAction {
 export type AutoBrain = 'player' | 'rival';
 /** the gear's effects a fighter wears on top of its stat points (briefs/combat-auto.md § 31.4, the laboratory's GEAR_FX): the sabre's last cut through the
  *  guard, a blow's weight on the gauge, the light attack's charge, a guarded blow's weight on one's own gauge, the light blows' damage taken, the dodge and the
- *  guard ×, one's break shorter, the cooldowns and gaps shorter, the first charge of the duel at once */
+ *  guard ×, one's break shorter, the first charge of the duel at once */
 export interface AutoGearFx {
   lastPierce?: boolean; gauge?: number; lightCharge?: number; guardGauge?: number; lightTaken?: number; dodge?: number; guardChance?: number; stun?: number; firstFast?: boolean;
-  /** the heavy blow's cooldown × (the heavy blow is gone, journal Passe CC11, so this does nothing: the catalogue's retouches of lot L3 take it off the pieces) */
-  cd?: number;
   /** the weapon's harmful state, on the hits of its light attack (GE-4); the resistance of the pieces worn to each state (0 to 1: the chance of being
    *  afflicted × 1 − it; GE-7) */
   inflict?: AutoInflict; resist?: Partial<Record<AutoStateId, number>>;
@@ -173,7 +171,7 @@ export const AUTO_RULES = {
    *  haste's and the slow's charges × and lengths; a load's × on the next offensive action and its window */
   // an exploit, an ultimate, strikes at full strength at least (the operator's SK-6 « Une ultime frappe au moins à pleine force (×1 ailleurs) », journal Passe SK2: 0.6
   // before; one ultimate in ten under 150 outside an opening, a cinematic for a small number)
-  exploit: { hi: 2, lo: 1 }, punish: 1.7, opener: 4, interrupt: { open: 6, stagger: 1 }, parry: { open: 6, dur: 3 },
+  exploit: { hi: 2, lo: 1 }, punish: 1.7, opener: 4, interrupt: { open: 6, stagger: 1 }, parry: { open: 6, dur: 4 },
   haste: { k: 0.7, dur: 15 }, slow: { k: 1.4, dur: 12 }, load: { dmg: 2, gauge: 1.5, dur: 15 },
   /** the roles of the new skills (the operator's NC-3 to NC-7 « Ces nombres », the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4): a finisher × `hi` on a target under `below` of its health, × `lo` else
    *  (an ultimate at full strength at least, SK-6; the Finishing Blow); a recover's share of one's gauge emptied (Second Wind); a sap's wait (s) on the target's
@@ -192,7 +190,7 @@ export const AUTO_RULES = {
   /** the roles of the skills of journal Passe SK5 (the operator's NK-5 « L’adopter à 5 % », NK-6 to NK-10 each « L’adopter avec ces nombres », the sheet https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF): a mend's share of one's maximum health given back at once (and its states cured); a thorns ward's share of the damage it
    *  lets through sent back to its striker; a frenzy's length, its damage dealt × and taken × on both sides' blows; a flurry's length and its light attack's charge ×;
    *  a last stand × `hi` when one's own health is under `below` of its maximum, × `lo` else */
-  mend: { share: 0.05 }, thorns: { reflect: 1 }, frenzy: { dur: 15, dealt: 1.75, taken: 1.25 }, flurry: { dur: 15, k: 0.3 },
+  mend: { share: 0.15 }, thorns: { reflect: 1 }, frenzy: { dur: 15, dealt: 1.75, taken: 1.25 }, flurry: { dur: 15, k: 0.3 },
   /** a rally (the operator's U-53, journal Passe CC10): `haste` s of haste and the next skill costs no point */
   rally: { haste: 6 }, laststand: { hi: 3, lo: 1, below: 0.45 },
   /** the conditional skills (the operator's sheet https://claude.ai/artifact/6kVqu7s34ZK5JTTaAgwrHv, journal Passes SC1 / SC2: CS-1 « Elles se lancent quand je veux, plus
@@ -616,8 +614,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       log && put({ t: T(), who: f.x.id, ev: 'dodged', act: a.id }); return;
     }
     const wardOn = !!g.ward && g.ward.until > t;
-    // a parry (a ward of the parry role) takes a big blow and leaves its striker open, the rest of its enchaînement lost (no counter-blow: AC-07)
-    if (wardOn && g.ward!.parry && a.kind !== 'light' && c.i === 1 && !a.unparry) {
+    // a parry (a ward of the parry role, the Riposte Stance) takes a blow and leaves its striker open, the rest of its enchaînement lost (no counter-blow: AC-07); a light attack too since journal Passe CC13 (the operator's LP-4)
+    if (wardOn && g.ward!.parry && c.i === 1 && !a.unparry) {
       f.openUntil = Math.max(f.openUntil, t + R.parry.open); c.i = c.hits.length; g.n.parried++; g.n.opened++; g.defAt = t;
       log && put({ t: T(), who: g.x.id, ev: 'parry', act: a.id }); return;
     }

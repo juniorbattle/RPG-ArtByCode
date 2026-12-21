@@ -1,0 +1,333 @@
+<title>Catalogue et riposte : la fiche du lot L3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.shots.one { grid-template-columns: 1fr; }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #000; display: block; width: 100%; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot figcaption { font-size: 13px; color: var(--muted); }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+dialog { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .82); }
+dialog img { display: block; max-width: 96vw; max-height: 88vh; width: auto; height: auto; border-radius: 6px; }
+dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · lot L3 du combat consolidé · 20/12/2026</span>
+    <h1>Catalogue et riposte : ce que le lot L3 te laisse</h1>
+    <p class="lede">Toutes les décisions en attente, regroupées sur une page. Pour chacune : le contexte, ma recommandation et tes options. Clique ton choix ; une note est facultative. Tes choix sont enregistrés au fur et à mesure, et je les relis directement.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne dans les documents du projet, puis j'enchaîne sur la suite décidée.</p>
+    <p class="src">Sources : JOURNAL.md (Passe CC13), briefs/combat-atb-pa.md (§ 17.15), AGENTS.md, tools/auto-catalogue.mjs.</p>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-cap"></p></dialog>
+
+<script>
+// Remplacer entièrement : un groupe par famille de décisions, une entrée par décision.
+// fam : une variable de couleur (--astre, --voile, --ronce, --cendre). shots : captures publiées via `files` (facultatif).
+// Apostrophes : l’apostrophe typographique ’ (ou \') ; une ' droite dans une chaîne entre ' ' arrête tout le script.
+const GROUPS = [
+  { id: 'faits', title: 'Ce que le lot a construit', sub: 'À recevoir ; rien d’irréversible.', fam: 'var(--astre)', items: [
+    { id: 'L3-1', tag: 'lot L3', title: 'Reçu : la Garde de riposte, Brèche, Remède, et la fin des effets de pause',
+      ctx: 'Construit et prouvé (journal Passe CC13). Garde de riposte : 4 s, elle pare aussi l’attaque simple (le premier coup, toute la chaîne perdue, le rival ouvert 6 s), 2 PA (ta décision LP-4). Brèche passe à ×1,6 de puissance (×0,6 avant : −27 / −28 / −15 points sous une place vide au banc T3, +5 / +19 / +32 maintenant, comme la Fente) et Remède à 15 % de la vie (5 % avant : −55 à −70 points, le plan l’enchaînait 23 fois par duel). L’effet « délai du coup puissant » (`gfx.cd`) est retiré avec ses deux textes devenus faux (`gear.fx.cd`, `v2.sheet.ally`) : le Ruban porte-bonheur ne dit plus que ses +24 de vie. Course : planner 22 % de titres (22 % avant), référence 23 % (22 %), curieux 55 % (48 %), non refaite (c’est le lot L4).',
+      rec: 'Reçu : les nombres sont mesurés au banc et la course du planner et de la référence ne bouge pas.',
+      opts: ['Reçu', 'Reçu avec retours (en note)', 'À reprendre'], recIdx: 0,
+      src: 'journal Passe CC13 ; briefs/combat-atb-pa.md § 17.15 ; tools/auto-catalogue.mjs ; tests/catalogue-pa.test.mjs' },
+  ]},
+  { id: 'confirm', title: 'Les deux points que le lot L2 t’avait laissés', sub: 'Rien ne change dans le jeu tant que tu n’as pas répondu : c’est le comportement actuel.', fam: 'var(--voile)', items: [
+    { id: 'L3-2', tag: 'réaction', title: 'La riposte suit-elle toute réaction réussie, la garde ordinaire comprise ?',
+      ctx: 'Aujourd’hui, après une garde ou une esquive qui a répondu à une attaque, la prochaine attaque simple de Ren se charge en moitié moins de temps (la riposte en tempo, jamais un PA de plus). Une garde ordinaire (avant les 0,4 s) la déclenche comme une parade.',
+      rec: 'Oui : sinon la garde ordinaire (1 PA, la moitié du coup encaissée) ne vaut rien à côté de la parade ; le tempo est la seule récompense qu’elle donne.',
+      opts: ['Toute réaction (garde ordinaire comprise)', 'La parade seulement'], recIdx: 0,
+      src: 'rapport-L2-construction.md ; briefs/combat-atb-pa.md § 17.14 ; tests/combat-react.test.mjs' },
+    { id: 'L3-3', tag: 'réaction', title: 'Une parade coûte-t-elle quelque chose à celui dont l’action est coupée ?',
+      ctx: 'Aujourd’hui, l’action parée est coupée, son auteur ne paie rien et reste ouvert 6 s (×1,25 sur ce qu’il reçoit, ni garde ni esquive).',
+      rec: 'Rien à payer : l’ouverture de 6 s est déjà la peine, et un PA perdu en plus serait un point caché.',
+      opts: ['Rien à payer', 'Il paie le prix de son action'], recIdx: 0,
+      src: 'rapport-L2-construction.md ; tests/combat-react.test.mjs' },
+  ]},
+  { id: 'catalogue', title: 'Le catalogue mesuré (banc T3, 60 à 80 graines, sept rivaux, trois étapes)', sub: 'Gain net : points de victoire gagnés sur une place laissée vide du kit de départ, étape 0 / 1 / 2.', fam: 'var(--ronce)', items: [
+    { id: 'L3-4', tag: 'LP-4', title: 'La durée de la Garde de riposte : 4 s tient-elle ?',
+      ctx: 'Gain net au banc pour 3 s : +9 / +11 / +13 points ; 4 s : +10 / +15 / +19 ; 5 s : +11 / +18 / +24. Elle reste dans le peloton des compétences à 2 PA (Fente +5 / +17 / +30, Désarmement +7 / +22 / +33). Aucun kit ne domine partout : le kit Feinte + Garde de riposte gagne 96 / 95 % aux étapes 1 et 2 contre 87 / 80 % avec le Rempart à la place, mais le test des kits (domine partout à 3 points du meilleur) ne trouve personne.',
+      rec: 'Garder 4 s : elle tient le critère « aucune compétence ne domine à son prix » ; 5 s ferait de la Garde la meilleure des défenses de loin.',
+      opts: ['Garder 4 s', '3 s', '5 s'], recIdx: 0,
+      src: 'LP-4 (fiche 6) ; journal Passe CC13 ; tools/auto-catalogue.mjs --set=RULES.parry.dur=…' },
+    { id: 'L3-5', tag: 'BN-6', title: 'Maléfice : le retoucher, le retirer ou le laisser ?',
+      ctx: 'Aux nombres de ta fiche NK-23 (−75 % d’Attaque, 12 s), Maléfice fait −24 / −38 / −46 points contre une place vide : le plan l’enchaîne à 2 PA et perd. Même à −100 % pendant 12 s il reste à −3 / −6 / −7. Il faut −100 % et 14 s pour le remonter à +3 / +7 / +13, ce qui dépasse NK-21 (12 s, 60 % du duel au plus) et NK-23 (−75 %).',
+      rec: 'Le remonter à −100 % et 14 s : c’est le seul réglage qui le sort du négatif, et il reste modeste ; je n’y touche pas sans ton accord puisqu’il change deux de tes nombres.',
+      opts: ['−100 % et 14 s', 'Le retirer du catalogue', 'Le laisser, jugé à mon essai'], recIdx: 0,
+      src: 'NK-21, NK-23 ; BN-6 ; journal Passe CC13 ; tools/auto-catalogue.mjs --set=SKST.q_hex.mul=4,SKST.q_hex.dur=1.75' },
+    { id: 'L3-6', tag: 'BN-6', title: 'Tout pour le tout et la Détonation : le banc du plan ne les voit pas',
+      ctx: 'Au banc du plan ces deux-là valent une place vide : le plan garde 3 PA pour une compétence chère et n’est donc jamais « à son dernier point » ; la Détonation exige un état sur l’adversaire (avec la Poudre elle ajoute +13 points à la Poudre seule, avec la lame de la Vipère +14). À la main, Tout pour le tout part dès qu’il reste deux points et frappe ×2,4 d’une technique ordinaire.',
+      rec: 'Ne rien changer et les juger à ton essai : le banc ne peut pas les mesurer, un nombre serait posé sans mesure.',
+      opts: ['Les garder, juger à mon essai', 'Monter leur moment (×6 et ×7)'], recIdx: 0,
+      src: 'BN-6 ; tools/auto-cond.mjs ; journal Passe CC13' },
+    { id: 'L3-7', tag: 'BN-6', title: 'La Feinte à 3 PA est la meilleure compétence du banc à l’étape 2',
+      ctx: 'Feinte à 3 PA : +9 / +27 / +46 points (à l’étape 2 plus qu’un ultime à 4 PA : +37). À 4 PA : +8 / +21 / +35. C’est le plan qui l’utilise : à la main il faut le moment (le rival qui charge).',
+      rec: 'La garder à 3 PA (ta décision BN-6) et la juger à la main : le banc du plan surestime une interruption que le plan place toujours bien.',
+      opts: ['Garder 3 PA', 'La passer à 4 PA'], recIdx: 0,
+      src: 'BN-6 ; journal Passe CC13 ; tools/auto-catalogue.mjs --set=PRICE.k_feint=4' },
+    { id: 'L3-8', tag: 'BN-6', title: 'La Concussion à 4 PA vaut un peu moins qu’un ultime',
+      ctx: 'Concussion à 4 PA : +1 / +17 / +18 points ; à 3 PA : +4 / +22 / +31, le niveau d’un ultime (+20 / +29 / +37). Sa valeur de super est de briser la jauge pour préparer l’ultime, ce que le banc ne lit pas.',
+      rec: 'La garder à 4 PA (ta décision BN-6) : à l’étape 0 elle est sous la moitié des ultimes, aux deux autres elle les suit, et son rôle (briser la jauge) échappe au banc.',
+      opts: ['Garder 4 PA', 'La passer à 3 PA'], recIdx: 0,
+      src: 'BN-6 ; journal Passe CC13' },
+    { id: 'L3-9', tag: 'armes', title: 'Les armes : la rapière de torpeur vaut le sabre pour 30 pièces au lieu de 50',
+      ctx: 'Gain d’une arme sur l’épée d’entraînement, étape 1 / 2 : sabre +39 / +39 (50 pièces), rapière de torpeur +39 / +35 (30 pièces), lame-miroir +25 / +19, coutelas dentelé +26 / +20, lame de vipère, épée de braise et fauchon maudit entre +9 et +19. Le test « aucune arme ne domine partout » tient encore, mais la rapière de torpeur est la meilleure réponse à son prix et le sabre n’est plus seul.',
+      rec: 'Reporter au lot L4 : la course sera refaite et les armes se mesurent contre elle ; retoucher maintenant un prix décidé (EQ-1, EQ-4) pour le reprendre à la course d’après serait faire deux fois le travail.',
+      opts: ['Reporter au lot L4', 'Rapière de torpeur à 45 pièces', 'Ne rien changer'], recIdx: 0,
+      src: 'EQ-1, EQ-4 ; RC-1 ; tools/auto-gear.mjs table --slot=weapon ; journal Passe CC13' },
+  ]},
+  { id: 'orla', title: 'Orla et son conseil', sub: 'Un effet mort depuis le lot L1 bis, retiré dans ce lot.', fam: 'var(--cendre)', items: [
+    { id: 'L3-10', tag: 'BL1-6', title: 'Que donne le conseil d’Orla maintenant que le délai du coup puissant n’existe plus ?',
+      ctx: 'Recrutée, Orla « crie des conseils de la porte » (le texte du journal de recrutement). Son effet, des délais ×0,9, ne lisait plus rien depuis la fin du coup puissant (lot L1 bis) : le lot retire l’effet et la ligne de la fiche de combat qui le disait (« Orla vous regarde depuis la porte : la recharge de votre coup puissant 10 % plus courte »). Le texte du recrutement reste, sans promesse chiffrée. L’ancien +1 PA de départ du duel dynamique (`ORLA_AP`) n’est lu nulle part dans le duel d’aujourd’hui.',
+      rec: 'Ne rien lui donner : pas de puissance nouvelle sans ta parole ; le conseil reste une couleur du récit et du carnet de maître Corvin.',
+      opts: ['Aucun effet, une couleur du récit', '+1 PA au départ de chaque combat', 'Un autre effet (en note)'], recIdx: 0,
+      src: 'BL1-6 ; briefs/combat-atb-pa.md § 17.15 ; src/narrative/v2story.ts ; journal Passe CC13' },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  if (it.shots) {
+    const grid = el('div', { class: 'shots' + (it.one ? ' one' : '') });
+    for (const [src, cap] of it.shots) {
+      grid.append(el('figure', { class: 'shot' },
+        el('button', { type: 'button', 'aria-label': 'Agrandir : ' + cap, onclick: () => zoom(src, cap) }, el('img', { src, alt: cap, loading: 'lazy' })),
+        el('figcaption', {}, cap)));
+    }
+    c.append(grid);
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.tag });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+const dlg = document.getElementById('zoom');
+function zoom(src, cap) { document.getElementById('zoom-img').src = src; document.getElementById('zoom-img').alt = cap; document.getElementById('zoom-cap').textContent = cap; dlg.showModal(); }
+dlg.addEventListener('click', () => dlg.close());
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>
