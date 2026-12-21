@@ -1208,6 +1208,30 @@ La fiche révisée, https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (privée, 
 
 **Pensée** : une note laissée à côté d'une case cochée est une information plus forte que la case : le choix coché reprenait la recommandation, la note disait l'avis. Relire la collection entière, notes comprises, avant de consigner « lu à la recommandation » ; et quand une réponse et sa note se contredisent, le dire sur la fiche suivante et laisser l'option qu'on a cochée comme dernière réponse possible.
 
+## Passe CC17 — La fiche révisée lue trois sur trois à la recommandation : un kit de six places, trois niveaux, un entraînement permanent plafonné (2026-12-21)
+
+**Demande** (la séance de coordination, puis l'opérateur : « fiche remplie ») : relire la collection `decisions` de https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (la fiche révisée de la Passe CC16) et consigner ses réponses. Rien n'est construit dans `src/`. Branche `claude/fiche-simplification-cc17`.
+
+### Ses réponses (le 21/12/2026), mot pour mot, aucune note [OK]
+- **KT-1** « B · Six places (4 + 2), R1 tenu ouvre les grosses (croix haut = super, bas = ultime) ».
+- **NV-1** « B · Trois niveaux, marches élargies (×1,15 puis ×1,3), un seul plafond ».
+- **QT-3** « A · Permanent, avec un plafond par statistique (de l’ordre de +3, la vie +60) ».
+
+Trois sur trois à la recommandation. La contradiction de NV-1 est levée : il garde sa note (cinq niveaux, c'est trop) et coche les trois niveaux.
+
+### Ce que cela décide, pour la construction [?]
+Aucun de ces trois choix n'est marqué « décision A3 » sur la fiche ; aucun code n'est écrit, chaque chantier reste à mesurer et à construire par lots, la course recalée une seule fois à L4.
+- **Le kit** : six places, quatre techniques, une place de super, une place d'ultime (la règle SK-2, un ultime et un super au plus, devient la nature des places) ; clavier 5 le super et 6 l'ultime ; à la manette la croix lance les quatre techniques et RB (R1) tenu fait passer la croix aux grosses (haut le super, bas l'ultime), LB reste libre. À reprendre : la page des compétences et la fiche de match (six cartes), la barre du duel, le petit écran 568 × 320, le remappage (deux actions de plus), le tutoriel et le combat d'entraînement. Les points d'action ne changent pas. [?] Les rivaux gardent leurs kits : à confirmer à la construction.
+- **Les niveaux** : trois niveaux, un seul plafond pour toutes les sources (`MAX_LEVEL` 3 = `TRAIN_CAP`), puissance ×1,0 / 1,15 / 1,3 (valeurs de départ, fixées à la construction), les leçons de maître Corvin des niveaux 4 et 5 retirées. [?] **La récompense de la quête du traité est à choisir de nouveau** (elle donnait un niveau jusqu'à 4) : question à poser à l'opérateur avec le lot, il n'a pas répondu ; la charge par niveau est à répartir en trois marches.
+- **L'entraînement** : chaque séance reste pour toujours (+1 point de la statistique choisie ou +20 de vie maximale), deux séances avant un combat comme aujourd'hui, un total plafonné par statistique (de l'ordre de +3, la vie +60 au plus), valeurs mesurées à la construction ; la fiche de match montrera l'entraînement du joueur comme celui du rival.
+- **La course** (PB-3) est recalée une fois à L4 avec : le kit de six places, les niveaux, l'entraînement permanent, la vie maximale de la quête des herbes (QT-2), les durées des états (ET-1 à ET-3) et les armes reportées de la Passe CC14.
+
+### Rappels toujours ouverts [?]
+- **Le contrat de gameplay** (§ 2 et § 11, la blessure du joueur ; BL-1, BL-3, Passe CC16) n'est toujours pas modifié : sa confirmation dans la conversation est attendue. Le contrat du projet (§ 6.1) parle de compétences « réglées par leur niveau » sans compter les places ni les niveaux : à relire à la construction, aucun écart constaté ici.
+- Les huit réponses de la première fiche sont consignées en Passe CC16 ; rien n'est construit non plus pour elles.
+
+**Pensée** : trois réponses à la recommandation sur une fiche refaite d'après ses notes disent que la relecture a rendu l'avis de l'opérateur ; la vérification qui reste est celle du jeu en main, pas d'une troisième fiche.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1248,7 +1272,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
-- **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), **le contrat de gameplay § 2 et § 11 non modifié avant sa confirmation dans la conversation (BL-1, BL-3)** ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`) : KT-1 le kit à cinq ou six places avec R1 pour les grosses, NV-1 moins de cinq niveaux, QT-3 l'entraînement permanent ; **rien n'est construit avant ses réponses**.
+- **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), **le contrat de gameplay § 2 et § 11 non modifié avant sa confirmation dans la conversation (BL-1, BL-3)** ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **rien n'est construit** : chantiers à lancer par lots, la course recalée à L4.
 - Les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » : son avis n'est pas donné.
 - Le panache : aussi sur les défaites (aujourd'hui oui) ? plus rare, à partir du second geste ? (CV2)
 - L'ouverture : « Sur le parvis » (le jeu) ou « Au parvis » (sa fiche) ? (OV4)
