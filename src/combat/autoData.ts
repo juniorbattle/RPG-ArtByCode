@@ -336,8 +336,9 @@ export const AUTO_SKILL_STATES: Record<string, AutoInflict> = {
   // NK-21 « Raccourcir les durées pour que rien ne couvre plus de 60 % du duel (valeurs mesurées à la construction) » (journal Passe SK6): under the stock of uses of NK-20 the Hex at 28 s weighed on the opponent 95 % of the duel, the Numbing Touch at 17.6 s 81 %; all three now last
   // 12 s (the Powder as it was), 54 to 56 % of the duel. At 12 s and the strength first adopted the Hex and the Numbing Touch answered little on AC-12's test (53 / 32 / 23 and 68 / 46 / 33);
   // put to him apart, he raised it, NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % » (journal Passe SK7: the curse × 3 the state's own strength, the paralysis × 2; 78 / 60 / 54 and
-  // 76 / 56 / 49)
-  q_dust: { state: 'blind', chance: 1, dur: 2, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 1.5, mul: 3 }, q_palsy: { state: 'paralysis', chance: 1, dur: 1.5, mul: 2 },
+  // 76 / 56 / 49); then the Hex alone raised again at lot L3 of the consolidated combat, the operator's L3-5 « −100 % et 14 s » (journal Passe CC14: the curse × 4, the Attack −100 %, and 1.75 × 8 = 14 s;
+  // T3 of the action points had found it 24 / 38 / 46 points under an empty place at −75 % and 12 s, +3 / +7 / +13 at −100 % and 14 s; it changes NK-21's 12 s and NK-23's −75 % for the Hex only)
+  q_dust: { state: 'blind', chance: 1, dur: 2, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 1.75, mul: 4 }, q_palsy: { state: 'paralysis', chance: 1, dur: 1.5, mul: 2 },
 };
 
 /** the states a fighter puts on its opponent, each with where it comes from ('weapon' its light attack and heavy blow, else a skill's id), in the order weapon then skills */
