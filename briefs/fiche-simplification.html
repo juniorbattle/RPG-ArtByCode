@@ -1,0 +1,335 @@
+<title>Fiche d’arbitrages — simplifier le jeu (Cité du Tournoi)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); white-space: pre-line; }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.tblw { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 620px; }
+.tbl th, .tbl td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl td:first-child { font-weight: 600; white-space: nowrap; }
+.tbl td.recc { background: var(--rec-soft); }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions de l’opérateur · 21/12/2026</span>
+    <h1>Fiche d’arbitrages — simplifier le jeu</h1>
+    <p class="lede">Tes cinq remarques de la séance, mises en décisions : la blessure, les états néfastes, les places du kit, les quêtes et les niveaux de compétence. Pour chacune : le jeu d’aujourd’hui, ce que j’ai mesuré, ma recommandation et tes options. Clique ton choix ; une note est facultative. Rien ne change dans le jeu tant que tu n’as pas répondu.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l’enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-le dans la conversation. Je relis tes choix, je les consigne mot pour mot (journal, AGENTS.md, spécification), puis chaque décision devient un petit chantier mesuré. La course (les chances de titre) est recalée une seule fois, au lot L4.</p>
+    <p class="src">Sources : JOURNAL.md (Passes CC11 à CC14), AGENTS.md, briefs/combat-atb-pa.md, contracts/GAMEPLAY_MASTER_CONTRACT.md (§ 2 et § 11).</p>
+  </section>
+</div>
+
+<script>
+// Un groupe par famille de décisions, une entrée par décision. `table` : un tableau de chiffres sous le contexte (colonne `recCol` mise en valeur).
+const NOTE_BANC = 'Mesure rapide : 16 graines × 7 rivaux × 3 étapes (jours 4, 6, 10), Ren de référence portant l’arme de la famille, les armes et signatures des rivaux suivant les mêmes durées. « Présent » = part du duel où l’état pèse sur l’adversaire ; « Ren » = ses victoires dans ce banc. Les valeurs de la colonne A sont des interpolations de la grille mesurée (6 chances × 3 durées par état) ; elles sont remesurées à la construction.';
+const GROUPS = [
+  { id: 'blessure', title: 'La blessure', sub: 'Tu veux rester simple : trois questions.', fam: 'var(--voile)', items: [
+    { id: 'BL-1', tag: 'blessure du joueur', title: 'La blessure du joueur : la retirer ?',
+      ctx: 'Aujourd’hui : un K.O. par un ultime blesse le joueur (deux niveaux, chacun retire 20 % de sa vie maximale aux combats suivants). Cela arrive après un combat de tournoi perdu, un voleur pris, un objet pris de force, des représailles ou un combat d’événement perdu ; jamais après une victoire, ni après un défi volontaire perdu.\nLes points de vie sont déjà pleins au début de chaque combat : la blessure est la seule chose qui traîne d’un combat à l’autre. On la soigne par le repos (un créneau), la pommade de Mara ou les soins d’Anwen (8 pièces).\nÀ savoir : le contrat de gameplay cite la blessure (§ 2 « Résultats et blessures », § 11 en exemple). La retirer demande ta décision écrite ; je la consignerai mot pour mot.',
+      rec: 'A : la retirer. Un combat perdu garde déjà son prix (points, élimination, mise), et une guérison au matin ne servirait presque jamais, puisqu’il y a au plus un combat de tournoi par jour.',
+      opts: ['A · La retirer : plus aucune blessure du joueur', 'B · La garder, guérie chaque matin', 'C · La garder telle quelle'], recIdx: 0,
+      src: 'src/simulation/v2gear.ts (INJURY_HP), src/tournament/pool.ts, v2town.ts, v2law.ts ; contrats ; journal Passe CC11 (RC-2)' },
+    { id: 'BL-2', tag: 'rivaux blessés', title: 'Les rivaux blessés hors écran : on les garde ?',
+      ctx: 'Les rivaux se blessent hors écran (en forme, touché, blessé : 100, 85 ou 70 % de leur vie). C’est ce qui nourrit les rumeurs, le repérage (« Vessa est touchée ») et des histoires de la ville. Le joueur n’a rien à gérer.',
+      rec: 'A : les garder. Ça ne coûte rien au joueur et ça donne des nouvelles à lire.',
+      opts: ['A · Garder les blessures des rivaux', 'B · Les retirer aussi'], recIdx: 0,
+      src: 'src/tournament/pool.ts, offscreen.ts ; src/simulation/v2rivals.ts' },
+    { id: 'BL-3', tag: 'soins', title: 'Que deviennent le repos, la pommade et les soins d’Anwen ?',
+      ctx: 'Ces trois services n’existent que pour guérir la blessure : le repos n’est proposé qu’à un joueur blessé, la pommade et les soins aussi. Sans blessure ils n’ont plus d’objet (Anwen garde sa quête des herbes, Mara le reste de ses offres). Cette carte ne compte que si tu retires la blessure en BL-1.',
+      rec: 'A : les retirer, pour que le jeu reste simple.',
+      opts: ['A · Les retirer', 'B · Les garder avec un autre rôle (à préciser en note)'], recIdx: 0,
+      src: 'src/simulation/actions.ts (rest, heal), roles.ts ; Passe CC11' },
+  ]},
+  { id: 'etats', title: 'Les états néfastes', sub: 'Tu veux 15 à 30 s au moins, et des pourcentages à redéterminer.', fam: 'var(--cendre)', items: [
+    { id: 'ET-1', tag: 'durées', title: 'Durée minimale des états néfastes',
+      ctx: 'Aujourd’hui les états durent 6 à 10 s (poison 10, saignement 10, brûlure 6, cécité 6, malédiction 8, paralysie 8) et les sorts 12 à 14 s. Tu veux au moins 15 à 30 s.\nAllonger sans toucher aux pourcentages rend la malédiction et la paralysie presque permanentes (86 à 88 % du duel) et fait gagner 5 à 8 points de victoires à Ren (tableau de la carte suivante).\nLe choix de la durée est séparé de celui des pourcentages (carte suivante) : à présence égale dans le duel, une durée plus longue veut des poses plus rares.',
+      rec: 'A : 20 s pour le poison, le saignement, la malédiction et la paralysie ; 15 s pour la brûlure et la cécité, que l’on sent le plus vite. Cela respecte ton plancher de 15 s, garde des échelons de 5 s entre états et laisse un duel de 2 à 4 minutes respirer.',
+      opts: ['A · 20 s (poison, saignement, malédiction, paralysie) et 15 s (brûlure, cécité)', 'B · 15 s partout', 'C · 30 s partout', 'D · Garder les durées d’aujourd’hui (6 à 10 s)'], recIdx: 0,
+      src: 'src/combat/auto.ts (AUTO_RULES.states) ; mesure de cette séance (outil tools/auto-state-sweep.mjs)' },
+    { id: 'ET-2', tag: 'pourcentages', title: 'Les pourcentages de pose, à redéterminer avec les durées',
+      ctx: 'Un état se pose par un pourcentage de chance à chaque coup d’une arme (poison et saignement 12 %, brûlure 8 %, cécité 15 %, malédiction et paralysie 40 % ; les armes des rivaux 4 à 8 %). Plus un état dure, plus il pèse : à chances égales, les pourcentages doivent baisser.\nLe tableau compare, par état : aujourd’hui ; la proposition A (même présence qu’aujourd’hui, par des poses plus rares et plus longues) ; et ce qui arrive si on allonge sans toucher aux pourcentages.\n' + NOTE_BANC + '\nTa règle NK-21 (rien ne couvre plus de 60 % du duel) reste tenue par A : la malédiction et la paralysie y sont à 59 et 61 %.',
+      table: { recCol: 2, head: ['État', 'Aujourd’hui', 'A · même présence, poses rares', 'Chances gardées, durées longues'], rows: [
+        ['Poison', '10 s · 12 % · présent 23 % · Ren 62 %', '20 s · 7 % · présent 23 % · Ren ≈ 61 %', '20 s · 12 % · présent 38 % · Ren 68 %'],
+        ['Saignement', '10 s · 12 % · présent 19 % · Ren 69 %', '20 s · 7 % · présent 19 % · Ren ≈ 66 %', '20 s · 12 % · présent 30 % · Ren 75 %'],
+        ['Brûlure', '6 s · 8 % · présent 11 % · Ren 63 %', '15 s · 4 % · présent 11 % · Ren ≈ 66 %', '15 s · 8 % · présent 24 % · Ren 70 %'],
+        ['Cécité', '6 s · 15 % · présent 16 % · Ren 64 %', '15 s · 7 % · présent 16 % · Ren ≈ 69 %', '15 s · 15 % · présent 33 % · Ren 72 %'],
+        ['Malédiction', '8 s · 40 % · présent 59 % · Ren 62 %', '20 s · 17 % · présent 59 % · Ren ≈ 63 %', '20 s · 40 % · présent 86 % · Ren 68 %'],
+        ['Paralysie', '8 s · 40 % · présent 61 % · Ren 85 %', '20 s · 18 % · présent 61 % · Ren ≈ 81 %', '20 s · 40 % · présent 88 % · Ren 93 %'],
+      ] },
+      rec: 'A : chaque état garde la présence que tu avais décidée, Ren gagne à ± 5 points de maintenant, et seuls les coups qui posent l’état deviennent plus rares et plus lourds. Les armes des rivaux baissent dans la même proportion (Vessa 4 → 2 %, Tobin 5 → 2 %, Cassius 6 → 3 %, Marek 8 → 4 %).',
+      opts: ['A · Même présence qu’aujourd’hui, par des poses rares et longues', 'B · Garder les pourcentages d’aujourd’hui (états bien plus présents, Ren +5 à +8 points)', 'C · Plus rares encore (environ la moitié de la présence de A)'], recIdx: 0,
+      src: 'src/combat/autoData.ts (STATE_WEAPON_FAMILIES, AUTO_STYLES) ; mesure de cette séance (outil tools/auto-state-sweep.mjs)' },
+    { id: 'ET-3', tag: 'sorts et signatures', title: 'Les trois sorts et les signatures des rivaux',
+      ctx: 'Les sorts posent leur état à coup sûr : leur « pourcentage » est leur force (49 % de coups ratés, Attaque −100 %, 60 % d’actions figées). Poudre aveuglante 12 s, Maléfice 14 s, Toucher engourdissant 12 s. Les signatures des rivaux (Chute de fer, Châtiment, Fente du Nord, Riposte dorée) posent aussi leur état à coup sûr, sur un multiple de la durée de l’état.\nMesure rapide (même banc, un sort à la place du soutien de départ ; le même kit avec son soutien : Ren gagne 62 %) :\n• Poudre : 12 s 51 % (11 points sous le soutien qu’elle remplace) ; 15 s 63 % ; 20 s 75 %.\n• Maléfice : 14 s 81 % ; 15 s 85 % ; 20 s 96 %.\n• Toucher : 12 s 85 % ; 15 s 91 % ; 20 s 94 %.\nCe banc rapide donne le Maléfice nettement plus fort que le banc officiel de la passe CC13 (+1 / +9 / +13 points) : l’ordre de grandeur est à revérifier à la construction.',
+      rec: 'A : un plancher de 15 s pour les trois sorts, en recalant leur force à la construction pour garder l’équilibre. La Poudre monte à égalité de son soutien dès 15 s ; le Toucher et le Maléfice, déjà forts, devraient perdre un peu de force. Les signatures suivent les durées retenues en ET-1.',
+      opts: ['A · 15 s au moins pour les sorts, force recalée à la construction', 'B · 15 s sans recaler la force (Maléfice +22 et Toucher +29 points sur leur soutien)', 'C · Garder 12 / 14 / 12 s'], recIdx: 0,
+      src: 'src/combat/autoData.ts (AUTO_SKILL_STATES) ; journal Passes SK6, SK7, CC13, CC14 ; mesure de cette séance' },
+  ]},
+  { id: 'kit', title: 'Le kit de quatre compétences', sub: 'Beaucoup de compétences pour peu de places.', fam: 'var(--ronce)', items: [
+    { id: 'KT-1', tag: 'rangs du kit', title: 'Le kit : un ultime et un super au plus, est-ce assez ?',
+      ctx: 'Quatre places (les touches 1 à 4, les quatre directions de la croix de la manette, quatre cases à l’écran) ; au plus 1 ultime et 1 super, le reste des techniques. Le catalogue compte 33 techniques, 8 supers et 5 ultimes. Trois techniques sont déjà possibles (un kit sans super) ; deux supers ne le sont pas.\nUn cinquième emplacement obligerait à refaire les touches, la manette et l’écran, alors que les points d’action plafonnent à 4. Deux supers ensemble n’ont jamais été mesurés : les cinq plus récents ajoutent chacun un effet (défense −50 %, endurance −40 %, plus d’esquive, plus de garde, paralysie 5,5 s) et deux d’entre eux pourraient se cumuler.',
+      rec: 'B, à condition de mesurer d’abord toutes les paires de supers : « deux grosses compétences au plus, dont un seul ultime ». On garde les kits d’aujourd’hui et on ouvre « 2 supers + 2 techniques ». A reste le choix sans risque.',
+      opts: ['A · Garder : 1 ultime et 1 super au plus', 'B · Deux grosses compétences au plus, dont un seul ultime (après mesure des paires)', 'C · Une cinquième place'], recIdx: 1,
+      src: 'src/combat/autoData.ts (KIT_RANK_MAX, kitRankFault) ; journal Passe SK2 (SK-2), SU2' },
+  ]},
+  { id: 'quetes', title: 'Quêtes et gains permanents', sub: 'Tu préfères des gains permanents si le provisoire complique pour rien.', fam: 'var(--astre)', items: [
+    { id: 'QT-1', tag: 'nombre', title: 'Quatre quêtes de ville : assez ?',
+      ctx: 'Les quatre : Cargaison d’acier (quai, jours 1 à 3), Herbes de sœur Anwen (parvis, 2 à 5), Traité de maître Corvin (lices, 3 à 7), Tricheurs de Lio (place de la halle, 2 à 8). Chacune a deux ou trois étapes avant une date limite ; la réussite donne un gain, l’échec renforce un rival (+25 de préparation) ou coûte le travail du soir chez Lio. Aucune après le jour 8 : le festival du jour 9 prend le relais.\nElles coûtent déjà des créneaux : sur 400 parties, le planner atteint la demi-finale dans 88 % des cas avec elles, contre 98 % sans (journal, Passe QE2). Ajouter des quêtes n’ajoute des choix que s’il reste des créneaux.',
+      rec: 'A : garder quatre, en rendant leurs gains permanents (cartes suivantes). Plus de quêtes demanderait d’abord des créneaux libres.',
+      opts: ['A · Garder quatre quêtes', 'B · En ajouter une pour les jours 8 à 10', 'C · En ajouter plusieurs (fiche de contenu à part)'], recIdx: 0,
+      src: 'src/simulation/v2questData.ts ; journal Passes QE1, QE2 ; sa décision GP-09' },
+    { id: 'QT-2', tag: 'herbes d’Anwen', title: 'Les herbes d’Anwen : une santé pour un seul combat',
+      ctx: 'Aujourd’hui la tisane donne +45 de santé au prochain combat ou défi, une seule fois (décision Q-03, lue à la recommandation). Les trois autres quêtes donnent un gain permanent : Attaque +1 sur ta lame, un niveau de compétence, le mot de Lio la veille de chaque combat. Une victoire ajoute déjà +24 de vie maximale pour toujours.',
+      rec: 'A : une vie maximale permanente, de l’ordre d’une victoire (+24). Plus de provisoire à suivre : le gain reste.',
+      opts: ['A · Une vie maximale permanente en plus (valeur mesurée à la construction)', 'B · Garder +45 pour le prochain combat', 'C · Une autre récompense permanente (à préciser en note)'], recIdx: 0,
+      src: 'src/simulation/v2questData.ts (QUEST.draughtHp) ; journal Passe QE2 (Q-03)' },
+    { id: 'QT-3', tag: 'entraînement', title: 'L’entraînement : des gains pour le prochain combat seulement',
+      ctx: 'Les séances de l’entraînement (deux par combat au plus, un créneau chacune) donnent +1 à une statistique ou +20 de santé pour le prochain combat seulement : c’est la préparation d’un combat précis. Les victoires, les cartes, l’équipement et les niveaux, eux, restent.',
+      rec: 'A : garder ainsi. Rendre chaque séance permanente ferait monter la puissance à chaque créneau dépensé : cela change toute la montée en puissance et se mesure en entier avant de l’envisager.',
+      opts: ['A · Garder : la préparation vaut pour le prochain combat', 'B · Rendre les séances permanentes, avec un plafond (à mesurer)'], recIdx: 0,
+      src: 'src/simulation/v2gear.ts (TRAIN_MAX, v2Stats) ; journal Passes DB8, DB11' },
+  ]},
+  { id: 'niveaux', title: 'Les niveaux de compétence', sub: 'Tu es un peu confus : voici la carte.', fam: 'var(--voile)', items: [
+    { id: 'NV-1', tag: 'niveaux', title: 'Les niveaux de compétence : combien, et comment on monte',
+      ctx: 'Un niveau (1 à 5) n’est pas le rang (technique, super, ultime). Il donne +10 % de puissance par niveau (×1,4 au niveau 5), une charge plus courte (l’Estoc charge 33 % plus vite au niveau 5) et des protections et renforts plus longs. Il ne change plus le nombre d’utilisations : les points d’action l’ont remplacé.\nCinq façons d’en gagner, trois plafonds :\n• Entraînement aux lices (un créneau) : jusqu’au niveau 3.\n• Carte du vainqueur : +1 niveau, jusqu’à 3.\n• Défi gagné : apprend une compétence ou en monte une, jusqu’à 3.\n• Leçons de maître Corvin (dès le jour 6, un créneau chacune) : niveau 4 pour 30 pièces, niveau 5 pour 60.\n• Quête du traité : +1 niveau, jusqu’à 4.',
+      rec: 'B : cinq niveaux mais deux marches claires. De 1 à 3 par l’entraînement, les cartes et les défis ; de 4 à 5 par les leçons de Corvin, le traité en offrant une. On garde la profondeur de fin de partie, avec une règle par marche. A est le plus simple (on perd +20 à +40 % de puissance en fin de partie et la course est à refaire).',
+      opts: ['A · Trois niveaux, un seul plafond (retirer les leçons 4 et 5)', 'B · Cinq niveaux, deux marches : 1 à 3 (entraînement, cartes, défis), 4 et 5 (leçons de Corvin, le traité en offre une)', 'C · Garder tel quel, et le dire mieux à l’écran'], recIdx: 1,
+      src: 'src/combat/skills.ts (LEVEL_POWER, BASE_CHARGE) ; src/simulation/v2skills.ts (TRAIN_CAP, LESSON) ; v2cards.ts ; v2questData.ts ; journal Passes SK3, SK4, CV1' },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.id + ' · ' + it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  if (it.table) {
+    const t = el('table', { class: 'tbl' });
+    t.append(el('thead', {}, el('tr', {}, ...it.table.head.map((h) => el('th', {}, h)))));
+    t.append(el('tbody', {}, ...it.table.rows.map((r) => el('tr', {}, ...r.map((v, i) => el('td', { class: i === it.table.recCol ? 'recc' : '' }, v.replace(/ (%|s )/g, '\u00a0$1')))))));
+    c.append(el('div', { class: 'tblw' }, t));
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.id });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d’un document
+// en cours d’écriture : repris dans l’état, la boucle d’écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l’enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d’arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d’écriture, ou modifié ici il y a moins de 5 s, garde son état local : l’écho du serveur l’écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l’enregistrement perdue : recharge la page.'));
+})();
+</script>
