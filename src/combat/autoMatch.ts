@@ -9,7 +9,7 @@ import { GENERICS } from '../narrative/generics';
 import { NPC_BASE, NPC_FIGHTERS } from '../narrative/npcFighters';
 import { allyCd } from '../narrative/v2story';
 import { SAB, foeBlunted, foeCut, foeGrudge } from '../simulation/v2sabotage';
-import { AUTO_RULES, autoDuel, autoFormsOf, autoWinner, type AutoFighter, type AutoResult } from './auto';
+import { AUTO_RULES, autoDuel, autoFormsOf, autoWinner, type AutoFighter, type AutoReactPolicy, type AutoResult } from './auto';
 import { autoFoe, autoGenericSheet, autoKitFor, autoPrepPoints, autoRaceSheet, autoRen, autoRound } from './autoData';
 import { challengeSheetFor, matchSheetFor, type MatchSheet } from './match';
 import { boutNote } from './autoNotes';
@@ -69,11 +69,11 @@ export function autoFightersFor(st: GameState, foeId: string, stage: Stage, roun
 /** the player's bout or challenge fought in this duel, as the game takes its result (DuelOutcome), and the duel itself (`log`: its script, with each
  *  event's state for the arena, `trace`). By the PLAN, as the laboratory, the off-screen resolution and « Skip » at the first instant play it; `hand` the fight as the arena starts it
  *  (Ren a hand fighter where `handIn` says so: no skill leaves before a press, the arena replays the duel with them) */
-export function autoOutcome(st: GameState, kind: 'bout' | 'challenge' = 'bout', o: { log?: boolean; hand?: boolean } = {}): DuelOutcome & { duel: AutoResult; bout: AutoBout } {
+export function autoOutcome(st: GameState, kind: 'bout' | 'challenge' = 'bout', o: { log?: boolean; hand?: boolean; reactPolicy?: AutoReactPolicy } = {}): DuelOutcome & { duel: AutoResult; bout: AutoBout } {
   const b0 = autoBoutOf(st, kind);
   if (!b0) throw new Error(kind === 'challenge' ? 'no challenge waiting' : 'no duel today');
   const b: AutoBout = o.hand || !b0.ren.hand ? b0 : { ...b0, ren: { ...b0.ren, hand: false } };
-  const r = autoDuel(b.ren, b.foe, b.seed, { log: o.log, trace: o.log }), win = autoWinner(r) === 0;
+  const r = autoDuel(b.ren, b.foe, b.seed, { log: o.log, trace: o.log, ...(o.reactPolicy ? { reactPolicy: o.reactPolicy } : {}) }), win = autoWinner(r) === 0;
   // Master Corvin's note (lot 3 of « La Brute »), read from the script when there is one
   const note = o.log ? boutNote(r, b.ren, b.foe, { day: st.day, foe: b.foeId, kind }) : undefined;
   return { winner: win ? 'player' : 'opponent', playerHp: r.hp[0], playerMaxHp: r.maxHp[0], opponentHp: r.hp[1], opponentMaxHp: r.maxHp[1], finisher: r.finisher, ...(note ? { note } : {}), duel: r, bout: b };

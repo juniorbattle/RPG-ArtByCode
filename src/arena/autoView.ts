@@ -1,4 +1,4 @@
-import { AUTO_RULES, autoDuel, autoWhen, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoWhen, isBlow, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
 import { autoFoe, autoRaceSheet, autoRen } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
@@ -92,6 +92,8 @@ interface State {
   /** what a conditional skill reads (journal Passe SC2, as the duel keeps it): when this fighter last dodged, guarded or parried, when one of its skills last struck and
    *  which; and its charges' quickening and slowing (the mark reads the condition when the blow would arrive) */
   defAt?: number; skillAt?: number; skillRole?: AutoRole; disarmedUntil?: number; hasteUntil: number; slowUntil: number;
+  /** the reaction its fighter holds against the blow arriving at `until` (journal Passe CC12): the player's guard or dodge, from his press to the impact */
+  rx?: { how: 'guard' | 'dodge'; until: number } | null;
 }
 
 /** the HUD's reading of one fighter */
@@ -108,8 +110,12 @@ export interface AutoGauge {
   open: number;
   /** the harmful states on it, their doses and seconds left (GE-8; absent without one) */
   states?: Array<{ id: AutoStateId; dose: number; left: number }>;
-  charge: { id: string; kind: string; family: string | null; pct: number; left: number } | null;
+  /** `zone`: the share (0-100) of the charge's bar the last `parryWin` s take, for a blow the player may answer (the opponent's skill that strikes), else 0 (journal Passe CC12) */
+  charge: { id: string; kind: string; family: string | null; pct: number; left: number; zone: number } | null;
 }
+/** what Ren can answer now (the arena's cue, journal Passe CC12): the opponent charges a skill that strikes; `guard` and `dodge` whether each press would be taken, `parry` whether a guard pressed now is a parry,
+ *  `held` the reaction he holds until the blow arrives */
+export interface AutoReactView { guard: boolean; dodge: boolean; parry: boolean; held: 'guard' | 'dodge' | null }
 export interface AutoHudModel {
   t: number; over: boolean; winner: Seat | null;
   ren: AutoGauge; marek: AutoGauge;
@@ -117,6 +123,8 @@ export interface AutoHudModel {
    *  the heavy blow's seconds left (`cool`: the only action that waits); `met`: it can be launched now and its moment would be there when it arrives, what it then counts more (×; 0 else):
    *  the button's mark (the operator's CS-10 « Oui, pour toutes les compétences sous condition », journal Passe SC2) */
   slots: Array<{ id: string; family: string; price: number; charging: boolean; usable: boolean; waiting: boolean; met: number }>;
+  /** the reactions on offer (null: the opponent charges nothing Ren can answer) */
+  react: AutoReactView | null;
 }
 
 export class AutoReplay {
@@ -236,6 +244,7 @@ export class AutoReplay {
         // Ren's charge, paused by the stun (the duel's rule), goes on: its breath again, without its tier's note (lot 4)
         if (tell && s.tier && s.charge) this.emit({ type: 'chargeHold', who: seat, idx: s.tier });
       }
+      if (s.rx && t >= s.rx.until + 1e-6) s.rx = null;
       if (s.ward && t >= s.ward.until) { if (s.hold) s.hold.end = s.ward.until; s.ward = null; if (tell) this.emit({ type: 'wardEnd', who: seat }); }
       if (s.boost && t >= s.boost.until) { s.boost = null; if (tell) this.emit({ type: 'boostEnd', who: seat }); }
       for (const [k, v] of Object.entries(s.sts)) if (v && t >= v.until - 1e-9) { delete s.sts[k as AutoStateId]; if (tell) this.emit({ type: 'stateEnd', who: seat, state: k }); }
@@ -254,7 +263,14 @@ export class AutoReplay {
       // a skill leaves and pays (journal Passe CC10): the points it leaves, the rally's free skill spent
       case 'pay': { s.free = false; if (tell) this.emit({ type: 'pay', who: seat, action: e.act, cost: e.cost ?? 0, pa: s.pa }); break; }
       // a press that could not be paid at the choice (« refus sans effet, avec un signal »): told, nothing changes
-      case 'refuse': { if (tell) this.emit({ type: 'refuse', who: seat, action: e.act, pa: e.pa ?? s.pa, cost: e.cost ?? 0 }); break; }
+      case 'refuse': { if (tell) this.emit({ type: 'refuse', who: seat, action: e.act, pa: e.pa ?? s.pa, cost: e.cost ?? 0, ...(e.how ? { how: e.how, why: e.why } : {}) }); break; }
+      // a reaction (journal Passe CC12): Ren's own action is cut (nothing paid for it), he holds the guard or the dodge until the blow arrives, told once
+      case 'react': {
+        s.charge = null; s.tier = 0;
+        s.rx = { how: e.how ?? 'guard', until: e.at ?? e.t };
+        if (tell) this.emit({ type: 'react', who: seat, how: e.how, parry: !!e.parry, action: e.act, cost: e.cost ?? 0, pa: s.pa, cancel: !!e.cancel });
+        break;
+      }
       case 'charge': {
         if (!a) throw new Error(`no action ${e.act} for ${e.who}`);
         s.charge = { id: a.id, kind: kindOf(a), family: familyOf(a), start: e.t, leave: e.at ?? e.t };
@@ -463,6 +479,19 @@ export class AutoReplay {
     }
   }
 
+  /** the opponent charges a skill that strikes (the player's reactions answer it, not its light attack), not paused by a stun */
+  private answerable(): AutoAction | null {
+    const c = this.s.marek.charge, a = c ? this.acts.marek.get(c.id) : undefined;
+    return c && a && !this.over && a.kind === 'skill' && isBlow(a) && !(this.s.marek.broken && this.t < this.s.marek.stunEnd) ? a : null;
+  }
+  /** what Ren can answer now, as the duel would take the press (open, broken: neither guard nor dodge; the points short; a blow that goes through a guard or cannot be dodged) */
+  private reactions(): AutoReactView | null {
+    const a = this.answerable(), c = this.s.marek.charge, r = this.s.ren, R = AUTO_RULES.reaction;
+    if (!a || !c) return null;
+    const down = (r.broken && this.t < r.stunEnd) || r.openUntil > this.t, held = r.rx && this.t < r.rx.until + 1e-6 ? r.rx.how : null;
+    return { held, guard: !down && !held && !a.pierce && r.pa + 1e-9 >= R.guard, dodge: !down && !held && !a.undodge && r.pa + 1e-9 >= R.dodge, parry: !down && !held && !a.unparry && c.leave - this.t <= R.parryWin + 1e-9 };
+  }
+
   /** one of Ren's skills can leave now: he holds the points to pay one */
   private skillReady(t: number): boolean { void t; return this.fighters.ren.skills.some((a) => this.canPay(a)); }
 
@@ -528,12 +557,12 @@ export class AutoReplay {
         ...(Object.keys(s.sts).length ? { states: (Object.entries(s.sts) as Array<[AutoStateId, { until: number; dose: number }]>).filter(([, v]) => v.until > this.t).map(([id, v]) => ({ id, dose: v.dose, left: v.until - this.t })) } : {}),
         ...(s.ward?.id ? { wardId: s.ward.id } : {}), ...(s.boost?.id ? { boostId: s.boost.id } : {}),
         // a stun pauses the charge: the card says the stun, not a charge that does not move
-        charge: c && !this.over && !(s.broken && this.t < s.stunEnd) ? { id: c.id, kind: c.kind, family: c.family, pct: pct(this.t - c.start, c.leave - c.start), left: Math.max(0, c.leave - this.t) } : null,
+        charge: c && !this.over && !(s.broken && this.t < s.stunEnd) ? { id: c.id, kind: c.kind, family: c.family, pct: pct(this.t - c.start, c.leave - c.start), left: Math.max(0, c.leave - this.t), zone: seat === 'marek' && this.answerable() ? pct(AUTO_RULES.reaction.parryWin, c.leave - c.start) : 0 } : null,
       };
     };
     const ren = this.s.ren;
     return {
-      t: this.t, over: this.over, winner: this.over ? this.winner : null, ren: g('ren'), marek: g('marek'),
+      t: this.t, over: this.over, winner: this.over ? this.winner : null, ren: g('ren'), marek: g('marek'), react: this.reactions(),
       slots: this.fighters.ren.skills.map((a) => {
         const charging = ren.charge?.id === a.id, usable = this.canPay(a);
         const met = !this.over && !charging && usable ? this.momentOf(a) : 0;
@@ -624,6 +653,12 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
     // blocks it
     if (e.ev === 'interrupt') { charge[other] = null; continue; }
     // a harmful state taking hold or ticking (GE-8): nothing drawn (its blow is the line before it)
+    // a reaction pressed (journal Passe CC12): his own charge is cut; a guard is held as a block until the blow arrives (the dodge is drawn at the blow, as any dodge)
+    if (e.ev === 'react') {
+      charge[seat] = null;
+      if (e.how === 'guard') reacts[seat].push({ name: 'block', t0: e.t, impactAt: 1e6, dur: Math.max(0, (e.at ?? e.t) - e.t) + WIND.block, id: 'block', kind: 'light', family: 'defensive' });
+      continue;
+    }
     if (e.ev === 'afflict' || e.ev === 'tick' || e.ev === 'freeze' || e.ev === 'mark' || e.ev === 'pay' || e.ev === 'refuse') continue;
     if (e.ev === 'parry') {
       const x = e.act ? acts[other].get(e.act) : undefined, c = charge[other];

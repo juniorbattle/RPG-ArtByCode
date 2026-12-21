@@ -173,7 +173,7 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   assert.match(DT.lessonText('start', D), new RegExp(`You use your ${d.ren.skills.length} skills in your order`));
   // a manual bout (CM-07): the first lesson says the hand, not the plan; the manual lesson names the keys, the ring, the pause and « Skip » (the auto plays on)
   const DH = { ...D, ren: { ...d.ren, hand: true } };
-  assert.match(DT.lessonText('start', DH), new RegExp(`^You launch your skills;[\\s\\S]*Your ${d.ren.skills.length} skills are at the foot of the screen`));
+  assert.match(DT.lessonText('start', DH), new RegExp(`^You launch your skills and answer the blows you see coming;[\\s\\S]*Your ${d.ren.skills.length} skills are at the foot of the screen`));
   assert.doesNotMatch(DT.lessonText('start', DH), /auto|computer/i, 'a bout by hand says nothing of the computer (AU-1)');
   assert.equal(DT.lessonTitle('start', DH), EN['tut.duel.start.handTitle']);
   assert.equal(DT.lessonTitle('start', D), EN['tut.duel.start.title']);

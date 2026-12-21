@@ -28,7 +28,7 @@ import { DYN_PRESETS, runDynScript } from './DynPresets';
 import { arenaRules, dynClip, dynClipFrame, dynKeys, dynPad, fxOn, tuneDyn, v2Rules, type ArenaRules } from './dynamicView';
 import { AutoReplay, sceneAutoDuel, type ReplayEvent } from './autoView';
 import { AutoHud, AUTO_TEXTS_EN, AUTO_TEXTS_FR, autoActionName, type AutoTexts } from './AutoHud';
-import { AUTO_RULES, autoDuel, type AutoCommand, type AutoFighter, type AutoResult } from '../combat/auto';
+import { AUTO_RULES, autoDuel, type AutoCommand, type AutoFighter, type AutoReact, type AutoResult } from '../combat/auto';
 import { FloorUI } from './FloorUI';
 import { chargeHudModel, makeV2Duel, runV2Script, V2_PAD, V2_PRESETS } from './v2Arena';
 import { CHARGE_TEXTS_EN, CHARGE_TEXTS_FR } from './DynamicHud';
@@ -155,6 +155,8 @@ export class ArenaApp {
   /** the duel played by the computer's seed (the hand replays the duel with it) and the presses so far */
   private autoSeed: number | null = null;
   readonly presses: AutoCommand[] = [];
+  /** the player's guards and dodges so far (journal Passe CC12), played again with the presses */
+  readonly reacts: AutoReact[] = [];
   /** ×2 (AC-13): the duel's clock twice as fast while the player asks it */
   speed = 1;
   lib!: MaterialLibrary;
@@ -457,8 +459,9 @@ export class ArenaApp {
     if (this.auto) {
       // a lesson of the first duel being read holds the bout (journal Passe LC5): neither ×2 nor the pause meanwhile, the HUD's buttons included
       if (!down || this.lesson || this.gaveUp) return;
-      // no press skips a bout (the operator's play-test of 04/12/2026, journal Passe MA1): the dodge's key and button only cut a cinematic (CI-7), the duel going on
-      if (id === 'dodge') { this.cineRun?.cut(); return; }
+      // no press skips a bout (the operator's play-test of 04/12/2026, journal Passe MA1): the dodge's key and button cut a cinematic (CI-7), the duel going on; with none playing
+      // they are the player's reactions (journal Passe CC12): the guard and the dodge against the skill the opponent charges
+      if (id === 'dodge' || id === 'guard') { if (id === 'dodge' && this.cineRun) this.cineRun.cut(); else this.react(id); return; }
       // ×2: the interface's click from the keys and the pad, as the HUD's button gives it by itself (lot 4, journal Passe LC6)
       if (id === 'attack' || id === 'speed') { if (!this.auto.over) { this.speed = this.speed > 1 ? 1 : 2; this.snd?.duelEvent({ type: 'speed', on: this.speed > 1, quiet: from === 'hud' }); } }
       // the bar's « Skip » asks first; a fight the player fights by hand cannot be skipped (the operator's PQ-9, journal Passe CC11: no « Passer »): only a replay nobody plays (a rehearsal watched again, the arena's own page) can
@@ -538,11 +541,25 @@ export class ArenaApp {
     return true;
   }
 
+  /** The player's reaction (the operator's PQ-1 to PQ-3, journal Passe CC12; briefs/combat-atb-pa.md § 5): the guard (a parry in the last 0.4 s of the blow's charge) or the dodge, pressed now against the
+   *  skill the opponent charges; the duel is replayed with it (the press is taken or refused by the duel, which says why in its script). Not in the pause (the clock is frozen: a parry is a matter of
+   *  timing), nor while a lesson is read, a cinematic plays or after the K.O. */
+  react(how: 'guard' | 'dodge', quiet = false): boolean {
+    const a = this.auto;
+    if (!a || a.over || this.paused || this.lesson || this.skipFade || this.gaveUp || this.autoSeed === null || this.settingsOpen || !a.fighters.ren.hand) return false;
+    // after the last line played, as a skill's press (its time written to the hundredth)
+    const t = +(Math.max(a.t, a.lastLineT() + 0.006) + 1e-6).toFixed(6), p: AutoReact = { t, how };
+    this.reacts.push(p);
+    this.reduel(null);
+    this.snd?.duelEvent({ type: 'press', quiet });
+    return true;
+  }
+
   /** the duel played again with the presses so far (one draw per blow keeps every line already played) and, once « Skip » was asked in the manual mode, the plan deciding from that time (`handOff`) */
   private handOff: number | undefined;
   private reduel(pressed: AutoCommand | null): void {
     const a = this.auto; if (!a || this.autoSeed === null) return;
-    a.replace(autoDuel(a.fighters.ren, a.fighters.marek, this.autoSeed, { log: true, trace: true, commands: this.presses, ...(this.handOff !== undefined ? { handOff: this.handOff } : {}) }), pressed ?? a.pressed);
+    a.replace(autoDuel(a.fighters.ren, a.fighters.marek, this.autoSeed, { log: true, trace: true, commands: this.presses, ...(this.reacts.length ? { reactions: this.reacts } : {}), ...(this.handOff !== undefined ? { handOff: this.handOff } : {}) }), pressed ?? a.pressed);
     if (this.cineOn) void import('./cine').then((c) => { this.cineList = c.cineMoments(a.result, a.fighters); const k = this.cineList.findIndex((m) => m.t > a.t + 1e-6); this.cineNext = k < 0 ? this.cineList.length : k; });
   }
 

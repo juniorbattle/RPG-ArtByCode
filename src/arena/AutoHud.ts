@@ -35,6 +35,8 @@ export interface AutoTexts extends DynTexts {
   openOn: string; opened: string; interrupted: string; parried: string; inBreak: (k: number) => string; inOpen: (k: number) => string;
   /** the action points (the operator's PQ-16, journal Passe CC10): a skill's price on its key, the points a fighter holds, a press that cannot be paid */
   price: (n: number) => string; points: (held: number, cap: number) => string; noPoints: string;
+  /** the player's reactions (the operator's PQ-1 to PQ-3, journal Passe CC12): the two controls' names, a press taken (a guard that is a parry), and why one was refused */
+  reactGuard: string; reactDodge: string; reactParry: string; reactWhy: Record<'pa' | 'down' | 'none' | 'done' | 'cant', string>;
   /** an ultimate that failed, over its striker (the operator's note on SK-6, journal Passe SK2): guarded, dodged, parried, cut, lost in a clash */
   ultMiss: Record<UltMiss, string>;
   /** the new skills (the operator's NC-10 « Ainsi », journal Passe SK4): Disarm's lifting and Wrist Strike's wait, over the target */
@@ -48,13 +50,13 @@ export type UltMiss = 'guarded' | 'dodged' | 'parried' | 'cut' | 'lost' | 'misse
 const EN_EXTRA = { speed: '×2', speedSub: 'twice as fast', speedOn: 'back to ×1', skip: 'Skip', skipSub: 'to the result', pauseBtn: 'Pause', pauseSub: 'the bout waits',
   resumeBtn: 'Resume', skipBtn: 'Skip the bout', giveUpBtn: 'Give up', launch: 'Launch a skill', skipAsk: 'Skip the bout?', skipWhat: 'The rest of the bout is played without you, straight to the result.',
   giveUpAsk: 'Give up?', giveUpWhat: 'Giving up is a defeat, as when the bout is left.', giveUpFree: 'Nothing is at stake in training: you go back to the Cité and lose nothing.', giveUpReview: 'Nothing changes: you go back to the training ground.', yes: 'Yes', no: 'No', cineSkip: 'Skip the animation', charging: (n: string) => `Charging ${n}`, order: 'Your order', secs: (n: number) => `${n} s`, waiting: 'At your next choice', clash: 'Clash',
-  openOn: 'Open', opened: 'Open!', interrupted: 'Interrupted', parried: 'Parried', inBreak: (k: number) => `in the break ×${k}`, inOpen: (k: number) => `in the opening ×${k}`, price: (n: number) => `${n} AP`, points: (h: number, c: number) => `${h} of ${c} action points`, noPoints: 'Not enough AP',
+  openOn: 'Open', opened: 'Open!', interrupted: 'Interrupted', parried: 'Parried', inBreak: (k: number) => `in the break ×${k}`, inOpen: (k: number) => `in the opening ×${k}`, price: (n: number) => `${n} AP`, points: (h: number, c: number) => `${h} of ${c} action points`, noPoints: 'Not enough AP', reactGuard: 'Guard', reactDodge: 'Dodge', reactParry: 'Parry!', reactWhy: { pa: 'Not enough AP', down: 'Cannot react now', none: 'Nothing to answer', done: 'Already answered', cant: 'No use against this blow' },
   ultMiss: { guarded: 'Ultimate guarded', dodged: 'Ultimate dodged', parried: 'Ultimate parried', cut: 'Ultimate cut', lost: 'Ultimate lost', missed: 'Ultimate missed' }, stripped: 'Disarmed', sapped: 'Sapped', reflected: 'Thorns', marks: { rend: 'Armour rent', winded: 'Winded', hobble: 'Hobbled', crack: 'Guard broken' }, states: { poison: 'Poison', burn: 'Burn', blind: 'Blinded', bleed: 'Bleeding', curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen', crit: 'Critical!' };
 const comma = (k: number): string => String(k).replace('.', ',');
 const FR_EXTRA = { speed: '×2', speedSub: 'deux fois plus vite', speedOn: 'retour à ×1', skip: 'Passer', skipSub: 'au résultat', pauseBtn: 'Pause', pauseSub: 'le combat attend',
   resumeBtn: 'Reprendre', skipBtn: 'Passer le combat', giveUpBtn: 'Abandonner', launch: 'Lancer une compétence', skipAsk: 'Passer le combat ?', skipWhat: 'La fin du combat se joue sans vous, jusqu’au résultat.',
   giveUpAsk: 'Abandonner ?', giveUpWhat: 'Abandonner est une défaite, comme quitter le combat.', giveUpFree: 'Rien n’est en jeu à l’entraînement : vous revenez à la Cité sans rien perdre.', giveUpReview: 'Rien ne change : vous revenez au terrain d’entraînement.', yes: 'Oui', no: 'Non', cineSkip: 'Passer l’animation', charging: (n: string) => `Charge : ${n}`, order: 'Votre ordre', secs: (n: number) => `${n} s`, waiting: 'À votre prochain choix', clash: 'Entrechoc',
-  openOn: 'Faille', opened: 'Faille !', interrupted: 'Interrompu', parried: 'Paré', inBreak: (k: number) => `dans la rupture ×${comma(k)}`, inOpen: (k: number) => `dans la faille ×${comma(k)}`, price: (n: number) => `${n} PA`, points: (h: number, c: number) => `${h} point${h > 1 ? 's' : ''} d’action sur ${c}`, noPoints: 'Pas assez de PA',
+  openOn: 'Faille', opened: 'Faille !', interrupted: 'Interrompu', parried: 'Paré', inBreak: (k: number) => `dans la rupture ×${comma(k)}`, inOpen: (k: number) => `dans la faille ×${comma(k)}`, price: (n: number) => `${n} PA`, points: (h: number, c: number) => `${h} point${h > 1 ? 's' : ''} d’action sur ${c}`, noPoints: 'Pas assez de PA', reactGuard: 'Garde', reactDodge: 'Esquive', reactParry: 'Parade !', reactWhy: { pa: 'Pas assez de PA', down: 'Réaction impossible', none: 'Rien à contrer', done: 'Déjà contré', cant: 'Sans effet contre ce coup' },
   ultMiss: { guarded: 'Ultime gardée', dodged: 'Ultime esquivée', parried: 'Ultime parée', cut: 'Ultime coupée', lost: 'Ultime perdue', missed: 'Ultime manquée' }, stripped: 'Désarmé', sapped: 'Sapé', reflected: 'Épines', marks: { rend: 'Armure fendue', winded: 'Souffle coupé', hobble: 'Jarret tranché', crack: 'Garde brisée' }, states: { poison: 'Poison', burn: 'Brûlure', blind: 'Aveuglé', bleed: 'Saignement', curse: 'Maudit', paralysis: 'Paralysé' }, missed: 'Manqué', frozen: 'Figé', crit: 'Critique !' };
 export const AUTO_TEXTS_EN: AutoTexts = { ...DYN_TEXTS_EN, ...EN_EXTRA, restart: 'An official bout cannot be restarted' };
 export const AUTO_TEXTS_FR: AutoTexts = { ...DYN_TEXTS_FR_GAME, ...FR_EXTRA };
@@ -84,6 +86,19 @@ body.cdt-settings #ah-pause>div{visibility:hidden}
 #arena-hud .ah-ch.big>span{color:var(--ds-accent)}
 #arena-hud .ah-cb{position:relative;align-self:stretch;height:3px;background:var(--ds-trough)}
 #arena-hud .ah-cb i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--ds-muted)}
+/* the parry zone on the opponent's charge (journal Passe CC12): the last part of the bar, where a guard pressed is a parry; it lights when the charge is in it. The fill of a right card grows from its right
+   edge, so the end of the charge is the left edge there */
+#arena-hud .ah-cb .zn{position:absolute;top:-2px;bottom:-2px;left:0;width:0;box-sizing:border-box;border:1px solid var(--ds-accent);pointer-events:none}
+#arena-hud .ah-f:not(.r) .ah-cb .zn{left:auto;right:0}
+#arena-hud .ah-cb .zn.now{background:color-mix(in srgb,var(--ds-accent) 55%,transparent)}
+/* Ren's two reactions under his charge (journal Passe CC12): the key, the name and the price; ivory while the press would be taken, the accent when a guard now is a parry, muted when refused */
+#arena-hud .ah-rx{display:flex;gap:12px;margin-top:6px}
+#arena-hud .ah-rx button{display:inline-flex;align-items:baseline;gap:6px;padding:2px 6px 1px;font:400 var(--ds-fs-small)/1.2 var(--ds-text);color:var(--ds-muted);background:none;border:0;border-bottom:1px solid var(--ds-muted);cursor:pointer;pointer-events:auto}
+#arena-hud .ah-rx button b{font-weight:400}
+#arena-hud .ah-rx button em{font-style:normal;font-variant-numeric:tabular-nums}
+#arena-hud .ah-rx button.on{color:var(--ds-ivory);border-bottom-color:var(--ds-ivory)}
+#arena-hud .ah-rx button.parry,#arena-hud .ah-rx button.held{color:var(--ds-accent);border-bottom-color:var(--ds-accent)}
+@media (max-height:480px){#arena-hud .ah-rx b{display:none}#arena-hud .ah-rx{gap:8px;margin-top:3px}}
 #arena-hud .ah-f.r .ah-cb i{left:auto;right:0}
 #arena-hud .ah-ch.big .ah-cb i{background:var(--ds-accent)}
 #arena-hud .ah-ch.off{visibility:hidden}
@@ -211,7 +226,7 @@ export class AutoHud {
     const slots = M.slots.map((s, i) => { const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand ? bindCap(`skill${i + 1}` as 'skill1') : i + 1}</span><b>${this.name(s.id)}</b><em><span class="price">${t.price(s.price)}</span><span class="fam">${t.families[s.family] ?? ''}</span></em><i class="pg"></i></button>`; }).join('');
     // « Skip » has no key of its own: it asks first, here and in the pause's menu (journal Passe MA1)
     const ctl = (id: 'speed' | 'skip' | 'pause', act: 'attack' | 'pause' | null, label: string, sub: string) => `<button class="ah-b ctl wide${act ? '' : ' nocap'}" type="button" data-act="${id}" aria-label="${label}${act ? ` (${actName(act)})` : ''}">${act ? bindCap(act) : ''}<b>${label}</b><em>${sub}</em></button>`;
-    const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-pa" role="meter" aria-valuemin="0" aria-valuemax="${M[who].paCap}">${'<i></i>'.repeat(M[who].paCap)}</div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i></div></div><div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
+    const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-pa" role="meter" aria-valuemin="0" aria-valuemax="${M[who].paCap}">${'<i></i>'.repeat(M[who].paCap)}</div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i><s class="zn"></s></div></div>${who === 'ren' && hand ? `<div class="ah-rx"><button type="button" tabindex="-1" data-rx="guard" aria-label="${t.reactGuard} (${actName('guard')}) · ${t.price(AUTO_RULES.reaction.guard)}">${bindCap('guard')}<b>${t.reactGuard}</b><em>${t.price(AUTO_RULES.reaction.guard)}</em></button><button type="button" tabindex="-1" data-rx="dodge" aria-label="${t.reactDodge} (${actName('dodge')}) · ${t.price(AUTO_RULES.reaction.dodge)}">${bindCap('dodge')}<b>${t.reactDodge}</b><em>${t.price(AUTO_RULES.reaction.dodge)}</em></button></div>` : ''}<div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
     this.el.setAttribute('aria-label', t.subtitle);
     this.el.innerHTML = `<div class="top"></div><div class="bot"></div>
       ${card('ren', 'l', t.subRen)}${card('marek', 'r', t.subMarek)}
@@ -239,6 +254,11 @@ export class AutoHud {
       new ResizeObserver(() => { if (c.clientWidth !== w) { w = c.clientWidth; fitName(c); } }).observe(c);
       void document.fonts.ready.then(() => fitName(c));
     }
+    // the reactions (journal Passe CC12): a click or a touch on a control reacts, as its key does
+    this.el.querySelectorAll<HTMLButtonElement>('.ah-rx button').forEach((b) => {
+      this.btn.set(`rx:${b.dataset.rx}`, b);
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAction(b.dataset.rx!, true); });
+    });
     // the hand (SY-09): a click on a skill's line presses it, as its key does
     this.el.querySelectorAll<HTMLButtonElement>('.ah-b.slot').forEach((b, i) => {
       this.btn.set(`slot:${b.dataset.slot}`, b); this.btn.set(`skill${i + 1}`, b);
@@ -389,6 +409,16 @@ export class AutoHud {
       const pg = s.charging && M.ren.charge ? Math.round(M.ren.charge.pct) : 0;
       this.set(`pg${s.id}`, pg, () => { (b.querySelector('.pg') as HTMLElement).style.width = `${pg}%`; });
     }
+    // the parry zone on the opponent's charge, and what Ren's two reactions would do now (journal Passe CC12)
+    const zn = this.el.querySelector<HTMLElement>('#ah-marek .zn'), mc = M.marek.charge, zone = mc ? mc.zone : 0;
+    if (zn) { this.set('zn', zone, () => { zn.style.width = `${zone}%`; }); this.cls('znnow', zn, 'now', zone > 0 && !!mc && mc.left <= AUTO_RULES.reaction.parryWin + 1e-6); }
+    const rx = M.react;
+    for (const how of ['guard', 'dodge'] as const) {
+      const b = this.btn.get(`rx:${how}`); if (!b) continue;
+      this.cls(`rxo${how}`, b, 'on', !!rx && rx[how]);
+      this.cls(`rxp${how}`, b, 'parry', how === 'guard' && !!rx && rx.guard && rx.parry);
+      this.cls(`rxh${how}`, b, 'held', !!rx && rx.held === how);
+    }
     const sp = this.btn.get('speed')!;
     this.cls('fast', sp, 'active', fast);
     const sub = fast ? t.speedOn : t.speedSub;
@@ -420,7 +450,9 @@ export class AutoHud {
       else if (e.type === 'clash') { this.float(e.who as Seat, t.clash, 'guarded'); this.float(e.to as Seat, t.clash, 'guarded'); this.ultMiss(e.who as Seat, e.action, 'lost'); this.ultMiss(e.to as Seat, e.vs, 'lost'); }
       // Disarm's lifting and Wrist Strike's wait over the target (NC-10), the wait's seconds below
       // a press the points could not pay: refused with a signal, nothing changes (journal Passe CC10)
-      else if (e.type === 'refuse' && e.who === 'ren') this.float('ren', t.noPoints, 'ap', -34);
+      else if (e.type === 'refuse' && e.who === 'ren') this.float('ren', e.how ? t.reactWhy[e.why as 'pa'] ?? t.noPoints : t.noPoints, 'ap', -34);
+      // a reaction taken (journal Passe CC12): its name over Ren with what it cost, « Parry! » when the guard is a parry
+      else if (e.type === 'react' && e.who === 'ren') this.float('ren', e.how === 'dodge' ? t.reactDodge : e.parry ? t.reactParry : t.reactGuard, 'ap', -34, `-${t.price(Number(e.cost))}`);
       else if (e.type === 'strip') this.float(e.who as Seat, t.stripped, 'ap', -34);
       else if (e.type === 'mark') this.float(e.who as Seat, t.marks[e.role as string] ?? '', 'ap', -34, t.secs(Math.round(Number(e.dur))));
       else if (e.type === 'sap') this.float(e.who as Seat, t.sapped, 'ap', -34, t.secs(Math.round(Number(e.dur))));

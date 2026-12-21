@@ -119,6 +119,8 @@ try {
     check(await page.evaluate(() => !!window.__arena.auto.fighters.ren.hand), 'the bout is played by hand (the hand alone, journal Passe CC11)');
   };
   const presses = () => page.evaluate(() => window.__arena.presses.length);
+  // a skill is paid in action points (journal Passe CC10): a bout starts with one point, so a press at once is refused; the replay is played on until the first skill can be paid
+  const afford = () => page.evaluate(() => { const A = window.__arena; const id = A.auto.fighters.ren.skills[0].id; A.paused = false; for (let t = 0.5; t < 90 && A.auto.cannotPay(id); t += 0.25) A.auto.seek(t); A.onEvents(A.auto.drain()); A.presentFighters(0); return !A.auto.cannotPay(id); });
   const speed = () => page.evaluate(() => window.__arena.speed);
   /** a slot given a key from the controls: the slot focused, Enter, the key */
   const give = async (act, col, code, key) => {
@@ -251,6 +253,7 @@ try {
   check((await speed()) === 2, 'U (the attack\'s key) gives ×2');
   await tap('KeyU', 'u');
   check((await speed()) === 1, 'U again, back to ×1');
+  check(await afford(), 'the first skill can be paid (the replay played on to the points)');
   const n0 = await presses();
   await tap('Digit1', '1');
   check((await presses()) === n0, '1 presses nothing any more: the first skill is on Y');
@@ -274,6 +277,7 @@ try {
   await tap('Escape', 'Escape');
   // the top row of AZERTY types « & » at the place of QWERTY's 1: the hand's first key by its place
   await bout('manual');
+  check(await afford(), 'the first skill can be paid (the replay played on to the points)');
   const m0 = await presses();
   await tap('Digit1', '&');
   check((await presses()) === m0 + 1, 'its top-row « 1 », which types « & », presses the first skill in the duel');
