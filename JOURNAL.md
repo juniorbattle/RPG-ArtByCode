@@ -1399,6 +1399,15 @@ https://claude.ai/artifact/QQeXXregRzNMn1cZYT19Jx (privée, `briefs/fiche-vivaci
 
 **Pensée** : mesurer un plafond contre la mauvaise cause fait perdre un tour (CC21 : le plafond ne limitait que la statistique, pas le joueur) ; la mesure utile est la valeur d'un point de chaque statistique, et elle donne tout de suite la règle qui compte : un point doit valoir à peu près le même gain, quelle que soit la source (entraînement, carte, traité, équipement).
 
+## Passe CC23 — Lot L4, seconde phase : les réponses de la fiche de la Vivacité (2026-12-22)
+
+La fiche https://claude.ai/artifact/QQeXXregRzNMn1cZYT19Jx (`briefs/fiche-vivacite-cc22.html`, VIV-1, VIV-2, QT2-1, QT2-2) est remplie ; les quatre cartes sont à la recommandation, sans note (lues dans la base de la fiche le 22/12/2026, mot pour mot) :
+- **VIV-1** « A · Une règle de duel : la Vivacité vaut un point comme les autres (charge ^0,3, critique et chaîne par point ÷2, rivaux ré-exprimés), entraînement inchangé » ;
+- **VIV-2** « Laisser : le créneau est le prix » ;
+- **QT2-1** « +20 (une séance de santé) » ;
+- **QT2-2** « À part, par-dessus le plafond de l’entraînement (une fois, +N) ».
+Aucune n’est une décision A3 (aucun verrou d’un contrat ne change). Construction, mesures et course recalée : voir la suite de cette passe.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
