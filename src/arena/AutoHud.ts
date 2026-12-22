@@ -160,6 +160,9 @@ html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
 .ah-b.ctl.active b,.ah-b.ctl.active em{color:var(--ds-accent)}
 #arena-hud .ah-b.ctl.active kbd{border-color:var(--ds-accent);color:var(--ds-accent)}
 @media (max-width:1240px){.ah-b.slot .ord{grid-row:1;margin-bottom:2px}}
+/* a narrow window or a phone (journal Passe CC24, T11: « aucun chiffre caché »): the arena's rule hides the sub-label under 1240 px, and with it the price of each skill, the one number a player
+   needs on the key; the price stays, the family stays away */
+@media (max-width:1240px){#arena-hud .ah-b.slot em{display:block;grid-row:3;grid-column:1;line-height:1.2}#arena-hud .ah-b.slot.cooling em .cdn{display:inline}}
 /* six skills (the kit of six places, journal Passe CC18): on a window of 900 px or less the names wrap and the buttons give up their side room, so that none is cut */
 @media (max-width:900px){#arena-hud #ah-bar{gap:3px}#arena-hud .ah-b{padding:2px 3px 4px}#arena-hud .ah-b b{white-space:normal;text-align:center;line-height:1.1}#arena-hud .ah-sep{margin:8px 0}#arena-hud .ah-b.ctl{flex:none}}
 @media (max-width:700px){#arena-hud .ah-mode{display:none}#arena-hud .ah-b.ctl{padding:2px 1px 4px}#arena-hud .ah-b.ctl kbd{min-width:0;padding:0 3px;font-size:var(--ds-fs-small);letter-spacing:0}#arena-hud .ah-b.ctl b{font-size:var(--ds-fs-small)}}
@@ -526,12 +529,22 @@ export class AutoHud {
     this.last[to] = { action: e.action as string, el };
   }
 
+  /** the words (a reaction's name, a refusal, a mark) still on screen over each fighter: a new one stands above them, never over them (journal Passe CC24: « Guard » and « Already answered »
+   *  were drawn on one another and neither could be read) */
+  private words: Record<Seat, HTMLElement[]> = { ren: [], marek: [] };
   private float(who: Seat, text: string, cls: string, dy = 26, sub = ''): HTMLElement {
     const p = this.project(who), el = document.createElement('div');
     el.className = cls; el.appendChild(document.createTextNode(text));
     if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
-    el.style.left = `${Math.round(p.x)}px`; el.style.top = `${Math.round(p.y + dy)}px`;
+    // a word (an « ap » or « stun » float, drawn above the fighter, dy < 0) is lifted by the height of the ones still showing over the same fighter, three at most
+    let up = 0;
+    if (dy < 0) {
+      this.words[who] = this.words[who].filter((o) => o.isConnected);
+      for (const o of this.words[who].slice(-3)) up += (o.offsetHeight || 22) + 2;
+    }
+    el.style.left = `${Math.round(p.x)}px`; el.style.top = `${Math.round(p.y + dy - up)}px`;
     this.q('#ah-dmg').appendChild(el);
+    if (dy < 0) this.words[who].push(el);
     setTimeout(() => { if (!this.el.classList.contains('still')) el.remove(); }, 1100);
     return el;
   }
