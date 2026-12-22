@@ -1362,6 +1362,43 @@ Le planificateur s'entraîne peu (la séance passe après l'achat, la quête et 
 ### Complément — la lecture des plafonds confirmée (21/12/2026) [OK]
 - À la question « Confirmes-tu que le plafond ne porte que sur l'entraînement ? », l'opérateur a répondu, mot pour mot, **« Oui, confirmé »** (21/12/2026, relayé par la séance de coordination). La lecture n'est plus « à confirmer » : le plafond (+3 par statistique, +60 de vie) porte sur l'entraînement seul ; les cartes, le Wyrmsteel, les paliers de forge, l'équipement et la vigueur gardent leurs bornes et s'ajoutent par-dessus. Aucun changement de code. Restent hors de cette confirmation, non traités ici : la Vivacité qui domine (à L4 ou sur une fiche), QT-2 non construit, la course (L4).
 
+## Passe CC22 — Lot L4, première phase : la Vivacité mesurée et une fiche de décision (rien dans le jeu) (2026-12-21)
+
+**Demande** (la séance de coordination) : mesurer pourquoi la Vivacité domine l'entraînement permanent (QT-3, Passe CC21), chiffrer des options, publier une fiche privée, ne changer aucun code du jeu. Phase 2 (appliquer le choix, construire QT-2, recaler la course une seule fois) **après** les réponses de l'opérateur, relayées mot pour mot. Aucune décision A3 prise ici ; aucun changement de `contracts/`.
+
+### La cause, mesurée [OK]
+Outil nouveau, `tools/viv-lab.mjs` (Node seul, `tools/auto-lab.mjs` en bibliothèque, rien dans `src/` ; les interrupteurs sont des transformations du laboratoire de `auto.ts`, `stats.ts` et `v2questData.ts`) : `iso` (le Ren de référence d'un jour, +n points dans une seule statistique, contre les sept rivaux), `parts`, `rows` (une ligne par règle candidate) et `games` (parties entières, un joueur qui met toutes ses séances dans une statistique, la tisane permanente).
+- **Duels isolés** (300 graines, jours 4 / 6 / 10) : un point de Vivacité ajoute **+18 points de victoire** aux jours 6 et 10 (+41 / +38 à +3), un point d'Attaque +2 à +4, de Défense +3, d'Endurance +5, +20 de vie +4 à +5 (à +3 : +11 / +9, +10 / +8, +7 / +12, +13 / +11 pour +60 de vie). Le jour 4 (poule, Ren déjà à 97 %) ne discrimine pas.
+- **Les pièces de la Vivacité** : sans critique ni chaîne la Vivacité donne encore +31 / +29 (au lieu de +41 / +38) : le critique pèse environ 4 points, la chaîne environ 9, **la vitesse de charge (temps × 10 / Vivacité) fait le reste**. La Vivacité multiplie tout ce que fait le combattant (cadence ×1,3 à +3, coups enchaînés, critique, esquive) ; l'Attaque ne multiplie que les dégâts. Les cartes (+1 Vivacité), le traité et les pièces à Vivacité héritent du même défaut : une règle d'entraînement seule ne les soigne pas.
+- **Rien d'autre à dire sur le plafond** : une séance de Vivacité vaut déjà 61 / 66 % (CC21) ; un plafond de la seule Vivacité à +1 (une exception par type) laisse 59 / 63 / 84 % de titres (planificateur / référence / curieux) : insuffisant.
+
+### Les options mesurées (parties entières, graines tenues à part 101 à 200, 100 parties, ± 4 à 5 points, course non recalée) [OK]
+Titres % planificateur / référence / curieux ; « tout en X » : toutes les séances (deux avant chaque combat) dans une seule statistique.
+| Règle | partie normale | tout en Vivacité | tout en Attaque |
+|---|---|---|---|
+| aujourd'hui | 31 / 47 / 63 | 69 / 86 / 76 | 21 / 32 / 32 |
+| A1 charge ^0,5, critique et chaîne ÷2 | 38 / 47 / 41 | 68 / 64 / 54 | 25 / 33 / 19 |
+| A2 charge ^0,35, critique et chaîne ÷2 | 40 / 46 / 35 | 46 / 58 / 42 | 22 / 41 / 22 |
+| A3 charge ^0,25, critique et chaîne ÷2 | 40 / 57 / 36 | 41 / 47 / 27 | 25 / 38 / 12 |
+| B séances de moitié (+0,5, +10 de vie, plafonds +1,5 et +30) | 31 / 46 / 62 | 44 / 52 / 51 | 18 / 29 / 24 |
+| C = B + A1 | 40 / 42 / 40 | 38 / 38 / 38 | 17 / 28 / 12 |
+| E plafond +1 de la seule Vivacité | — | 59 / 63 / 84 | — |
+La règle A (un exposant sur la seule charge de Ren, les rivaux ré-exprimés : leur rythme d'aujourd'hui est gardé) ramène le joueur tout-Vivacité de +38 / +39 points de titres au-dessus de la partie normale à +6 / +12 (A2) ou +1 / −10 (A3) ; en duels isolés à +3, A2 donne Vivacité +12 / +14 contre Attaque +8 / +7, A3 +9 / +9 contre +7 / +5 (« un point vaut un point »). La partie normale monte sous la règle A (Ren à Vivacité 9 avec la cotte est moins pénalisé) : la course est recalée à L4 de toute façon.
+- **Constat à part (VIV-2 sur la fiche)** : un joueur qui s'entraîne deux fois avant chaque combat dans une statistique autre que la Vivacité fait **moins bien** qu'une partie normale (planificateur 21 à 28 % contre 31 %, référence 31 à 35 % contre 47 %) : chaque séance coûte un créneau pris à l'argent, aux quêtes et à la répétition. L'entraînement ne paie qu'en Vivacité ; sous la règle A plus aucune statistique n'est le meilleur investissement de tous les créneaux.
+
+### QT-2, la tisane en vie permanente, mesurée [OK]
+La décision de la Passe CC16 est « A · Une vie maximale permanente en plus (valeur mesurée à la construction) » : elle ne fixe ni la valeur ni si elle compte dans les +60 d'entraînement (le plafond de CC21 ne porte, confirmé, que sur l'entraînement) : deux cartes de la fiche. Parties entières (la tisane faite quand le joueur du laboratoire peut), titres planificateur / référence / curieux : aujourd'hui (+45 pour un combat) 31 / 47 / 63 ; permanente +10 : 34 / 57 / 65 ; +20 : 42 / 61 / 67 ; +30 : 43 / 63 / 67 ; +45 : 47 / 66 / 68. Même petite, la vie permanente pèse bien plus que le coup de pouce unique (le combat où elle est bue est choisi sans le savoir) : recommandation +20, la valeur d'une séance de santé.
+
+### La fiche [OK]
+https://claude.ai/artifact/QQeXXregRzNMn1cZYT19Jx (privée, `briefs/fiche-vivacite-cc22.html`, quatre cartes) : VIV-1 que faire de la Vivacité (A, une règle de duel unique à ^0,3 environ, recommandée ; B séances de moitié ; C les deux ; D ne rien changer ; E l'exception par type, présentée comme telle et déconseillée : sa règle « jamais d'exception par type »), VIV-2 l'entraînement hors Vivacité (laisser), QT2-1 la valeur de la tisane (+20), QT2-2 son plafond (à part, par-dessus). `db_list` de `decisions` vide à la création ; la page, ouverte dans le navigateur du volet depuis un serveur local (le volet n'est pas connecté à claude.ai) : quatre cartes, trois tableaux, treize options, quatre marques « recommandé », pas de débordement horizontal. Mesures brutes : `side-session-notes/local_119a3559…/viv-mesures.md`.
+
+### Écarts et points à décider [?]
+- **[?] Les cinq réponses de la fiche** (phase 2). La règle A demande de ré-exprimer la Vivacité de fiche de chaque rival (`viv' = 10 (viv / 10)^(1 / k)`) pour garder son rythme ; le critique, la chaîne et l'esquive lisent la Vivacité brute : le laboratoire n'a changé que la charge de Ren et les deux nombres par point, la construction devra trancher la forme exacte (probablement une statistique de cadence distincte), et la remesurer.
+- **[?] Le banc est à cent parties** : les écarts de 10 points entre deux lignes sont dans le bruit (± 4 à 5) ; les ordres de grandeur (Vivacité ×4 par point, B moitié moins forte, A à parité) sont sûrs, les valeurs fines non.
+- **[?] La course à L4** recale tout en une fois (la règle de Vivacité retenue, la tisane, l'entraînement permanent, les cartes, le kit de six places, les niveaux).
+
+**Pensée** : mesurer un plafond contre la mauvaise cause fait perdre un tour (CC21 : le plafond ne limitait que la statistique, pas le joueur) ; la mesure utile est la valeur d'un point de chaque statistique, et elle donne tout de suite la règle qui compte : un point doit valoir à peu près le même gain, quelle que soit la source (entraînement, carte, traité, équipement).
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
