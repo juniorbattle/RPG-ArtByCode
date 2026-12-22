@@ -13,7 +13,7 @@ import { EVES, SAB, bladePct, forcePct, grudgeAttack } from '../simulation/v2sab
 import { argChance, DISCOUNT } from '../simulation/v2barter';
 import { fameTier, type FameTier } from '../simulation/v2react';
 import { INJURY_HP, TRAIN_MAX } from '../simulation/v2gear';
-import { CARD, REN_BASE, TRAIN_HP, TRAIN_POINT, VIGOUR_HP } from '../combat/stats';
+import { CARD, REN_BASE, TRAIN_HP, TRAIN_POINT, TRAIN_STAT_CAP, VIGOUR_HP } from '../combat/stats';
 import { CARD_RULES } from '../simulation/v2cards';
 import { FLAIR } from '../simulation/v2flair';
 import { AUTO_RULES } from '../combat/auto';
@@ -228,7 +228,7 @@ function hintText(s: GameState, id: HintId, who?: string): string {
   if (id === 'eve') return `${tx(k, { odo: nameOf('odo'), room: STRONGROOM })}${trained(s) ? '' : `\n${tx('tut.hint.eve.train', { corvin: nameOf('corvin') })}`}`;
   if (id === 'evening') return tx(k, { lio: RUMOUR.lio.coins, stranger: RUMOUR.stranger.coins });
   if (id === 'poor') return tx(k, { pay: WORK.pay, jobs: jobsLine(), mara: nameOf('mara') });
-  if (id === 'vigour') return tx(k, { n: VIGOUR_HP, train: TRAIN_HP });
+  if (id === 'vigour') return tx(k, { n: VIGOUR_HP, train: TRAIN_HP, tcapHp: TRAIN_STAT_CAP.hp });
   if (id === 'sabotage') return tx(k, { tool: SAB.toolCoins, acc: SAB.accompliceCoins, pct: forcePct(), blade: bladePct(), both: pct(SAB.both) });
   return tx(k);
 }
@@ -340,7 +340,7 @@ export function chapterText(s: GameState, c: Chapter): string {
     case 'events': return `${tx(c.body, { mara: nameOf('mara'), hale: nameOf('hale'), odo: nameOf('odo'), room: STRONGROOM, hilde: nameOf('hilde'), tam: nameOf('tam'), anwen: nameOf('anwen'), corvin: nameOf('corvin'), lio: nameOf('lio') })}
 ${tx('tut.ch.events.sabotage', { eves: list([...EVES]), odo: nameOf('odo'), lock: SAB.lockFrom, tool: SAB.toolCoins, acc: SAB.accompliceCoins, watch: pct(SAB.accomplice), sa: pct(SAB.seen[EVES[0]]), sb: pct(SAB.seen[EVES[1]]), sc: pct(SAB.seen[EVES[2]]), da: EVES[0], db: EVES[1], dc: EVES[2], pulse: SAB.pulse, pct: forcePct(), blade: bladePct(), both: pct(SAB.both), rel: -SAB.grudgeRel, atk: num(grudgeAttack()), stepA: Math.round((STAGE_PRICE[0].k - 1) * 100), dayA: STAGE_PRICE[0].from, stepB: Math.round((STAGE_PRICE[1].k - 1) * 100), dayB: STAGE_PRICE[1].from })}`;
     // the duel played by the computer (lot 3, journal Passe LC5): the order of the four, the match sheet, the health of a bout (AUTO_RULES.hpScale, DB5)
-    case 'prepare': return `${tx(c.body, { train: TRAIN_POINT, trainHp: TRAIN_HP, base: REN_BASE.hp, vigour: VIGOUR_HP, sessions: TRAIN_MAX, hp: AUTO_RULES.hpScale, wound: pct(INJURY_HP), anwen: nameOf('anwen'), rehearse: REHEARSAL.n, cap: SAND_LESSON.cap, sday: SIGNATURE_DAY })}
+    case 'prepare': return `${tx(c.body, { train: TRAIN_POINT, trainHp: TRAIN_HP, base: REN_BASE.hp, vigour: VIGOUR_HP, sessions: TRAIN_MAX, tcap: TRAIN_STAT_CAP.atk, tcapHp: TRAIN_STAT_CAP.hp, hp: AUTO_RULES.hpScale, wound: pct(INJURY_HP), anwen: nameOf('anwen'), rehearse: REHEARSAL.n, cap: SAND_LESSON.cap, sday: SIGNATURE_DAY })}
 ${tx('tut.ch.prepare.train', { corvin: nameOf('corvin') })}
 ${tx('tut.ch.prepare.cards', { offered: CARD_RULES.offered, point: CARD.point, cap: CARD_RULES.levelCap, picks: CARD_RULES.picks, chal: CARD_RULES.challengeOffered })}`;
     // its numbers the duel's own (src/combat/auto.ts AUTO_RULES, src/combat/autoData.ts: the cooldown, the weapons' chains of blows)

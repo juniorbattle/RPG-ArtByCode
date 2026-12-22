@@ -138,6 +138,10 @@ export interface V2State {
   /** the stat chosen at each training session since the last bout (the operator's DB7-3 « +1 à la stat choisie, pour le prochain combat », journal
    *  Passe DB8): 'atk', 'def', 'end' or 'viv'; emptied with the sessions after the bout */
   prep?: string[];
+  /** the training the player keeps for good (the operator's QT-3 « Permanent, avec un plafond par statistique », journal Passe CC21; src/simulation/v2gear.ts foldTraining): the number
+   *  of sessions kept per stat (each gives trainGain, the total stops at TRAIN_STAT_CAP); the sessions since the last bout wait in `prep` and join it when that bout is fought; absent
+   *  until a bout is fought after a session (a game that never trains keeps its fingerprint) */
+  trained?: Partial<Record<'atk' | 'def' | 'end' | 'viv' | 'hp', number>>;
   /** the tournament's bouts won (DB7-4 « +12 PV par victoire »: Ren's vigour, src/simulation/v2gear.ts v2Stats); a challenge counted too until the operator's GP-14
    *  « La vigueur pour les combats du tournoi seulement (décision A3 : précise DB7-4) » (journal Passe GP2): an older save is counted again as it loads (advance.ts) */
   wins?: number;

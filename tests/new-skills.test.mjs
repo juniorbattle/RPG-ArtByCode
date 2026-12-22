@@ -158,7 +158,7 @@ test('NC-11 gone (NV-1, journal Passe CC19): Master Corvin\'s lessons of the lev
     assert.ok(!Object.keys(table).some((k) => k.startsWith('v2.lesson.') || k === 'ui.skill.lesson'), 'the lessons\' texts are gone');
     assert.ok(!/lday|pnext|plast/.test(table['tut.ch.prepare.body']), 'the guide\'s chapter reads no lesson price');
   }
-  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6 });
+  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, tcap: 3, tcapHp: 60, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6 });
   assert.match(g, /Level 3 is the highest a skill reaches\./);
   assert.match(g, /The town's own fighters, beaten in a challenge, teach you their skill, and raise it by a level when you beat them again from day 6\./);
 });

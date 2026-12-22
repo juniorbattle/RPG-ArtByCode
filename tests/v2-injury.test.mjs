@@ -152,11 +152,14 @@ test('the numbers of the decision: seeds 1..50 give Passe V2B1\'s wounds a game,
   // (RC-2, lot L1 bis, journal Passe CC11: only an ultimate that knocks the player down wounds, a critical hit alone never: 0.36 and 0.36 against 0.62 and 1.14 with the heavy blow's knock-down)
   // (lot L3, journal Passe CC13: the riposte stance 4 s and a light attack parried too, Breach ×1.6, Remedy 15 %: the prepared player 0.38 wounds a game against 0.36, one wound more in fifty games, and wins 0.502 of his
   // bouts against 0.492; the idle player unchanged; the race not refitted, lot L4's)
-  assert.equal(+prepared.rates.playerInjured.toFixed(2), 0.38); assert.equal(+idle.rates.playerInjured.toFixed(2), 0.36);
+  // (the training that stays, the operator's QT-3, journal Passe CC21: the prepared player trains twice before each bout and keeps it, up to the cap of each stat, so he is knocked down less: 0.26 wounds a game
+  // against 0.38; the idle player trains nothing and is unchanged)
+  assert.equal(+prepared.rates.playerInjured.toFixed(2), 0.26); assert.equal(+idle.rates.playerInjured.toFixed(2), 0.36);
   // (lot L4, journal Passe EVL7: 0.592 since Rhosk takes the training sand on the free day before a bracket bout, which the prepared player does not answer: seed 27
   // loses the major match it won; 0.596 before; 0.604 with the duel of journal Passe DB3)
   // (the critical hit and the race fitted again, journal Passe CC11: 0.492 of the bouts, the cut 0.84)
-  assert.equal(+prepared.rates.playerWins.toFixed(3), 0.502); assert.equal(prepared.v2.champion, 0); assert.equal(prepared.v2.madeCut, 0.84);
+  // (the training that stays, journal Passe CC21: the diligent player, who trains on every free slot, wins 0.623 of his bouts against 0.502; the cut and the title unchanged)
+  assert.equal(+prepared.rates.playerWins.toFixed(3), 0.623); assert.equal(prepared.v2.champion, 0); assert.equal(prepared.v2.madeCut, 0.84);
   // less than half as often until journal Passe DB9; at the sheet's strength the lab's prepared player, without his skills' levels, still less often than the idle one;
   // since lot 2 of the duel played by the computer (journal Passe LC3) the player who prepares the duel is the reference of AC-14 (the planner, Hilde's look, his kit
   // drilled): wounded far less often than the idle one (0.56 a game), the lab's diligent player no longer; since lot 1 of the second redesign (journal Passe SL1)
@@ -173,7 +176,8 @@ test('the numbers of the decision: seeds 1..50 give Passe V2B1\'s wounds a game,
   // (0.1 against 1.14 with the action points, journal Passe CC10)
   // (0.1 against 0.36 with RC-2 and the critical hit, journal Passe CC11)
   // (0.12 against 0.1 with the three levels of the operator's NV-1, journal Passe CC19: the rivals' levels 2 and 3 of the bracket and the final are ×1.15 and ×1.3 where they were ×1.1 and ×1.2; the race is not refitted, lot L4's)
-  assert.equal(+reference.rates.playerInjured.toFixed(2), 0.12);
+  // (0.08 against 0.12 with the training that stays, the operator's QT-3, journal Passe CC21: the reference trains twice before each bout and keeps it, up to the cap of each stat)
+  assert.equal(+reference.rates.playerInjured.toFixed(2), 0.08);
   assert.ok(reference.rates.playerInjured < idle.rates.playerInjured, 'the player who prepares the duel is wounded less often than the idle one');
   assert.ok(prepared.eventCounts['healer-offer'] > 0 && idle.eventCounts['healer-offer'] > 0, 'the healer still writes to the wounded');
 });

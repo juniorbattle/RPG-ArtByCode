@@ -13,6 +13,7 @@ import type { BoutNote } from '../combat/autoNotes';
 import { keepOutcomeNote } from '../simulation/v2notes';
 import { offerCards } from '../simulation/v2cards';
 import { applyFlair } from '../simulation/v2flair';
+import { foldTraining } from '../simulation/v2train';
 
 /** The pool of phase I (choice G3, journal Passe L2): eight competitors, two rounds in the slice, points (a defeat costs points, reputation,
  *  sometimes an injury, never the tournament). The matches the player does not fight are resolved by the damage race of the same combat
@@ -180,6 +181,8 @@ export function applyPlayerDuel(s: GameState, o: DuelOutcome, emit: Emit): void 
   if (hurt) P.injury = Math.min(2, P.injury + 1);
   // Master Corvin's note of the bout (lot 3 of « La Brute »), outside the fingerprint
   if (s.v2) keepOutcomeNote(s, o, 'bout');
+  // the training since the last bout stays (the operator's QT-3 « Permanent, avec un plafond par statistique », journal Passe CC21); the sessions then count again from none
+  foldTraining(s);
   P.training = 0; if (s.v2?.prep) s.v2.prep = [];
   // Clerk Odo's advance (the operator's EQ-6, journal Passe GP5-2): given back out of the final's purse, whoever wins
   let repaid = 0;

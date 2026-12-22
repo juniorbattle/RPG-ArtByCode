@@ -180,14 +180,14 @@ test('a training session in a version 2 game: one line per stat, the stat chosen
   let st = G.makeV2(G.namedState('day1-morning')); st.place = 'training';
   const lines = G.actions(st).filter((o) => o.action.type === 'train');
   assert.deepEqual(lines.map((o) => o.action.stat), ['atk', 'def', 'end', 'viv', 'hp']);
-  assert.equal(lines[3].label, 'Train: Speed (+1 at your next bout)');
+  assert.equal(lines[3].label, 'Train: Speed (+1 for good: 0 of 3 so far)');
   // DB11-5 « Le dire partout, et une séance « Santé » (+20 PV au prochain combat) »: the health last
-  assert.equal(lines[4].label, 'Train: Health (+20 at your next bout)');
+  assert.equal(lines[4].label, 'Train: Health (+20 for good: 0 of 60 so far)');
   const hp = G.advance(st, { type: 'train', stat: 'hp' }); assert.ok(hp.ok, hp.reason);
-  assert.equal(VG.v2Stats(hp.state).hp, 320); assert.ok(hp.state.log.some((e) => e.id === 'train' && /Health \+20 at your next bout/.test(e.text)));
+  assert.equal(VG.v2Stats(hp.state).hp, 320); assert.ok(hp.state.log.some((e) => e.id === 'train' && /Health \+20 for good \(20 of 60\)/.test(e.text)));
   const r = G.advance(st, { type: 'train', stat: 'viv' }); assert.ok(r.ok, r.reason);
   assert.deepEqual(r.state.v2.prep, ['viv']); assert.equal(VG.v2Stats(r.state).viv, 11);
-  assert.ok(r.state.log.some((e) => e.id === 'train' && /Speed \+1 at your next bout/.test(e.text)));
+  assert.ok(r.state.log.some((e) => e.id === 'train' && /Speed \+1 for good \(1 of 3\)/.test(e.text)));
   // sparring with Orla is a session too
   const o = G.actions({ ...r.state, place: 'training' }).filter((x) => x.action.type === 'spar');
   assert.ok(o.length === 0 || o.map((x) => x.action.stat).join() === 'atk,def,end,viv,hp', JSON.stringify(o.map((x) => x.action)));

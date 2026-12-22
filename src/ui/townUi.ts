@@ -28,7 +28,7 @@ import { STATE_NAME } from '../simulation/v2scout';
 import { isV2, trained } from '../simulation/v2';
 import { TRAIN_FOE, keepTrainKit, trainingFighters } from './trainingBout';
 import { pendingFinal, stageName, v2EndLine, v2Ranking } from '../tournament/v2calendar';
-import { healthParts, itemName, weaponTier } from '../simulation/v2gear';
+import { healthParts, itemName, TRAIN_STAT_NAME, trainSummary, weaponTier } from '../simulation/v2gear';
 import { duelStats } from '../simulation/preview';
 import { VIGOUR_HP, hitFactor } from '../combat/stats';
 import { marksOf } from '../simulation/v2law';
@@ -842,13 +842,16 @@ export class TownUi {
     const rehLine = reh ? (rehearsalFresh(s, reh) ? tx('prep.sheet.rehearsal', { wins: reh.wins, n: reh.n, name: r.name }) : tx('prep.sheet.rehearsalOld', { wins: reh.wins, n: reh.n })) : '';
     const noteLine = last ? tx('prep.sheet.note', { name: r.name, advice: adviceText(last.advice, id) }) : '';
     const prep = b && b.prep >= 0.05 ? tx('auto.sheet.prep', { name: r.name, n: num(+b.prep.toFixed(1)) }) : '';
+    // the player's own training, the same way (the operator's QT-3 « Permanent, avec un plafond par statistique », journal Passe CC21): what stays with him and what training can still give
+    const mine = trainSummary(s).map((p) => tx(p.have >= p.max ? 'v2.sheet.trainFull' : 'v2.sheet.trainPart', { stat: tx(TRAIN_STAT_NAME[p.stat]), have: p.have, max: p.max })).join(', ');
+    const mineLine = mine ? tx('v2.sheet.train', { parts: mine }) : '';
     // the operator's DB11-5 « Le dire partout » (journal Passe DB13): where Ren's health comes from
     const hp = healthParts(s);
     const from = [tx('v2.sheet.hp.base', { n: hp.base }), hp.vigour ? tx('v2.sheet.hp.vigour', { n: hp.vigour, per: VIGOUR_HP }) : '', hp.gear ? tx('v2.sheet.hp.gear', { n: hp.gear }) : '',
       hp.train ? tx('v2.sheet.hp.train', { n: hp.train }) : '', hp.draught ? tx('v2.sheet.hp.draught', { n: hp.draught }) : '', hp.wound ? tx('v2.sheet.hp.wound', { n: hp.wound }) : ''].filter(Boolean).join(', ') + '.';
     const gear = !g ? '' : g.armour ? tx('v2.sheet.gear', { weapon: itemName(g.weapon), tier: weaponTier(s), armour: itemName(g.armour) }) : tx('v2.sheet.gearBare', { weapon: itemName(g.weapon), tier: weaponTier(s) });
     return `<p class="pm-sub">${esc(stage)} · ${esc(tx('ui.dayN', { day: nb.day }))}</p>${ahead ? `<p class="pm-sub">${esc(ahead)}</p>` : ''}${this.trainReminder(s)}<div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(r.name)}</h2><p class="pm-sub">${esc(r.epithet)}</p></div></div><p>${esc(r.bio)}</p>`
-      + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy'))}</p><p class="pm-sub">${esc(from)}</p>`
+      + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + (mineLine ? `<p class="pm-sub pm-fstats">${esc(mineLine)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy'))}</p><p class="pm-sub">${esc(from)}</p>`
       + `${heard ? `<p class="pm-sub">${esc(heard)}</p>` : ''}<p class="pm-sub">${esc(gear)}</p>${strap ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.strap'))}</p>` : ''}${(b.foe.taken ?? 1) > 1 ? `<p class="pm-sub">${esc(tx('v2.sheet.foeStrap', { name: r.name, n: forcePct() }))}</p>` : ''}${foeBlunted(s, nb.day, id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBlade', { name: r.name, n: bladePct() }))}</p>${weaponState(id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBladeState', { state: tx(STATE_NAME[weaponState(id)!]!) }))}</p>` : ''}` : ''}${foeGrudge(s, nb.day, id) > 0 ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.foeGrudge', { name: r.name, n: num(grudgeAttack()) }))}</p>` : ''}`;
   }
 

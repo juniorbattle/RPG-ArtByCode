@@ -25,7 +25,8 @@ export type TrainedStat = (typeof TRAINED_STATS)[number];
 export const REN_BASE: FighterStats = { hp: 300, atk: 10, def: 10, end: 10, viv: 10 };
 /** DB7-4 « +12 PV par victoire »: every bout won, the tournament's or a challenge's, health only (PROJECT_MASTER_CONTRACT § 7); 24 since DB11-6 (x2) */
 export const VIGOUR_HP = 24;
-/** a training session (DB7-3): +1 to the stat chosen, for the next bout, two sessions at most (TRAIN_MAX, src/simulation/v2gear.ts) */
+/** a training session (DB7-3): +1 to the stat chosen, two sessions at most before a bout (TRAIN_MAX, src/simulation/v2gear.ts); since the operator's QT-3 the gain stays after the
+ *  bout, up to TRAIN_STAT_CAP a stat (journal Passe CC21) */
 export const TRAIN_POINT = 1;
 /** the stats a winner's card may raise (the operator's CL-2, journal Passe CV1; src/simulation/v2cards.ts): the four points, never health (a win gives it already, the vigour) */
 export const STAT_CARDS = ['atk', 'def', 'end', 'viv'] as const;
@@ -35,8 +36,14 @@ export const CARD = { point: 1 };
 export const cardGain = (_k: CardStat): number => CARD.point;
 /** a training session given to health (DB11-5): +20 at the next bout (about what +1 Defence spares) */
 export const TRAIN_HP = 20;
-/** what a session gives to the stat it chose, at the next bout */
+/** what a session gives to the stat it chose */
 export const trainGain = (k: TrainedStat): number => (k === 'hp' ? TRAIN_HP : TRAIN_POINT);
+/** the most training gives each stat, for good (the operator's QT-3 « Permanent, avec un plafond par statistique (de l’ordre de +3, la vie +60) », journal Passes CC17 / CC21):
+ *  the sessions a bout is fought after stay, and the stat's total from them stops here, one constant each; a card, a quest's gain and the gear have their own bounds and
+ *  count apart (a lasting gain of the training family only). A plain record so the laboratory (tools/train-options.mjs) may lay another number over it. */
+export const TRAIN_STAT_CAP: Record<TrainedStat, number> = { atk: 3, def: 3, end: 3, viv: 3, hp: 60 };
+/** the sessions a stat takes at most: its cap over what one gives */
+export const trainSessionsMax = (k: TrainedStat): number => Math.max(0, Math.floor(TRAIN_STAT_CAP[k] / trainGain(k) + 1e-9));
 
 /** the Speed each rival's kit was written at: its tempo's reference (its pauses by level, DYN_LEVELS, and its blows' wind-up, journal Passe DB8); a
  *  rival at this Speed fights at its kit's own tempo */

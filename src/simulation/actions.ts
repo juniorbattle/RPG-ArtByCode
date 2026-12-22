@@ -27,6 +27,7 @@ import { V2_ENCOUNTER_ACTIONS, type V2EncounterAction } from './v2encounter';
 import { V2_CARD_ACTIONS, type V2CardAction } from './v2cards';
 import { V2_SABOTAGE_ACTIONS, type V2SabotageAction } from './v2sabotage';
 import { TRAINED_STATS, trainGain, type TrainedStat } from '../combat/stats';
+import { trainCapRefusal, trainFigures } from './v2train';
 import type { TextKey } from '../narrative/text';
 
 /** a training session's stat in a version 2 game (the operator's DB7-3 « +1 à la stat choisie, pour le prochain combat », journal Passe DB8): the
@@ -35,7 +36,7 @@ export const sessionStat = (a: { stat?: TrainedStat }): TrainedStat => (a.stat &
 /** the stats' names and a session's line in its log, by stat (keys written whole: tests/texts.test.mjs) */
 export const STAT_NAME: Record<TrainedStat, TextKey> = { atk: 'stat.atk', def: 'stat.def', end: 'stat.end', viv: 'stat.viv', hp: 'ui.stat.hp' };
 const TRAIN_LOG: Record<TrainedStat, TextKey> = { atk: 'v2.train.log.atk', def: 'v2.train.log.def', end: 'v2.train.log.end', viv: 'v2.train.log.viv', hp: 'v2.train.log.hp' };
-/** a version 2 session recorded for the next bout (src/simulation/v2gear.ts trainedStats) */
+/** a version 2 session recorded: it counts for the next bout and stays after it (src/simulation/v2gear.ts trainedStats, foldTraining), up to the stat's cap */
 export function recordSession(s: GameState, stat: TrainedStat): void { if (s.v2) (s.v2.prep ??= []).push(stat); }
 
 /** The player's actions (journal Passe L1). Each says what it costs (0 = a minor action that takes no slot: moving between places,
@@ -112,13 +113,13 @@ const BASE: Table = {
     // the version 2 trains at the training ground (lot V5)
     // a version 2 game: one line per stat a session may raise (DB7-3), health last (DB11-5)
     list: (st) => (st.place !== trainAt(st) ? [] : isV2(st) ? TRAINED_STATS.map((stat) => ({ type: 'train' as const, stat })) : [{ type: 'train' }]),
-    label: (st, a) => (isV2(st) ? tx('v2.train.stat', { stat: tx(STAT_NAME[sessionStat(a)]), n: trainGain(sessionStat(a)) }) : tx('train.label')),
+    label: (st, a) => (isV2(st) ? tx('v2.train.stat', { stat: tx(STAT_NAME[sessionStat(a)]), ...trainFigures(st, sessionStat(a)) }) : tx('train.label')),
     cost: () => 1,
     // a version 2 game's sand (lot L4): shut the morning after a brawl at the barracks, or taken by Rhosk (src/simulation/v2rivals.ts)
-    check: (st) => (st.place !== trainAt(st) ? (isV2(st) ? tx('v2.train.notHere') : tx('train.notHere')) : st.slot === 'evening' ? tx('train.closed') : sandRefusal(st) ?? (st.player.training >= 2 ? tx('train.sharp') : null)),
+    check: (st, a) => (st.place !== trainAt(st) ? (isV2(st) ? tx('v2.train.notHere') : tx('train.notHere')) : st.slot === 'evening' ? tx('train.closed') : sandRefusal(st) ?? (st.player.training >= 2 ? tx('train.sharp') : isV2(st) ? trainCapRefusal(st, sessionStat(a)) : null)),
     apply: (s, a, _r, emit) => {
       s.player.training++; s.player.reputation = clamp(s.player.reputation + 1);
-      if (isV2(s)) { const k = sessionStat(a); recordSession(s, k); emit({ kind: 'action', id: 'train', cause: 'action:train', text: tx(TRAIN_LOG[k], { n: trainGain(k) }), visible: true }); return; }
+      if (isV2(s)) { const k = sessionStat(a); recordSession(s, k); emit({ kind: 'action', id: 'train', cause: 'action:train', text: tx(TRAIN_LOG[k], trainFigures(s, k)), visible: true }); return; }
       emit({ kind: 'action', id: 'train', cause: 'action:train', text: tx('train.log'), visible: true });
     },
   },

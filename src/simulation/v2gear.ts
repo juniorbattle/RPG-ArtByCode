@@ -2,8 +2,9 @@ import { clamp, type GameState, type V2Gear } from './state';
 import type { ActionDef } from './actions';
 import { isV2 } from './v2';
 import { GEAR, MAX_WEAPON_TIER, SHOPS, TIER_PRICE, WEAPON_TIER_ATK, soldAt, stagePrice, type GearFx, type GearSlot, type ShopId } from './gear';
-import { REN_BASE, STAT_CARDS, TRAINED_STATS, VIGOUR_HP, trainGain, type FighterStats, type TrainedStat } from '../combat/stats';
+import { REN_BASE, STAT_CARDS, TRAINED_STATS, VIGOUR_HP, type FighterStats } from '../combat/stats';
 import { cardStat } from './v2cards';
+import { trainedGain } from './v2train';
 import { AUTO_GEAR_FX, AUTO_PIECE_VIV } from '../combat/autoData';
 import { AUTO_RULES, type AutoGearFx, type AutoStateId } from '../combat/auto';
 import { itemText, tx, type TextKey } from '../narrative/text';
@@ -19,10 +20,11 @@ import { draughtHp, QUEST } from './v2questData';
  *  reputation, the keeper's goodwill, the events (the steel shortage) and the hour, « sans simulation financière lourde » (GAMEPLAY § 10).
  *  Mara's shop of today is this system's general store in a version 2 game; the forge's Wyrmsteel temper is the weapon's first tier. Pure. */
 
-/** a level of wound takes this share of the health in a bout; a training session gives TRAIN_POINT to the stat chosen at the next bout (the operator's
- *  DB7-3 « +1 à la stat choisie, pour le prochain combat », journal Passe DB8; +5 % damage before), TRAIN_HP to health (DB11-5), up to TRAIN_MAX sessions (read by the guide too,
- *  journal Passe TU3) */
-export const INJURY_HP = 0.2, TRAIN_MAX = 2;
+/** a level of wound takes this share of the health in a bout; a training session gives TRAIN_POINT to the stat chosen (the operator's DB7-3 « +1 à la stat choisie »,
+ *  journal Passe DB8; +5 % damage before), TRAIN_HP to health (DB11-5), up to TRAIN_MAX sessions before a bout (read by the guide too, journal Passe TU3); the gain stays after
+ *  the bout, up to TRAIN_STAT_CAP a stat (the operator's QT-3, journal Passe CC21) */
+export const INJURY_HP = 0.2;
+export { TRAIN_MAX, trainedStats, trainedKept, trainedCounts, trainRoom, trainedGain, trainSummary, foldTraining, trainCapRefusal, trainFigures, TRAIN_STAT_NAME } from './v2train';
 export const START_GEAR: V2Gear = { weapon: 'training-sword', tier: 0, armour: null, acc: [null, null], bag: [] };
 
 export function gearOf(s: GameState): V2Gear {
@@ -60,12 +62,6 @@ export function wornFx(s: GameState): Required<GearFx> {
   return fx;
 }
 
-/** the training sessions' stats for the next bout (DB7-3): the stat chosen at each, a session recorded before DB7 as Attack (its +5 % damage of before) */
-export function trainedStats(s: GameState): TrainedStat[] {
-  const n = Math.min(TRAIN_MAX, s.player.training), chosen = (s.v2?.prep ?? []).filter((k): k is TrainedStat => (TRAINED_STATS as readonly string[]).includes(k)).slice(0, n);
-  return [...chosen, ...Array<TrainedStat>(n - chosen.length).fill('atk')];
-}
-
 /** Ren's stats in a version 2 game's next bout (the operator's DB7 sheet, decisions A3, journal Passe DB8; src/combat/stats.ts): his base, the
  *  vigour of his wins (DB7-4 « +12 PV par victoire »), the gear in points (DB7-2), the whetstone, the training sessions (DB7-3); an injury is a share
  *  of the health on top (v2Mods) */
@@ -74,7 +70,7 @@ export function v2Stats(s: GameState): FighterStats {
   st.hp += VIGOUR_HP * (s.v2?.wins ?? 0) + fx.hp + draughtHp(s);
   st.atk += fx.atk + (s.player.items.includes('whetstone') ? GEAR.whetstone.fx.atk ?? 0 : 0);
   st.def += fx.def; st.end += fx.end; st.viv += fx.viv;
-  for (const k of trainedStats(s)) st[k] += trainGain(k);
+  for (const k of TRAINED_STATS) st[k] += trainedGain(s, k);
   // the winner's cards' lasting points (the operator's CL-2, src/simulation/v2cards.ts)
   for (const k of STAT_CARDS) st[k] += cardStat(s, k);
   for (const k of Object.keys(st) as Array<keyof FighterStats>) st[k] = +st[k].toFixed(2);
@@ -88,7 +84,7 @@ export function healthParts(s: GameState): { base: number; vigour: number; gear:
   const st = v2Stats(s), share = 1 - INJURY_HP * s.player.injury, total = Math.max(1, Math.round(st.hp * share));
   return {
     base: REN_BASE.hp, vigour: VIGOUR_HP * (s.v2?.wins ?? 0), gear: wornFx(s).hp,
-    train: trainedStats(s).filter((k) => k === 'hp').length * trainGain('hp'), draught: draughtHp(s), wound: Math.round(st.hp) - total, total,
+    train: trainedGain(s, 'hp'), draught: draughtHp(s), wound: Math.round(st.hp) - total, total,
   };
 }
 

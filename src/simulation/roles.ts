@@ -21,7 +21,8 @@ import { V2_QUEST_ACTIONS } from './v2quests';
 import { QUEST } from './v2questData';
 import { V2_ENCOUNTER_ACTIONS } from './v2encounter';
 import { V2_SABOTAGE_ACTIONS } from './v2sabotage';
-import { TRAINED_STATS, trainGain, type TrainedStat } from '../combat/stats';
+import { TRAINED_STATS, type TrainedStat } from '../combat/stats';
+import { trainCapRefusal, trainFigures } from './v2train';
 /** the Wyrmsteel temper's price: 10 coins in every game. In a version 2 game the Wyrmsteel is no longer a forge tier (the operator's Q-02 « Attaque +1, en plus des paliers, tout de suite »), so the forge's tiers keep
  *  TIER_PRICE alone and the temper stays at 10 whatever their order (GP-20's order-free total holds: tiers cost 10 + 25 + 40, the temper 10 more); never refused at a tier. */
 const temperPrice = (_st: GameState): number => 10;
@@ -262,9 +263,9 @@ export const ROLE_ACTIONS: T = {
     // Orla trains at the version 2's training ground (lot V5)
     // a version 2 game: a session like the sand's, one line per stat it may raise (the operator's DB7-3, journal Passe DB8)
     list: (st) => (st.place !== placeOf(PEOPLE.orla, isV2(st)) ? [] : isV2(st) ? TRAINED_STATS.map((stat) => ({ type: 'spar' as const, stat })) : [{ type: 'spar' }]),
-    label: (st, a) => { const k: TrainedStat = a.stat && (TRAINED_STATS as readonly string[]).includes(a.stat) ? a.stat : 'atk'; return isV2(st) ? tx('v2.spar.stat', { stat: tx(SPAR_STAT[k]), n: trainGain(k) }) : tx('spar.label'); },
+    label: (st, a) => { const k: TrainedStat = a.stat && (TRAINED_STATS as readonly string[]).includes(a.stat) ? a.stat : 'atk'; return isV2(st) ? tx('v2.spar.stat', { stat: tx(SPAR_STAT[k]), ...trainFigures(st, k) }) : tx('spar.label'); },
     cost: () => 1,
-    check: (st) => available(st, 'orla') ?? (st.player.training >= 2 ? tx('spar.sharp') : null),
+    check: (st, a) => available(st, 'orla') ?? (st.player.training >= 2 ? tx('spar.sharp') : isV2(st) ? trainCapRefusal(st, a.stat && (TRAINED_STATS as readonly string[]).includes(a.stat) ? a.stat : 'atk') : null),
     apply: (s, a, _r, emit) => {
       s.player.training++; const o = s.competitors.orla; if (o) o.relationships.player = clamp((o.relationships.player ?? 0) + 15, -100, 100);
       if (s.v2) (s.v2.prep ??= []).push(a.stat && (TRAINED_STATS as readonly string[]).includes(a.stat) ? a.stat : 'atk');

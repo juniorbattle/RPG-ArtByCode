@@ -16,7 +16,8 @@ import { marksOf, wanted } from '../simulation/v2law';
 import { argChance, PASSERS } from '../simulation/v2barter';
 import { pocketChance, stealChance, stealables } from '../simulation/v2town';
 import { ADVANCE, GEAR, SHOPS, soldAt, type ShopId } from '../simulation/gear';
-import { itemName, shopPrice } from '../simulation/v2gear';
+import { itemName, shopPrice, trainRoom } from '../simulation/v2gear';
+import type { TrainedStat } from '../combat/stats';
 import { scoutable } from '../simulation/roles';
 import { boutTomorrow, nextOpponent, RUMOUR } from '../simulation/v2intel';
 import { opponentOf } from './pool';
@@ -322,8 +323,12 @@ function diligentV2(st: GameState): Action {
   return at('training', labSession(st)) ?? fallback(st, 0.6);
 }
 
-/** the lab's training session in a version 2 game (the operator's DB7-3, journal Passe DB8): Attack first, then Defence */
-const labSession = (st: GameState): Action => ({ type: 'train', stat: st.player.training === 0 ? 'atk' : 'def' });
+/** the lab's training session in a version 2 game (the operator's DB7-3, journal Passe DB8): Attack first, then Defence; since the operator's QT-3 (journal Passe CC21) training stays,
+ *  so a stat that training can raise no further gives way to the next one with room (Speed, Endurance, health) */
+const labSession = (st: GameState): Action => {
+  const order: TrainedStat[] = st.player.training === 0 ? ['atk', 'def', 'viv', 'end', 'hp'] : ['def', 'atk', 'viv', 'end', 'hp'];
+  return { type: 'train', stat: order.find((k) => trainRoom(st, k) > 0) ?? order[0] };
+};
 
 /** the curious player's version 2 day (« proposé », a policy, not a person): see POLICIES.curious */
 function curiousV2(st: GameState): Action {

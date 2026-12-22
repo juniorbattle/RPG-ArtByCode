@@ -79,7 +79,7 @@ test('the guide: fourteen chapters (« Earning coins » since journal Passe ECO2
   // a session since journal Passe DB8 (the operator's DB7-3 « +1 à la stat choisie, pour le prochain combat »)
   // since DB11-5 « Le dire partout, et une séance « Santé » (+20 PV au prochain combat) » (journal Passe DB13), a session may go to health, and the guide
   // says where Ren's health comes from, the rules' own numbers
-  assert.match(text.prepare, new RegExp(`gives \\+${STATS.TRAIN_POINT} to the stat you choose \\(Attack, Defence, Endurance or Speed\\), or \\+${STATS.TRAIN_HP} health, at your next bout, up to ${GEAR.TRAIN_MAX} sessions`));
+  assert.match(text.prepare, new RegExp(`gives \\+${STATS.TRAIN_POINT} to the stat you choose \\(Attack, Defence, Endurance or Speed\\), or \\+${STATS.TRAIN_HP} health, for good: up to ${GEAR.TRAIN_MAX} sessions before a bout, and training takes no stat past \\+${STATS.TRAIN_STAT_CAP.atk} \\(health past \\+${STATS.TRAIN_STAT_CAP.hp}\\)`));
   // GP-14 (A3, « La vigueur pour les combats du tournoi seulement (décision A3 : précise DB7-4) », journal Passe GP3): the tournament's bouts alone
   assert.match(text.prepare, new RegExp(`Your health starts at ${STATS.REN_BASE.hp} and grows by ${STATS.VIGOUR_HP} for good with each bout of the tournament you win \\(a challenge won adds none\\)`));
   assert.match(text.prepare, new RegExp(`takes ${Math.round(GEAR.INJURY_HP * 100)} % of your health`));
@@ -89,10 +89,11 @@ test('the guide: fourteen chapters (« Earning coins » since journal Passe ECO2
 
 test('the constants the guide reads are the rules\' own (the training, the wound, the fine)', () => {
   // the bout's numbers are made from them (src/simulation/v2gear.ts), the theft's fine too (src/simulation/v2town.ts)
-  const gear = src('src/simulation/v2gear.ts'), town = src('src/simulation/v2town.ts');
+  const gear = src('src/simulation/v2gear.ts'), train = src('src/simulation/v2train.ts'), town = src('src/simulation/v2town.ts');
   assert.match(gear, /1 - INJURY_HP \* s\.player\.injury/);
-  assert.match(gear, /const n = Math\.min\(TRAIN_MAX, s\.player\.training\)/);
-  assert.match(gear, /for \(const k of trainedStats\(s\)\) st\[k\] \+= trainGain\(k\);/);
+  assert.match(train, /const n = Math\.min\(TRAIN_MAX, s\.player\.training\)/);
+  assert.match(gear, /for \(const k of TRAINED_STATS\) st\[k\] \+= trainedGain\(s, k\);/);
+  assert.deepEqual(STATS.TRAIN_STAT_CAP, { atk: 3, def: 3, end: 3, viv: 3, hp: 60 }); // the operator's QT-3: of the order of +3, health +60
   assert.match(src('src/combat/stats.ts'), /export const trainGain = \(k: TrainedStat\): number => \(k === 'hp' \? TRAIN_HP : TRAIN_POINT\);/);
   assert.match(town, /const cap = night \? STEAL_FINE\.night : STEAL_FINE\.day/);
   assert.deepEqual([GEAR.INJURY_HP, STATS.TRAIN_POINT, STATS.TRAIN_HP, STATS.REN_BASE.hp, STATS.VIGOUR_HP, GEAR.TRAIN_MAX, TOWN.STEAL_FINE.day, TOWN.STEAL_FINE.night], [0.2, 1, 20, 300, 24, 2, 15, 25]);

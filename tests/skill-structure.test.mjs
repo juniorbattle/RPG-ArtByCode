@@ -119,7 +119,7 @@ test('SK-11: the ranks and the signatures by their names, in English and in Fren
   const names = { m_ironfall: ['Iron Fall', 'Chute de Fer'], m_smite: ['Temple Smite', 'Frappe du Temple'], m_wild: ['Wild Swing', 'Coup sauvage'], m_cleave: ['Northern Cleave', 'Taille du Nord'], m_riposte: ['Gilded Riposte', 'Riposte dorée'], m_shoulder: ['Dockside Shoulder', 'Coup d’épaule des docks'], m_lunge: ['Quickblade Lunge', 'Fente de la Lame-Vive'] };
   for (const [id, [en, fr]] of Object.entries(names)) { assert.equal(T.skillName(id), en); assert.equal(inFrench(() => T.skillName(id)), fr); }
   // the guide says the structure, its day the game's
-  const prep = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: SB.SIGNATURE_DAY });
+  const prep = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, tcap: 3, tcapHp: 60, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: SB.SIGNATURE_DAY });
   assert.match(prep, /an exploitation or a finishing blow is an ultimate, a breaker \(or a blow that breaks the armour, the wind, the legs, the guard or the head\) a super, every other skill a technique\. Four places are for techniques, one for the super, one for the ultimate\. Before day 6, .*; from day 6, beating a rival out of the title, or one of those three, teaches you their signature attack\./);
 });
 
