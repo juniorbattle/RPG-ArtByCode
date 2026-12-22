@@ -10,7 +10,7 @@ import { DYN_PROFILES, PROFILES, duelData, dynDuelData } from '../combat/profile
 import { v2DuelData, type V2Duel, type V2Kit } from '../combat/v2duel';
 import { hitFactor, skillPower } from '../combat/stats';
 import { Rng } from '../core/rng';
-import { AUTO_RULES, autoGaugeHit, type AutoFighter, type AutoInflict, type AutoRole, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoGaugeHit, autoPace, type AutoFighter, type AutoInflict, type AutoRole, type AutoStateId } from '../combat/auto';
 import { AUTO_PIECE_VIV, autoFoe, autoKitFor, autoOrderOf, autoRaceSheet, autoRen, autoSkill } from '../combat/autoData';
 import { autoNextBout } from '../combat/autoMatch';
 import { piecesViv, v2Stats, wornPieces } from './v2gear';
@@ -114,7 +114,7 @@ export function skillFigures(s: GameState, id: string, level: number, vs?: { ren
     return {
       ap: 0, price: a.price ?? 0, role: a.role as AutoRole | undefined, power: off ? +(a.power ?? 0).toFixed(1) : 0, hits: off ? hits.length : 0,
       damage: off ? hits.reduce((n, sh) => n + Math.max(1, Math.round((a.power ?? 0) * sh * k)), 0) : 0,
-      gauge: off ? +hits.reduce((n, sh) => n + autoGaugeHit(a, sh, foe.end), 0).toFixed(1) : 0, charge: +(a.charge * (ren.tempo / Math.max(1, ren.viv))).toFixed(2),
+      gauge: off ? +hits.reduce((n, sh) => n + autoGaugeHit(a, sh, foe.end), 0).toFixed(1) : 0, charge: +(a.charge * autoPace(ren)).toFixed(2),
       dur: e?.dur ?? 0, ward: a.ward ? { damage: a.ward.dmg, resist: a.ward.gauge } : null, boost: a.boost ? { damage: a.boost.dmg, resist: a.boost.gauge } : null, pierce: !!a.pierce,
       ...(a.role === 'hex' && a.inflict ? { hex: hexFigures(a.inflict) } : {}),
     };
@@ -136,7 +136,7 @@ export function chargeLadder(s: GameState, ids: string[]): ChargeTier[] {
 export function autoOrderView(s: GameState, ids: string[], foe?: string | null): Array<{ id: string; charge: number; price: number }> {
   // the plan kept for the rival met (its match sheet), else the general one (lot 2 of « La Brute »); each skill's price in action points
   const k = autoKitFor(v2KitOf(s), foe), { ren } = autoPair(s), order = autoOrderOf({ loadout: ids, levels: k.levels, order: k.order });
-  return order.map((id) => { const a = autoSkill(id, k.levels[id] ?? 1); return { id, charge: +(a.charge * (ren.tempo / Math.max(1, ren.viv))).toFixed(2), price: a.price ?? 0 }; });
+  return order.map((id) => { const a = autoSkill(id, k.levels[id] ?? 1); return { id, charge: +(a.charge * autoPace(ren)).toFixed(2), price: a.price ?? 0 }; });
 }
 
 /** the level a skill can still reach: drilling up to its one cap (TRAIN_CAP = 3, the operator's NV-1, journal Passe CC19: Master Corvin's lessons of the levels 4 and 5 are gone). Since the operator's SK-7 (journal Passe SK2) a challenge won teaches the three's

@@ -88,7 +88,7 @@ test('Q-02: the steel cargo — Hale\'s release, the crate hauled by day before 
   late = act(late, { type: 'haul' }); assert.equal(late.quests.cargo, 'delivered', 'hauled in the last afternoon: in time');
 });
 
-test('Q-03: Sister Anwen\'s herbs — Fenwick\'s river moss on the quay at night (5), the draught brewed with her by day (a slot) before the end of day 5: +45 health once, drunk by the next bout or challenge', () => {
+test('Q-03: Sister Anwen\'s herbs — Fenwick\'s river moss on the quay at night (5), the draught brewed with her by day (a slot) before the end of day 5: +20 maximum health for good, once (QT2-1, QT2-2: journal Passe CC23; +45 for one bout before)', () => {
   let st = act(at(v2(), 'forecourt', 'morning', 2), { type: 'talk', who: 'anwen' });
   assert.equal(st.quests.herbs, 'asked');
   refused(at(st, 'district', 'morning'), { type: 'buyHerbs' }, /Fenwick/);
@@ -98,11 +98,14 @@ test('Q-03: Sister Anwen\'s herbs — Fenwick\'s river moss on the quay at night
   refused(at(st, 'forecourt', 'evening'), { type: 'brewDraught' }, /daylight/);
   const hp0 = VG.v2Stats(at(st, 'forecourt', 'morning', 3)).hp;
   st = act(at(st, 'forecourt', 'morning', 3), { type: 'brewDraught' });
-  assert.equal(st.quests.herbs, 'done'); assert.equal(st.flags.draught, true); assert.equal(VG.v2Stats(st).hp - hp0, 45); assert.equal(VG.healthParts(st).draught, 45);
-  // drunk by the next bout: the day-4 bout
+  assert.equal(st.quests.herbs, 'done'); assert.equal(st.flags.draught, true); assert.equal(VG.v2Stats(st).hp - hp0, 20); assert.equal(VG.healthParts(st).draught, 20);
+  // kept for good: the day-4 bout leaves it, and a second reading of the state adds nothing
   let b = at(st, 'forecourt', 'afternoon', 4);
   b = act(b, { type: 'fight', outcome: { winner: 'player', playerHp: 100, playerMaxHp: 1000, opponentHp: 0, opponentMaxHp: 1000, finisher: null } });
-  assert.equal(b.flags.draught, 'drunk'); assert.equal(VG.healthParts(b).draught, 0);
+  assert.equal(b.flags.draught, true); assert.equal(VG.healthParts(b).draught, 20);
+  assert.equal(VG.v2Stats(b).hp - VG.v2Stats({ ...b, flags: { ...b.flags, draught: undefined } }).hp, 20, 'the draught is 20 on top');
+  // a save of the temporary draught (drunk by its bout) reads the same: +20 for good
+  assert.equal(VG.healthParts({ ...b, flags: { ...b.flags, draught: 'drunk' } }).draught, 20);
   // the deadline: the end of day 5, Ilse strengthened
   let f = act(at(v2(), 'forecourt', 'evening', 5), { type: 'talk', who: 'anwen' }); const fc = structuredClone(f); delete fc.quests.herbs;
   const ilse = pass(fc).competitors.ilse.preparation;
@@ -159,7 +162,7 @@ test('Q-07: the journal\'s « In progress » page: every quest taken, the open f
   const e = J.questEntries(st);
   assert.deepEqual(e.map((q) => [q.id, q.state]), [['cargo', 'open'], ['herbs', 'open'], ['treatise', 'open'], ['sharps', 'open']]);
   assert.match(e[0].step, /temper/); assert.equal(e[0].deadline, null, 'the crate delivered: nothing can fail any more');
-  assert.match(e[1].step, /Anwen/); assert.match(e[1].deadline, /day 5/); assert.match(e[1].reward, /\+45 health/);
+  assert.match(e[1].step, /Anwen/); assert.match(e[1].deadline, /day 5/); assert.match(e[1].reward, /\+20, once/);
   assert.match(e[2].step, /Pip/); assert.match(e[2].deadline, /day 7/); assert.match(e[2].reward, /level 3/);
   assert.match(e[0].reward, /Attack \+1/);
   const done = structuredClone(st); done.quests.cargo = 'done'; done.quests.sharps = 'failed';

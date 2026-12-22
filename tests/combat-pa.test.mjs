@@ -25,10 +25,10 @@ const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES));
 const duel = (A, B, seed, R, o = {}) => AU.autoDuel(A, B, seed, { rules: R, log: true, ...o });
 const lights = (r, who = 'a') => r.log.filter((e) => e.who === who && e.act === 'light' && ['hit', 'guarded', 'dodged'].includes(e.ev));
 
-test('the decisions: the points cap at 4 and start at 1 (A1), a light hit gives one, no style a bonus (BN-7); the chain 6 % a point of Speed, 90 % at most (RC-1); the light attack 1.25 s (BN-1)', () => {
+test('the decisions: the points cap at 4 and start at 1 (A1), a light hit gives one, no style a bonus (BN-7); the chain 3 % a point (6 % before VIV-1, journal Passe CC23) of Speed, 90 % at most (RC-1); the light attack 1.25 s (BN-1)', () => {
   const P = AU.AUTO_RULES.pa;
   assert.deepEqual([P.cap, P.start, P.hit], [4, 1, 1]);
-  assert.deepEqual([AU.AUTO_RULES.chain.perViv, AU.AUTO_RULES.chain.pmax], [0.06, 0.9]);
+  assert.deepEqual([AU.AUTO_RULES.chain.perViv, AU.AUTO_RULES.chain.pmax], [0.03, 0.9]);
   assert.equal(AD.AUTO_LIGHT.charge, 1.25); assert.equal(AD.AUTO_LIGHT.hits, 3);
   // the rivals' styles carry no bonus of points (BN-7)
   for (const [id, st] of Object.entries(AD.AUTO_STYLES)) assert.ok(!('pa' in st) && !('paBonus' in st), `${id}: no income bonus`);
@@ -181,7 +181,7 @@ test('U-53 Ralliement: the next skill costs nothing, once; haste for 6 s', () =>
   assert.ok(refuse && refuse.act === 'sk' && refuse.cost === 3 && refuse.pa === 0, 'the second one is paid at its price: refused');
 });
 
-test('RC-1: the first hit of a light attack is certain, each next one 6 % × Speed likely (90 % at most), three at most — the share of each follows', () => {
+test('RC-1: the first hit of a light attack is certain, each next one 3 % × Speed likely (90 % at most), three at most — the share of each follows', () => {
   const trio = act({ charge: 0.3, hits: [1 / 3, 1 / 3, 1 / 3], gap: 0.1 });
   const freq = (viv) => {
     const r = duel(fighter({ viv, light: trio }), dummy(), 11, rules({ maxT: 3000 }));
@@ -191,7 +191,7 @@ test('RC-1: the first hit of a light attack is certain, each next one 6 % × Spe
     return { n, f };
   };
   for (const viv of [5, 10, 20]) {
-    const p = Math.min(0.9, 0.06 * viv), want = [1 - p, p * (1 - p), p * p], { n, f } = freq(viv);
+    const p = Math.min(0.9, 0.03 * viv), want = [1 - p, p * (1 - p), p * p], { n, f } = freq(viv);
     assert.ok(n > 2000, `${n} actions`);
     for (let k = 0; k < 3; k++) assert.ok(Math.abs(f[k] - want[k]) < 0.025, `Speed ${viv}, ${k + 1} hits: ${f[k].toFixed(3)} for ${want[k].toFixed(3)}`);
   }
@@ -202,7 +202,7 @@ test('RC-1: the first hit of a light attack is certain, each next one 6 % × Spe
 });
 
 test('BN-1 and RC-1: the weapon no longer says how many blows — three equal shares, a charge of 1.25 s, the value of its second kept (the neutral weight of the bench)', () => {
-  const p = (viv) => Math.min(0.9, 0.06 * viv), E = (viv) => 1 + p(viv) + p(viv) ** 2;
+  const p = (viv) => Math.min(0.9, 0.03 * viv), E = (viv) => 1 + p(viv) + p(viv) ** 2;
   const per = new Set();
   for (const [w, { hits, gap }] of Object.entries(AD.AUTO_WEAPONS)) {
     const ren = AD.autoRen({ ...ST.REN_BASE, viv: 10 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }, { weapon: w });
@@ -243,10 +243,10 @@ test('U-53 Ralliement: a rally never makes another rally free (it would pay for 
   assert.deepEqual(pays.map((e) => [e.act, e.cost]), [['rl', 1], ['rl', 1], ['rl', 1]], 'three points, three rallies, each paid');
 });
 
-test('the race refitted for the points and the critical hit (PB-3: the planner at 50 % in the semi-final and the final, tools/auto-lab.mjs fit, journal Passe CC11; the pool\'s slope is SL1-1\'s)', () => {
+test('the race refitted at lot L4 (PB-3: the planner at 50 % in the semi-final and the final, tools/auto-lab.mjs fit, journal Passe CC23 with the Speed\'s rule VIV-1, the three levels, the permanent training and the draught; the pool\'s slope is SL1-1\'s)', () => {
   assert.deepEqual([...AD.AUTO_RACE.pool], [1, 1.075, 1.15]);
-  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.535, 2: 1.836 });
-  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.906, tobin: 1.311, cassius: 1.027, orla: 0.78, ilse: 0.818, marek: 0.74, rhosk: 1.188 });
+  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.457, 2: 1.806 });
+  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.964, tobin: 1.494, cassius: 1.11, orla: 0.814, ilse: 0.979, marek: 0.85, rhosk: 1.287 });
   assert.equal(AD.AUTO_BRUTE.usePower, 0.66);
 });
 

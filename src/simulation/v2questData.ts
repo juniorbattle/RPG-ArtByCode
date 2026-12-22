@@ -35,8 +35,8 @@ export const QUESTS: Record<QuestId, QuestDef> = {
 export const QUEST = {
   /** Fenwick's river herbs, Pip's price for the treatise, the sharps paid off to leave the square */
   herbsPrice: 5, treatisePrice: 15, sharpsPrice: 15,
-  /** the draught: health added to the next bout or challenge (once) */
-  draughtHp: 45,
+  /** the draught: maximum health added for good, once (QT2-1: one session of health, `TRAIN_HP`; it was +45 for one bout) */
+  draughtHp: 20,
   /** the treatise: the skill studied is taken straight to this level, the one cap (the operator's answer on the treatise's reward, 2026-12-21, word for word « A : niveau 3 d'un coup »,
    *  journal Passe CC20; it replaces « a skill one level up, past the training's cap, to level 4 », which three levels and one cap left without meaning) */
   treatiseTo: MAX_LEVEL,
@@ -56,8 +56,8 @@ export const REWARD: Record<QuestId, TextKey> = { cargo: 'v2.quest.cargo.reward'
 
 // ------------------------------------------------------------------------------------------------ the draught (Sister Anwen's herbs)
 
-/** the draught waiting for the next bout or challenge: its health (src/simulation/v2gear.ts v2Stats), drunk by that bout (src/tournament/pool.ts, v2town.ts) */
-export const draughtHp = (s: Pick<GameState, 'flags'>): number => (s.flags.draught === true ? QUEST.draughtHp : 0);
-/** the bout or the challenge has been fought: the draught is drunk */
-export function drinkDraught(s: GameState): void { if (s.flags.draught === true) s.flags.draught = 'drunk'; }
+/** the draught's lasting health once it is brewed (the operator's QT-2, journal Passes CC16 / CC23: « A · Une vie maximale permanente en plus », QT2-1 « +20 (une séance de santé) », QT2-2 « À part, par-dessus le plafond
+ *  de l’entraînement (une fois, +N) »): counted in Ren's health from the bout after it is brewed, apart from the training's cap (`TRAIN_STAT_CAP.hp`) and from the vigour; an older save's draught, waiting (`true`) or drunk (`'drunk'`,
+ *  the flag the temporary draught left), reads the same (src/simulation/v2gear.ts v2Stats) */
+export const draughtHp = (s: Pick<GameState, 'flags'>): number => (s.flags.draught === true || s.flags.draught === 'drunk' ? QUEST.draughtHp : 0);
 

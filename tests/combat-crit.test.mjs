@@ -20,11 +20,11 @@ const duel = (A, B, seed, R, o = {}) => AU.autoDuel(A, B, seed, { rules: R, log:
 const lights = (r, who = 'a') => r.log.filter((e) => e.who === who && e.act === 'light' && ['hit', 'guarded', 'dodged'].includes(e.ev));
 const hitsOf = (A, seeds, R) => seeds.flatMap((s) => lights(duel(A, dummy(), s, R)).filter((e) => e.ev === 'hit'));
 
-test('the decisions: 1.5 % a point of Speed, ×2.5 the damage, two blows on the gauge; the heavy blow is gone, its weight shared out so that the mean damage is unchanged', () => {
-  assert.deepEqual([AU.AUTO_RULES.crit.perViv, AU.AUTO_RULES.crit.mul, AU.AUTO_RULES.crit.gauge], [0.015, 2.5, 2]);
-  // at Speed 10 the chance is 15 %: the mean of a hit is 1 + 0.15 × 1.5 = 1.225 times a plain one, and the light attack's power is its former weight divided by it (§ 4.4)
-  assert.ok(Math.abs(AD.CRIT_MEAN - (1 + 0.15 * 1.5)) < 1e-12);
-  assert.ok(Math.abs(AD.CRIT_MEAN - 1.225) < 1e-12);
+test('the decisions: 0.75 % a point of Speed (1.5 % before VIV-1), ×2.5 the damage, two blows on the gauge; the heavy blow is gone, its weight shared out so that the mean damage is unchanged', () => {
+  assert.deepEqual([AU.AUTO_RULES.crit.perViv, AU.AUTO_RULES.crit.mul, AU.AUTO_RULES.crit.gauge], [0.0075, 2.5, 2]);
+  // at Speed 10 the chance is 7.5 % (VIV-1, journal Passe CC23: per point half of before): the mean of a hit is 1 + 0.075 × 1.5 = 1.1125 times a plain one, and the light attack's power is its former weight divided by it (§ 4.4)
+  assert.ok(Math.abs(AD.CRIT_MEAN - (1 + 0.075 * 1.5)) < 1e-12);
+  assert.ok(Math.abs(AD.CRIT_MEAN - 1.1125) < 1e-12);
   assert.ok(Math.abs(AD.AUTO_LIGHT.power * AD.CRIT_MEAN - ST.POWER.light * AD.AUTO_WEIGHT.light) < 1e-9, "the light attack\'s power is its former weight divided by the mean of a hit");
   assert.ok(!('heavy' in AD.AUTO_WEIGHT) && !('autoHeavy' in AD) && !('AUTO_COOLDOWN' in AD), 'no heavy blow weight, builder or cooldown in the data');
   const ren = AD.autoRen({ ...ST.REN_BASE }, { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: 3, t4: 5, d1: 2, s1: 4 } });
@@ -32,9 +32,9 @@ test('the decisions: 1.5 % a point of Speed, ×2.5 the damage, two blows on the 
   for (const id of Object.keys(AD.AUTO_FOES)) { const f = AD.autoFoe(id, ST.RIVAL_SHEETS[id] ? AD.autoRaceSheet(id, 0, 1, {}) : undefined, { stage: 0 }); assert.ok(!('heavy' in f), `${id}: no heavy blow`); }
 });
 
-test('the chance is 1.5 % a point of Speed of a light hit that lands: 15 % at Speed 10, 6 % at 4, 0 at 0, 100 % at the most (the frequency over 12 duels)', () => {
+test('the chance is 0.75 % a point of Speed of a light hit that lands: 7.5 % at Speed 10, 3 % at 4, 0 at 0, 100 % at the most (the frequency over 12 duels)', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-  for (const [viv, p] of [[10, 0.15], [4, 0.06], [20, 0.3]]) {
+  for (const [viv, p] of [[10, 0.075], [4, 0.03], [20, 0.15]]) {
     const hits = hitsOf(fighter({ viv }), seeds, rules());
     assert.ok(hits.length > 800, `${viv}: ${hits.length} hits`);
     const f = hits.filter((e) => e.crit).length / hits.length, sd = Math.sqrt(p * (1 - p) / hits.length);
@@ -44,7 +44,7 @@ test('the chance is 1.5 % a point of Speed of a light hit that lands: 15 % at Sp
 });
 
 test('a critical hit deals ×2.5 and two blows on the gauge, gives its point like any hit; a plain one is the same blow without them', () => {
-  const R = rules({ maxT: 60 });
+  const R = rules({ maxT: 150 });
   R.gauge.blows = 200;
   const A = fighter({ light: act({ gauge: 1 }) }), r = duel(A, dummy(), 7, R, { trace: true });
   const hits = lights(r).filter((e) => e.ev === 'hit');

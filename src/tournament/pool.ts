@@ -1,7 +1,6 @@
 import type { Rng } from '../core/rng';
 import { clamp, type CompetitorState, type GameState, type MatchRecord } from '../simulation/state';
 import type { Emit } from '../simulation/advance';
-import { drinkDraught } from '../simulation/v2questData';
 import { PLAYER_ID, POINTS, RIVALS, ROUNDS } from '../narrative/roster';
 import { tx } from '../narrative/text';
 import { isV2 } from '../simulation/v2';
@@ -187,8 +186,6 @@ export function applyPlayerDuel(s: GameState, o: DuelOutcome, emit: Emit): void 
   // Clerk Odo's advance (the operator's EQ-6, journal Passe GP5-2): given back out of the final's purse, whoever wins
   let repaid = 0;
   if (m.stage === 'final' && s.v2?.advance) { repaid = Math.min(s.v2.advance, P.coins); P.coins -= repaid; s.v2.advance = 0; }
-  // Sister Anwen's draught (the town's quests, GP-09) is drunk by the bout it served
-  drinkDraught(s);
   P.items = P.items.filter((i) => i !== 'whetstone');
   emit({
     kind: 'match', id: won ? 'player-won' : 'player-lost', cause: `match:${matchId(m)}`, visible: true,

@@ -200,13 +200,13 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   // the numbers follow the bout, not constants: a Ren at Speed 8 with the sabre
   const ren = AD.autoRen({ ...d.ren, hp: 300, viv: 8 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }, { weapon: 'duelist-sabre' });
   const D2 = { ...D, ren };
-  assert.match(DT.lessonText('charge', D2), new RegExp(`charges ${+(AD.AUTO_LIGHT.charge * 10 / 8).toFixed(2)} seconds at your Speed of 8`));
+  assert.match(DT.lessonText('charge', D2), new RegExp(`charges ${+(AD.AUTO_LIGHT.charge * AU.autoPace({ tempo: 10, viv: 8 })).toFixed(2)} seconds at your Speed of 8`));
   assert.match(DT.lessonText('combo', D2), new RegExp(`strikes up to ${AD.AUTO_LIGHT.hits}, the first certain and each next one by chance`));
   // in French: the decimal comma, the article meeting the name (« des coups d’Orla »)
   const o = AV.sceneAutoDuel('orla', 7), DO = lessonDuel(o, { ren: 'Ren', marek: 'Orla' });
   T.useLanguage('fr', FR);
   try {
-    assert.match(DT.lessonText('charge', D2), new RegExp(`se charge en ${String(+(AD.AUTO_LIGHT.charge * 10 / 8).toFixed(2)).replace('.', ',')} secondes à votre Vivacité de 8`));
+    assert.match(DT.lessonText('charge', D2), new RegExp(`se charge en ${String(+(AD.AUTO_LIGHT.charge * AU.autoPace({ tempo: 10, viv: 8 })).toFixed(2)).replace('.', ',')} secondes à votre Vivacité de 8`));
     assert.match(DT.lessonText('react', DO), /des coups d’Orla et en gardez/);
     for (const id of DT.LESSONS) assert.doesNotMatch(DT.lessonText(id, DO), /[{}]|\b(the|your|and)\b/, id);
   } finally { T.useLanguage('en'); }

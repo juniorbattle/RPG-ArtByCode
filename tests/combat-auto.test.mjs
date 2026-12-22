@@ -58,7 +58,7 @@ test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap
   // model's ×1.2, the light attack ×1.75 and the heavy blow ×1.5; the exploits ×0.36 their charge (×0.4 in the model) with the opener's opening of 4 s
   assert.deepEqual([AD.AUTO_BRUTE.charge, AD.AUTO_BRUTE.roleCharge.exploit, AD.AUTO_BRUTE.usePower], [0.6, 0.6, 0.66], 'the skills ×0.6 their charge, the exploits ×0.36, each ×0.66 its power');
   assert.deepEqual([AD.AUTO_WEIGHT.light, AD.AUTO_WEIGHT.skills], [1.75, 0.55], 'the blows\' weights (journal Passe BE1)');
-  assert.ok(near(AD.AUTO_LIGHT.power, 10.5 / 1.225) && !('heavy' in AD.AUTO_WEIGHT), 'the light attack\'s weight divided by the mean of a hit: the critical hit takes the heavy blow\'s share (journal Passe CC11)');
+  assert.ok(near(AD.AUTO_LIGHT.power, 10.5 / 1.1125) && !('heavy' in AD.AUTO_WEIGHT), 'the light attack\'s weight divided by the mean of a hit: the critical hit takes the heavy blow\'s share (journal Passe CC11)');
   assert.deepEqual([AU.AUTO_RULES.opener, AD.AUTO_SKILLS.d1.ward.dur, AD.AUTO_SKILLS.k_iron.ward.dur], [4, 4.5, 5.6], 'the opener\'s opening 4 s, the protections half as long (journal Passe BE1)');
   assert.deepEqual([AD.AUTO_WEAPONS['training-sword'].hits, AD.AUTO_WEAPONS['imported-blade'].hits, AD.AUTO_WEAPONS['duelist-sabre'].hits], [[0.85, 0.85], [0.8, 0.8], [0.47, 0.47, 0.47]], 'the weapons (journal Passe BE1)');
   assert.equal(SK.SKILLS.heavy.charge[0], 1.7); assert.equal(SK.SKILLS.t4.charge[0], 7.65);
@@ -92,8 +92,9 @@ test('SY-01 with PB-1 and PQ-16: the rivals on the same tables, their skills\' p
   /** the styles of § 32.2, written here: the dodge and the guard ×, the points spent as soon as they can pay for the brawlers (the greedy plan), Cassius's brace a parry */
   const STYLE = { vessa: [2, 0.5], tobin: [0.8, 0.4, true], cassius: [1.3, 1.2], orla: [0.6, 1, true], ilse: [0.5, 1.6], marek: [0.3, 1.3], rhosk: [0.3, 0.8] };
   for (const id of RIVALS) for (const stage of [0, 1, 2]) {
-    const f = AD.autoFoe(id, ST.RIVAL_SHEETS[id], { stage }), p = Math.min(0.9, 0.06 * ST.RIVAL_SHEETS[id].viv), E = 1 + p + p * p;
-    assert.equal(f.tempo, 10, `${id}: Speed 10 for its tables`);
+    const f = AD.autoFoe(id, ST.RIVAL_SHEETS[id], { stage }), p = Math.min(0.9, 0.03 * ST.RIVAL_SHEETS[id].viv), E = 1 + p + p * p;
+    // VIV-1 (journal Passe CC23): its pace is the one its sheets were written for, 10 / Speed, whatever the cadence's exponent (its tempo re-expressed)
+    assert.ok(near(AU.autoPace(f), 10 / Math.max(1, ST.RIVAL_SHEETS[id].viv), 1e-9), `${id}: its pace the sheet's (10 / Speed)`);
     assert.deepEqual([f.light.kind, f.light.hits.length], ['light', 3], `${id}: its light attack, three hits at most`);
     assert.ok(f.light.charge === 1.25 && f.light.hits.every((h) => near(h, 1.1 / E, 1e-3)), `${id}: 1.25 s, three equal shares of the chain's expected value`);
     const [dodge, guard, greedy] = STYLE[id];
@@ -298,7 +299,7 @@ test('DB5-4 (A3) with RY-3 (A3) and BL1-9 (A3): the break — a gauge of 70 brok
   assert.deepEqual([AU.AUTO_RULES.gauge.max, AU.AUTO_RULES.gauge.blows, AU.AUTO_RULES.gauge.guardMul, AU.AUTO_RULES.brk.stun, AU.AUTO_RULES.brk.dmg], [70, 14, 0.5, 10, 1.4]);
   const plain = (end) => { const x = duel(fighter({ light: act({ charge: 1, gauge: 1 }) }), dummy({ end }), 1, rules({ gauge: { decay: 0 }, maxT: 400 })); const k = x.log.find((e) => e.ev === 'break'); return blows(x).filter((e) => e.t <= k.t).length; };
   assert.deepEqual([plain(10), plain(20)], [14, 28]);
-  assert.ok(near(AD.autoLight('imported-blade').gauge, 0.5717, 1e-3), 'the light attack\'s gauge, rescaled to the cycle it takes since RC-1 (tests/combat-pa.test.mjs)'); assert.equal(AD.autoSkill('t4', 1).gauge, 2); assert.equal(AD.autoSkill('t3', 1).gauge, 3); assert.equal(AD.autoSkill('k_sunder', 1).gauge, 2, 'Breach, an opener, at an ordinary weight (SK-10, journal Passe SK2)');
+  assert.ok(near(AD.autoLight('imported-blade').gauge, 0.6030, 1e-3), 'the light attack\'s gauge, rescaled to the cycle it takes since RC-1 (tests/combat-pa.test.mjs)'); assert.equal(AD.autoSkill('t4', 1).gauge, 2); assert.equal(AD.autoSkill('t3', 1).gauge, 3); assert.equal(AD.autoSkill('k_sunder', 1).gauge, 2, 'Breach, an opener, at an ordinary weight (SK-10, journal Passe SK2)');
   // a traced blow carries its target's gauge right after it (the arena reads it)
   const tr = duel(fighter({ light: act({ gauge: 1 }) }), dummy(), 1, rules({ maxT: 5 }), { trace: true }), h = tr.log.find((e) => e.ev === 'hit');
   assert.ok(near(h.g, (70 / 14), 0.006) && h.s.length === 2);

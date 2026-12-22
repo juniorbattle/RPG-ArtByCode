@@ -9,20 +9,15 @@
 //   node tools/viv-lab.mjs games [--draught=<hp> --perm=1|0]  (the draught of Sister Anwen: its health, for good (1) or for one bout (0); QT-2)
 //   node tools/viv-lab.mjs games [--seeds=101..200] [--policies=planner,reference,curious] [--trainers=,atk,def,end,viv,hp] [--caps=3:60] [--vivcap=n] [variant]
 //       whole games of the TournamentLab: titles, finals, bouts won; `--trainers` puts every session (two before a bout) of a policy into ONE stat (the case the cap is for)
-// A variant (the same keys for every command): `--vk=<k>` Ren's charge time × (10 / Speed)^k (1 today; the rivals keep their own tempo: their sheets are re-expressed, not touched),
+// A variant (the same keys for every command): `--vk=<k>` the cadence's exponent (AUTO_RULES.cadence.k: the charge time × (10 / Speed)^k; 0.3 in the game, 1 before it; the rivals keep their pace by their tempo, `rivalPace`),
 // `--crit=<f>` and `--chain=<f>` the per-point chance of the critical hit and of a longer chain × f, `--tp=<f>` a training session's size × f (and the caps with it).
-// All switches are laboratory transforms of src/combat/auto.ts and stats.ts (globalThis.__vivK, __trainPoint); the game is untouched.
+// All switches are laboratory transforms of src/combat/auto.ts and stats.ts (globalThis.__trainPoint) and sets of the rules in force (AUTO_RULES.cadence.k, crit and chain per point); since journal Passe CC23 the game is the rule's A (k 0.3, crit and chain halved): `--vk=1 --crit=2 --chain=2` plays the game of before it.
 import fs from 'node:fs';
 process.argv.splice(2, 0, 'lib');
 globalThis.__draught = null; globalThis.__draughtPerm = false;
-globalThis.__vivK = 1; globalThis.__trainPoint = +((process.argv.find((x) => x.startsWith('--tp=')) ?? '--tp=1').slice(5));
+globalThis.__trainPoint = +((process.argv.find((x) => x.startsWith('--tp=')) ?? '--tp=1').slice(5));
 globalThis.__labPlugins = [{ name: 'viv-lab', enforce: 'post', transform(code, id) {
   const p = id.replace(/\\/g, '/');
-  if (p.endsWith('/src/combat/auto.ts')) {
-    const head = 'const speed = (f) => f.x.tempo / Math.max(1, f.x.viv);';
-    if (!code.includes(head)) throw new Error('speed() was not found in auto.ts');
-    return code.replace(head, "const speed = (f) => (f.x.id === 'ren' ? f.x.tempo / (10 * Math.pow(Math.max(1, f.x.viv) / 10, globalThis.__vivK)) : f.x.tempo / Math.max(1, f.x.viv));");
-  }
   if (p.endsWith('/src/combat/stats.ts')) {
     if (!code.includes('export const TRAIN_POINT = 1;') || !code.includes('export const TRAIN_HP = 20;')) throw new Error('TRAIN_POINT was not found in stats.ts');
     return code.replace('export const TRAIN_POINT = 1;', 'export const TRAIN_POINT = globalThis.__trainPoint;').replace('export const TRAIN_HP = 20;', 'export const TRAIN_HP = 20 * globalThis.__trainPoint;');
@@ -41,10 +36,10 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const list = (s) => String(s).split(',').filter(Boolean);
 const seeds = range(arg('seeds', '1..100')), DAYS = list(arg('days', '4,6,10')).map(Number), POINTS = list(arg('points', '1,3')).map(Number);
 const cmd = process.argv[3];
-const R0 = JSON.parse(JSON.stringify({ crit: AU.AUTO_RULES.crit, chain: AU.AUTO_RULES.chain }));
+const R0 = JSON.parse(JSON.stringify({ crit: AU.AUTO_RULES.crit, chain: AU.AUTO_RULES.chain, k: AU.AUTO_RULES.cadence.k }));
 /** put a variant's numbers in force (each call starts from today's) */
 function setVariant(v = {}) {
-  globalThis.__vivK = v.vk ?? 1;
+  AU.AUTO_RULES.cadence.k = v.vk ?? R0.k;
   AU.AUTO_RULES.crit.perViv = R0.crit.perViv * (v.crit ?? 1); AU.AUTO_RULES.chain.perViv = R0.chain.perViv * (v.chain ?? 1);
 }
 const parseVariant = (s) => Object.fromEntries(String(s || '').split(',').filter(Boolean).map((kv) => { const [k, x] = kv.split('='); return [k, +x]; }));
@@ -79,8 +74,8 @@ try {
       for (const stat of ['atk', 'def', 'end', 'viv', 'hp']) console.log(`  ${stat.padEnd(4)} ${POINTS.map((p) => { const x = winOf(day, stat, p); return `+${p}: ${fmt(x)} (${sgn(x.win - c.win)})`; }).join('   ')}`);
     }
   } else if (cmd === 'parts') {
-    for (const [name, set, vk] of [['today', '', 1], ['no crit', 'RULES.crit.perViv=0', 1], ['no chain', 'RULES.chain.perViv=0', 1], ['no crit, no chain', 'RULES.crit.perViv=0,RULES.chain.perViv=0', 1]]) {
-      AU.AUTO_RULES.crit.perViv = R0.crit.perViv; AU.AUTO_RULES.chain.perViv = R0.chain.perViv; applySets(set); globalThis.__vivK = vk;
+    for (const [name, set, vk] of [['game', '', R0.k], ['no crit', 'RULES.crit.perViv=0', R0.k], ['no chain', 'RULES.chain.perViv=0', R0.k], ['no crit, no chain', 'RULES.crit.perViv=0,RULES.chain.perViv=0', R0.k]]) {
+      AU.AUTO_RULES.crit.perViv = R0.crit.perViv; AU.AUTO_RULES.chain.perViv = R0.chain.perViv; applySets(set); AU.AUTO_RULES.cadence.k = vk;
       const pts = POINTS[POINTS.length - 1], line = [];
       for (const day of DAYS) { const c = winOf(day, 'none', 0); line.push(`d${day} ctl ${c.win.toFixed(0)}%: atk ${sgn(winOf(day, 'atk', pts).win - c.win)} VIV ${sgn(winOf(day, 'viv', pts).win - c.win)}`); }
       console.log(`${name.padEnd(22)} +${pts}: ${line.join('  |  ')}`);

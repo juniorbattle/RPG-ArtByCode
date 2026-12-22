@@ -1,4 +1,4 @@
-import { AUTO_RULES, autoDuel, autoWhen, isBlow, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoPace, autoWhen, isBlow, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
 import { autoFoe, autoRaceSheet, autoRen, kitPlaceOf } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
@@ -576,7 +576,7 @@ export class AutoReplay {
    *  the duel's own rules (src/combat/auto.ts: autoWhen for the conditional skills; the exploit's, the punish's, the finisher's and the last stand's as hitOnce reads them) */
   private momentOf(a: AutoAction): number {
     const R = AUTO_RULES, s = this.s.ren, o = this.s.marek, x = this.fighters.ren, now = this.t;
-    const at = now + a.charge * (x.tempo / Math.max(1, x.viv)) * (s.hasteUntil > now ? R.haste.k : 1) * (s.slowUntil > now ? R.slow.k : 1) * (a.kind === 'skill' && s.sapUntil > now ? R.sap.k : 1);
+    const at = now + a.charge * autoPace(x) * (s.hasteUntil > now ? R.haste.k : 1) * (s.slowUntil > now ? R.slow.k : 1) * (a.kind === 'skill' && s.sapUntil > now ? R.sap.k : 1);
     const open = o.openUntil >= at, broken = o.broken && o.stunEnd >= at, c = o.charge, exposed = !!c && c.kind !== 'light' && c.leave >= at;
     const foeHp = o.side.hp / o.side.maxHp, hp = s.side.hp / s.side.maxHp;
     switch (a.role) {

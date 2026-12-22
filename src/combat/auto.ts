@@ -150,7 +150,7 @@ export const AUTO_RULES = {
   /** the critical hit (the operator's phrase of 15/12/2026, « ce serait plutot un coup critique de l'attaque simple », the heirs of the heavy blow: briefs/combat-atb-pa.md §§ 4.4 and 8.2, journal Passe CC11):
    *  each hit of a light attack that lands (not guarded, dodged, parried or missed) is critical by its own keyed draw, `perViv` × the striker's Speed likely (1.5 % a point: 15 % at
    *  Speed 10); a critical hit deals `mul` times the damage and counts `gauge` blows on the break gauge, like a skill; the cap of CO-5 holds; a skill is never critical */
-  crit: { perViv: 0.015, mul: 2.5, gauge: 2 },
+  crit: { perViv: 0.0075, mul: 2.5, gauge: 2 },
   /** a fighter charging anything but its light attack, or striking its own enchaînement, neither guards nor dodges (AC-05, « la charge qui expose ») */
   exposed: true,
   /** every health × 3.132: DB5's « en 2 et 5 min » held (AC-13's ×2), × 1.2 the model's (fewer skills, each heavier), × 1.45 for the operator's durations of SL1-2
@@ -186,7 +186,12 @@ export const AUTO_RULES = {
   pa: { cap: 4, start: 1, hit: 1, keep: 3 },
   /** the chain (the operator's RC-1 « Vivacité 6 % par point, trois coups au plus », journal Passe CC10): the first hit of a light attack is certain, each following one has `perViv` × the fighter's
    *  Speed chance (at most `pmax`), as many hits as its data holds (three); the weapon no longer says how many */
-  chain: { perViv: 0.06, pmax: 0.9 },
+  chain: { perViv: 0.03, pmax: 0.9 },
+  /** the Speed of a fighter as one stat among the others (the operator's VIV-1 « A · Une règle de duel : la Vivacité vaut un point comme les autres (charge ^0,3, critique et chaîne par point ÷2, rivaux ré-exprimés), entraînement inchangé »,
+   *  journal Passes CC22 / CC23): the charge times and the tempo follow a cadence that grows as Speed^`k` (`autoCadence`: 10 at Speed 10) and no longer as Speed itself, a point of Speed buying a part of what it
+   *  bought (one point from 10 was worth four of any other stat through the charge alone); the critical hit and the chain, per point, half of what they were (RC-1's 6 % and PQ-10's 1.5 % a point, now 3 % and 0.75 %); the same
+   *  rule for every fighter, the rivals' sheets keeping their own pace by their `tempo` (`rivalPace`) */
+  cadence: { k: 0.3 },
   /** the roles of the skills of journal Passe SK5 (the operator's NK-5 « L’adopter à 5 % », NK-6 to NK-10 each « L’adopter avec ces nombres », the sheet https://claude.ai/artifact/QyLe5ba79jtPoQ6CFKUFXF): a mend's share of one's maximum health given back at once (and its states cured); a thorns ward's share of the damage it
    *  lets through sent back to its striker; a frenzy's length, its damage dealt × and taken × on both sides' blows; a flurry's length and its light attack's charge ×;
    *  a last stand × `hi` when one's own health is under `below` of its maximum, × `lo` else */
@@ -301,6 +306,10 @@ const DOT: readonly AutoStateId[] = ['poison', 'burn'];
 /** an action that strikes (neither a ward nor a support): what can clash (BL1-8), and what the player's reactions answer (journal Passe CC12) */
 export const isBlow = (a: AutoAction): boolean => !a.ward && a.role !== 'haste' && a.role !== 'slow' && a.role !== 'load' && (a.power ?? 0) > 0;
 const ratio = (a: number, b: number): number => (2 * a) / Math.max(1e-6, a + b);
+/** a fighter's cadence: 10 at Speed 10 and `AUTO_RULES.cadence.k` of its Speed's growth (VIV-1, journal Passe CC23): Speed 20 charges 23 % faster, not twice as fast */
+export const autoCadence = (viv: number, R: Pick<typeof AUTO_RULES, 'cadence'> = AUTO_RULES): number => 10 * Math.pow(Math.max(1, viv) / 10, R.cadence.k);
+/** the factor a charge time (at the pace of Speed 10) is multiplied by for this fighter: its `tempo` over its cadence (the seconds a bar takes in the duel, the HUD and the pages read it here) */
+export const autoPace = (x: Pick<AutoFighter, 'tempo' | 'viv'>, R: Pick<typeof AUTO_RULES, 'cadence'> = AUTO_RULES): number => x.tempo / autoCadence(x.viv, R);
 const zero = (): AutoCount => ({ acts: 0, skills: 0, crits: 0, lights: 0, dodged: 0, guarded: 0, hit: 0, hits: 0, breaks: 0, dmg: 0, dmgBroken: 0, skillDmg: 0, wasted: 0, opened: 0, interrupts: 0, parried: 0, clashes: 0, paGained: 0, paLost: 0, paSpent: 0 });
 
 interface Load { until: number; dmg: number; gauge: number }
@@ -371,7 +380,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   const F: [AutoSide, AutoSide] = [mk(A, 0), mk(B, 1)];
   { const fm = autoFormsOf(s0, R); F[0].form = fm[0]; F[1].form = fm[1]; }
   const other = (f: AutoSide): AutoSide => (f === F[0] ? F[1] : F[0]);
-  const speed = (f: AutoSide): number => f.x.tempo / Math.max(1, f.x.viv);
+  const speed = (f: AutoSide): number => autoPace(f.x, R);
   let t = 0, over = false, winner: 0 | 1 | null = null, finisher: AutoResult['finisher'] = null, leadChanges = 0, lastLead = 0;
   const T = (): number => +t.toFixed(2);
   const gaugeNow = (f: AutoSide): number => (f.broken ? R.gauge.max : Math.max(0, f.g - R.gauge.decay * (t - f.gT)));

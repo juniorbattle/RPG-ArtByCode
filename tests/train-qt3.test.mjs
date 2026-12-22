@@ -178,6 +178,6 @@ test('QT-3: what training does not touch: a card, the quest\'s Wyrmsteel and the
   assert.equal(VG.v2Stats(s).atk, 10 + 3 + 2, 'the training capped at +3, the cards\' two points on top');
   s.player.items.push('tempered-blade'); assert.equal(VG.v2Stats(s).atk, 10 + 3 + 2 + 1, 'the Wyrmsteel\'s point on top');
   assert.match(src('src/combat/stats.ts'), /export const TRAIN_STAT_CAP: Record<TrainedStat, number> = \{ atk: 3, def: 3, end: 3, viv: 3, hp: 60 \};/);
-  // the draught of Sister Anwen stays what it was: waiting for one bout, drunk by it (its own rule, QT-2's to come)
+  // the draught of Sister Anwen counts apart from the training's cap, once brewed (QT2-2, journal Passe CC23: tests/speed-viv1.test.mjs)
   assert.equal(VG.healthParts(s).draught, 0);
 });
