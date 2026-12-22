@@ -52,9 +52,9 @@ test('the texts: in the table, numbers only through slots, every cap known (TU-5
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/, 'the rest is escaped');
 });
 
-test('the guide: fourteen chapters (« Earning coins » since journal Passe ECO2, ECO-7; « Events and sabotage » since journal Passe QE2, GP-11 and Q-07), each filled from the game\'s data (TU-1, TU-6)', () => {
+test('the guide: fifteen chapters (« Reactions and action points » since journal Passe CC25, L5-11; « Earning coins » since journal Passe ECO2, ECO-7; « Events and sabotage » since journal Passe QE2, GP-11 and Q-07), each filled from the game\'s data (TU-1, TU-6)', () => {
   const s = v2();
-  assert.deepEqual(TU.CHAPTERS.map((c) => c.id), ['tournament', 'time', 'moving', 'places', 'shops', 'money', 'law', 'challenges', 'intel', 'events', 'renown', 'prepare', 'duel', 'keys']);
+  assert.deepEqual(TU.CHAPTERS.map((c) => c.id), ['tournament', 'time', 'moving', 'places', 'shops', 'money', 'law', 'challenges', 'intel', 'events', 'renown', 'prepare', 'duel', 'react', 'keys']);
   const text = Object.fromEntries(TU.CHAPTERS.map((c) => [c.id, TU.chapterText(s, c)]));
   for (const [id, t] of Object.entries(text)) assert.doesNotMatch(t, /[{}]/, id);
   assert.match(text.tournament, new RegExp(`a win is worth ${POINTS.win} points, a close defeat ${POINTS.close}`));
@@ -164,7 +164,8 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   // (the action points' lesson left with them: the model « La Brute » has none, PB-1, journal Passe BL1)
   // (lot 2 of « La Brute », journal Passe BL2: an opening and a clash)
   // (a tenth lesson, the manual mode's, journal Passe CM2: the operator's CM-14 « Une dixième leçon à la première fois qu'on joue en manuel »)
-  assert.deepEqual(DT.LESSONS, ['start', 'hand', 'charge', 'combo', 'react', 'form', 'gauge', 'break', 'open', 'clash', 'speed']);
+  // (three lessons more, journal Passe CC25: the operator's L5-10 « A · Trois leçons (PA, réaction, critique) »)
+  assert.deepEqual(DT.LESSONS, ['start', 'hand', 'charge', 'points', 'combo', 'react', 'answer', 'crit', 'form', 'gauge', 'break', 'open', 'clash', 'speed']);
   assert.ok(!('tut.duel.ap.body' in EN));
   for (const k of tutKeys.filter((x) => /^tut\.duel\./.test(x))) assert.doesNotMatch(EN[k], /\d/, `${k} writes a number`);
   for (const id of DT.LESSONS) assert.ok(`tut.duel.${id}.title` in EN && `tut.duel.${id}.body` in EN, id);
@@ -183,6 +184,14 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   assert.doesNotMatch(DT.lessonText('hand', D), /skip|computer/i, 'no « Skip » and no computer for a bout by hand (PQ-9, journal Passe CC11)');
   assert.match(DT.lessonText('charge', D), new RegExp(`your light attack charges ${+AD.AUTO_LIGHT.charge.toFixed(2)} seconds at your Speed of ${d.ren.viv}`));
   assert.match(DT.lessonText('combo', D), new RegExp(`your light attack strikes up to ${AD.AUTO_LIGHT.hits}`));
+  // the three lessons of journal Passe CC25: their numbers the duel's (the points, the answers' prices and window, the critical hit's chance and damage)
+  const prices = d.ren.skills.map((a) => a.price ?? 0).filter((x) => x > 0);
+  assert.match(DT.lessonText('points', D), new RegExp(`up to ${R.pa.cap}; you began with ${R.pa.start}\\. A skill costs ${Math.min(...prices)} to ${Math.max(...prices)} points`));
+  assert.match(DT.lessonText('answer', D), new RegExp(`in the last ${R.reaction.parryWin} seconds parries \\(cost ${R.reaction.guard}\\).*left open for ${R.parry.open} seconds.*dodges \\(cost ${R.reaction.dodge}\\)`, 's'));
+  assert.match(DT.lessonText('crit', D), new RegExp(`${+(R.crit.perViv * 100).toFixed(2)} % a point of Speed, so ${+(Math.min(1, R.crit.perViv * d.ren.viv) * 100).toFixed(1)} % for you, ${R.crit.mul} times the damage`));
+  assert.deepEqual(DT.lessonsOf({ type: 'answerStart', who: 'marek' }), ['answer']);
+  assert.deepEqual(DT.lessonsOf({ type: 'impact', from: 'ren', to: 'marek', kind: 'heavy', crit: true, result: 'hit' }), ['points', 'crit', 'form']);
+  assert.deepEqual(DT.lessonsOf({ type: 'impact', from: 'marek', to: 'ren', kind: 'light', result: 'hit' }), [], 'the opponent\'s light hit teaches no point');
   const rr = AM.autoReactions(d.ren, d.foe), fr = AM.autoReactions(d.foe, d.ren);
   // the guard by the stats (PB-1: 30 to 70 % by the Defence against the Attack), each side's for this bout
   assert.match(DT.lessonText('react', D), new RegExp(`${R.react.skillGuard} times as often against a skill seen coming\\. A guarded blow loses part of its damage, by Defence against Attack: here your guard takes ${pc(rr.reduce)} % off Marek’s blows, theirs ${pc(fr.reduce)} % off yours`));
@@ -231,7 +240,12 @@ function oracle(d) {
     if (e.ev === 'afflict' || e.ev === 'tick') continue;
     // (a payment or a refusal of the action points is no blow either: journal Passe CC10)
     if (e.ev === 'pay' || e.ev === 'refuse') continue;
-    if (e.ev === 'charge') { fresh[e.who] = true; if (e.who === d.ren.id && e.act !== d.ren.light.id) put('charge', e.t); continue; }
+    if (e.ev === 'charge') {
+      fresh[e.who] = true; if (e.who === d.ren.id && e.act !== d.ren.light.id) put('charge', e.t);
+      // the opponent charges a skill that strikes (journal Passe CC25): the lesson of the answers
+      const a = e.who === d.foe.id ? acts.get(e.act) : undefined; if (a && a.kind === 'skill' && AU.isBlow(a)) put('answer', e.t);
+      continue;
+    }
     if (e.ev === 'break') { put('break', e.t); continue; }
     // a clash of two blows of the same weight (BL1-8; a light attack beaten by a big action is not one); an interruption or a parry opens a fighter (lot 2)
     if (e.ev === 'clash') { if (!e.beat) put('clash', e.t); continue; }
@@ -242,6 +256,9 @@ function oracle(d) {
     const act = acts.get(e.act);
     if (!follow && act && ((e.ev !== 'dodged' && act.role === 'opener') || (e.ev === 'dodged' && act.kind !== 'light'))) put('open', e.t);
     if (follow) put('combo', e.t);
+    // a light hit of the player's that lands gives a point, a critical hit says itself (journal Passe CC25)
+    if (e.ev === 'hit' && e.who === d.ren.id && (light.has(e.act) || e.crit)) put('points', e.t);
+    if (e.ev === 'hit' && e.crit) put('crit', e.t);
     // (a blow its striker's blindness made miss is no guard nor dodge: journal Passe GP4-2)
     if (e.ev !== 'hit' && !e.miss) put('react', e.t);
     // a skill, or a critical hit of the light attack (the blow that took the heavy blow's place: the biggest number of the bout, the form in it)
@@ -300,7 +317,7 @@ test('the coach holds the bout on the step a lesson opens and its keys; the guid
   assert.match(dt, /'cite-du-tournoi\.auto-lessons'/);
   assert.match(dt, /if \(evs\.some\(\(e\) => e\.type === 'ko'\)\) \{ this\.ended = true; this\.queue = \[\]; return; \}/);
   assert.doesNotMatch(dt, /writeSave|__game|\.act\(/);
-  assert.match(tu, /if \(at\.id === 'duel'\) \{ forgetLessons\(\);/);
+  assert.match(tu, /if \(at\.id === 'duel' \|\| at\.id === 'react'\) \{ forgetLessons\(\);/);
   // fades only (TU-10): the light appears at its place
   assert.match(tu, /export function spotlight\(sel: string\): \(\) => void/);
   // no localStorage in Node: nothing is said twice, nothing throws
@@ -313,8 +330,12 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   // the hand first, one sentence on the computer (the operator's AU-1, journal Passe RT2)
   assert.match(duel, /^You fight your bouts: you launch your skills/);
   assert.equal((duel.match(/computer/g) ?? []).length, 0, 'no « Skip » and nothing of the computer for the player (PQ-9, journal Passe CC11)');
-  assert.match(duel, new RegExp(`A light attack that lands may be critical: ${+(R.crit.perViv * 100).toFixed(1)} % a point of Speed, ${R.crit.mul} times the damage and two blows on the break gauge; a skill never is\\.`));
-  assert.match(duel, new RegExp(`Your action points are the squares under your name: each blow of your light attack that lands gives one, up to ${R.pa.cap}, and you start the bout with ${R.pa.start}\\. Each skill has a price, \\d to \\d points, written on its key and paid when the skill leaves: a skill waits for nothing else, and a charge that is cut costs nothing\\.\\nYour rivals fight by the same rules`));
+  // the points, the answers and the critical hit have a chapter of their own (journal Passe CC25, L5-11): « Reactions and action points »
+  const react = TU.chapterText(s, TU.CHAPTERS.find((c) => c.id === 'react'));
+  assert.doesNotMatch(duel, /Your action points are the squares|A light attack that lands may be critical|You answer a rival/);
+  assert.match(react, new RegExp(`A light attack that lands may be critical: ${+(R.crit.perViv * 100).toFixed(2)} % a point of Speed, ${R.crit.mul} times the damage and two blows on the break gauge; a skill never is\\.`));
+  assert.match(react, /parry band marks those last seconds/);
+  assert.match(react, new RegExp(`Your action points are the squares under your name: each blow of your light attack that lands gives one, up to ${R.pa.cap}, and you start the bout with ${R.pa.start}\\. Each skill has a price, \\d to \\d points, written on its key and paid when the skill leaves: a skill waits for nothing else, and a charge that is cut costs nothing\\.`));
   // the openings and the clash (lot 2 of « La Brute »), the duel's own numbers
   assert.match(duel, new RegExp(`neither guard nor dodge, and every blow ${Math.round((R.open.dmg - 1) * 100)} % harder\. Breach opens the opponent for ${R.opener} seconds; a Feint cuts a big blow being charged and opens its fighter for ${R.interrupt.open}; a parry takes a big blow and leaves its striker open for ${R.parry.open}; a big blow dodged leaves its striker open for ${R.whiff}\. Two blows that leave within ${R.clash.w} seconds clash`));
   assert.doesNotMatch(duel, /nothing cuts one/, 'a Feint cuts a big blow');
@@ -339,7 +360,7 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   // equal numbers read from different rules (the guard against a skill seen coming and a guarded blow's gauge are both 2): each text reads its own constant
   const tuSrc = src('src/ui/tutorial.ts'), dtSrc = src('src/ui/duelTutorial.ts');
   for (const [file, line] of [
-    [tuSrc, 'crit: num(+(R.crit.perViv * 100).toFixed(1)), cmul: num(R.crit.mul), hi: AUTO_LIGHT.hits, chain: pct(R.chain.perViv), pmax: pct(R.chain.pmax), pa: R.pa.cap, start: R.pa.start, plo: Math.min(...prices), phi: Math.max(...prices), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form)'],
+    [tuSrc, 'crit: num(+(R.crit.perViv * 100).toFixed(2)), cmul: num(R.crit.mul), hi: AUTO_LIGHT.hits, chain: pct(R.chain.perViv), pmax: pct(R.chain.pmax), pa: R.pa.cap, start: R.pa.start, plo: Math.min(...prices), phi: Math.max(...prices), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form)'],
     [dtSrc, 'return tx(k, { times: R.react.skillGuard, rr: pct(rr.reduce), fr: pct(fr.reduce), foe,'],
     [dtSrc, "case 'gauge': return tx(k, { pct: Math.round(R.gauge.guardMul * 100) });"],
     [dtSrc, "case 'break': return tx(k, { stun: R.brk.stun, times: R.brk.dmg });"],
@@ -364,7 +385,7 @@ test('the journal’s key in a text is the journal’s cap; [J], [K], [L] are th
     const html = TU.rich(table['tut.ch.events.body']);
     assert.match(html, new RegExp(`<kbd data-bind="journal" class="kb">${CAP.actName('journal')}</kbd>`), lang);
     assert.doesNotMatch(html, /data-bind="(attack|guard|dodge)"/, lang);
-    for (const k of Object.keys(EN).filter((x) => x.startsWith('tut.') && !/^tut\.(ch\.duel|duel)\./.test(x)))
+    for (const k of Object.keys(EN).filter((x) => x.startsWith('tut.') && !/^tut\.(ch\.duel|ch\.react|duel)\./.test(x)))
       assert.doesNotMatch(table[k], /\[(J|K|L)\]/, `${lang} ${k}: a duel's cap outside the duel's texts`);
   }
   // a gamepad reaches the journal through the menu: the cap is hidden there, never a button of the duel

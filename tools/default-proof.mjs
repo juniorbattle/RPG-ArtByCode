@@ -177,8 +177,8 @@ try {
   for (let k = 0; k < gi; k++) await press(13);
   await press(BTN.A);
   const g = await until(() => (document.querySelector('.tu-guide') ? { n: document.querySelectorAll('.tu-guide .pm-glist .pm-btn').length, days: document.querySelectorAll('.tu-days div').length } : null), 5000, 'the guide');
-  // 14 chapters since journal Passe QE2 (« Events and sabotage », the quests): the tool still counted 13 and walked one chapter short (journal Passe IA3)
-  check(g?.n === 14 && g?.days === 10, `the guide: ${g?.n} chapters, the tournament's ${g?.days} days drawn from the game`);
+  // 15 chapters since journal Passe CC25 (« Reactions and action points »; 14 since journal Passe QE2 (« Events and sabotage », the quests): the tool still counted 13 and walked one chapter short (journal Passe IA3)
+  check(g?.n === 15 && g?.days === 10, `the guide: ${g?.n} chapters, the tournament's ${g?.days} days drawn from the game`);
   await press(13); await press(13);
   const pic = await until(() => document.querySelector('.tu-guide .tu-fig img')?.getAttribute('src')?.slice(0, 23) ?? null, 5000, 'the scene\'s picture');
   check(pic === 'data:image/webp;base64,', `« Walking and talking » shows the scene here, taken as the guide opened: ${pic}`);

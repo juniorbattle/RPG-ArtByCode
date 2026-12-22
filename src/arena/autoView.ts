@@ -38,7 +38,7 @@ export const FORM_AT: Readonly<Record<Seat, number>> = { ren: 0.35, marek: 0.75 
 export const formSignOf = (form: number): 'up' | 'down' | null => (form >= 1 + FORM_SIGN_FROM - 1e-9 ? 'up' : form <= 1 - FORM_SIGN_FROM + 1e-9 ? 'down' : null);
 
 /** the wind-up the presentation draws before a blow lands (s): the strike's run-up, then its follow-through after the impact; a skill's longer */
-export const WIND = { light: 0.2, heavy: 0.3, skill: 0.3, effect: 0.15, follow: 0.18, nextHit: 0.12, dodge: 0.32, block: 0.3, flinch: 0.22 };
+export const WIND = { light: 0.2, heavy: 0.3, skill: 0.3, effect: 0.15, follow: 0.18, nextHit: 0.12, critChain: 0.25, dodge: 0.32, block: 0.3, flinch: 0.22 };
 
 const SEATS: Seat[] = ['ren', 'marek'];
 const kindOf = (a: AutoAction): 'light' | 'heavy' | 'skill' => (a.kind === 'light' ? 'light' : 'skill');
@@ -115,7 +115,11 @@ export interface AutoGauge {
 }
 /** what Ren can answer now (the arena's cue, journal Passe CC12): the opponent charges a skill that strikes; `guard` and `dodge` whether each press would be taken, `parry` whether a guard pressed now is a parry,
  *  `held` the reaction he holds until the blow arrives */
-export interface AutoReactView { guard: boolean; dodge: boolean; parry: boolean; held: 'guard' | 'dodge' | null }
+export interface AutoReactView {
+  guard: boolean; dodge: boolean; parry: boolean; held: 'guard' | 'dodge' | null;
+  /** why a reaction would do nothing now (the operator's L5-8, journal Passe CC25): the blow goes through a guard / cannot be dodged, Ren cannot react, the points are short; null when it would be taken */
+  whyGuard: 'pierce' | 'down' | 'pa' | null; whyDodge: 'undodge' | 'down' | 'pa' | null;
+}
 export interface AutoHudModel {
   t: number; over: boolean; winner: Seat | null;
   ren: AutoGauge; marek: AutoGauge;
@@ -259,6 +263,8 @@ export class AutoReplay {
     const a = e.act ? this.acts[seat].get(e.act) : undefined;
     // the action points the line says its fighter holds (a light hit that landed; a skill paid)
     if (e.pa !== undefined && e.ev !== 'refuse') s.pa = e.pa;
+    // a point a light hit earned at the cap is lost: told, the HUD blinks the squares (the operator's L5-2, journal Passe CC25)
+    if (tell && e.lost) this.emit({ type: 'paLost', who: seat });
     switch (e.ev) {
       // a skill leaves and pays (journal Passe CC10): the points it leaves, the rally's free skill spent
       case 'pay': { s.free = false; if (tell) this.emit({ type: 'pay', who: seat, action: e.act, cost: e.cost ?? 0, pa: s.pa }); break; }
@@ -278,6 +284,8 @@ export class AutoReplay {
         // the opponent charging a big action: its sequence, for the music's layers (the lead steps aside, the tension rises: rule F)
         if (seat === 'marek' && kindOf(a) !== 'light' && !a.ward && !a.boost) { s.seq = true; if (tell) this.emit({ type: 'sequenceStart', who: seat, len: 1 }); }
         if (tell) this.emit({ type: 'commandStart', who: seat, action: a.id, kind: kindOf(a), prep: Math.max(0, (e.at ?? e.t) - e.t), impactAt: 0, reactable: false, seqIdx: 0, seqLen: 0 });
+        // the opponent starts a skill that strikes, which the player can answer (the parry zone shows on its bar): the first-duel lesson of the answers reads it (the operator's L5-10, journal Passe CC25)
+        if (tell && seat === 'marek' && this.answerable()) this.emit({ type: 'answerStart', who: seat, action: a.id, left: Math.max(0, (e.at ?? e.t) - e.t) });
         // Ren charging a skill or his heavy blow: its tier reached at once (the charge's note, its breath while it fills, the music's tension: lot 4, journal Passe
         // LC6; the heavy blow the first tier, SL1-6); his light attack is the ladder's 0, as before (nothing)
         s.tier = seat === 'ren' ? this.tierOf(a.id) : 0;
@@ -489,7 +497,11 @@ export class AutoReplay {
     const a = this.answerable(), c = this.s.marek.charge, r = this.s.ren, R = AUTO_RULES.reaction;
     if (!a || !c) return null;
     const down = (r.broken && this.t < r.stunEnd) || r.openUntil > this.t, held = r.rx && this.t < r.rx.until + 1e-6 ? r.rx.how : null;
-    return { held, guard: !down && !held && !a.pierce && r.pa + 1e-9 >= R.guard, dodge: !down && !held && !a.undodge && r.pa + 1e-9 >= R.dodge, parry: !down && !held && !a.unparry && c.leave - this.t <= R.parryWin + 1e-9 };
+    const guard = !down && !held && !a.pierce && r.pa + 1e-9 >= R.guard, dodge = !down && !held && !a.undodge && r.pa + 1e-9 >= R.dodge;
+    return {
+      held, guard, dodge, parry: !down && !held && !a.unparry && c.leave - this.t <= R.parryWin + 1e-9,
+      whyGuard: guard || held ? null : down ? 'down' : a.pierce ? 'pierce' : 'pa', whyDodge: dodge || held ? null : down ? 'down' : a.undodge ? 'undodge' : 'pa',
+    };
   }
 
   /** one of Ren's skills can leave now: he holds the points to pay one */
@@ -691,7 +703,7 @@ export function windowsOf(log: AutoEvent[] | undefined, ids: Record<string, Seat
     const first = !!c;
     // a critical hit (the operator's PQ-10, journal Passe CC11) wears the old heavy blow's gesture: the script is read ahead, so its run-up is known
     const cr = e.ev === 'hit' && !e.miss && !!e.crit;
-    const lead = first ? cap(Math.min(cr ? WIND.heavy : kind === 'light' ? WIND.light : kind === 'heavy' ? WIND.heavy : WIND.skill, 0.6 * len)) : cap(Math.min(WIND.nextHit, 0.8 * (e.t - prevHit[seat])));
+    const lead = first ? cap(Math.min(cr ? WIND.heavy : kind === 'light' ? WIND.light : kind === 'heavy' ? WIND.heavy : WIND.skill, 0.6 * len)) : cap(Math.min(cr ? WIND.critChain : WIND.nextHit, 0.8 * (e.t - prevHit[seat])));
     wins[seat].push({ name: cr ? 'heavy' : animOf(a), t0: e.t - lead, impactAt: lead, dur: lead + WIND.follow, ...(first ? {} : { follow: true }), id, kind: cr ? 'heavy' : kind, family: familyOf(a) ?? 'offensive' });
     prevHit[seat] = e.t; charge[seat] = null;
     if (first && e.ev === 'hit' && !e.miss) strikes.push({ who: seat, action: id, land: e.t });

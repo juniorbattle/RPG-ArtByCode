@@ -114,7 +114,7 @@ test('each blow drawn from before it lands (journal Passe LC4): its run-up read 
         continue;
       }
       const first = !!charge[s], len = first ? charge[s].at - charge[s].t : 0;
-      want[s].push({ t: e.t, first, len, gap: e.t - prev[s], effect: e.ev === 'ward' || e.ev === 'boost', act: e.act });
+      want[s].push({ t: e.t, first, len, gap: e.t - prev[s], effect: e.ev === 'ward' || e.ev === 'boost', act: e.act, crit: e.ev === 'hit' && !!e.crit });
       if (!(e.ev === 'ward' || e.ev === 'boost')) prev[s] = e.t;
       charge[s] = null;
     }
@@ -128,7 +128,7 @@ test('each blow drawn from before it lands (journal Passe LC4): its run-up read 
         assert.ok(Math.abs(w.t0 + lead - o.t) < 1e-9 && lead >= Math.min(0.04, free) - 1e-9, `${foe} ${s} ${o.act} at ${o.t}: its run-up ends on its line (${lead})`);
         assert.equal(w.id, o.act);
         if (o.first || o.effect) { assert.ok(lead <= 0.6 * o.len + 1e-9 || lead <= 0.04 + 1e-12, `${o.act}: within 60 % of its charge (${lead} of ${o.len})`); o.effect ? effects++ : firsts++; }
-        else { assert.ok(w.follow && lead <= 0.8 * o.gap + 1e-9 && lead <= AV.WIND.nextHit + 1e-9, `${o.act}: an enchaînement's next blow within its gap (${lead} of ${o.gap})`); follows++; }
+        else { assert.ok(w.follow && lead <= 0.8 * o.gap + 1e-9 && lead <= (o.crit ? AV.WIND.critChain : AV.WIND.nextHit) + 1e-9, `${o.act}: an enchaînement's next blow (a critical hit's with the longer run-up of journal Passe CC25, L5-6) within its gap (${lead} of ${o.gap})`); follows++; }
         for (const [a, b] of stun[s]) assert.ok(!(w.t0 > a + 1e-9 && w.t0 < b - 1e-9), `${foe} ${s} ${o.act}: no run-up begun in its own stun`);
       });
     }

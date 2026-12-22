@@ -31,7 +31,7 @@ import { BREATH_MS } from '../input/press';
 import type { Act } from '../settings/keys';
 
 /** The tutorial of the default game (the operator's request of 2026-11-09 and his sheet, journal Passes TU1 / TU2 / TU3): a tour of six bands over the live page
- *  at the start of every new game (TU-2, TU-9), each pointing at the real element; a guide of fourteen chapters in the menu and on H, from which the tour is replayed
+ *  at the start of every new game (TU-2, TU-9), each pointing at the real element; a guide of fifteen chapters in the menu and on H, from which the tour is replayed
  *  (TU-7); eight hints, each shown once in this browser the first time its thing comes up (TU-3); one line once on a game begun before (TU-8). Its pictures come
  *  from the game as it runs, no image is baked (TU-4): the scene here, each place kept in picture as the player walks there, the real interface, the tournament
  *  drawn from the state; its numbers are read from the game's data as it shows them (TU-6); its texts are neutral, short, in the second person (TU-5), in the
@@ -317,6 +317,8 @@ export const CHAPTERS: Chapter[] = [
   { id: 'renown', title: 'tut.ch.renown.title', line: 'tut.ch.renown.line', body: 'tut.ch.renown.body', fig: 'fame' },
   { id: 'prepare', title: 'tut.ch.prepare.title', line: 'tut.ch.prepare.line', body: 'tut.ch.prepare.body', fig: 'none' },
   { id: 'duel', title: 'tut.ch.duel.title', line: 'tut.ch.duel.line', body: 'tut.ch.duel.body', fig: 'order' },
+  // the operator's L5-11 « A · Un quinzième chapitre « Réactions et PA » » (journal Passe CC25): the points, the answers and the critical hit, out of « The duel »
+  { id: 'react', title: 'tut.ch.react.title', line: 'tut.ch.react.line', body: 'tut.ch.react.body', fig: 'none' },
   { id: 'keys', title: 'tut.ch.keys.title', line: 'tut.ch.keys.line', body: 'tut.ch.keys.body', fig: 'none', keys: 'all' },
 ];
 
@@ -344,10 +346,11 @@ ${tx('tut.ch.events.sabotage', { eves: list([...EVES]), odo: nameOf('odo'), lock
 ${tx('tut.ch.prepare.train', { corvin: nameOf('corvin') })}
 ${tx('tut.ch.prepare.cards', { offered: CARD_RULES.offered, point: CARD.point, cap: CARD_RULES.levelCap, picks: CARD_RULES.picks, chal: CARD_RULES.challengeOffered })}`;
     // its numbers the duel's own (src/combat/auto.ts AUTO_RULES, src/combat/autoData.ts: the cooldown, the weapons' chains of blows)
+    case 'react':
     case 'duel': {
       const R = AUTO_RULES, prices = Object.values(AUTO_PRICE);
       // the openings and the clash (lot 2 of « La Brute »): the duel's own seconds and multiplier
-      return tx(c.body, { crit: num(+(R.crit.perViv * 100).toFixed(1)), cmul: num(R.crit.mul), hi: AUTO_LIGHT.hits, chain: pct(R.chain.perViv), pmax: pct(R.chain.pmax), pa: R.pa.cap, start: R.pa.start, plo: Math.min(...prices), phi: Math.max(...prices), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form),
+      return tx(c.body, { crit: num(+(R.crit.perViv * 100).toFixed(2)), cmul: num(R.crit.mul), hi: AUTO_LIGHT.hits, chain: pct(R.chain.perViv), pmax: pct(R.chain.pmax), pa: R.pa.cap, start: R.pa.start, plo: Math.min(...prices), phi: Math.max(...prices), times: R.react.skillGuard, glo: pct(R.guard.lo), ghi: pct(R.guard.hi), stun: R.brk.stun, dmg: R.brk.dmg, form: pct(R.form),
         open: Math.round((R.open.dmg - 1) * 100), opener: R.opener, cut: R.interrupt.open, parry: R.parry.open, whiff: R.whiff, gcost: R.reaction.guard, dcost: R.reaction.dodge, pwin: num(R.reaction.parryWin), tempo: pct(R.reaction.tempo), w: R.clash.w, cap: pct(R.cap), cmax: CINE_RULE.max ?? 0, cgap: CINE_RULE.gap ?? 0 });
     }
     // the panache (the operator's CL-3, journal Passe CV2): what the crowd sees of a bout and what it gives, read from the table
@@ -432,7 +435,7 @@ export function guidePage(host: GuideHost, close: () => void, first?: string): {
   root.appendChild(card);
   const list = card.querySelector('.pm-glist') as HTMLElement, detail = card.querySelector('.pm-detail') as HTMLElement, title = card.querySelector('section:last-child .pm-h') as HTMLElement;
   const out = footBtn('Esc', closeLabel(), close), fit = scrollFade(detail);
-  const replay = host.replay ? footBtn('Space', tx('tut.guide.replay'), () => { if (at.id === 'duel') { forgetLessons(); detail.insertAdjacentHTML('beforeend', `<p class="tu-done" role="status">${tx('tut.duel.again.done')}</p>`); fit(); } else if (at.id === 'places' && host.opening) host.opening(); else host.replay!(); }) : null;
+  const replay = host.replay ? footBtn('Space', tx('tut.guide.replay'), () => { if (at.id === 'duel' || at.id === 'react') { forgetLessons(); detail.insertAdjacentHTML('beforeend', `<p class="tu-done" role="status">${tx('tut.duel.again.done')}</p>`); fit(); } else if (at.id === 'places' && host.opening) host.opening(); else host.replay!(); }) : null;
   fillFoot(card.querySelector('.pm-foot') as HTMLElement, replay, out);
   // the live scene, taken once when a chapter first asks for it
   let scene: string | null | undefined;
@@ -442,7 +445,7 @@ export function guidePage(host: GuideHost, close: () => void, first?: string): {
     at = c;
     // the duel's chapter: Space teaches the duel again at the next bout (journal Passe TU4); elsewhere it replays the tour
     // (the places' chapter: Space watches the opening of the game, which shows them)
-    if (replay) replay.querySelector('span')!.textContent = tx(c.id === 'duel' ? 'tut.duel.again' : c.id === 'places' && host.opening ? 'tut.guide.opening' : 'tut.guide.replay');
+    if (replay) replay.querySelector('span')!.textContent = tx(c.id === 'duel' || c.id === 'react' ? 'tut.duel.again' : c.id === 'places' && host.opening ? 'tut.guide.opening' : 'tut.guide.replay');
     title.textContent = tx(c.title);
     detail.innerHTML = figure(s, c.fig, here) + rich(chapterText(s, c), 'tu-lead') + (c.keys ? keysHtml(c.keys) : '');
     detail.scrollTop = 0; fit();

@@ -1,7 +1,7 @@
 import type { GameState } from '../simulation/state';
 import { trained } from '../simulation/v2';
 import { autoFightersFor } from '../combat/autoMatch';
-import { AUTO_RULES, autoDuel, type AutoCommand, type AutoFighter, type AutoResult } from '../combat/auto';
+import { AUTO_RULES, autoDuel, isBlow, type AutoCommand, type AutoFighter, type AutoResult } from '../combat/auto';
 import { GAUGE_SHARE, SPEED_AT, type LessonId } from './duelTutorial';
 import { hashString, mix32 } from '../core/rng';
 
@@ -52,7 +52,12 @@ export function lessonsInScript(r: AutoResult, ren: AutoFighter, foe: AutoFighte
     if (e.t >= koAt) break;
     // the points' lines (journal Passe CC10) are no blow: a `pay` between a charge and its blow must not make the blow look like a later one of a chain
     if (e.ev === 'afflict' || e.ev === 'tick' || e.ev === 'pay' || e.ev === 'refuse') continue;
-    if (e.ev === 'charge') { fresh[e.who] = true; if (e.who === ren.id && e.act !== ren.light.id) put('charge', e.t); continue; }
+    if (e.ev === 'charge') {
+      fresh[e.who] = true; if (e.who === ren.id && e.act !== ren.light.id) put('charge', e.t);
+      // the opponent starts a skill that strikes (the parry zone shows on its bar): the lesson of the answers
+      const a = e.who === foe.id ? acts.get(e.act) : undefined; if (a && a.kind === 'skill' && isBlow(a)) put('answer', e.t);
+      continue;
+    }
     if (e.ev === 'break') { put('break', e.t); continue; }
     if (e.ev === 'clash') { if (!e.beat) put('clash', e.t); continue; }
     if (e.ev === 'parry' || e.ev === 'interrupt') { put('open', e.t); continue; }
@@ -61,6 +66,9 @@ export function lessonsInScript(r: AutoResult, ren: AutoFighter, foe: AutoFighte
     const act = acts.get(e.act);
     if (!follow && act && ((e.ev !== 'dodged' && act.role === 'opener') || (e.ev === 'dodged' && act.kind !== 'light'))) put('open', e.t);
     if (follow) put('combo', e.t);
+    // a light hit of the player's that lands gives a point; a critical hit says itself
+    if (e.ev === 'hit' && e.who === ren.id && (light.has(e.act ?? '') || e.crit)) put('points', e.t);
+    if (e.ev === 'hit' && e.crit) put('crit', e.t);
     if (e.ev !== 'hit' && !e.miss) put('react', e.t);
     if (e.ev === 'hit' && !light.has(e.act ?? '')) put('form', e.t);
     if (e.ev !== 'dodged' && after(i, e.who === ren.id ? 1 : 0) >= G.max * GAUGE_SHARE) put('gauge', e.t);
@@ -69,8 +77,9 @@ export function lessonsInScript(r: AutoResult, ren: AutoFighter, foe: AutoFighte
   return first;
 }
 
-/** the lessons the training's duel is searched to reach (every one but the hand's own, said as the bout begins) */
-export const TRAIN_LESSONS: readonly LessonId[] = ['start', 'charge', 'combo', 'react', 'form', 'gauge', 'break', 'open', 'clash', 'speed'];
+/** the lessons the training's duel is searched to reach (every one but the hand's own, said as the bout begins, and the answers': Master Corvin carries one protection and no skill
+ *  that strikes, so nothing of his can be answered; that lesson stays for the first bout where an opponent charges one, journal Passe CC25) */
+export const TRAIN_LESSONS: readonly LessonId[] = ['start', 'charge', 'points', 'combo', 'react', 'crit', 'form', 'gauge', 'break', 'open', 'clash', 'speed'];
 /** the seeds tried, at most (the search keeps the one reaching the most lessons when none reaches them all) */
 export const TRAIN_TRIES = 200;
 

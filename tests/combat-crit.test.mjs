@@ -104,9 +104,10 @@ test('the words: the critical row, the greedy style and the guide\'s slots in bo
   for (const [T, name] of [[EN, 'EN'], [FRT, 'FR']]) {
     for (const k of ['auto.sheet.critRow', 'auto.style.greedy']) assert.ok(T[k], `${name}: ${k}`);
     for (const k of ['auto.sheet.heavyRow', 'auto.style.heavy', 'v2.tactic.label', 'v2.mode.label', 'ui.sk.computer', 'ui.sk.takeBack', 'ui.skill.autoWard', 'v2.arena.byComputer']) assert.ok(!(k in T), `${name}: ${k} is gone`);
-    const g = T['tut.ch.duel.body'];
+    // (the critical hit's sentence moved to its own chapter with the points and the answers, journal Passe CC25, L5-11)
+    const g = T['tut.ch.react.body'], gd = T['tut.ch.duel.body'];
     assert.ok(g.includes('{crit}') && g.includes('{cmul}') && !g.includes('{cool}'), `${name}: the guide's critical hit slots, no cooldown`);
-    assert.ok(!/Skip the bout|Passer le combat|heavy blow|coup puissant/.test(g), `${name}: no skip and no heavy blow in the guide's duel`);
+    assert.ok(!/Skip the bout|Passer le combat|heavy blow|coup puissant/.test(g + gd), `${name}: no skip and no heavy blow in the guide's duel`);
     for (const k of ['tut.duel.hand.body', 'tut.duel.speed.handBody', 'tut.duel.start.handBody']) assert.ok(!/Skip|Passer|heavy blow|coup puissant/.test(T[k]), `${name}: ${k}`);
   }
   assert.equal(EN['auto.sheet.critRow'], 'Critical hit chance'); assert.equal(FRT['auto.sheet.critRow'], 'Chance de coup critique');

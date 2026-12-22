@@ -110,7 +110,7 @@ test('Space reads on where it does nothing else: a card the keyboard has reached
 
 // ------------------------------------------------------------------------------------------------- the words
 
-test('IA-12, A-20: the tour and the guide say a number beside the list\'s button, not a key, in both languages; the guide holds fourteen chapters and the documents say so', () => {
+test('IA-12, A-20: the tour and the guide say a number beside the list\'s button, not a key, in both languages; the guide holds fifteen chapters (fourteen until the chapter « Reactions and action points », journal Passe CC25) and the documents say so', () => {
   for (const [lang, T, key] of [['en', EN, /\bkey\b/i], ['fr', FR, /\btouche\b/i]]) {
     for (const k of ['tut.tour.list.body', 'tut.ch.moving.todo']) {
       assert.match(T[k], /\[Q\]/, `${lang} ${k}`);
@@ -119,10 +119,10 @@ test('IA-12, A-20: the tour and the guide say a number beside the list\'s button
   }
   assert.match(EN['tut.tour.list.body'], /The number beside it counts what there is to do here/);
   assert.match(FR['tut.tour.list.body'], /Le nombre à côté compte ce qu’il y a à faire ici/);
-  assert.equal(TUT.CHAPTERS.length, 14);
+  assert.equal(TUT.CHAPTERS.length, 15);
   const agents = src('AGENTS.md');
   assert.doesNotMatch(agents, /twelve chapters/);
-  assert.match(agents, /the guide, a page of the menu and H, built as the journal, fourteen chapters/);
+  assert.match(agents, /the guide, a page of the menu and H, built as the journal, fifteen chapters/);
   assert.doesNotMatch(TUTSRC, /twelve chapters/);
   // the gear page's two new words, with the same slots in both tables
   assert.equal(EN['ui.gear.cancelPick'], 'Cancel the choice');

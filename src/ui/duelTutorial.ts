@@ -1,4 +1,4 @@
-import { tx, type TextKey } from '../narrative/text';
+import { num, tx, type TextKey } from '../narrative/text';
 import { AUTO_RULES, autoPace, type AutoFighter } from '../combat/auto';
 import { AUTO_LIGHT } from '../combat/autoData';
 import { autoReactions } from '../combat/autoMatch';
@@ -17,7 +17,7 @@ import { rich, spotlight, tutorialOn, tutorialStyle } from './tutorial';
  *  without them unless the address asks for it (`tutorial=1`). Fades only (TU-10; the reduced motion is the game's setting, RG-5). */
 
 /** (the lesson of the action points, lot 3's « ap », left with them: the model « La Brute » has none, PB-1) */
-export type LessonId = 'start' | 'hand' | 'charge' | 'combo' | 'react' | 'form' | 'gauge' | 'break' | 'open' | 'clash' | 'speed';
+export type LessonId = 'start' | 'hand' | 'charge' | 'points' | 'combo' | 'react' | 'answer' | 'crit' | 'form' | 'gauge' | 'break' | 'open' | 'clash' | 'speed';
 /** an event of the duel's replay (src/arena/autoView.ts: `commandStart`, `impact`, `break`, `ko`...) */
 export type DuelEvent = { type: string } & Record<string, unknown>;
 const LESSON: Record<LessonId, { title: TextKey; body: TextKey; lit?: (e?: DuelEvent) => string }> = {
@@ -25,8 +25,12 @@ const LESSON: Record<LessonId, { title: TextKey; body: TextKey; lit?: (e?: DuelE
   // the manual mode's own lesson (the operator's CM-14 « Une dixième leçon à la première fois qu'on joue en manuel », journal Passe CM2): said right after the first, a manual bout only
   hand: { title: 'tut.duel.hand.title', body: 'tut.duel.hand.body', lit: () => '#ah-bar .ah-b.slot' },
   charge: { title: 'tut.duel.charge.title', body: 'tut.duel.charge.body', lit: () => '#ah-ren .ah-ch' },
+  // the three lessons of the lot of legibility (the operator's L5-10 « A · Trois leçons (PA, réaction, critique) », journal Passe CC25): the first point gained, the first blow of the opponent's the player can answer, the first critical hit
+  points: { title: 'tut.duel.points.title', body: 'tut.duel.points.body', lit: () => '#ah-ren .ah-pa' },
   combo: { title: 'tut.duel.combo.title', body: 'tut.duel.combo.body' },
   react: { title: 'tut.duel.react.title', body: 'tut.duel.react.body' },
+  answer: { title: 'tut.duel.answer.title', body: 'tut.duel.answer.body', lit: () => '#ah-marek .ah-ch' },
+  crit: { title: 'tut.duel.crit.title', body: 'tut.duel.crit.body' },
   form: { title: 'tut.duel.form.title', body: 'tut.duel.form.body' },
   gauge: { title: 'tut.duel.gauge.title', body: 'tut.duel.gauge.body', lit: (e) => `#ah-${e?.to === 'ren' ? 'ren' : 'marek'} .ah-rs` },
   break: { title: 'tut.duel.break.title', body: 'tut.duel.break.body', lit: (e) => `#ah-${e?.who === 'ren' ? 'ren' : 'marek'} .ah-rs` },
@@ -68,6 +72,12 @@ export function lessonText(id: LessonId, d: LessonDuel, e?: DuelEvent): string {
     // Ren's light attack's charge at his Speed (DB7-1: × 10 / Speed)
     case 'charge': return tx(k, { light: +(d.ren.light.charge * autoPace(d.ren)).toFixed(2), viv: +d.ren.viv.toFixed(1) });
     case 'combo': return tx(k, { n: AUTO_LIGHT.hits });
+    // the points: their cap and start, the dearest and the cheapest price of the skills Ren brings (the game's data)
+    case 'points': { const p = d.ren.skills.map((a) => a.price ?? 0).filter((x) => x > 0); return tx(k, { cap: R.pa.cap, start: R.pa.start, plo: p.length ? Math.min(...p) : 0, phi: p.length ? Math.max(...p) : 0 }); }
+    // the answers: the guard's and the dodge's price, the parry's last seconds, the opening a parry leaves
+    case 'answer': return tx(k, { gcost: R.reaction.guard, dcost: R.reaction.dodge, pwin: num(R.reaction.parryWin), parry: R.parry.open });
+    // the critical hit: its chance a point of Speed and at Ren's, its damage
+    case 'crit': return tx(k, { crit: num(+(R.crit.perViv * 100).toFixed(2)), mine: num(+(Math.min(1, R.crit.perViv * d.ren.viv) * 100).toFixed(1)), cmul: num(R.crit.mul) });
     case 'react': {
       const rr = autoReactions(d.ren, d.foe), fr = autoReactions(d.foe, d.ren);
       return tx(k, { times: R.react.skillGuard, rr: pct(rr.reduce), fr: pct(fr.reduce), foe, rd: pct(rr.dodge), rg: pct(rr.guard), rgs: pct(rr.guardSkill), fd: pct(fr.dodge), fg: pct(fr.guard) });
@@ -89,7 +99,12 @@ export function lessonsOf(e: DuelEvent): LessonId[] {
   const out: LessonId[] = [];
   // Ren charges a skill (its bar in the accent, its slot lit at the foot)
   if (e.type === 'commandStart' && e.who === 'ren' && e.kind !== 'light') out.push('charge');
+  // the opponent charges a skill that strikes, which can be answered (the parry zone shows on its bar)
+  else if (e.type === 'answerStart') out.push('answer');
   else if (e.type === 'impact') {
+    // a light hit of the player's that lands gives him a point; a critical hit says itself (the blow that took the heavy blow's place: its kind is « heavy », `crit`)
+    if (e.from === 'ren' && e.result === 'hit' && (e.kind === 'light' || e.crit === true)) out.push('points');
+    if (e.crit === true && e.result === 'hit') out.push('crit');
     if (e.follow === true) out.push('combo');
     // (a blow its striker's blindness made miss is not a dodge: GE-8)
     if (e.result === 'guarded' || (e.result === 'dodged' && !e.miss)) out.push('react');
@@ -145,6 +160,8 @@ export class DuelCoach {
 
   private want(id: LessonId, e?: DuelEvent): void {
     if (this.off || this.ended || this.said.has(id) || (!this.opts.always && lessonSeen(id)) || this.queue.some((q) => q.id === id)) return;
+    // (the answers are the hand's: a bout the computer fights for the player has no reaction to teach)
+    if (id === 'answer' && !this.arena.data()?.ren.hand) return;
     this.queue.push({ id, e });
     if (!this.open) this.next();
   }

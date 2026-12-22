@@ -360,12 +360,13 @@ test('the HUD\'s words and the guide: both languages, the same slots, nothing le
     for (const w of Object.values(T.reactWhy)) assert.ok(w.length > 0);
   }
   const slots = (s) => [...s.matchAll(/\{(\w+)/g)].map((m) => m[1]).sort().join();
-  for (const k of ['tut.ch.duel.body', 'tut.duel.start.handBody', 'tut.ch.prepare.body']) {
+  for (const k of ['tut.ch.duel.body', 'tut.ch.react.body', 'tut.duel.start.handBody', 'tut.ch.prepare.body']) {
     assert.equal(slots(FRT[k]), slots(EN[k]), `${k}: the slots`);
     for (const s of [EN[k], FRT[k]]) assert.ok(!/guard and the dodge happen on their own|garde et l’esquive se font seuls|your guard and your dodge happen/.test(s.replace(/ /g, ' ')), `${k}: no automatic guard left`);
   }
-  for (const s of ['gcost', 'dcost', 'pwin', 'tempo']) { assert.ok(EN['tut.ch.duel.body'].includes(`{${s}}`) && FRT['tut.ch.duel.body'].includes(`{${s}}`), s); }
-  assert.ok(EN['tut.ch.duel.body'].includes('[K]') && EN['tut.ch.duel.body'].includes('[L]'));
+  // (the points, the answers and the critical hit have a chapter of their own since journal Passe CC25, L5-11: « Reactions and action points »)
+  for (const s of ['gcost', 'dcost', 'pwin', 'tempo']) { assert.ok(EN['tut.ch.react.body'].includes(`{${s}}`) && FRT['tut.ch.react.body'].includes(`{${s}}`), s); }
+  assert.ok(EN['tut.ch.react.body'].includes('[K]') && EN['tut.ch.react.body'].includes('[L]'));
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------- the arena's wiring

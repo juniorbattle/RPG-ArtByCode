@@ -45,7 +45,8 @@ test('EN-1, EN-3 and AU-2: Master Corvin on his approved townsfolk template, a p
 });
 
 test('EN-2 under AU-2: a quick hand and a slow one both meet every lesson on the picked bout, for several games, the same pick twice, never a rehearsal\x27s seed', () => {
-  assert.deepEqual([...TB.TRAIN_LESSONS].sort(), [...DT.LESSONS].filter((l) => l !== 'hand').sort(), 'every lesson but the hand\x27s own, said as the bout begins');
+  // (and the answers': Master Corvin carries a protection and no skill that strikes, so nothing of his can be answered; the lesson waits for the first bout, journal Passe CC25)
+  assert.deepEqual([...TB.TRAIN_LESSONS].sort(), [...DT.LESSONS].filter((l) => l !== 'hand' && l !== 'answer').sort(), 'every lesson but the hand\x27s own and the answers\x27, said as the bout begins');
   for (const seed of [1842, 7, 9, 21, 33]) {
     const s = game(seed), { ren, foe } = TB.trainingFighters(s);
     const p = TB.pickTrainingSeed(s, ren, foe), again = TB.pickTrainingSeed(s, ren, foe);

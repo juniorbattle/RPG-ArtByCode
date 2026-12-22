@@ -74,6 +74,8 @@ export function sfxOf(e: { type: string } & Record<string, unknown>, tiers: numb
     case 'chargeTier': { const l = e.open ? chargeLevel(e.idx as number, tiers) : 0; return l ? [cue(`charge${l}`, SIDE('ren'))] : []; }
     case 'chargeRelease': return e.ok && (e.idx as number) >= 1 ? [cue('release', SIDE('ren'))] : [];
     case 'commandDenied': return e.who === 'ren' ? [cue('denied', 0)] : [];
+    // a press the duel played by hand refuses (the operator's L5-12 « A · Pour tous les refus », journal Passe CC25): the approved sound of a refused command
+    case 'refuse': return e.who === 'ren' ? [cue('denied', 0)] : [];
     case 'windowOpen': return e.who !== 'ren' ? [cue('window', SIDE(e.who))] : [];
     case 'reactStart': return e.who === 'ren' ? [cue('dodge', SIDE('ren'))] : [];
     case 'sequenceStart': return e.who !== 'ren' ? [cue('threat', SIDE(e.who))] : [];
@@ -87,6 +89,8 @@ export function sfxOf(e: { type: string } & Record<string, unknown>, tiers: numb
 export function crowdOf(e: { type: string } & Record<string, unknown>): CrowdId | null {
   if (e.type === 'ko') return 'roar';
   if (e.type === 'break') return 'gasp';
+  // a parry of the player's (the operator's L5-13 « A · Garde lourde + clameur de la foule », journal Passe CC25): the guard's heavy sound plays as before, the crowd cheers
+  if (e.type === 'parry' && e.who === 'ren') return 'cheer';
   if (e.type === 'impact' && e.result === 'hit' && !e.follow && (e.kind === 'heavy' || e.kind === 'skill')) return e.from === 'ren' && OWN.has(looksOf(String(e.action))) ? 'cheer' : 'oh';
   return null;
 }

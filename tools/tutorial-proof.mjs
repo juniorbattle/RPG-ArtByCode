@@ -1,7 +1,7 @@
 // The tutorial's proof at the keyboard (journal Passe TU3, the operator's sheet TU-1 to TU-12; the gamepad and the bare address: tools/default-proof.mjs):
 //   1. a new game (tutorial=1: a driven browser keeps today's flow without it): the arrival's news, then the tour of six bands at Enter, the real clock,
 //      figures, list and menu lit; Esc skips the tour when it is replayed;
-//   2. the guide on H: fourteen chapters (« Earning coins » since journal Passe ECO2, « Events and sabotage » since journal Passe QE2) walked with the arrows, every chapter's text filled from the game (no brace left), the ten days, the scene here as a
+//   2. the guide on H: fifteen chapters (« Earning coins » since journal Passe ECO2, « Events and sabotage » since journal Passe QE2) walked with the arrows, every chapter's text filled from the game (no brace left), the ten days, the scene here as a
 //      live picture, the quay kept for « The Cité and its squares »; Esc closes it;
 //   3. the hints, each once: the shop (a keeper's goods), the theft (the list), then the next pages as the game goes on: the eve of the first bout (day 1,
 //      afternoon), Space opening its chapter of the guide; the first square (the forecourt), its picture kept beside the quay's; the evening; none twice;
@@ -86,7 +86,15 @@ function oracle(log, ids) {
   const after = (i) => log[i].g ?? 0;
   for (const [i, e] of log.entries()) {
     if (e.t >= koAt) break;
-    if (e.ev === 'charge') { fresh[e.who] = true; if (e.who === ids.ren && e.act !== ids.renLight) put('charge', e.t); continue; }
+    // (a harmful state's line, a payment and a refusal of points are no blow: journal Passes GP4-2 and CC10; this oracle had not been brought up to date)
+    if (e.ev === 'afflict' || e.ev === 'tick' || e.ev === 'pay' || e.ev === 'refuse') continue;
+    if (e.ev === 'charge') {
+      fresh[e.who] = true; if (e.who === ids.ren && e.act !== ids.renLight) put('charge', e.t);
+      // the opponent charges a skill that strikes (journal Passe CC25, L5-10): the lesson of the answers
+      const a = e.who !== ids.ren ? ids.acts?.[e.act] : undefined;
+      if (a && a.kind === 'skill' && (a.power ?? 0) > 0 && !a.ward && !a.boost && !['haste', 'slow', 'load'].includes(a.role)) put('answer', e.t);
+      continue;
+    }
     if (e.ev === 'break') { put('break', e.t); continue; }
     if (e.ev === 'ward' || e.ev === 'boost') { fresh[e.who] = false; continue; }
     // a clash of two blows of the same weight; an interruption or a parry opens a fighter (lot 2 of « La Brute »)
@@ -97,8 +105,11 @@ function oracle(log, ids) {
     const act = ids.acts?.[e.act];
     if (!follow && act && ((e.ev !== 'dodged' && act.role === 'opener') || (e.ev === 'dodged' && act.kind !== 'light'))) put('open', e.t);
     if (follow) put('combo', e.t);
+    // a light hit of the player's that lands gives a point; a critical hit says itself (journal Passe CC25, L5-10)
+    if (e.ev === 'hit' && e.who === ids.ren && (ids.light.includes(e.act) || e.crit)) put('points', e.t);
+    if (e.ev === 'hit' && e.crit) put('crit', e.t);
     if (e.ev !== 'hit') put('react', e.t);
-    if (e.ev === 'hit' && !ids.light.includes(e.act)) put('form', e.t);
+    if (e.ev === 'hit' && (!ids.light.includes(e.act) || e.crit)) put('form', e.t);
     if (e.ev !== 'dodged' && after(i) >= max / 3) put('gauge', e.t);
   }
   if (DT.SPEED_AT < koAt) put('speed', DT.SPEED_AT);
@@ -154,7 +165,7 @@ async function firstBout(page, sheet, tag) {
   console.log(`   said in the bout: ${said.map((x) => `${x.id} ${x.t.toFixed(2)}`).join(' | ')}`);
   check(new Set(said.map((x) => x.id)).size === said.length, 'no lesson said twice');
   // against the script
-  const duel = await page.evaluate(() => { const a = window.__arena.auto; return { hand: !!a.fighters.ren.hand, log: a.result.log, ids: { ren: a.fighters.ren.id, renLight: a.fighters.ren.light.id, light: [a.fighters.ren.light.id, a.fighters.marek.light.id].filter(Boolean), acts: Object.fromEntries([a.fighters.ren, a.fighters.marek].flatMap((f) => [f.light, f.heavy, ...f.skills]).map((x) => [x.id, { role: x.role, kind: x.kind }])) }, dt: a.D.dt }; });
+  const duel = await page.evaluate(() => { const a = window.__arena.auto; return { hand: !!a.fighters.ren.hand, log: a.result.log, ids: { ren: a.fighters.ren.id, renLight: a.fighters.ren.light.id, light: [a.fighters.ren.light.id, a.fighters.marek.light.id].filter(Boolean), acts: Object.fromEntries([a.fighters.ren, a.fighters.marek].flatMap((f) => [f.light, ...f.skills]).map((x) => [x.id, { role: x.role, kind: x.kind, power: x.power, ward: !!x.ward, boost: !!x.boost }])) }, dt: a.D.dt }; });
   const want = oracle(duel.log, duel.ids);
   // a bout of the tournament is by hand since journal Passe SO2 (MS-2): the manual lesson comes right after the first (CM-14), at the bout's start
   if (duel.hand) want.hand = 0;
@@ -213,7 +224,7 @@ try {
   // 2. the guide on H
   await key(page, 'h');
   const n = await until(page, () => document.querySelectorAll('.tu-guide .pm-glist .pm-btn').length, 5000, 'the guide');
-  check(n === 14, `H opens the guide: ${n} chapters`);
+  check(n === 15, `H opens the guide: ${n} chapters`);
   const seen = [];
   for (let i = 0; i < 13; i++) {
     const c = await page.evaluate(() => ({ t: document.querySelector('.tu-guide section:last-child .pm-h').textContent, body: document.querySelector('.tu-guide .pm-detail').textContent, img: document.querySelectorAll('.tu-guide .pm-detail img').length, days: document.querySelectorAll('.tu-days div').length, order: document.querySelectorAll('.tu-order > div').length }));
@@ -333,10 +344,13 @@ try {
   // (eight lessons since the model « La Brute »: the action points' left with them, journal Passe BL1)
   check(!held2 && after2.t > 20 && after2.kept.length === DT.LESSONS.length, `Esc skipped the lessons left: none held the bout again (t ${after2.t.toFixed(1)}), all ${after2.kept.length} kept as seen`);
   // no key skips (journal Passe MA1): the bar's « Skip » asks, then « Yes »
-  await page.evaluate(() => document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  // (a bout by hand has no « Skip » on its bar since journal Passe CC11: the pause's menu holds it, journal Passe MA1)
+  const bar = await page.evaluate(() => { const b = document.querySelector('#ah-bar .ah-b.ctl[data-act="skip"]'); if (b) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return !!b; });
+  // (by hand the pause's menu has no « Skip » either, journal Passe CC11: « Give up », asked first, is the way out, a defeat)
+  if (!bar) { await page.keyboard.press('Space'); await new Promise((r) => setTimeout(r, 500)); check(!(await page.evaluate(() => document.querySelector('#ah-pause [data-p="skip"]'))), 'no « Skip » in the pause of a bout by hand'); await page.click('#ah-pause [data-p="giveup"]'); }
   await new Promise((r) => setTimeout(r, 500));
   await page.click('#ah-pause [data-p="yes"]');
-  check(!!(await until(page, () => !!document.querySelector('.pm-big'), 15000, 'the result')), '« Skip », confirmed, to the result');
+  check(!!(await until(page, () => !!document.querySelector('.pm-big'), 15000, 'the result')), '« Skip » (« Give up » by hand), confirmed, to the result');
   await page.close();
 
   // 4. a game begun before, in a fresh profile: the guide's line once
