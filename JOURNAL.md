@@ -1721,13 +1721,12 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 3. Décidé, pas fait
 
-- **Textes et outils (AL2)** : `ui.wares.blows` et `tut.ch.prepare.body` (l'arme ne donne plus le nombre de coups) ; `interfaces2-proof`,
-  `challenge-flow`, `training-flow`, `auto-arena-proof`, les graines de `play-flow`, `curtain-proof`.
+- **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
+  d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).
 - **Effets** : la couleur la nuit autour de l'effet seulement (VX-1, un essai) ; l'onde de choc après les coups (VX-5, « Plus tard »).
 - **Contrats (A3)** : sortir la phase d'équipe de cette version (AU-05) ; écrire « la génération par le code est la voie du projet » (AU-12,
   E14 / E15). Aucun des deux amendements n'est dans `contracts/`.
-- **AU-06**, « Corriger les deux (graine tirée et montrée ; la version 2 gardée, le défaut dit) ».
 - **AU-04**, dire les nombres cachés du duel : attendait la refonte du combat, depuis faite ; à reprendre sur le duel d'aujourd'hui.
 - **AU-09**, le reste : alléger `AGENTS.md` (règles et renvois, les catalogues à part).
 - Les bustes des personnages principaux, plus tard, dans une tâche à part (UM-L4).
