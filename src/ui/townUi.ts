@@ -417,7 +417,7 @@ export class TownUi {
     // a version 2 game (lot L2a, EV-2; L2-2 « Des marques »): the marks of Hale's ledger beside the reputation, only once there is one (two numbers apart)
     const sus = v2 ? marksOf(s) : 0;
     this.figs.innerHTML = `<div><b>${P.coins}</b><small>${tx('ui.coins')}</small></div><div><b>${P.reputation}</b><small>${tx('ui.reputation')}</small></div>${sus > 0 ? `<div class="hurt"><b>${sus}/3</b><small>${tx('ui.marks')}</small></div>` : ''}${P.injury ? `<div class="hurt"><b>${P.injury}</b><small>${P.injury > 1 ? tx('ui.badlyHurt') : tx('ui.hurt')}</small></div>` : ''}`;
-    if (this.welcomed && v2 && (sus > 0 || P.injury > 0)) { if (sus > 0) this.hint('mark'); if (P.injury > 0) this.hint('hurt'); }
+    if (this.welcomed && v2 && sus > 0) this.hint('mark');
     const bout = this.boutNow();
     this.hereKey.className = `pm-btn${bout ? ' primary' : ''}`;
     this.hereKey.innerHTML = `${bindCap('list')}${bout ? (s.v2?.challenge ? this.sandLabel(s) : tx('ui.enterArena')) : tx('ui.here')}`;
@@ -848,7 +848,7 @@ export class TownUi {
     // the operator's DB11-5 « Le dire partout » (journal Passe DB13): where Ren's health comes from
     const hp = healthParts(s);
     const from = [tx('v2.sheet.hp.base', { n: hp.base }), hp.vigour ? tx('v2.sheet.hp.vigour', { n: hp.vigour, per: VIGOUR_HP }) : '', hp.gear ? tx('v2.sheet.hp.gear', { n: hp.gear }) : '',
-      hp.train ? tx('v2.sheet.hp.train', { n: hp.train }) : '', hp.draught ? tx('v2.sheet.hp.draught', { n: hp.draught }) : '', hp.wound ? tx('v2.sheet.hp.wound', { n: hp.wound }) : ''].filter(Boolean).join(', ') + '.';
+      hp.train ? tx('v2.sheet.hp.train', { n: hp.train }) : '', hp.draught ? tx('v2.sheet.hp.draught', { n: hp.draught }) : ''].filter(Boolean).join(', ') + '.';
     const gear = !g ? '' : g.armour ? tx('v2.sheet.gear', { weapon: itemName(g.weapon), tier: weaponTier(s), armour: itemName(g.armour) }) : tx('v2.sheet.gearBare', { weapon: itemName(g.weapon), tier: weaponTier(s) });
     return `<p class="pm-sub">${esc(stage)} · ${esc(tx('ui.dayN', { day: nb.day }))}</p>${ahead ? `<p class="pm-sub">${esc(ahead)}</p>` : ''}${this.trainReminder(s)}<div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(r.name)}</h2><p class="pm-sub">${esc(r.epithet)}</p></div></div><p>${esc(r.bio)}</p>`
       + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + (mineLine ? `<p class="pm-sub pm-fstats">${esc(mineLine)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy'))}</p><p class="pm-sub">${esc(from)}</p>`
@@ -984,13 +984,12 @@ export class TownUi {
     this.momentHints();
   }
 
-  /** the hints of the moment: the eve of a bout, the evening, a wound, a mark (and the square's, given by the square's page) */
+  /** the hints of the moment: the eve of a bout, the evening, a mark (and the square's, given by the square's page) */
   momentHints(): void {
     const s = this.st, next = s.tournament.matches.filter((m) => !m.winner && (m.a === 'player' || m.b === 'player')).map((m) => m.day).sort((x, y) => x - y)[0];
     // the afternoon only: its strongroom and its sand are shut in the evening (journal Passe CO2)
     if (next === s.day + 1 && s.slot === 'afternoon') this.hint('eve');
     if (s.slot === 'evening') this.hint('evening');
-    if (s.player.injury > 0) this.hint('hurt');
     if (marksOf(s) > 0) this.hint('mark');
     if ((s.v2?.wins ?? 0) > 0) this.hint('vigour');
     // a winner's card left waiting (the operator's CL-2): where to take it

@@ -116,7 +116,8 @@ export const GEAR: Record<string, GearDef> = {
   'hostler-leathers': { id: 'hostler-leathers', slot: 'armour', price: 18, fx: { def: 2, end: 1 } },
   // consumables (used up by the next bout, or at once)
   whetstone: { id: 'whetstone', slot: 'consumable', price: 8, fx: { atk: 1 }, shop: 'mara' },
-  salve: { id: 'salve', slot: 'consumable', price: 10, fx: {}, shop: 'mara' },
+  // sold by no one since a version 2 game has no wound (BL-3, journal Passe CC26; today's game sells its own, src/simulation/roles.ts); kept for an older save's words
+  salve: { id: 'salve', slot: 'consumable', price: 10, fx: {} },
 };
 
 /** the weapon's tiers: each +2 Attack (+1 before AC-11, +8 % damage before DB7-2); the forge (Bram) raises it, the Wyrmsteel temper is the first tier

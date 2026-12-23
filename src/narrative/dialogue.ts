@@ -105,7 +105,7 @@ function baseLines(s: GameState, who: string): string[] {
     case 'mara': {
       const out: string[] = [];
       if (night) out.push(tx('line.mara.shut'));
-      else out.push(s.services.shopFactor > 1 ? tx('line.mara.shortage', { cause: s.services.shopCause }) : tx('line.mara.wares'));
+      else out.push(s.services.shopFactor > 1 ? tx('line.mara.shortage', { cause: s.services.shopCause }) : tx(isV2(s) ? 'v2.line.mara.wares' : 'line.mara.wares'));
       if (s.facts.includes('lamp-oil')) out.push(tx('line.mara.lampOil'));
       else if (P.commerce >= 60) out.push(tx('line.mara.trade'));
       if (s.flags['discount:mara']) out.push(tx('line.mara.discount'));
@@ -169,6 +169,8 @@ function baseLines(s: GameState, who: string): string[] {
     case 'anwen':
       // a version 2 game (lot L4, EV-7 « un par lieu »): the evening a rival was hurt in the bouts, her infirmary is full until morning
       if (anwenBusy(s)) return [tx('v2.line.anwen.busy')];
+      // a version 2 game knows no wound and no care to pay (BL-1 / BL-3, journal Passe CC26)
+      if (isV2(s)) return [tx('line.anwen.well')];
       return [s.player.injury ? tx('line.anwen.hurt') : tx('line.anwen.well'), ...(s.flags['free-care'] ? [tx('line.anwen.free')] : [])];
     case 'orla':
       if (s.facts.includes('orla-recruitable')) return [tx('line.orla.recruit')];

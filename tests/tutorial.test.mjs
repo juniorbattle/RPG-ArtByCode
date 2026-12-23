@@ -82,21 +82,21 @@ test('the guide: fifteen chapters (« Reactions and action points » since journ
   assert.match(text.prepare, new RegExp(`gives \\+${STATS.TRAIN_POINT} to the stat you choose \\(Attack, Defence, Endurance or Speed\\), or \\+${STATS.TRAIN_HP} health, for good: up to ${GEAR.TRAIN_MAX} sessions before a bout, and training takes no stat past \\+${STATS.TRAIN_STAT_CAP.atk} \\(health past \\+${STATS.TRAIN_STAT_CAP.hp}\\)`));
   // GP-14 (A3, « La vigueur pour les combats du tournoi seulement (décision A3 : précise DB7-4) », journal Passe GP3): the tournament's bouts alone
   assert.match(text.prepare, new RegExp(`Your health starts at ${STATS.REN_BASE.hp} and grows by ${STATS.VIGOUR_HP} for good with each bout of the tournament you win \\(a challenge won adds none\\)`));
-  assert.match(text.prepare, new RegExp(`takes ${Math.round(GEAR.INJURY_HP * 100)} % of your health`));
+  // no wound any more (the operator's BL-1 « plus aucune blessure du joueur », journal Passe CC26): the guide never speaks of one
+  assert.doesNotMatch(text.prepare + text.challenges, /wound you|a wound|salve/i);
   // (how the places connect, journal Passe AL1: the quay has two ways, the Training Ground opens from the forecourt)
   assert.match(text.places, /the Festival Square at its west end, the Arena Forecourt past the guards at its east end; the Training Ground opens from the Arena Forecourt/);
 });
 
-test('the constants the guide reads are the rules\' own (the training, the wound, the fine)', () => {
+test('the constants the guide reads are the rules\' own (the training, the fine)', () => {
   // the bout's numbers are made from them (src/simulation/v2gear.ts), the theft's fine too (src/simulation/v2town.ts)
   const gear = src('src/simulation/v2gear.ts'), train = src('src/simulation/v2train.ts'), town = src('src/simulation/v2town.ts');
-  assert.match(gear, /1 - INJURY_HP \* s\.player\.injury/);
   assert.match(train, /const n = Math\.min\(TRAIN_MAX, s\.player\.training\)/);
   assert.match(gear, /for \(const k of TRAINED_STATS\) st\[k\] \+= trainedGain\(s, k\);/);
   assert.deepEqual(STATS.TRAIN_STAT_CAP, { atk: 3, def: 3, end: 3, viv: 3, hp: 60 }); // the operator's QT-3: of the order of +3, health +60
   assert.match(src('src/combat/stats.ts'), /export const trainGain = \(k: TrainedStat\): number => \(k === 'hp' \? TRAIN_HP : TRAIN_POINT\);/);
   assert.match(town, /const cap = night \? STEAL_FINE\.night : STEAL_FINE\.day/);
-  assert.deepEqual([GEAR.INJURY_HP, STATS.TRAIN_POINT, STATS.TRAIN_HP, STATS.REN_BASE.hp, STATS.VIGOUR_HP, GEAR.TRAIN_MAX, TOWN.STEAL_FINE.day, TOWN.STEAL_FINE.night], [0.2, 1, 20, 300, 24, 2, 15, 25]);
+  assert.deepEqual([STATS.TRAIN_POINT, STATS.TRAIN_HP, STATS.REN_BASE.hp, STATS.VIGOUR_HP, GEAR.TRAIN_MAX, TOWN.STEAL_FINE.day, TOWN.STEAL_FINE.night], [1, 20, 300, 24, 2, 15, 25]);
 });
 
 test('the tour\'s six bands and the hints, each with its words and its chapter (TU-2, TU-3, TU-8)', () => {
@@ -104,7 +104,7 @@ test('the tour\'s six bands and the hints, each with its words and its chapter (
   assert.deepEqual(TU.TOUR.map((b) => b.at ?? null), [null, 'status', 'figs', 'list', 'menu', null]);
   for (const b of TU.TOUR) { assert.ok(b.title in EN && b.body in EN, b.title); }
   // 'vigour' since journal Passe DB13 (the operator's DB11-5 « Le dire partout »): after the first bout won, how Ren's health grows
-  const ids = ['square', 'shop', 'steal', 'mark', 'eve', 'challenge', 'evening', 'hurt', 'guide', 'vigour'];
+  const ids = ['square', 'shop', 'steal', 'mark', 'eve', 'challenge', 'evening', 'guide', 'vigour'];
   for (const id of ids) {
     assert.ok(`tut.hint.${id}.title` in EN && `tut.hint.${id}.body` in EN, id);
     assert.ok(TU.CHAPTERS.some((c) => c.id === TU.hintChapter(id)), `${id} opens a chapter`);
@@ -137,7 +137,7 @@ test('where it shows: the tour of a new game, the line of a game begun before, e
   assert.match(ui, /if \(grp === 'steal' && o\.ok\) b\.addEventListener\('focus', \(\) => this\.hint\(isSabotage\(o\.action\.type\) \? 'sabotage' : 'steal'\), \{ once: true \}\);/);
   assert.match(ui, /if \(opts\.some\(\(o\) => o\.ok && o\.action\.type === 'challenge'\)\) this\.hint\('challenge', who\);/);
   assert.match(ui, /if \(who\) this\.hint\('shop'\);/);
-  assert.match(ui, /if \(this\.welcomed && v2 && \(sus > 0 \|\| P\.injury > 0\)\)/);
+  assert.match(ui, /if \(this\.welcomed && v2 && sus > 0\) this\.hint\('mark'\);/);
   // the guide: in the menu on a line of its own (H), the tour replayed from it (TU-7)
   assert.match(ui, /if \(isV2\(s\)\) add\(tx\('tut\.guide'\), \(\) => this\.openGuide\(\), 'guide'\);/);
   assert.match(ui, /replay: \(\) => void this\.tour\(\)/);

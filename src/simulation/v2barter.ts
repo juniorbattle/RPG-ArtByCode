@@ -96,7 +96,6 @@ export const V2_BARTER_ACTIONS: { [K in V2BarterAction['type']]: ActionDef<Extra
       const o = shopOpen(s, a.shop); if (o) return o;
       if (d.slot !== 'consumable' && holds(s, a.item)) return tx('v2.shop.owned');
       if (a.item === 'whetstone' && s.player.items.includes('whetstone')) return tx('buy.haveStone');
-      if (a.item === 'salve' && s.player.injury === 0) return tx('buy.notHurt');
       if (argued(s, keeper)) return tx('v2.bargain.done', { name: PEOPLE[keeper]?.name ?? keeper });
       if (a.arg === 'pair' && !pairOf(s, a.shop, a.item)) return tx('v2.bargain.noPair');
       return s.player.coins < bargainPrice(s, a.shop, a.item, a.arg) ? tx('buy.poor') : null;

@@ -81,6 +81,8 @@ function replayPoints(log, who, price, rally, label) {
       assert.ok(pa + 1e-9 >= cost(e.act), `${label}: ${e.act} chosen at t=${e.t} with ${pa} points for a price of ${cost(e.act)}`);
       pending = e.act;
     }
+    // a reaction (PQ-12, journal Passe CC26): the guard or the dodge paid at once, the reactor's own action cut and never paid
+    if (e.ev === 'react') { pa -= e.cost; paid += e.cost; assert.equal(e.pa, pa, `${label}: what is left after a reaction at t=${e.t}`); pending = null; continue; }
     if (e.ev === 'pay') {
       assert.equal(e.act, pending, `${label}: paid ${e.act} at t=${e.t} while ${pending} was charging`);
       assert.equal(e.cost, cost(e.act), `${label}: the price paid`);
@@ -245,8 +247,9 @@ test('U-53 Ralliement: a rally never makes another rally free (it would pay for 
 
 test('the race refitted at lot L4 (PB-3: the planner at 50 % in the semi-final and the final, tools/auto-lab.mjs fit, journal Passe CC23 with the Speed\'s rule VIV-1, the three levels, the permanent training and the draught; the pool\'s slope is SL1-1\'s)', () => {
   assert.deepEqual([...AD.AUTO_RACE.pool], [1, 1.075, 1.15]);
-  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.457, 2: 1.806 });
-  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.964, tobin: 1.494, cassius: 1.11, orla: 0.814, ilse: 0.979, marek: 0.85, rhosk: 1.287 });
+  // (fitted again with the rivals' reactions, against a player who reacts a little late: the operator's RB-2, journal Passe CC26)
+  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.293, 2: 1.602 });
+  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.906, tobin: 1.886, cassius: 1.184, orla: 0.906, ilse: 1.266, marek: 1.093, rhosk: 1.662 });
   assert.equal(AD.AUTO_BRUTE.usePower, 0.66);
 });
 

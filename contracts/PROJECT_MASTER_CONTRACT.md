@@ -59,6 +59,9 @@ est celui qui lui a été proposé, sans changement) : au § 6.1, le paragraphe 
 car ca perturbe le gameplay ». Texte d'avant (celui de l'amendement du 2026-12-01) : « Le combat est un « tour par tour dynamique » dont le format de départ est 1 contre 1, joué par l'ordinateur selon la préparation du joueur, avec les mêmes règles pour tous les combattants : le temps ne s'arrête pas ; chaque combattant choisit une action et la charge sur une ligne de temps, puis elle part, en un coup ou en enchaînement, la Vivacité réglant la charge ; les compétences sont des coups d'éclat comptés, un nombre d'usages de suite selon leur niveau et un délai entre deux, puis un souffle après le dernier usage qui les rend entières ; elles sont lancées à la main pendant le combat (mode manuel, le mode de départ), toujours dans les combats du tournoi et, hors tournoi, selon le mode choisi par le joueur, à la main ou par le plan de combat qu'il a préparé (mode auto : une condition par compétence et un plan par rival) ; l'attaque simple, le coup puissant, la garde et l'esquive sont automatiques dans les deux modes ; certaines créent une faille, un court instant où l'adversaire ne garde ni n'esquive, d'autres en profitent ; la garde et l'esquive sont des réactions que donnent la Défense et la Vivacité, et chaque rival a son style ; les écarts de force viennent des statistiques, de l'équipement, de l'entraînement et de la course des rivaux (spécification : briefs/combat-auto.md). ». Le jeu par défaut garde le duel d'avant jusqu'au lot L1 de
 briefs/combat-atb-pa.md : l'écart entre ce paragraphe et le code est consigné au journal (Passe CC9), non résolu par un agent. Le reste du texte est inchangé ; les notes des
 amendements précédents gardent le texte de leur jour.
+Amendement du 2026-12-22 (journal, Passe CC26 ; décision A3 de l'opérateur, carte RB-1 de la fiche https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5, mot
+pour mot : « Je confirme le retrait, et les cinq phrases changent comme écrit (décision A3) ») : dans les activités urbaines, « entraînement, équipement, soin, objet rare » devient « entraînement, équipement, objet
+rare ». Le reste du texte est inchangé.
 -->
 Cité du Tournoi — PROJECT MASTER CONTRACT
 
@@ -303,7 +306,7 @@ Le format exact d’équipe reste une décision de design à valider ; 3v3 est u
 
 6.3 Préparation et combat doivent être reliés
 
-Les activités urbaines doivent pouvoir modifier les paramètres du prochain combat : connaissance d’une compétence adverse, entraînement, équipement, soin, objet rare, moral, avantage tactique ou accès à une nouvelle recrue lorsque les formats d’équipe deviennent disponibles.
+Les activités urbaines doivent pouvoir modifier les paramètres du prochain combat : connaissance d’une compétence adverse, entraînement, équipement, objet rare, moral, avantage tactique ou accès à une nouvelle recrue lorsque les formats d’équipe deviennent disponibles.
 
 Une activité ne doit pas exister uniquement pour remplir le temps.
 

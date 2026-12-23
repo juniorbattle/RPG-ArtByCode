@@ -13,7 +13,7 @@ import { V2_LAW_ACTIONS } from './v2law';
 import { placeIn } from './v2watch';
 import { V2_BARTER_ACTIONS } from './v2barter';
 import { V2_INTEL_ACTIONS } from './v2intel';
-import { V2_RIVAL_ACTIONS, anwenBusy } from './v2rivals';
+import { V2_RIVAL_ACTIONS } from './v2rivals';
 import { V2_FESTIVAL_ACTIONS } from './v2festival';
 import { V2_WORK_ACTIONS } from './v2work';
 import { V2_PREP_ACTIONS } from './v2prep';
@@ -250,12 +250,12 @@ export const ROLE_ACTIONS: T = {
   },
   heal: {
     by: 'anwen',
-    list: (st) => (st.place === 'forecourt' ? [{ type: 'heal' }] : []),
+    // today's game only: a version 2 game has no wound to treat (BL-3 « A · Les retirer », journal Passe CC26)
+    list: (st) => (st.place === 'forecourt' && !isV2(st) ? [{ type: 'heal' }] : []),
     label: (st) => tx('heal.label', { price: st.flags['free-care'] ? tx('heal.free') : tx('heal.paid') }),
     cost: () => 1,
     coins: (st) => (st.flags['free-care'] ? 0 : 8),
-    // a version 2 game (lot L4, EV-7 « un par lieu »): busy the evening a rival was hurt in the bouts, her care waits for the morning (src/simulation/v2rivals.ts)
-    check: (st) => available(st, 'anwen') ?? (anwenBusy(st) ? tx('v2.heal.busy') : st.player.injury === 0 ? tx('heal.notHurt') : !st.flags['free-care'] && st.player.coins < 8 ? tx('heal.poor') : null),
+    check: (st) => available(st, 'anwen') ?? (st.player.injury === 0 ? tx('heal.notHurt') : !st.flags['free-care'] && st.player.coins < 8 ? tx('heal.poor') : null),
     apply: (s, _a, _r, emit) => { if (!s.flags['free-care']) s.player.coins -= 8; s.player.injury = 0; emit({ kind: 'action', id: 'heal', cause: 'action:heal', text: tx('heal.log'), visible: true }); },
   },
   spar: {

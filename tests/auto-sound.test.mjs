@@ -179,6 +179,7 @@ test('the music\'s rule F on this duel: the lead aside on the opponent\'s sequen
       if (e.ev === 'afflict' || e.ev === 'tick') continue;
       if (e.ev === 'charge') { open[e.who] = e; continue; }
       if (e.ev === 'break') { ivs.stun.push([e.t, e.t + (e.dur ?? AU.AUTO_RULES.brk.stun)]); continue; }
+      // (PQ-12, journal Passe CC26: a fighter who reacts cuts its own charge: its sequence or Ren's charge ends there)
       // (PB-1: an interruption cuts the other's charge, a parry takes the other's blow: that charge ends there)
       // (BL1-8: a clash ends both charges, or the light attack it loses)
       if (e.ev === 'clash') { for (const w of e.beat ? [e.who] : [e.who, e.who === d.ren.id ? d.foe.id : d.ren.id]) { const c = open[w]; if (c) { if (w === d.foe.id && big(w, c.act)) ivs.seq.push([c.t, e.t]); if (w === d.ren.id && c.act !== d.ren.light.id) ivs.ch.push([c.t, e.t]); open[w] = null; } } continue; }

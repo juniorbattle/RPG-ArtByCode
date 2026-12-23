@@ -161,6 +161,8 @@ export function deserialize(text: string): GameState {
   // game has no such kit and is read as it was
   if (st.v2?.kit && !(st.v2.kit.levels.heavy > 0)) st.v2.kit.levels.heavy = 1;
   if (st.v2?.kit) heavyOutOfFour(st.v2.kit);
+  // a version 2 game saved with a wound (BL-1 « plus aucune blessure du joueur », journal Passe CC26): the wound is gone; a game without one is untouched
+  if (st.v2 && st.player.injury > 0) st.player.injury = 0;
   // a version 2 game saved with five levels of skill (the operator's NV-1 « Trois niveaux… un seul plafond », journal Passe CC19): every level above the one cap taken down to it, a skill that stood at
   // the former fifth level (bought by a lesson of 60 coins) given that price back; a game with no skill past the cap is untouched, its fingerprint the same
   if (st.v2?.kit) { const back = capSavedLevels(st.v2.kit.levels); if (back > 0) st.player.coins += back; }

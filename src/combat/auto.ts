@@ -161,8 +161,10 @@ export const AUTO_RULES = {
   exposed: true,
   /** every health × 3.132: DB5's « en 2 et 5 min » held (AC-13's ×2), × 1.2 the model's (fewer skills, each heavier), × 1.45 for the operator's durations of SL1-2
    *  (A3: « la poule environ 2min, le tableau 2-4min , la finale 3-4min max »; journal Passe BL1), × 0.9 with the clash (BL1-8: the blows it takes away); 3.6
-   *  (× 1.15) with the blows' weights of journal Passe BE1 (AUTO_WEIGHT) and the race fitted again: the reference's bouts 2 min 03 / 3 min 01 / 3 min 26 */
-  hpScale: 3.6,
+   *  (× 1.15) with the blows' weights of journal Passe BE1 (AUTO_WEIGHT) and the race fitted again: the reference's bouts 2 min 03 / 3 min 01 / 3 min 26.
+   *  2.5 since the rivals react and the bouts grew longer (the operator's RB-3 « A · Baisser la vie de tous les combattants (× 0,7), pour revenir aux durées demandées »,
+   *  journal Passe CC26): both fighters alike */
+  hpScale: 2.5,
   /** each fighter's first charge begins after a draw in [0, start] s */
   start: 1.8,
   /** the form of the day: each fighter's blows × 1 ± form, drawn before the bout from its own stream, said on the match sheet (AC-08) */

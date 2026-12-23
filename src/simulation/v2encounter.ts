@@ -99,8 +99,4 @@ export function applyEncounterFight(s: GameState, ch: NonNullable<NonNullable<Ga
     if (won) s.player.coins += n; else s.player.coins = Math.max(0, s.player.coins - n);
     emit({ kind: 'consequence', id: won ? `encounter:${e.id}:won` : `encounter:${e.id}:lost`, cause: 'action:answer', visible: true, text: tx(won ? 'v2.encounter.won' : 'v2.encounter.lost', { name: foe, n }) });
   }
-  if (!won && o.finisher === 'ultimate') {
-    s.player.injury = Math.min(2, s.player.injury + 1);
-    emit({ kind: 'consequence', id: 'player-injured', cause: 'action:answer', visible: true, text: tx('duel.injured') });
-  }
 }

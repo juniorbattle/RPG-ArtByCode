@@ -10,6 +10,7 @@ import { PLAYER_ID, RIVALS } from '../narrative/roster';
 import { tx } from '../narrative/text';
 import { autoDuel, autoWinner, type AutoCond, type AutoFighter, type AutoResult } from '../combat/auto';
 import { autoFightersFor } from '../combat/autoMatch';
+import { RACE_HAND, labReactPolicy } from '../combat/hands';
 import { AUTO_FOES, autoPlanOf, autoRound } from '../combat/autoData';
 import { boutNote, sumNotes, type BoutNote, type NoteSum } from '../combat/autoNotes';
 import { knownPlan, nextBoutOf, scoutTier, watchWhere, type ScoutTier } from './v2scout';
@@ -20,7 +21,7 @@ import { foeBlunted } from './v2sabotage';
  *  - the rehearsal (the proposition's « Au terrain d'entraînement, un créneau : trente combats contre l'ombre du rival repéré, avec ton kit et ton plan. Tu lis tes
  *    chances et tu revois deux combats »): Master Corvin plays the next opponent's shadow, the duel itself thirty times on seeds of its own, with the player's kit, gear
  *    and the plan kept for that rival; the shadow plays the rival's skills by their roles once its style is known (tier 1), its own plan once that is (tier 2,
- *    src/simulation/v2scout.ts); the chances, a win and a loss to watch again, and the notebook's reading of the thirty;
+ *    src/simulation/v2scout.ts); in Ren's place the computer also guards and dodges as the player the race is fitted on (journal Passe CC26); the chances, a win and a loss to watch again, and the notebook's reading of the thirty;
  *  - Master Corvin's notebook: a note after each bout and challenge (src/combat/autoNotes.ts), kept with the game outside its fingerprint.
  *  Pure. */
 
@@ -65,7 +66,7 @@ export function runRehearsal(s: GameState): Rehearsal | null {
   if (!b) return null;
   const notes: BoutNote[] = [], seeds: Rehearsal['seeds'] = {};
   for (const seed of rehearsalSeeds(s, b.foeId)) {
-    const r = autoDuel(b.ren, b.foe, seed, { log: true }), won = autoWinner(r) === 0;
+    const r = autoDuel(b.ren, b.foe, seed, { log: true, reactPolicy: labReactPolicy(RACE_HAND) }), won = autoWinner(r) === 0;
     if (won && seeds.win === undefined) seeds.win = seed;
     if (!won && seeds.loss === undefined) seeds.loss = seed;
     notes.push(boutNote(r, b.ren, b.foe, { day: s.day, foe: b.foeId, kind: 'rehearsal' }));
@@ -79,7 +80,7 @@ export function runRehearsal(s: GameState): Rehearsal | null {
 export function reviewOf(s: GameState, which: 'win' | 'loss'): { result: AutoResult; ren: AutoFighter; foe: AutoFighter; foeId: string; seed: number } | null {
   const n = nextBoutOf(s), r = n ? rehearsalOf(s, n.foe) : null, seed = r?.seeds[which];
   if (!r || seed === undefined || !r.ren || !r.shadow) return null;
-  return { result: autoDuel(r.ren, r.shadow, seed, { log: true, trace: true }), ren: r.ren, foe: r.shadow, foeId: r.foe, seed };
+  return { result: autoDuel(r.ren, r.shadow, seed, { log: true, trace: true, reactPolicy: labReactPolicy(RACE_HAND) }), ren: r.ren, foe: r.shadow, foeId: r.foe, seed };
 }
 
 /** the last rehearsal against a rival, while it still is the bout to come (null after that bout, or never rehearsed) */

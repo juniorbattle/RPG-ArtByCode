@@ -160,13 +160,13 @@ test('the training sand: shut the morning after a brawl at the barracks, open ag
   const today = G.namedState('forecourt-morning'); today.flags['brawl:1'] = true; assert.ok(opt(today, (x) => x.type === 'train').ok);
 });
 
-test('Sister Anwen busy the evening a rival was hurt in the afternoon\'s bouts: her care waits for the morning; today\'s healer as she was', () => {
+test('Sister Anwen busy the evening a rival was hurt in the afternoon\'s bouts: she says so (no care left in a version 2 game: BL-3); today\'s healer as she was', () => {
   const s = at(v2(), 2, 'evening', 'forecourt'); s.player.injury = 1; s.player.coins = 50;
   const busy = structuredClone(s); busy.flags['ev:rival-injured'] = 4; // day 2's afternoon is the game's slot 4 (day 1: 0, 1, 2)
-  const o = opt(busy, (x) => x.type === 'heal'); assert.ok(!o.ok); assert.match(o.reason, /busy/);
+  assert.equal(opt(busy, (x) => x.type === 'heal'), undefined);
   assert.match(D.linesOf(busy, 'anwen')[0], /first light/);
-  assert.ok(opt(at(busy, 3, 'morning'), (x) => x.type === 'heal').ok, 'the morning');
-  const other = structuredClone(s); other.flags['ev:rival-injured'] = 1; assert.ok(opt(other, (x) => x.type === 'heal').ok, 'another day\'s');
+  assert.doesNotMatch(D.linesOf(at(busy, 3, 'morning'), 'anwen')[0], /first light/, 'the morning');
+  const other = structuredClone(s); other.flags['ev:rival-injured'] = 1; assert.doesNotMatch(D.linesOf(other, 'anwen')[0], /first light/, 'another day\'s');
   const today = G.namedState('forecourt-dusk-lost'); today.flags['ev:rival-injured'] = 4; assert.ok(opt(today, (x) => x.type === 'heal').ok);
 });
 
@@ -254,7 +254,8 @@ test('Rhosk out of the title takes the training sand on the free day before the 
   // fighter, journal Passe SL1; seed 11 from the duel played by the computer, journal Passe LC3)
   // (seed 6 since the critical hit in the heavy blow's place and the race fitted again, journal Passe CC11: Rhosk leaves the title on seeds 6, 8, 9, 12, 13 and 27 among the first 30; 1 before)
   // (seed 8 since the Speed's rule of the operator's VIV-1 and the race fitted at lot L4, journal Passe CC23: Rhosk leaves the title at the Gate on seeds 8, 9, 14, 17, 38 and 39 among the first 40; 6 before)
-  const eve = G.play(G.makeV2(G.newGame(8, 'Ren')), [...POOL, W, WON, W, W, W, W, W, W]); // day 8's evening
+  // (seed 1 since the rivals react and the race fitted again, journal Passe CC26: seeds 1, 16 and 52 among the first 60 reach both paths)
+  const eve = G.play(G.makeV2(G.newGame(1, 'Ren')), [...POOL, W, WON, W, W, W, W, W, W]); // day 8's evening
   assert.equal(eve.day, 8); assert.equal(eve.slot, 'evening');
   const fires = (mut) => { const s = structuredClone(eve); mut(s); s.pulse = computePulse(s); return run(s, ['v2-rhosk-offer']).length === 1; };
   assert.ok(fires(() => {}));
@@ -264,7 +265,7 @@ test('Rhosk out of the title takes the training sand on the free day before the 
   assert.ok(!fires((s) => { s.day = 6; }), 'the bout in four days');
   assert.ok(!fires((s) => { for (const m of s.tournament.matches) if (m.stage === 'semi') { if (m.a === 'player') m.a = 'tobin'; if (m.b === 'player') m.b = 'tobin'; } }), 'not in the bracket\'s four');
   // the semi lost: the third place on day 8, the sand on day 7
-  const lost = G.play(G.makeV2(G.newGame(8, 'Ren')), [...POOL, W, LOST, W, W]);
+  const lost = G.play(G.makeV2(G.newGame(1, 'Ren')), [...POOL, W, LOST, W, W]);
   assert.equal(lost.day, 7); assert.ok(lost.flags['sand:7']);
 });
 
@@ -339,7 +340,8 @@ test('the curious player tells Hale of Rhosk\'s plan before the sand day, and ta
   // (the sign on seeds 7, 20, 31, 34, 37, 40, 43, 44, 50 and 53 among the first 60 with the action points and the race fitted again, journal Passe CC10; 2, 3, 4, 9, 10, 12, 23 and 26 among the first 30 before)
   // (the sign on seeds 9, 16, 21, 30, 37, 38 and 40 among the first 60 with the critical hit in the heavy blow's place and the race fitted again, journal Passe CC11; 7, 20, 31, 34, 37, 40, 43, 44, 50 and 53 before)
   // (the sign on seeds 26 and 49 among the first 60 with the Speed's rule of the operator's VIV-1 and the race fitted at lot L4, journal Passe CC23; 9, 16, 21, 30, 37, 38 and 40 before)
-  for (const seed of [26, 49]) {
+  // (the sign on seeds 24, 27, 59, 92 and 123 among the first 130 with the rivals' reactions and the race fitted again, journal Passe CC26; 26 and 49 among the first 60 before)
+  for (const seed of [24, 27]) {
     const st = LAB.autoplay(seed, LAB.POLICIES.curious, 'Ren', 400, 'v2').state;
     const sign = st.log.find((e) => e.id === 'v2-rhosk-offer');
     if (!sign) continue;

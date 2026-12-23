@@ -26,6 +26,7 @@ const K = await load('/src/simulation/v2skills.ts');
 const NB = await load('/src/ui/notebook.ts');
 const U = await load('/src/ui/townUi.ts');
 const T = await load('/src/narrative/text/index.ts');
+const HANDS = await load('/src/combat/hands.ts');
 const { FR } = await load('/src/narrative/text/fr.ts');
 const { RIVALS } = await load('/src/narrative/roster.ts');
 
@@ -141,8 +142,10 @@ test('the rehearsal: Master Corvin on the training ground by day, the next oppon
   assert.ok(b.foe.tactic.every((c) => c === 'auto'), 'tier 1: each skill by its role');
   const real = AM.autoFightersFor(seen, 'vessa', 0, AD.autoRound(2));
   assert.deepEqual(b.ren, real.ren, 'Ren as he would fight it now');
+  // Ren's place is taken by the computer, which guards and dodges as the player the race is fitted on, a little late (journal Passe CC26)
+  assert.equal(HANDS.RACE_HAND, 'late');
   let wins = 0;
-  for (const sd of seeds) wins += AU.autoWinner(AU.autoDuel(b.ren, b.foe, sd)) === 0 ? 1 : 0;
+  for (const sd of seeds) wins += AU.autoWinner(AU.autoDuel(b.ren, b.foe, sd, { reactPolicy: HANDS.labReactPolicy('late') })) === 0 ? 1 : 0;
   assert.equal(reh.wins, wins);
   assert.equal(new Set(seeds).size, seeds.length, 'thirty seeds');
   // never the real bout's seed (the afternoon's sheet)

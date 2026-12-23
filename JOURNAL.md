@@ -1532,6 +1532,36 @@ Tests : `tests/legibility-l5.test.mjs` (treize), `tutorial`, `training`, `interf
 
 **Pensée** : comparer un rythme à « avant » demande de comparer la même chose. Tobin semblait perdre un tiers de ses compétences ; il avait perdu une attaque que l'opérateur a retirée.
 
+## Passe CC26 (suite) — Le rattrapage du combat, temps 2 : ses réponses, construit, recalé, fusionné (2026-12-22)
+
+**Ses réponses** (collection `decisions` de la fiche https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5, « C'est rempli », quatre sur quatre à la recommandation, sans note ; horodatage UTC 2026-12-23 00:31), mot pour mot :
+- **RB-1** « A · Je confirme le retrait, et les cinq phrases changent comme écrit (décision A3) » ;
+- **RB-2** « A · Un joueur qui réagit tard » ;
+- **RB-3** « A · Baisser la vie de tous les combattants (× 0,7), pour revenir aux durées demandées » ;
+- **RB-4** « A · Revoir prix et force, comme dans le tableau ».
+
+**Construit, dans le jeu par défaut** (détail : `briefs/combat-atb-pa.md` § 17.18, `AGENTS.md` « The combat's catch-up »)
+- **[OK] La blessure retirée** (BL-1, BL-3, RB-1) : aucune défaite ne blesse, plus de repos, de soin ni de baume, une blessure d'ancienne sauvegarde lue comme nulle ; blessures des rivaux gardées (BL-2) ; `v2=0` inchangé. Contrats : gameplay § 2, § 4.1, § 5, § 11 et contrat du projet, avec note d'amendement.
+- **[OK] PQ-12, ET-1 à ET-3, L3-9** : ceux du temps 1.
+- **[OK] La course, recalée une fois** (PB-3) avec `hpScale` 2,5 et un planificateur à la main « tardive » (`src/combat/hands.ts`) ; norms de la poule 0,906 à 1,886, tableau ×1,293, finale ×1,602.
+- **[OK] La répétition de maître Corvin** joue la même main tardive et le dit (« en gardant et en esquivant un peu tard »).
+- **[OK] L'arène** dit le mot et le prix au-dessus du rival qui réagit ; le guide le dit.
+- **[OK] L'entraînement** : Corvin à ×1,27 (1,24 avant : le plan gagnait 58 à 76 % ; 44 à 55 % à 1,27).
+
+**Un défaut trouvé par les tests** : dans la relecture de l'arène, un rival qui réagissait coupait sa charge sans que `autoView` la referme : la musique restait en retrait. Corrigé (`case 'react'`).
+
+**Mesures, graines 101 à 200** (titres · demi / finale gagnées · durées poule / tableau / finale), main sans réaction, tardive, à l'heure :
+
+| Joueur | Sans réaction | Tardive | À l'heure |
+|---|---|---|---|
+| Planificateur | 15 % · 42 / 36 · 1:28 / 2:59 / 3:25 | 23 % · 48 / 48 · 1:30 / 3:15 / 3:57 | 60 % · 78 / 77 · 1:25 / 3:15 / 3:39 |
+| Référence | 22 % · 51 / 44 · 1:28 / 3:00 / 3:46 | 36 % · 56 / 64 · 1:30 / 3:24 / 3:50 | 53 % · 69 / 77 · 1:24 / 3:14 / 3:32 |
+| Curieux | 17 % · 43 / 47 · 1:31 / 3:05 / 3:19 | 28 % · 53 / 60 · 1:38 / 3:15 / 3:46 | 50 % · 69 / 77 · 1:35 / 3:37 / 3:51 |
+
+**[?] Limites** : la poule reste sous « environ 2 min » (SL1-2) comme avant le lot ; un joueur qui ne réagit jamais a 15 % de titres, un joueur à l'heure 60 % (les mains sont modélisées : son essai tranche) ; les passants champions ne réagissent pas (aucun taux décidé) ; les six places restent hors du laboratoire et de la répétition ; Rhosk joue moins de compétences qu'avant les points d'action.
+
+**Validation** : `typecheck`, `build`, `npm test` 1196 sur 1196, `art:validate` 0 erreur ; au navigateur `react-proof` en français (64 contrôles, dont un rival qui esquive et un qui pare, capture lue), `modes-proof`, `rivals-flow sand`. Des tests relisaient des graines (curieux, Rhosk, cinématiques) : graines relues, raison écrite dans chaque test ; les états nommés `v2-sand-*` passent de la graine 8 à la 1. Fusion en avance rapide dans `main`, branche supprimée.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1573,7 +1603,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
-- **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), **le contrat de gameplay § 2 et § 11 non modifié avant sa confirmation dans la conversation (BL-1, BL-3)** ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
+- **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
+- **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
 - Les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » : son avis n'est pas donné.
 - Le panache : aussi sur les défaites (aujourd'hui oui) ? plus rare, à partir du second geste ? (CV2)
 - L'ouverture : « Sur le parvis » (le jeu) ou « Au parvis » (sa fiche) ? (OV4)
@@ -1581,11 +1612,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 3. Décidé, pas fait
 
-- **Rattrapage du combat (Passes AL2, CC26)**, avant l'essai de réception (L6) : temps 1 fait sur la branche
-  `claude/combat-rattrapage-f8bd2c`, **non fusionné** (ET-1 à ET-3, PQ-12, L3-9 préparés) ; la fiche https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5
-  attend ses réponses (RB-1 à RB-4). Puis le temps 2 : BL-1 et BL-3 s'il confirme, la course une seule fois, textes, tests, preuve, fusion.
 - **Textes et outils (AL2)** : `ui.wares.blows` et `tut.ch.prepare.body` (l'arme ne donne plus le nombre de coups) ; `interfaces2-proof`,
   `challenge-flow`, `training-flow`, `auto-arena-proof`, les graines de `play-flow`, `curtain-proof`.
+- **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).
 - **Effets** : la couleur la nuit autour de l'effet seulement (VX-1, un essai) ; l'onde de choc après les coups (VX-5, « Plus tard »).
 - **Contrats (A3)** : sortir la phase d'équipe de cette version (AU-05) ; écrire « la génération par le code est la voie du projet » (AU-12,
   E14 / E15). Aucun des deux amendements n'est dans `contracts/`.

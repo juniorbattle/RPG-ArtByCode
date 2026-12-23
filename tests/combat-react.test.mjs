@@ -38,7 +38,7 @@ const strip = (r) => r.log.filter((e) => e.ev !== 'refuse' && e.ev !== 'react').
 // ------------------------------------------------------------------------------------------------------------------------------------ the decisions
 test('the decisions: a guard 1 AP, a dodge 2 AP, a parry in the last 0.4 s, the riposte at half the charge; a parry opens its striker 6 s, a dodge 2.5 s', () => {
   const R = AU.AUTO_RULES;
-  assert.deepEqual(R.reaction, { guard: 1, dodge: 2, parryWin: 0.4, tempo: 0.5 });
+  assert.deepEqual(R.reaction, { guard: 1, dodge: 2, parryWin: 0.4, tempo: 0.5, rival: { parry: 0.2, guard: 0.8, dodge: 0.5 } });
   assert.equal(R.parry.open, 6);
   assert.equal(R.whiff, 2.5);
   assert.equal(R.open.dmg, 1.25);
@@ -252,6 +252,26 @@ test('on the game\'s own duels, no press is the duel of before: the seven rivals
   }
   assert.equal(n, 42);
   assert.ok(reacted > 0, 'some of the presses answered a skill');
+});
+
+test('the rivals answer the skills too (PQ-12 with BN-7, journal Passe CC26): each by its style alone, paying the same points; Ren by the plan never reacts', () => {
+  // the habits as written for each rival: which answers, how often (the sheet of the catch-up lot, measured by tools/auto-rivals.mjs)
+  const want = { vessa: { dodge: 0.45 }, tobin: { dodge: 0.15, guard: 0.1 }, cassius: { parry: 0.3, guard: 0.2 }, orla: { parry: 0.3 }, ilse: { guard: 0.5 }, marek: { guard: 0.35 }, rhosk: { guard: 0.2 } };
+  assert.deepEqual(Object.fromEntries(Object.entries(AD.AUTO_STYLES).map(([id, s]) => [id, s.react])), want);
+  const seen = {};
+  for (const [id, style] of Object.entries(want)) {
+    const ren = AD.autoRen({ ...ST.REN_BASE, hp: 324, atk: 17, def: 15 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: 2, t2: 1, t3: 1, t4: 1, d1: 1, s1: 1 } }, {});
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = AU.autoDuel(ren, AD.autoFoe(id, AD.autoRaceSheet(id, 1, 1)), seed, { log: true });
+      for (const e of r.log.filter((x) => x.ev === 'react')) {
+        assert.equal(e.who, id, `${id}: Ren by the plan presses nothing`);
+        assert.equal(e.cost, AU.AUTO_RULES.reaction[e.how], `${id}: the same price as the player's`);
+        assert.ok(e.how === 'dodge' ? style.dodge : style.guard || style.parry, `${id} never ${e.how}s`);
+        seen[id] = (seen[id] ?? 0) + 1;
+      }
+    }
+  }
+  assert.deepEqual(Object.keys(seen).sort(), Object.keys(want).sort(), 'every rival answers in some duel');
 });
 
 test('the same presses, the same duel: deterministic, and a later press does not change the lines before it', () => {

@@ -270,9 +270,12 @@ export class AutoReplay {
       case 'pay': { s.free = false; if (tell) this.emit({ type: 'pay', who: seat, action: e.act, cost: e.cost ?? 0, pa: s.pa }); break; }
       // a press that could not be paid at the choice (« refus sans effet, avec un signal »): told, nothing changes
       case 'refuse': { if (tell) this.emit({ type: 'refuse', who: seat, action: e.act, pa: e.pa ?? s.pa, cost: e.cost ?? 0, ...(e.how ? { how: e.how, why: e.why } : {}) }); break; }
-      // a reaction (journal Passe CC12): Ren's own action is cut (nothing paid for it), he holds the guard or the dodge until the blow arrives, told once
+      // a reaction (journal Passe CC12), a rival's too (journal Passe CC26): the fighter's own action is cut (nothing paid for it), its charge and its sequence end there, and it
+      // holds the guard or the dodge until the blow arrives, told once
       case 'react': {
-        s.charge = null; s.tier = 0;
+        if (s.charge) { s.charge = null; this.release(seat, tell); }
+        if (s.seq) { s.seq = false; if (tell) this.emit({ type: 'sequenceEnd', who: seat }); }
+        s.tier = 0;
         s.rx = { how: e.how ?? 'guard', until: e.at ?? e.t };
         if (tell) this.emit({ type: 'react', who: seat, how: e.how, parry: !!e.parry, action: e.act, cost: e.cost ?? 0, pa: s.pa, cancel: !!e.cancel });
         break;

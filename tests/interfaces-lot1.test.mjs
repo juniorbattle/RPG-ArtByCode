@@ -171,7 +171,7 @@ test('IA-04: in every place of a game, the grouped list never starts on the time
   // the training ground: five trainings and seven drills are what the place is for, before the people; Wait comes after them
   const { opts } = lines('v2-training-morning'), g = L.groupHere(opts);
   assert.ok(g.do.length >= 5 && g.do.every((o) => ['train', 'drillSkill'].includes(o.action.type)));
-  assert.deepEqual(g.time.map((o) => o.action.type), ['rest', 'wait']);
+  assert.deepEqual(g.time.map((o) => o.action.type), ['wait']);
   assert.ok(g.steal.length >= 5);
 });
 

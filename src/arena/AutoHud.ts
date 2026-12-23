@@ -511,8 +511,9 @@ export class AutoHud {
       else if (e.type === 'refuse' && e.who === 'ren') this.refused(e);
       // a point lost at the cap: the four squares blink once (the operator's L5-2 « A », journal Passe CC25)
       else if (e.type === 'paLost') { const pa = this.el.querySelector(`#ah-${e.who as Seat} .ah-pa`); if (pa) this.restart(pa, 'full'); }
-      // a reaction taken (journal Passe CC12): its name over Ren with what it cost, « Parry! » when the guard is a parry
-      else if (e.type === 'react' && e.who === 'ren') this.float('ren', e.how === 'dodge' ? t.reactDodge : e.parry ? t.reactParry : t.reactGuard, 'ap', -34, `-${t.price(Number(e.cost))}`);
+      // a reaction taken (journal Passe CC12): its name over the fighter who takes it, with what it cost, « Parry! » when the guard is a parry; a rival's too (PQ-12, journal
+      // Passe CC26): the player sees why his blow is guarded, parried or dodged, and that it cost points
+      else if (e.type === 'react') this.float(e.who as Seat, e.how === 'dodge' ? t.reactDodge : e.parry ? t.reactParry : t.reactGuard, 'ap', -34, `-${t.price(Number(e.cost))}`);
       else if (e.type === 'strip') this.float(e.who as Seat, t.stripped, 'ap', -34);
       else if (e.type === 'mark') this.float(e.who as Seat, t.marks[e.role as string] ?? '', 'ap', -34, t.secs(Math.round(Number(e.dur))));
       else if (e.type === 'sap') this.float(e.who as Seat, t.sapped, 'ap', -34, t.secs(Math.round(Number(e.dur))));

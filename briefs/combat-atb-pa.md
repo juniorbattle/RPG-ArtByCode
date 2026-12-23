@@ -1167,3 +1167,11 @@ Préparé et mesuré sur la branche `claude/combat-rattrapage-f8bd2c`, **pas dan
 - **U-68** : un défaut du banc, corrigé (le Ren du calage de la poule ne lançait aucune compétence).
 - **U-67** : à relire sur la course finale (le curieux, visé tardif et vie ×0,7 non mesuré ; 16 / 20 / 41 % à `hpScale` 2,9).
 - Les nombres et les mesures : JOURNAL, Passe CC26.
+
+### 17.18 Le rattrapage, temps 2 : ses réponses et ce qui est construit (22/12/2026, journal Passe CC26)
+
+Fiche `briefs/fiche-rattrapage-combat.html`, quatre sur quatre à la recommandation, sans note : RB-1 « A · Je confirme le retrait, et les cinq phrases changent comme écrit (décision A3) » ;
+RB-2 « A · Un joueur qui réagit tard » ; RB-3 « A · Baisser la vie de tous les combattants (× 0,7), pour revenir aux durées demandées » ; RB-4 « A · Revoir prix et force, comme dans le tableau ».
+
+Construit : ET-1 à ET-3, PQ-12 avec BN-7 et L3-9 (§ 17.17), le retrait de la blessure (BL-1, BL-3), `hpScale` 2,5, la course calée une fois sur un planificateur à la main tardive
+(`src/combat/hands.ts`), la même main dans la répétition de maître Corvin, l'entraînement à × 1,27. Mesures sur les graines 101 à 200 : journal Passe CC26.

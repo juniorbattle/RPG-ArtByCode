@@ -144,7 +144,7 @@ try {
     check(A.lead > 0.05 && A.lead < 0.4, `parry: pressed ${A.lead} s before the blow, inside the 0.4 s zone`);
     check(A.r?.ev === 'react' && A.r.how === 'guard' && A.r.parry === 1 && A.r.cost === 1, `parry: the duel took it as a parry for 1 point (${JSON.stringify(A.r)})`);
     check(A.after.floats.some((f) => f.includes(w.parry)), `parry: the word « ${w.parry} » over Ren (${A.after.floats.join(' | ')})`);
-    check(A.after.guard.includes('held') && !A.after.renCharge, 'parry: the guard control is held and his own charge is cut');
+    check(A.after.guard.includes('held') && !A.after.renCharge, `parry: the guard control is held and his own charge is cut (${JSON.stringify([A.after.guard, A.after.renCharge, A.blow.at, A.at])})`);
     await sleep(Math.max(0, A.lead * 1000) + 500);
     const impact = A.blow.at, evs = await logAt(page, impact - 0.05, impact + 0.3, ['parry', 'hit', 'guarded', 'dodged']);
     check(evs.some((e) => e.ev === 'parry' && e.who === 'ren') && !evs.some((e) => e.who !== 'ren' && ['hit', 'guarded'].includes(e.ev)), 'parry: at the blow a parry, nothing lands');
@@ -202,6 +202,47 @@ try {
     const r = await page.evaluate(() => window.__arena.auto.result.log.find((e) => e.ev === 'refuse' && e.how && e.t > 0.4 && e.t < 3) ?? null), h = await hudNow(page), fl = await floatsSince(page, t0);
     check(r?.ev === 'refuse' && r.how === 'guard' && r.why === 'none', `nothing to answer: refused (${JSON.stringify(r && { ev: r.ev, why: r.why, t: r.t })})`);
     check(fl.some((f) => f.includes(w.why.none)) && h.pa === pa0, `nothing to answer: « ${w.why.none} » over Ren, the points as they were (${pa0} → ${h.pa}; ${fl.join(' | ')})`);
+  }
+
+  // ---- F: the rival answers Ren's skills (PQ-12, journal Passe CC26), each answer watched at its moment: Vessa's dodge in the bout by hand (skills launched until she answers one), Orla's parry on the
+  // arena's own page (her habit; Ren's skills by the plan there)
+  {
+    const rivalAt = async (p2, how, parry) => {
+      const r = await p2.evaluate(([how, parry]) => {
+        const A = window.__arena, hit = () => A.auto.result.log.find((e) => e.ev === 'react' && e.who !== 'ren' && e.how === how && (!parry || e.parry) && e.at > A.auto.t + 0.2);
+        for (let k = 0; k < 300 && !hit() && !A.auto.over; k++) {
+          A.paused = false;
+          if (!(A.auto.fighters.ren.hand && A.press(k % 4, true)) || !hit()) { A.auto.seek(A.auto.t + 0.9); A.onEvents(A.auto.drain()); }
+        }
+        const e = hit(); return e ? { t: e.t, at: e.at, how: e.how, parry: !!e.parry, cost: e.cost, act: e.act, who: e.who } : null;
+      }, [how, parry]);
+      const name = parry ? 'parry' : how;
+      check(!!r, `the opponent answers a skill of Ren's by a ${name} (${JSON.stringify(r)})`);
+      if (!r) return;
+      const t0 = await mark(p2);
+      await jumpTo(p2, r.t - 0.15);
+      await p2.waitForFunction((x) => window.__arena.auto.t >= x + 0.12, { polling: 'raf', timeout: 60000 }, r.t);
+      await p2.evaluate(() => { window.__arena.paused = true; });
+      const word = how === 'dodge' ? w.dodge : parry ? w.parry : w.guard;
+      const where = await p2.evaluate((word) => { const e = [...document.querySelectorAll('#ah-dmg > *')].reverse().find((n) => n.textContent.includes(word)); if (!e) return null; const b = e.getBoundingClientRect(); return { x: +((b.left + b.right) / 2 / innerWidth).toFixed(2), text: e.textContent }; }, word);
+      check(!!where && where.x > 0.5, `the opponent's ${name} at ${r.t} s: « ${word} » over them with what it cost (${JSON.stringify(where)}; ${(await floatsSince(p2, t0)).join(' | ')})`);
+      await p2.screenshot({ path: path.join(outDir, `6-rival-${name}.png`) });
+      await sleep(200);
+      await p2.evaluate(() => { window.__arena.paused = false; });
+      await sleep(Math.max(0, (r.at - r.t) * 1000) + 300);
+      const evs = await logAt(p2, r.at - 0.05, r.at + 0.3, ['parry', 'hit', 'guarded', 'dodged']);
+      check(evs.some((e) => e.ev === (how === 'dodge' ? 'dodged' : parry ? 'parry' : 'guarded')), `the opponent's ${name}: at the blow, ${evs.map((e) => e.who + ' ' + e.ev).join(', ')}`);
+      await p2.screenshot({ path: path.join(outDir, `6-rival-${name}-after.png`) });
+    };
+    let p2 = await openBout(false);
+    await rivalAt(p2, 'dodge', false);
+    await p2.close();
+    p2 = await newPage(false);
+    await p2.goto(`${BASE}?scene=arena&foe=orla&${q}`, { waitUntil: 'load', timeout: 600000 });
+    await p2.waitForFunction('window.__ready === true && window.__arena?.auto', { timeout: 600000 });
+    await sleep(600);
+    await rivalAt(p2, 'guard', true);
+    await p2.close();
   }
 
   // ---- Node plays the same presses

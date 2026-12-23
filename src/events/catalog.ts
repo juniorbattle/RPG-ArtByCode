@@ -124,7 +124,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: 'temple-alms', type: 'faction', about: 'Ilse\'s win fills the Temple\'s purse: free care at the arena.',
     when: { rivalFact: ['ilse', 'beat:'] }, cause: 'Ilse Morrow\'s win, which she gave to the Temple hospital',
-    outcomes: [{ effects: [{ flag: 'free-care', set: true }], text: 'Ilse Morrow gives her purse to the Temple: Sister Anwen will treat any fighter for free.' }],
+    outcomes: [{ effects: [{ flag: 'free-care', set: true }], text: 'Ilse Morrow gives her purse to the Temple: Sister Anwen will treat any fighter for free.', textV2: 'Ilse Morrow gives her purse to the Temple hospital.' }],
   },
   // ---------------------------------------------------------------- personal
   {

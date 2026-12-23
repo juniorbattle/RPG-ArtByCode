@@ -62,7 +62,7 @@ test('L5-2: a point gained lights its square, a point lost at the cap blinks the
     const d = AV.sceneAutoDuel(foe, 1337), rp = new AV.AutoReplay(d.result, { ren: d.ren, marek: d.foe });
     rp.drain();
     while (!rp.over) { rp.step(); for (const e of rp.drain()) if (e.type === 'paLost') told++; }
-    lost += d.result.log.filter((e) => e.lost && e.t < d.result.log.at(-1).t).length;
+    lost += d.result.log.filter((e) => e.lost && e.t <= d.result.log.at(-1).t).length;
   }
   assert.ok(lost > 0, 'a duel loses points at the cap');
   assert.ok(told > 0 && told <= lost, `paLost told (${told} of ${lost} lines)`);

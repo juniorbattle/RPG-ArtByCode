@@ -32,7 +32,9 @@ const duel = (a, b, seed, rr, o = {}) => AU.autoDuel(a, b, seed, { rules: rr, lo
 test('GE-1 / GE-2 / GE-3 and GC-1 / GC-3: six states and their numbers, a state never ends a duel; the decisions quoted where they are built', () => {
   assert.deepEqual(AU.AUTO_STATE_IDS, ['poison', 'burn', 'blind', 'bleed', 'curse', 'paralysis']);
   // (the four of the first sheet, then the short sheet's curse and paralysis; the weakness, GC-2 « L’écarter », has no rule left)
-  assert.deepEqual(AU.AUTO_RULES.states, { poison: { dur: 10, max: 3, pct: 0.0011, tick: 1 }, burn: { dur: 6, max: 1, pct: 0.0033, tick: 1 }, blind: { dur: 6, max: 1, miss: 0.35 }, bleed: { dur: 10, max: 2, pct: 0.01 }, curse: { dur: 8, max: 1, k: 0.25 }, paralysis: { dur: 8, max: 1, chance: 0.3, freeze: 1.5 }, lethal: false });
+  // the lengths of the operator's ET-1 (20 s the poison, the bleeding, the curse and the paralysis, 15 s the burn and the blindness) and the chances of ET-2 that keep each state's weight in a duel
+  // (journal Passe CC26)
+  assert.deepEqual(AU.AUTO_RULES.states, { poison: { dur: 20, max: 3, pct: 0.0011, tick: 1 }, burn: { dur: 15, max: 1, pct: 0.0033, tick: 1 }, blind: { dur: 15, max: 1, miss: 0.35 }, bleed: { dur: 20, max: 2, pct: 0.01 }, curse: { dur: 20, max: 1, k: 0.25 }, paralysis: { dur: 20, max: 1, chance: 0.3, freeze: 1.5 }, lethal: false });
   assert.ok(!('weakness' in AU.AUTO_RULES.states) && !('AUTO_STATE_CANDIDATES' in AU), 'the weakness is set aside');
   const sheet2 = 'https://claude.ai/artifact/VojskHCbRGGbZQSdEaGaoq'; for (const w of [sheet2, 'GC-1 « L’adopter »', 'GC-3 « L’adopter »', 'GC-2 « L’écarter »', 'GC-4 « Des familles d’armes seulement »']) assert.ok(joined('src/combat/auto.ts').includes(w), `auto.ts: ${w}`);
   for (const [f, words] of [['src/combat/auto.ts', ['GE-1 « Ces quatre »', 'GE-2 « Ces nombres »', 'GE-3 « Un état n’achève pas »', SHEET]], ['src/combat/autoData.ts', ['GE-4 « Ces familles, avec une contrepartie »', 'GE-5 « Ces quatre signatures »', 'GE-6 « Ces porteurs et ces résistances »', 'GE-7 « Ces sept familles »', 'GE-12 « Ainsi »', SHEET]]]) {
@@ -41,7 +43,7 @@ test('GE-1 / GE-2 / GE-3 and GC-1 / GC-3: six states and their numbers, a state 
 });
 
 test('GE-4 / GE-7 / GE-12 and EQ-2 / EQ-3: the weapon families and their counterpart, the armours and the accessories, made pieces by workstream 5', () => {
-  assert.deepEqual(AD.STATE_WEAPON_FAMILIES, { venom: { state: 'poison', chance: 0.12 }, ember: { state: 'burn', chance: 0.08, on: 'any' }, glare: { state: 'blind', chance: 0.15 }, serrated: { state: 'bleed', chance: 0.12 }, hex: { state: 'curse', chance: 0.4 }, numb: { state: 'paralysis', chance: 0.4 } });
+  assert.deepEqual(AD.STATE_WEAPON_FAMILIES, { venom: { state: 'poison', chance: 0.07 }, ember: { state: 'burn', chance: 0.03, on: 'any' }, glare: { state: 'blind', chance: 0.07 }, serrated: { state: 'bleed', chance: 0.06 }, hex: { state: 'curse', chance: 0.18 }, numb: { state: 'paralysis', chance: 0.1 } });
   assert.equal(AD.STATE_WEAPON_COUNTERPART, -2);
   // (GC-4 « Des familles d’armes seulement »: no rival carries the curse or the paralysis, no armour or accessory keeps them off)
   for (const [id, st] of Object.entries(AD.AUTO_STYLES)) assert.ok(!['curse', 'paralysis'].includes(st.inflict?.state) && !('curse' in (st.resist ?? {})) && !('paralysis' in (st.resist ?? {})), `${id} carries and resists neither`);
@@ -73,8 +75,8 @@ test('GE-4 / GE-7 / GE-12 and EQ-2 / EQ-3: the weapon families and their counter
 });
 
 test('GE-5 / GE-6: the four signatures carry their state, the rivals\' weapons and resistances; a generic fighter takes its rival\'s', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(AD.AUTO_SKILL_STATES).filter(([id]) => !id.startsWith('q_'))), { m_ironfall: { state: 'burn', chance: 1, on: 'any', dur: 1.5 }, m_smite: { state: 'blind', chance: 1, dur: 1.5 }, m_cleave: { state: 'bleed', chance: 1 }, m_riposte: { state: 'poison', chance: 1, dose: 2 } });
-  const want = { vessa: [{ state: 'bleed', chance: 0.04 }, undefined], tobin: [{ state: 'blind', chance: 0.05 }, { blind: 0.5 }], cassius: [{ state: 'poison', chance: 0.06 }, { poison: 1 }], orla: [undefined, { bleed: 0.5 }], ilse: [undefined, { blind: 1 }], marek: [{ state: 'burn', chance: 0.08, on: 'any' }, { burn: 1 }], rhosk: [undefined, { bleed: 1 }] };
+  assert.deepEqual(Object.fromEntries(Object.entries(AD.AUTO_SKILL_STATES).filter(([id]) => !id.startsWith('q_'))), { m_ironfall: { state: 'burn', chance: 0.5, on: 'any' }, m_smite: { state: 'blind', chance: 0.5 }, m_cleave: { state: 'bleed', chance: 0.5 }, m_riposte: { state: 'poison', chance: 0.5, dose: 2 } });
+  const want = { vessa: [{ state: 'bleed', chance: 0.02 }, undefined], tobin: [{ state: 'blind', chance: 0.02 }, { blind: 0.5 }], cassius: [{ state: 'poison', chance: 0.03 }, { poison: 1 }], orla: [undefined, { bleed: 0.5 }], ilse: [undefined, { blind: 1 }], marek: [{ state: 'burn', chance: 0.03, on: 'any' }, { burn: 1 }], rhosk: [undefined, { bleed: 1 }] };
   for (const [id, [inf, res]] of Object.entries(want)) {
     assert.deepEqual([AD.AUTO_STYLES[id].inflict, AD.AUTO_STYLES[id].resist], [inf, res], id);
     const f = AD.autoFoe(id, AD.autoRaceSheet(id, 0, 0), { stage: 0 });
@@ -267,9 +269,9 @@ test('the words of the harmful states in both languages, every slot filled; the 
 test('GC-1: a curse lowers the cursed fighter’s Attack by a quarter for 8 s, its blows read from that Attack; a new curse renews the length, no doses', () => {
   const S = AU.AUTO_RULES.states.curse, base = 10000, low = Math.round(base * (2 * (10 * (1 - S.k))) / (10 * (1 - S.k) + 10));
   const hurt = (r) => r.log.filter((e) => e.who === 'b' && e.ev === 'hit');
-  // one curse at about 20.9 s (the foe's blows never meet it: they leave at x.19, it lands at 20.87): the foe's damage before, during (8 s) and after
-  const ren = fighter({ light: A({ charge: 20.5, power: 1, inflict: { state: 'curse', chance: 1 } }) }), foe = dummy({ hp: 1e9, light: A({ charge: 1, power: base }) });
-  const r = duel(ren, foe, 5, rules({ maxT: 38 })), af = r.log.filter((e) => e.ev === 'afflict');
+  // one curse at about 40.9 s (the foe's blows never meet it): the foe's damage before, during (20 s) and after
+  const ren = fighter({ light: A({ charge: 40.5, power: 1, inflict: { state: 'curse', chance: 1 } }) }), foe = dummy({ hp: 1e9, light: A({ charge: 1, power: base }) });
+  const r = duel(ren, foe, 5, rules({ maxT: 75 })), af = r.log.filter((e) => e.ev === 'afflict');
   assert.equal(af.length, 1); assert.deepEqual([af[0].state, af[0].dose, af[0].len], ['curse', 1, S.dur]);
   const t0 = af[0].t, hits = hurt(r); assert.ok(hits.length > 20);
   for (const e of hits) assert.equal(e.dmg, e.t > t0 && e.t < t0 + S.dur ? low : base, `a blow at ${e.t}`);
@@ -282,7 +284,7 @@ test('GC-1: a curse lowers the cursed fighter’s Attack by a quarter for 8 s, i
   assert.equal(r.sn[0].afflicted.curse, 1, 'the count');
 });
 
-test('GC-3: a paralysed fighter’s started actions freeze three times in ten for 1.5 s inside the 8 s, nothing outside it; it neither guards nor dodges while frozen; a frozen action starts after the freeze', () => {
+test('GC-3: a paralysed fighter’s started actions freeze three times in ten for 1.5 s inside the 20 s, nothing outside it; it neither guards nor dodges while frozen; a frozen action starts after the freeze', () => {
   const S = AU.AUTO_RULES.states.paralysis;
   let frozen = 0, started = 0, early = 0, outside = 0;
   for (let seed = 1; seed <= 20; seed++) {
@@ -296,8 +298,8 @@ test('GC-3: a paralysed fighter’s started actions freeze three times in ten fo
   }
   assert.equal(early, 0, 'a frozen action starts at least 1.5 s later'); assert.equal(outside, 0, 'no freeze before the first paralysis');
   assert.ok(frozen + started > 400 && Math.abs(frozen / (frozen + started) - S.chance) < 0.05, `${frozen} frozen of ${frozen + started} actions started under it (30 %)`);
-  // outside its length nothing freezes: one paralysis at 20.9 s, the foe's actions before and after it
-  const one = duel(fighter({ light: A({ charge: 20.5, power: 1, inflict: { state: 'paralysis', chance: 1 } }) }), dummy({ hp: 1e9, light: A({ charge: 1, power: 10 }) }), 5, rules({ maxT: 60 }));
+  // outside its length nothing freezes: one paralysis at 40.9 s, the foe's actions before and after it
+  const one = duel(fighter({ light: A({ charge: 40.5, power: 1, inflict: { state: 'paralysis', chance: 1 } }) }), dummy({ hp: 1e9, light: A({ charge: 1, power: 10 }) }), 5, rules({ maxT: 75 }));
   const t0 = one.log.find((e) => e.ev === 'afflict').t;
   for (const e of one.log.filter((x) => x.ev === 'freeze')) assert.ok(e.t > t0 && e.t < t0 + S.dur, `a freeze at ${e.t}`);
   // no guard and no dodge while frozen: a foe that dodges half of the blows and guards every other one when it can (a guarded hit still paralyses: `on` 'any'),
@@ -308,6 +310,8 @@ test('GC-3: a paralysed fighter’s started actions freeze three times in ten fo
     const ren = fighter({ light: A({ charge: 1, power: 1, inflict: { state: 'paralysis', chance: 1, on: 'any' } }) }), foe = dummy({ hp: 1e9, def: 10, light: A({ charge: 1, power: 10 }) });
     const r = duel(ren, foe, seed, R), wins = r.log.filter((e) => e.ev === 'freeze' && e.who === 'b').map((e) => [e.t, e.t + S.freeze]);
     for (const e of r.log) if (e.who === 'a' && (e.ev === 'hit' || e.ev === 'guarded' || e.ev === 'dodged')) {
+      // (a blow at the very instant a freeze starts or ends is on neither side)
+      if (wins.some(([a, b]) => Math.abs(e.t - a) < 1e-6 || Math.abs(e.t - b) < 1e-6)) continue;
       const inside = wins.some(([a, b]) => e.t > a && e.t < b);
       if (inside) { inWin++; if (e.ev === 'hit') inHit++; } else { outAll++; if (e.ev === 'hit') outHit++; }
     }

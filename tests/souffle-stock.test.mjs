@@ -12,9 +12,9 @@ const AD = await load('/src/combat/autoData.ts');
 
 test('NK-21 and NK-22: the Powder and the Numbing Touch last 12 s, the Hex 14 s since the operator\'s L3-5 « −100 % et 14 s » (journal Passe CC14); the Thorn Guard stays at 15 s', () => {
   const len = (id) => AD.autoEffectLen(AD.autoSkill(id, 1));
-  assert.deepEqual([len('q_dust'), len('q_hex'), len('q_palsy')], [12, 14, 12], 'NK-21: no spell over 12 s but the Hex, whom L3-5 gave 14 s');
+  assert.deepEqual([len('q_dust'), len('q_hex'), len('q_palsy')], [15, 15, 15], 'ET-3: the three spells at 15 s (it replaces NK-21\'s 12 s and L3-5\'s 14 s, journal Passe CC26)');
   const S = AD.AUTO_SKILL_STATES;
-  assert.deepEqual([S.q_hex.mul, S.q_palsy.mul, S.q_dust.mul], [4, 2, 1.4], 'the strengths of NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % », the Hex raised again to −100 % by L3-5, the Powder as it was');
+  assert.deepEqual([S.q_hex.mul, S.q_palsy.mul, S.q_dust.mul], [3.8, 1.75, 1.4], 'the strengths set again with the longer lengths (ET-3): the Hex −95 %, the Numbing Touch 52 %, the Powder as it was');
   assert.equal(len('q_thorns'), 15, 'NK-22 « Garder 15 s, comme mesuré »');
 });
 

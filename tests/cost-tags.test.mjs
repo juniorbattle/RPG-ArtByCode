@@ -15,17 +15,18 @@ const { costTag } = await load('/src/ui/townUi.ts');
 const LIST = { whetstone: 8, salve: 10, 'imported-blade': 30 };
 // the version 2's catalogue as the operator's chantier 5 made it (the sheet https://claude.ai/artifact/Eg4nNbYLtAaCfngnEKZLGs, EQ-1 to EQ-9, journal Passe GP5-2), written out: the list
 // prices of the shops' pieces, the pieces of the end of the tournament (EQ-5: dear, from day 6, their price fixed), the places each is sold at (EQ-9: seven at two places), the
+// (the weapons' prices revised with the states' lengths: the operator's RB-4, journal Passe CC26; the salve no longer sold: BL-3)
 // stage of the tournament in the prices (EQ-7: the shops' pieces ×1.15 from day 6, ×1.3 from day 9) and the two shortages (EQ-8)
 const LISTV2 = {
-  'imported-blade': 24, 'duelist-sabre': 50, 'padded-jack': 14, 'mail-shirt': 40, 'dock-leathers': 30, 'lucky-ribbon': 10, 'iron-ring': 32, 'swift-boots': 24, 'fervour-charm': 12, 'docker-wrap': 12, whetstone: 8, salve: 10,
-  'viper-blade': 26, 'serrated-cutlass': 30, 'ember-sword': 30, 'mirror-blade': 30, 'hex-falchion': 30, 'torpor-rapier': 30,
+  'imported-blade': 24, 'duelist-sabre': 50, 'padded-jack': 14, 'mail-shirt': 40, 'dock-leathers': 30, 'lucky-ribbon': 10, 'iron-ring': 32, 'swift-boots': 24, 'fervour-charm': 12, 'docker-wrap': 12, whetstone: 8,
+  'viper-blade': 26, 'serrated-cutlass': 34, 'ember-sword': 26, 'mirror-blade': 30, 'hex-falchion': 26, 'torpor-rapier': 50,
   'bezoar-stone': 16, 'salamander-charm': 18, 'wayfarer-hood': 18, 'field-tourniquet': 18,
   'caravan-greatblade': 90, 'tournament-plate': 100, 'masters-sash': 85, 'champion-laurel': 80,
 };
 const LIST_PASSERS = { 'river-pearl': 30, 'knight-hauberk': 60, 'pilgrim-medal': 14, 'mender-gloves': 22, 'courier-boots': 12, 'minstrel-charm': 12, 'sergeant-gorget': 14, 'hostler-leathers': 18 };
 const END = ['caravan-greatblade', 'tournament-plate', 'masters-sash', 'champion-laurel'];
 const SOLD = {
-  mara: ['whetstone', 'salve', 'imported-blade', 'viper-blade', 'serrated-cutlass', 'padded-jack', 'dock-leathers', 'docker-wrap', 'field-tourniquet', 'caravan-greatblade'],
+  mara: ['whetstone', 'imported-blade', 'viper-blade', 'serrated-cutlass', 'padded-jack', 'dock-leathers', 'docker-wrap', 'field-tourniquet', 'caravan-greatblade'],
   armourer: ['padded-jack', 'mail-shirt', 'iron-ring', 'salamander-charm', 'wayfarer-hood', 'tournament-plate'],
   master: ['imported-blade', 'duelist-sabre', 'serrated-cutlass', 'ember-sword', 'mirror-blade', 'hex-falchion', 'torpor-rapier', 'swift-boots', 'wayfarer-hood', 'masters-sash'],
   trinkets: ['lucky-ribbon', 'fervour-charm', 'docker-wrap', 'iron-ring', 'bezoar-stone', 'salamander-charm', 'champion-laurel'],

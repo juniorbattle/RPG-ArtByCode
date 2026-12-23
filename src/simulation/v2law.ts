@@ -149,11 +149,6 @@ export function applyReprisal(s: GameState, o: DuelOutcome, emit: Emit): void {
   s.player.coins -= fine; for (const t of back) { giveBack(s, t.item); t.settled = true; }
   add(s, by, 10);
   emit({ kind: 'consequence', id: 'reprisal:lost', cause: tx('v2.reprisal.cause', { name: victimName(by) }), visible: true, text: tx(back.length ? 'v2.reprisal.lostBack' : 'v2.reprisal.lost', { muscle, name: victimName(by), fine, items: names(back.map((t) => t.item)) }) });
-  // a K.O. by an ultimate wounds (RC-2, journal Passe CC11)
-  if (o.finisher === 'ultimate') {
-    s.player.injury = Math.min(2, s.player.injury + 1);
-    emit({ kind: 'consequence', id: 'player-injured', cause: tx('v2.reprisal.cause', { name: victimName(by) }), visible: true, text: tx('duel.injured') });
-  }
 }
 
 /** the muscle is there to be met (its place and hour: the quay at night) */

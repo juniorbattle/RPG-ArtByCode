@@ -10,12 +10,17 @@
 > - **Amendement du 2026-10-25** (journal, Passe CB1 ; décision A3 de l'opérateur, choix CB-8 « Amender maintenant, ces trois phrases ») : au
 >   § 1, « 1. combat tour par tour ; » devient « 1. combat en « tour par tour dynamique » (contrat projet § 6.1) ; ». Le reste du texte est
 >   inchangé.
+> - **Amendement du 2026-12-22** (journal, Passe CC26 ; décision A3 de l'opérateur, carte RB-1 de la fiche https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5,
+>   mot pour mot : « Je confirme le retrait, et les cinq phrases changent comme écrit (décision A3) », après sa réponse du 21/12 à BL-1 « A · La retirer : plus aucune blessure du joueur ») : au § 2, « Résultats et
+>   blessures » devient « Résultats (et blessures des concurrents) » ; au § 4.1, « soin » est retiré ; au § 5, « résilience (soin, repos, protection
+>   contre sabotage) » devient « résilience (protection contre les états et contre le sabotage) » ; au § 11, « blessure → soin, repos ou nouvelle
+>   composition » devient « blessure d'un concurrent → concurrent affaibli ou nouvelle composition ». Le reste du texte est inchangé.
 
 (Version 1.0, 2026-10-02, contrat maître de gameplay ; subordonné à PROJECT_MASTER_CONTRACT.md, supérieur aux contrats de tâche gameplay)
 
 1. Finalité — Le gameplay doit faire ressentir une compétition qui dépasse l'arène. Le joueur commence seul, participe à des duels officiels, se construit une réputation, découvre la ville, rencontre des alliés potentiels, puis développe progressivement un roster capable d'affronter les formats collectifs des phases avancées. Le jeu repose sur cinq systèmes indissociables : 1. combat en « tour par tour dynamique » (contrat projet § 6.1) ; 2. préparation sous contrainte de temps ; 3. exploration d'une ville dynamique ; 4. relations et recrutement ; 5. conséquences persistantes. Aucun de ces systèmes ne doit devenir un mini-jeu isolé sans impact sur les autres.
 
-2. Boucle de jeu canonique — Prochaine échéance du tournoi → Informations sur le rival / la situation → Choix d'un quartier et d'une activité → Préparation / quête / enquête / relation / économie → Événement ou conséquence → Combat officiel → Résultats et blessures → Réaction de la ville et des concurrents → Nouvelle échéance. La boucle doit être compréhensible dès les premières heures et gagner en complexité à mesure que le joueur recrute.
+2. Boucle de jeu canonique — Prochaine échéance du tournoi → Informations sur le rival / la situation → Choix d'un quartier et d'une activité → Préparation / quête / enquête / relation / économie → Événement ou conséquence → Combat officiel → Résultats (et blessures des concurrents) → Réaction de la ville et des concurrents → Nouvelle échéance. La boucle doit être compréhensible dès les premières heures et gagner en complexité à mesure que le joueur recrute.
 
 3. Progression en trois âges —
 
@@ -27,11 +32,11 @@
 
 4. Temps comme ressource — La baseline de décision conserve trois grands créneaux : matin ; après-midi ; soirée/nuit. Une action significative peut consommer un créneau. La navigation locale, la consultation d'informations ou les interactions mineures ne doivent pas être taxées arbitrairement.
 
-4.1 Activités pouvant consommer du temps : entraînement ; soin ; amélioration d'équipement ; quête structurée ; enquête ; espionnage ; recrutement ; rendez-vous ; événement de festival ; combat officiel.
+4.1 Activités pouvant consommer du temps : entraînement ; amélioration d'équipement ; quête structurée ; enquête ; espionnage ; recrutement ; rendez-vous ; événement de festival ; combat officiel.
 
 4.2 Principe anti-frustration : le temps crée des arbitrages macro. Il ne doit pas punir l'exploration curieuse à chaque rue traversée.
 
-5. Préparation — La préparation doit offrir des décisions qualitativement différentes : puissance immédiate (équipement, consommables, entraînement ciblé) ; résilience (soin, repos, protection contre sabotage) ; information (observer un rival, enquêter, acheter une rumeur) ; relation (aider une recrue, un marchand, une faction) ; investissement (débloquer un service, améliorer un atelier, ouvrir un raccourci) ; opportunité (participer à un challenge urbain ou un événement rare). Chaque activité importante doit modifier un état réel.
+5. Préparation — La préparation doit offrir des décisions qualitativement différentes : puissance immédiate (équipement, consommables, entraînement ciblé) ; résilience (protection contre les états et contre le sabotage) ; information (observer un rival, enquêter, acheter une rumeur) ; relation (aider une recrue, un marchand, une faction) ; investissement (débloquer un service, améliorer un atelier, ouvrir un raccourci) ; opportunité (participer à un challenge urbain ou un événement rare). Chaque activité importante doit modifier un état réel.
 
 6. Exploration — La ville est un espace de décision, pas un simple menu. Chaque quartier doit offrir : une identité visuelle ; une fonction systémique ; des opportunités propres ; des risques propres ; un profil jour/nuit ; au moins une raison de revenir plus tard. Le déplacement et la verticalité doivent créer une sensation de grandeur sans exiger un monde ouvert surdimensionné.
 
@@ -45,7 +50,7 @@
 
 10. Économie — L'économie doit soutenir la préparation sans devenir une simulation financière lourde. Elle peut varier selon : quartier ; étape du tournoi ; pénuries ; réputation ; relations ; événements ; jour/nuit. La fermeture ou perte d'un service doit créer une alternative conçue, jamais un cul-de-sac.
 
-11. Échec — L'échec doit produire une nouvelle situation. Exemples : blessure → soin, repos ou nouvelle composition ; quête ratée → coût économique ou faction renforcée ; sabotage subi → enquête ou voie alternative ; défaite non éliminatoire → réputation modifiée, rival renforcé. La campagne ne doit pas devenir mathématiquement perdue après une seule erreur.
+11. Échec — L'échec doit produire une nouvelle situation. Exemples : blessure d’un concurrent → concurrent affaibli ou nouvelle composition ; quête ratée → coût économique ou faction renforcée ; sabotage subi → enquête ou voie alternative ; défaite non éliminatoire → réputation modifiée, rival renforcé. La campagne ne doit pas devenir mathématiquement perdue après une seule erreur.
 
 12. Déterminisme et simulation — Les règles importantes doivent pouvoir être exécutées headless. Les entrées de simulation doivent inclure : état courant ; action du joueur ; seed RNG ; configuration de contenu. Les résultats doivent être reproductibles lors des tests.
 

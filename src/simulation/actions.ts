@@ -103,7 +103,8 @@ const BASE: Table = {
     },
   },
   rest: {
-    list: () => [{ type: 'rest' }],
+    // today's game only: a version 2 game has no wound to rest off (BL-3 « A · Les retirer », journal Passe CC26)
+    list: (st) => (isV2(st) ? [] : [{ type: 'rest' }]),
     label: () => tx('rest.label'),
     cost: () => 1,
     check: (st) => (st.player.injury > 0 ? null : tx('rest.notHurt')),

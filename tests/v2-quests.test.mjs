@@ -248,7 +248,7 @@ test('Q-05: « se battre » — the event fight is the bout on the sand of chant
   assert.equal(ENC.encounterOf(f), null); assert.deepEqual({ who: f.v2.challenge.who, kind: f.v2.challenge.kind }, { who: 'vane', kind: 'encounter' });
   const won = result(f, outcome('player')); assert.equal(won.player.coins, c0, 'the 5 coins back'); assert.notEqual(won.slot, s.slot, 'the fight took the slot');
   const lost = result(f, outcome('opponent')); assert.equal(lost.player.coins, c0 - 10, 'the 5 coins taken again');
-  const wounded = result(f, outcome('opponent', 'ultimate')); assert.equal(wounded.player.injury, s.player.injury + 1, 'a knock-down by an ultimate wounds as every town duel (RC-2)');
+  const wounded = result(f, outcome('opponent', 'ultimate')); assert.equal(wounded.player.injury, 0, 'no knock-down wounds, an ultimate\'s included (BL-1, journal Passe CC26)');
   const off = act(f, { type: 'cancelChallenge' }); assert.equal(off.v2.challenge, undefined); assert.equal(ENC.encounterOf(off), 'sharps', 'the answer waits again');
   // the cutpurse: Wick Sallow, 4 coins
   const q = ripe(at(v2(), 'district', 'afternoon', 1)), q0 = q.player.coins;

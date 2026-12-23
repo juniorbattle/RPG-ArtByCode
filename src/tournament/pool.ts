@@ -172,11 +172,9 @@ export function applyPlayerDuel(s: GameState, o: DuelOutcome, emit: Emit): void 
     c.reputation = clamp(c.reputation + 5);
     if (!c.knownFacts.includes('beat:player')) c.knownFacts.push('beat:player');
   }
-  // an injury: knocked down by a heavy blow, or a win paid for with nearly all one's health (GAMEPLAY § 11: the failure opens answers); in a
-  // version 2 game the knock-down alone (the operator's V2B1-1 « A. K.O. par un coup puissant », journal Passe V2B1): the charge is paid in
-  // health, and a win never wounds
-  // (the operator's RC-2 « Un K.O. par un ultime blesse », journal Passe CC11, replaces it for a version 2 game: a K.O. by an ultimate wounds, a critical hit alone does not)
-  const hurt = (!won && o.finisher === (isV2(s) ? 'ultimate' : 'heavy')) || (!isV2(s) && won && o.playerHp / o.playerMaxHp < 0.15);
+  // today's game only: an injury, knocked down by a heavy blow, or a win paid for with nearly all one's health. A version 2 game never wounds the player (the
+  // operator's BL-1 « A · La retirer : plus aucune blessure du joueur », confirmed on RB-1, journal Passe CC26; it replaces V2B1-1 and RC-2)
+  const hurt = !isV2(s) && ((!won && o.finisher === 'heavy') || (won && o.playerHp / o.playerMaxHp < 0.15));
   if (hurt) P.injury = Math.min(2, P.injury + 1);
   // Master Corvin's note of the bout (lot 3 of « La Brute »), outside the fingerprint
   if (s.v2) keepOutcomeNote(s, o, 'bout');

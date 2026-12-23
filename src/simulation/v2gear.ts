@@ -20,10 +20,9 @@ import { draughtHp, QUEST } from './v2questData';
  *  reputation, the keeper's goodwill, the events (the steel shortage) and the hour, « sans simulation financière lourde » (GAMEPLAY § 10).
  *  Mara's shop of today is this system's general store in a version 2 game; the forge's Wyrmsteel temper is the weapon's first tier. Pure. */
 
-/** a level of wound takes this share of the health in a bout; a training session gives TRAIN_POINT to the stat chosen (the operator's DB7-3 « +1 à la stat choisie »,
+/** a training session gives TRAIN_POINT to the stat chosen (the operator's DB7-3 « +1 à la stat choisie »,
  *  journal Passe DB8; +5 % damage before), TRAIN_HP to health (DB11-5), up to TRAIN_MAX sessions before a bout (read by the guide too, journal Passe TU3); the gain stays after
  *  the bout, up to TRAIN_STAT_CAP a stat (the operator's QT-3, journal Passe CC21) */
-export const INJURY_HP = 0.2;
 export { TRAIN_MAX, trainedStats, trainedKept, trainedCounts, trainRoom, trainedGain, trainSummary, foldTraining, trainCapRefusal, trainFigures, TRAIN_STAT_NAME } from './v2train';
 export const START_GEAR: V2Gear = { weapon: 'training-sword', tier: 0, armour: null, acc: [null, null], bag: [] };
 
@@ -63,8 +62,7 @@ export function wornFx(s: GameState): Required<GearFx> {
 }
 
 /** Ren's stats in a version 2 game's next bout (the operator's DB7 sheet, decisions A3, journal Passe DB8; src/combat/stats.ts): his base, the
- *  vigour of his wins (DB7-4 « +12 PV par victoire »), the gear in points (DB7-2), the whetstone, the training sessions (DB7-3); an injury is a share
- *  of the health on top (v2Mods) */
+ *  vigour of his wins (DB7-4 « +12 PV par victoire »), the gear in points (DB7-2), the whetstone, the training sessions (DB7-3) */
 export function v2Stats(s: GameState): FighterStats {
   const fx = wornFx(s), st: FighterStats = { ...REN_BASE };
   st.hp += VIGOUR_HP * (s.v2?.wins ?? 0) + fx.hp + draughtHp(s);
@@ -78,23 +76,23 @@ export function v2Stats(s: GameState): FighterStats {
 }
 
 /** where Ren's health in his next bout comes from (the operator's DB11-5 « Le dire partout », journal Passe DB13: the match sheet says it): his start, his
- *  vigour (VIGOUR_HP a bout won), his gear, his training sessions given to health, and what a wound takes; `total` is the bout's health (v2Stats × v2Mods) */
+ *  vigour (VIGOUR_HP a bout won), his gear, his training sessions given to health; `total` is the bout's health (v2Stats × v2Mods) */
 /** `draught`: Sister Anwen's draught waiting for the next bout or challenge (the town's quests, Q-03 « Ainsi : +45 de santé, une fois », journal Passe QE2) */
-export function healthParts(s: GameState): { base: number; vigour: number; gear: number; train: number; draught: number; wound: number; total: number } {
-  const st = v2Stats(s), share = 1 - INJURY_HP * s.player.injury, total = Math.max(1, Math.round(st.hp * share));
+export function healthParts(s: GameState): { base: number; vigour: number; gear: number; train: number; draught: number; total: number } {
+  const st = v2Stats(s), total = Math.max(1, Math.round(st.hp));
   return {
     base: REN_BASE.hp, vigour: VIGOUR_HP * (s.v2?.wins ?? 0), gear: wornFx(s).hp,
-    train: trainedGain(s, 'hp'), draught: draughtHp(s), wound: Math.round(st.hp) - total, total,
+    train: trainedGain(s, 'hp'), draught: draughtHp(s), total,
   };
 }
 
-/** what a version 2 player's state changes in a duel on top of his stats (v2Stats): the injury's share of his health, the AP of his gear and of a
+/** what a version 2 player's state changes in a duel on top of his stats (v2Stats): the AP of his gear and of a
  *  friend, the night's tampering, the effects' duration; `damage`, `gauge` and `charge` are in his stats since DB7-2 (1 here) */
 export function v2Mods(s: GameState): Mods & { taken: number; gauge: number; charge: number; effect: number; stats: FighterStats } {
   const fx = wornFx(s);
   return {
     stats: v2Stats(s),
-    hp: +(1 - INJURY_HP * s.player.injury).toFixed(4), damage: 1, ap: fx.ap + allyAp(s),
+    hp: 1, damage: 1, ap: fx.ap + allyAp(s),
     // the gear tampered with in the night (lot V7, the event v2-gear-tamper): 15 % more damage taken that day, unless Hilde checked it
     taken: s.flags[`tampered:${s.day}`] && !s.flags[`checked:${s.day}`] ? 1.15 : 1, gauge: 1, charge: 1, effect: +fx.effect.toFixed(4),
   };
@@ -170,7 +168,6 @@ export function removeWorn(s: GameState, place: WornPlace): string {
  *  Bram's; since EQ-11 the tiers stay with the hand whatever the swap, the plain purchase wields it, shopBuy) */
 export function receive(s: GameState, item: string): void {
   const d = GEAR[item];
-  if (item === 'salve') { s.player.injury = Math.max(0, s.player.injury - 1); return; }
   if (item === 'whetstone') { s.player.items.push('whetstone'); return; }
   const g = gearOf(s);
   if (d.slot === 'weapon') { if (g.weapon) g.bag.push(item); else g.weapon = item; }
@@ -239,7 +236,6 @@ export const V2_GEAR_ACTIONS: { [K in V2GearAction['type']]: ActionDef<Extract<V
       const o = shopOpen(s, a.shop); if (o) return o;
       if (d.slot !== 'consumable' && has(s, a.item)) return tx('v2.shop.owned');
       if (a.item === 'whetstone' && s.player.items.includes('whetstone')) return tx('buy.haveStone');
-      if (a.item === 'salve' && s.player.injury === 0) return tx('buy.notHurt');
       return s.player.coins < shopPrice(s, a.shop, a.item) ? tx('buy.poor') : null;
     },
     apply: (s, a, _r, emit) => {

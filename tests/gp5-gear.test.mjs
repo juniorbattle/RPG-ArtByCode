@@ -36,9 +36,9 @@ const LOSS = { winner: 'opponent', playerHp: 0, playerMaxHp: 300, opponentHp: 10
 const SHEET = {
   // weapons: the imported blade at 24, the sabre at 50 with Attack 5 (EQ-4), the six of the harmful states at 26-30 (EQ-2: the blade less 2 Attack), the caravan's greatblade
   'imported-blade': ['weapon', 24, ['mara', 'master'], 0, { atk: 4 }], 'duelist-sabre': ['weapon', 50, ['master'], 0, { atk: 5, viv: 2 }],
-  'viper-blade': ['weapon', 26, ['mara'], 0, { atk: 2 }], 'serrated-cutlass': ['weapon', 30, ['mara', 'master'], 0, { atk: 2 }], 'ember-sword': ['weapon', 30, ['master'], 0, { atk: 2 }],
-  'mirror-blade': ['weapon', 30, ['master'], 0, { atk: 2 }], 'hex-falchion': ['weapon', 30, ['master'], 0, { atk: 2 }], 'torpor-rapier': ['weapon', 30, ['master'], 0, { atk: 2 }],
-  'caravan-greatblade': ['weapon', 90, ['mara'], 6, { atk: 10 }],
+  'viper-blade': ['weapon', 26, ['mara'], 0, { atk: 2 }], 'serrated-cutlass': ['weapon', 34, ['mara', 'master'], 0, { atk: 2 }], 'ember-sword': ['weapon', 26, ['master'], 0, { atk: 2 }],
+  'mirror-blade': ['weapon', 30, ['master'], 0, { atk: 2 }], 'hex-falchion': ['weapon', 26, ['master'], 0, { atk: 2 }], 'torpor-rapier': ['weapon', 50, ['master'], 0, { atk: 2 }],
+  'caravan-greatblade': ['weapon', 90, ['mara'], 6, { atk: 18 }],   // (RB-4, journal Passe CC26: the prices and the caravan blade revised)
   // armours (EQ-3: the families; EQ-4: the hauberk at 60)
   'padded-jack': ['armour', 14, ['armourer', 'mara'], 0, { def: 2 }], 'mail-shirt': ['armour', 40, ['armourer'], 0, { def: 6, viv: -1 }], 'dock-leathers': ['armour', 30, ['mara'], 0, { def: 3, end: 2 }],
   'knight-hauberk': ['armour', 60, [], 0, { def: 7, viv: -1 }], 'hostler-leathers': ['armour', 18, [], 0, { def: 2, end: 1 }], 'tournament-plate': ['armour', 100, ['armourer'], 6, { def: 8, viv: -1 }],
@@ -83,7 +83,7 @@ test('EQ-5 and EQ-9: the shops list what they sell today; the pieces of the end 
   const soldAt = (shop, day) => Object.entries(SHEET).filter(([, [, , shops, from]]) => shops.includes(shop) && day >= from).map(([id]) => id);
   for (const day of [1, 5, 6, 10]) for (const shop of Object.keys(PLACE)) {
     const st = at(v2(), PLACE[shop], 'morning', day);
-    const want = [...soldAt(shop, day), ...(shop === 'mara' ? ['salve', 'whetstone'] : [])].sort();
+    const want = [...soldAt(shop, day), ...(shop === 'mara' ? ['whetstone'] : [])].sort();
     assert.deepEqual(listed(st, shop), want, `${shop} on day ${day}`);
   }
   // the second place's price: Hilde ×1.15, Corvin ×1.1, Pip ×0.9, Mara ×1 (the district's factor, EQ-9 « Le prix suit le lieu »)
@@ -220,9 +220,9 @@ test('EQ-11: the forge\'s tiers follow the hand: a blade changed, taken off or s
 test('EQ-2 and EQ-3: each piece\'s words say its state or its protection, the numbers the duel\'s own, in both languages', () => {
   // a weapon of a family: its points and the state it puts, its chance a hit
   const words = (id) => VG.pieceWords(id);
-  assert.match(words('viper-blade'), /^Attack \+2; .*its blows can poison, 12 % a hit/);
-  assert.match(words('serrated-cutlass'), /its blows can make bleed, 12 % a hit/); assert.match(words('ember-sword'), /its blows can burn, 8 % a hit, a guarded one too/);
-  assert.match(words('mirror-blade'), /its blows can blind, 15 % a hit/); assert.match(words('hex-falchion'), /its blows can curse, 40 % a hit/); assert.match(words('torpor-rapier'), /its blows can paralyse, 40 % a hit/);
+  assert.match(words('viper-blade'), /^Attack \+2; .*its blows can poison, 7 % a hit/);
+  assert.match(words('serrated-cutlass'), /its blows can make bleed, 6 % a hit/); assert.match(words('ember-sword'), /its blows can burn, 3 % a hit, a guarded one too/);
+  assert.match(words('mirror-blade'), /its blows can blind, 7 % a hit/); assert.match(words('hex-falchion'), /its blows can curse, 18 % a hit/); assert.match(words('torpor-rapier'), /its blows can paralyse, 10 % a hit/);
   // the armours halve a state's chance, the charms keep it off
   assert.match(words('padded-jack'), /halves your chance of being burned/); assert.match(words('dock-leathers'), /halves your chance of being poisoned/);
   assert.match(words('mail-shirt'), /halves your chance of bleeding/); assert.match(words('knight-hauberk'), /halves your chance of bleeding/); assert.match(words('tournament-plate'), /halves your chance of bleeding/);
@@ -273,5 +273,5 @@ test('EQ-13: the trial `states=` of the harmful states is gone; `weapon=` wears 
   // the weapon given by id carries its state in the duel Ren fights
   const AV = null; void AV;
   const ren = AD.autoRen({ hp: 300, atk: 14, def: 10, end: 10, viv: 10 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }, { weapon: 'viper-blade', gear: ['viper-blade'] });
-  assert.deepEqual(ren.gfx.inflict, { state: 'poison', chance: 0.12 }); assert.deepEqual(AD.autoLight('viper-blade').hits, AD.autoLight('imported-blade').hits, 'the imported blade\'s blows (RC-1: three hits at most, whatever the weapon)');
+  assert.deepEqual(ren.gfx.inflict, { state: 'poison', chance: 0.07 }); assert.deepEqual(AD.autoLight('viper-blade').hits, AD.autoLight('imported-blade').hits, 'the imported blade\'s blows (RC-1: three hits at most, whatever the weapon)');
 });

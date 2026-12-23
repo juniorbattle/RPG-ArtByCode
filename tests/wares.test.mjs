@@ -34,8 +34,8 @@ test('the numbers of a bout are the duel\'s own: health as the arena builds it, 
     assert.equal(n.viv, +AM.autoBoutOf(s).ren.viv.toFixed(2), 'the duel\'s own Speed');
     const pv = VG.piecesViv(s);
     assert.equal(n.viv, +(m.stats.viv - pv / 2).toFixed(2)); if (pv) assert.notEqual(n.viv, m.stats.viv, 'the negative control: the sheet\'s whole points are not the bout\'s');
-    // the vigour (DB7-4 « +12 PV par victoire ») and the wound's share of it
-    assert.equal(d.fighters.ren.maxHp, Math.round(m.stats.hp * (1 - 0.2 * injury))); assert.equal(m.stats.hp - VG.v2Stats({ ...s, v2: { ...s.v2, wins: 0 } }).hp, 24 * wins);
+    // the vigour (DB7-4 « +12 PV par victoire »); a wound left by an older save takes nothing (BL-1, journal Passe CC26)
+    assert.equal(d.fighters.ren.maxHp, Math.round(m.stats.hp)); assert.equal(m.stats.hp - VG.v2Stats({ ...s, v2: { ...s.v2, wins: 0 } }).hp, 24 * wins);
     assert.equal(n.blow, undefined, 'the heavy blow is a skill\'s figure (the skills page)');
   }
   const plain = G.namedState('day2-afternoon'), classic = M.sheetData(M.matchSheetFor(plain));
@@ -95,10 +95,11 @@ test('both accessories on: a third goes to the bag and changes nothing; from the
   assert.equal(a.coins[0], a.coins[1], 'wearing is free');
 });
 
-test('the whetstone and the salve read as the duel reads them, in a version 2 game and in the default game', () => {
+test('the whetstone reads as the duel reads it in a version 2 game, today\'s game its two goods', () => {
   const st = v2(); st.player.coins = 300; st.player.injury = 1;
   assert.ok(rows(P.preview(st, { type: 'shopBuy', shop: 'mara', item: 'whetstone' })).atk.better);
-  assert.deepEqual([rows(P.preview(st, { type: 'shopBuy', shop: 'mara', item: 'salve' })).hp.now, rows(P.preview(st, { type: 'shopBuy', shop: 'mara', item: 'salve' })).hp.after], [Math.round(240 * AU.AUTO_RULES.hpScale), Math.round(300 * AU.AUTO_RULES.hpScale)], 'a wound: 240 of 300 healed by the salve, ×3.48 in a bout (journal Passes CO1, BL1)');
+  // the salve is sold by no one in a version 2 game (BL-3, journal Passe CC26)
+  assert.ok(!G.actions(st).some((o) => o.action.type === 'shopBuy' && o.action.item === 'salve'));
   const d = G.namedState('day1-morning'); d.player.coins = 300; d.player.injury = 1;
   for (const o of G.actions(d).filter((x) => W.isWare(x) && x.ok)) {
     const p = P.preview(d, o.action), next = act(d, o.action);

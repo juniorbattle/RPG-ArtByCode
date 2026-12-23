@@ -47,7 +47,6 @@ const DAILY = new Set(['work', 'restock', 'rumour', 'buyInfo', 'payWatch', 'keep
 export function offerKey(st: Pick<GameState, 'day'> & Partial<Pick<GameState, 'flags' | 'v2' | 'player'>>, a: { type: string } & Record<string, unknown>): string {
   const { type, ...rest } = a;
   if (DAILY.has(type)) return `${type}:${st.day}`;
-  if (type === 'heal') return `heal:${st.player?.injury ?? 0}:${st.day}`;
   if (type === 'checkGear') return `checkGear:${st.flags?.[`tampered:${st.day}`] ? st.day : 0}`;
   if (type === 'restitute') return `restitute:${st.v2?.thefts?.length ?? 0}:${st.v2?.marks ?? 0}`;
   if (type === 'workDebt') return `workDebt:${st.v2?.debt ?? 0}`;

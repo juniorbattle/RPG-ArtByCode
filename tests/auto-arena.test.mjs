@@ -106,6 +106,8 @@ test('each blow drawn from before it lands (journal Passe LC4): its run-up read 
       if (e.ev === 'parry') { const c = charge[o2]; if (c && e.act) want[o2].push({ t: e.t, first: true, len: c.at - c.t, gap: e.t - prev[o2], effect: false, act: e.act }); charge[o2] = null; continue; }
       // (a harmful state taking hold or ticking draws nothing: journal Passe GP4-2)
       if (e.ev === 'afflict' || e.ev === 'tick') continue;
+      // a reaction (PQ-12, journal Passe CC26): the reactor's own charge is cut, no blow of it is drawn
+      if (e.ev === 'react') { charge[s] = null; continue; }
       // (the points: a payment or a refusal is no blow, the replay draws nothing of it: journal Passe CC10)
       if (e.ev === 'pay' || e.ev === 'refuse') continue;
       if (e.ev === 'clash') {

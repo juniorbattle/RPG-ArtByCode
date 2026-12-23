@@ -173,11 +173,12 @@ test('the laboratory\'s curious player takes a last challenge and brings the sup
   const policy = L.POLICIES.curious;
   // (seed 101 again since the Speed's rule and the race fitted at lot L4, journal Passe CC23: seed 109 no longer brings a super)
   // (seed 109 since the critical hit in the heavy blow's place and the race fitted again, journal Passe CC11: seed 101 takes a last challenge against Vessa but brings no super; seed 101 since the action points, journal Passe CC10)
-  const on = L.autoplay(101, policy, 'Ren', 200, 'v2').state;
+  // (seed 109 since the rivals react and the race fitted again, journal Passe CC26: seed 101 takes none; 11, 16, 19, 109 and 117 among others do)
+  const on = L.autoplay(109, policy, 'Ren', 200, 'v2').state;
   assert.ok(on.v2.lastChallenged?.vessa !== undefined, 'a last challenge taken');
   assert.ok(on.v2.kit.loadout.some((id) => SB.SKILL_BOOK[id]?.lastBy), 'a super brought');
   assert.equal(on.v2.kit.loadout.filter((id) => SB.SKILL_BOOK[id]?.lastBy).length, 1, 'one super at most (SK-2)');
   L.LAB_LAST.on = false;
-  try { const off = L.autoplay(101, policy, 'Ren', 200, 'v2').state; assert.ok(!off.v2.lastChallenged, 'none with the switch off'); assert.ok(!off.v2.kit.loadout.some((id) => SB.SKILL_BOOK[id]?.lastBy)); }
+  try { const off = L.autoplay(109, policy, 'Ren', 200, 'v2').state; assert.ok(!off.v2.lastChallenged, 'none with the switch off'); assert.ok(!off.v2.kit.loadout.some((id) => SB.SKILL_BOOK[id]?.lastBy)); }
   finally { L.LAB_LAST.on = true; }
 });

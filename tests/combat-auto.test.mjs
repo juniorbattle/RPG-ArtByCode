@@ -89,8 +89,8 @@ test('PB-1 with PQ-16: every skill a role and a price in points (no uses, no gap
 
 test('SY-01 with PB-1 and PQ-16: the rivals on the same tables, their skills\' prices, the same light attack, each its style', () => {
   const C = AD.AUTO_CADENCE, c = C.charge, w = C.power;
-  /** the styles of § 32.2, written here: the dodge and the guard ×, the points spent as soon as they can pay for the brawlers (the greedy plan), Cassius's brace a parry */
-  const STYLE = { vessa: [2, 0.5], tobin: [0.8, 0.4, true], cassius: [1.3, 1.2], orla: [0.6, 1, true], ilse: [0.5, 1.6], marek: [0.3, 1.3], rhosk: [0.3, 0.8] };
+  /** the styles of § 32.2, written here: the dodge and the guard ×, the points spent as soon as they can pay for the brawlers (the greedy plan; Rhosk too since journal Passe CC26, briefs/combat-atb-pa.md § 9), Cassius's brace a parry */
+  const STYLE = { vessa: [2, 0.5], tobin: [0.8, 0.4, true], cassius: [1.3, 1.2], orla: [0.6, 1, true], ilse: [0.5, 1.6], marek: [0.3, 1.3], rhosk: [0.3, 0.8, true] };
   for (const id of RIVALS) for (const stage of [0, 1, 2]) {
     const f = AD.autoFoe(id, ST.RIVAL_SHEETS[id], { stage }), p = Math.min(0.9, 0.03 * ST.RIVAL_SHEETS[id].viv), E = 1 + p + p * p;
     // VIV-1 (journal Passe CC23): its pace is the one its sheets were written for, 10 / Speed, whatever the cadence's exponent (its tempo re-expressed)
@@ -131,13 +131,14 @@ const rules = (o = {}) => { const r = JSON.parse(JSON.stringify(AU.AUTO_RULES));
 const blows = (r, who = 'a') => r.log.filter((e) => e.who === who && ['hit', 'guarded', 'dodged'].includes(e.ev));
 const duel = (A, B, seed, R, o = {}) => AU.autoDuel(A, B, seed, { rules: R, log: true, ...o });
 
-test('DB7-1: a blow\'s damage is its power × 2·Atk / (Atk + Def); every health ×3.6 (AC-13\'s ×2, the model\'s ×1.2, SL1-2\'s ×1.45, ×0.9 with the clash of BL1-8, ×1.15 with the blows\' weights of journal Passe BE1)', () => {
+test('DB7-1: a blow\'s damage is its power × 2·Atk / (Atk + Def); every health ×2.5 (RB-3 on ×3.6: AC-13\'s ×2, the model\'s ×1.2, SL1-2\'s ×1.45, ×0.9 with the clash of BL1-8, ×1.15 with the blows\' weights of journal Passe BE1)', () => {
   for (const [atk, def] of [[15, 10], [10, 20], [7, 7], [22, 16.5]]) {
     const r = duel(fighter({ atk }), dummy({ def, hp: 1000 }), 5, rules());
     assert.equal(blows(r)[0].dmg, Math.round(100 * (2 * atk) / (atk + def)), `${atk} against ${def}`);
   }
-  assert.equal(AU.AUTO_RULES.hpScale, 3.6);
-  assert.equal(AU.autoDuel(fighter({ hp: 500 }), dummy({ hp: 1000 }), 1, { rules: { ...rules(), hpScale: AU.AUTO_RULES.hpScale } }).maxHp[1], 3600);
+  // × 2.5 since the rivals react (the operator's RB-3 « A · Baisser la vie de tous les combattants (× 0,7) », journal Passe CC26)
+  assert.equal(AU.AUTO_RULES.hpScale, 2.5);
+  assert.equal(AU.autoDuel(fighter({ hp: 500 }), dummy({ hp: 1000 }), 1, { rules: { ...rules(), hpScale: AU.AUTO_RULES.hpScale } }).maxHp[1], 2500);
 });
 
 test('AC-05 with PB-1: the guard\'s chance from the stats (35 % at equality, ×2 against a big action seen coming, at most 90 %, × a style), a guarded blow loses 30 to 70 % by the Defence against the Attack (DB5-2 changed), ×0.5 to the guarder\'s gauge (BL1-9, A3; ×2 before)', () => {

@@ -359,18 +359,11 @@ function payFine(s: GameState, c: V2Caught, mult: number, emit: Emit): void {
   if (c.shop && fine < c.fine * mult) s.player.reputation = clamp(s.player.reputation - (c.night ? 3 : 4));
   emit({ kind: 'consequence', id: mult > 1 ? 'caught:lost' : 'caught:paid', cause: 'action:steal', visible: true, text: mult > 1 && masterOf(c.by) ? tx('v2.caught.lostFor', { name: fighterName(c.by), champion: foeName(c.by), fine }) : tx(mult > 1 ? 'v2.caught.lost' : 'v2.caught.paid', { name: fighterName(c.by), fine }) });
 }
-/** a K.O. by an ultimate wounds as in an official bout (the operator's RC-2 « Un K.O. par un ultime blesse », journal Passe CC11, which replaces V2B1-1), the town duels of GP-01 like the reprisal */
-function woundOnHeavy(s: GameState, o: DuelOutcome, cause: string, emit: Emit): void {
-  if (o.winner === 'player' || o.finisher !== 'ultimate') return;
-  s.player.injury = Math.min(2, s.player.injury + 1);
-  emit({ kind: 'consequence', id: 'player-injured', cause, visible: true, text: tx('duel.injured') });
-}
 /** a thief's fight (GP-03): won, away without a fine, the piece left where it was (the mark already written); lost, the fine doubled */
 function applyCaught(s: GameState, c: V2Caught, o: DuelOutcome, emit: Emit): void {
   keepOutcomeNote(s, o, 'challenge');
   if (o.winner === 'player') { emit({ kind: 'consequence', id: 'caught:won', cause: 'action:fightCatch', visible: true, text: masterOf(c.by) ? tx('v2.caught.wonFor', { name: fighterName(c.by), champion: foeName(c.by), item: itemName(c.item) }) : tx('v2.caught.won', { name: fighterName(c.by), item: itemName(c.item) }) }); return; }
   payFine(s, c, CAUGHT_LOST, emit);
-  woundOnHeavy(s, o, 'action:fightCatch', emit);
 }
 /** a passer-by's piece demanded by force (GP-01, GP-02): won, the piece (a theft known at once, which a restitution pays back), a mark, the name and the goodwill down (a grudge
  *  that may pay the muscle, src/simulation/v2law.ts); lost, coins to the passer-by and a little of the name */
@@ -387,7 +380,6 @@ function applySeize(s: GameState, who: string, o: DuelOutcome, emit: Emit): void
   const paid = Math.min(SEIZE.coinsLost, s.player.coins);
   s.player.coins -= paid; s.player.reputation = clamp(s.player.reputation - SEIZE.repLost);
   emit({ kind: 'consequence', id: 'seize:lost', cause: 'action:seize', visible: true, text: tx('v2.seize.lost', { name, champion: foeName(who), n: paid }) });
-  woundOnHeavy(s, o, 'action:seize', emit);
 }
 
 /** the skill a challenge won against this fighter teaches today (src/simulation/v2skills.ts challengeSkill: the three's support or defence, from day 6 a rival's
