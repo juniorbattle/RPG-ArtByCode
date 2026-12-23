@@ -1157,3 +1157,13 @@ La fiche du lot L3 (https://claude.ai/artifact/Dh4iFUFnCTosNcMFWJDN9N, `briefs/f
 **Ce qui est décidé.** (1) Les deux lectures du § 17.14 sont **confirmées** : la riposte suit toute réaction résolue, la garde ordinaire comprise (L3-2), et une parade ne coûte rien à celui dont l'action est coupée, qui reste ouvert 6 s (L3-3). (2) La Garde de riposte reste à 4 s, 2 PA, simples comprises (L3-4, LP-4) ; Brèche ×1,6 et Remède 15 % sont reçus (L3-1). (3) **Maléfice : l'Attaque du maudit −100 % pendant 14 s** (L3-5) : `AUTO_SKILL_STATES.q_hex` `dur` 1,5 → 1,75 et `mul` 3 → 4, NK-21 (12 s) et NK-23 (−75 %) changés pour lui seul ; mesuré +1 / +9 / +13 points contre une place vide (−24 / −38 / −46 avant) ; un coup ne faisant jamais moins d'un point, le rival maudit frappe pour 1. (4) Tout pour le tout et la Détonation ne sont pas retouchés, à juger à son essai (L3-6) ; la Feinte reste à 3 PA (L3-7) et la Concussion à 4 PA (L3-8). (5) Les armes sont reportées au lot L4 (L3-9) : la rapière de torpeur vaut le sabre pour 30 pièces au lieu de 50. (6) Le conseil d'Orla n'a aucun effet, il reste une couleur du récit (L3-10).
 
 **Écart consigné.** NK-21 (« rien ne couvre plus de 60 % du duel ») avait été mesuré sous le stock d'usages de NK-20, que les points d'action ont remplacé (§ 13 : le stock d'usages disparaît) : la part du duel que Maléfice couvre à 14 s n'est pas remesurée, elle se juge à l'essai.
+
+### 17.17 Le rattrapage de L4, temps 1 : profils des rivaux, états, armes (22/12/2026, passe CC26)
+
+Préparé et mesuré sur la branche `claude/combat-rattrapage-f8bd2c`, **pas dans le jeu** ; quatre questions sur la fiche https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5 (`briefs/fiche-rattrapage-combat.html`, RB-1 à RB-4).
+
+- **§ 9 construit tel quel** : les taux du tableau, Rhosk glouton. Avances d'un rival sur l'impact : parade 0,2 s, garde 0,8 s, esquive 0,5 s (celles du banc). Une réaction impossible (PA, attaque imparable ou inesquivable, rival ouvert) n'a simplement pas lieu.
+- **T8** : cinq rivaux sur sept à ±15 % ; Tobin à −4 % sur ses compétences seules (son écart était la puissante retirée) ; Rhosk à −22 %, laissé ainsi.
+- **U-68** : un défaut du banc, corrigé (le Ren du calage de la poule ne lançait aucune compétence).
+- **U-67** : à relire sur la course finale (le curieux, visé tardif et vie ×0,7 non mesuré ; 16 / 20 / 41 % à `hpScale` 2,9).
+- Les nombres et les mesures : JOURNAL, Passe CC26.

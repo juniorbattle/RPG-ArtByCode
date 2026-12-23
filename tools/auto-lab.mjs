@@ -33,6 +33,7 @@
 //       now against the one of the pool seen and never watched again
 //   (since journal Passe SK2 the rivals' signature attacks are in Ren's catalogue: AC-12's kits wear them, KITS)
 //   kits --equal: every offensive technique at the Flash cut's level, every ultimate at the Thrust's (journal Passe SK3)
+//   --nowound (the whole games): no bout wounds the player (the operator's BL-1, measured before it is built, journal Passe CC26)
 //   every command: --set=<TABLE>.<path>=<value>[,...] changes RULES (AUTO_RULES), SKILLS (AUTO_SKILLS), FOES (AUTO_FOES), RACE (AUTO_RACE), WEAPONS
 //       (AUTO_WEAPONS), LIGHT (AUTO_LIGHT); --race=<file.json> loads a race ({ norm, pool, stage })
 import fs from 'node:fs';
@@ -65,7 +66,7 @@ const load = (f) => server.ssrLoadModule(f);
 const AU = await load('/src/combat/auto.ts'), AD = await load('/src/combat/autoData.ts'), AM = await load('/src/combat/autoMatch.ts');
 const PR = await load('/src/simulation/v2prep.ts');
 const LAB = await load('/src/tournament/lab.ts'), ST = await load('/src/combat/stats.ts'), V2 = await load('/src/simulation/v2.ts');
-const TABLES = { CADENCE: AD.AUTO_CADENCE, RULES: AU.AUTO_RULES, SKILLS: AD.AUTO_SKILLS, FOES: AD.AUTO_FOES, RACE: AD.AUTO_RACE, WEAPONS: AD.AUTO_WEAPONS, LIGHT: AD.AUTO_LIGHT, BRUTE: AD.AUTO_BRUTE, PRICE: AD.AUTO_PRICE, ROLES: AD.AUTO_ROLES, STYLES: AD.AUTO_STYLES, GEARFX: AD.AUTO_GEAR_FX, SKST: AD.AUTO_SKILL_STATES, BOOK: (await load('/src/combat/skillbook.ts')).SKILL_BOOK };
+const TABLES = { CADENCE: AD.AUTO_CADENCE, RULES: AU.AUTO_RULES, SKILLS: AD.AUTO_SKILLS, FOES: AD.AUTO_FOES, RACE: AD.AUTO_RACE, WEAPONS: AD.AUTO_WEAPONS, LIGHT: AD.AUTO_LIGHT, BRUTE: AD.AUTO_BRUTE, PRICE: AD.AUTO_PRICE, ROLES: AD.AUTO_ROLES, STYLES: AD.AUTO_STYLES, SHEETS: ST.RIVAL_SHEETS, GEAR: (await load('/src/simulation/gear.ts')).GEAR, GEARFX: AD.AUTO_GEAR_FX, SKST: AD.AUTO_SKILL_STATES, BOOK: (await load('/src/combat/skillbook.ts')).SKILL_BOOK };
 const RIVALS = Object.keys(ST.RIVAL_SHEETS);
 export const TAC = makeTactics(AU, AD);
 /** candidate automatics for every fighter (SY-07): the game's, and tactics of the second workshop played by everyone */
@@ -117,6 +118,9 @@ export const rhythmLine = (s) => `${s.duels} duels, durée méd. ${s.t.toFixed(0
 
 // ------------------------------------------------------------------------------------------------------------------------------- whole games
 /** whole games of a policy in the new duel: each bout and challenge fought with its script kept (for the rhythm), the stages won, the titles */
+/** the modelled hand in force (`--hand=none|perfect|ontime|late`, LAB_REACT) as the duel takes it: the whole games, the bank and the pool's fit play the same Ren (journal Passe CC26) */
+export const handOpt = () => { const p = LAB.labReactPolicy(LAB.LAB_REACT.hand); return p ? { reactPolicy: p } : {}; };
+LAB.LAB_REACT.hand = arg('hand', 'none');
 export function gamesOf(pn, seeds) {
   const P = LAB.POLICIES[pn]; if (!P) throw new Error(`no policy ${pn}`);
   const bouts = [], purse = { 6: [], 8: [], 10: [] }, seen = new Set();
@@ -125,9 +129,9 @@ export function gamesOf(pn, seeds) {
     // the purse on the mornings of days 6, 8 and 10 (journal Passe SK3)
     if (st.slot === 'morning' && purse[st.day] && !seen.has(`${st.seed}:${st.day}`)) { seen.add(`${st.seed}:${st.day}`); purse[st.day].push(st.player.coins); }
     if (a.type === 'fight' || a.type === 'challengeResult') {
-      const kind = a.type === 'fight' ? 'bout' : 'challenge', o = AM.autoOutcome(st, kind, { log: true }), r = o.duel;
+      const kind = a.type === 'fight' ? 'bout' : 'challenge', o = AM.autoOutcome(st, kind, { log: true, ...handOpt() }), r = o.duel;
       bouts.push({ kind, day: st.day, stage: o.bout.stage, foe: o.bout.foeId, won: o.winner === 'player', t: r.t, skills: r.n[0].skills, hits: r.n[0].hits + r.n[1].hits, breaks: r.n[1].breaks, renBreaks: r.n[0].breaks, turns: r.leadChanges, rhythm: rhythmOf(r), ren: { hp: o.bout.ren.hp, atk: o.bout.ren.atk, def: o.bout.ren.def, end: o.bout.ren.end, viv: o.bout.ren.viv }, kit: o.bout.ren.skills.map((s) => s.id).join('.'), taken: o.bout.ren.taken });
-      return { ...a, outcome: { winner: o.winner, playerHp: o.playerHp, playerMaxHp: o.playerMaxHp, opponentHp: o.opponentHp, opponentMaxHp: o.opponentMaxHp, finisher: o.finisher } };
+      return { ...a, outcome: { winner: o.winner, playerHp: o.playerHp, playerMaxHp: o.playerMaxHp, opponentHp: o.opponentHp, opponentMaxHp: o.opponentMaxHp, finisher: process.argv.includes('--nowound') ? 'light' : o.finisher } };
     }
     return a;
   } };
@@ -375,11 +379,12 @@ function level() {
 // ------------------------------------------------------------------------------------------------------------------------------- the race of PB-3
 /** the bouts (not the challenges) of a policy's whole games, kept as what builds them (Ren as the bout built him, the seed, the opponent's preparation and
  *  health share): a rival is rebuilt from the race in force at each duel (the laboratory's bank, tools/auto-final/bank.mjs) */
+/** (journal Passe CC26, U-68: the bout's Ren is the player's own hand, whose skills leave by presses: replayed as he stood he used no skill at all, so the pool was fitted on a Ren without skills; the bank plays the plan, as the whole games do) */
 export function captureBank(seeds, pn = 'planner') {
   const P = LAB.POLICIES[pn], out = [];
   const wrap = { name: pn, skill: P.skill, choose: (st) => {
     const a = P.choose(st);
-    if (a.type === 'fight') { const b = AM.autoBoutOf(st, 'bout'), c = st.competitors[b.foeId]; out.push({ seed: b.seed, day: st.day, stage: b.stage, round: b.round, foeId: b.foeId, ren: b.ren, prep: c?.preparation ?? 20, foeHp: c ? POOL.rivalMods(c).hp : 1, plan: c?.plan ?? 0 }); }
+    if (a.type === 'fight') { const b = AM.autoBoutOf(st, 'bout'), c = st.competitors[b.foeId]; out.push({ seed: b.seed, day: st.day, stage: b.stage, round: b.round, foeId: b.foeId, ren: { ...b.ren, hand: false }, prep: c?.preparation ?? 20, foeHp: c ? POOL.rivalMods(c).hp : 1, plan: c?.plan ?? 0 }); }
     return a;
   } };
   for (const s of seeds) { try { LAB.autoplay(s, wrap, 'Ren', 260, 'auto'); } catch (e) { if (!/refused action/.test(String(e))) throw e; } }
@@ -393,7 +398,7 @@ export function fitPool(bank2, t0 = 0.95) {
     let lo = 0.3, hi = 8;
     for (let i = 0; i < 13; i++) {
       const m = (lo + hi) / 2; AD.AUTO_RACE.norm[id] = m; let w = 0;
-      for (const e of bank2) { const r = AU.autoDuel(e.ren, AD.autoFoe(id, AD.autoRaceSheet(id, 0, 0, { preparation: e.prep, hp: e.foeHp }), { stage: 0, plan: id === e.foeId ? e.plan : 0 }), e.seed); if (AU.autoWinner(r) === 0) w++; }
+      for (const e of bank2) { const r = AU.autoDuel(e.ren, AD.autoFoe(id, AD.autoRaceSheet(id, 0, 0, { preparation: e.prep, hp: e.foeHp }), { stage: 0, plan: id === e.foeId ? e.plan : 0 }), e.seed, handOpt()); if (AU.autoWinner(r) === 0) w++; }
       if (w / bank2.length > t0) lo = m; else hi = m;
     }
     norm[id] = AD.AUTO_RACE.norm[id] = +((lo + hi) / 2).toFixed(3);

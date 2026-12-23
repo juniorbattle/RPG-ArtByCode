@@ -1498,6 +1498,40 @@ Tests : `tests/legibility-l5.test.mjs` (treize), `tutorial`, `training`, `interf
 
 **Pensée** : une décision renvoyée à un lot futur se perd si elle n'entre que dans la prose d'une passe. Elle va le jour même dans « Décidé, pas fait », et la demande d'un lot se compare à la ligne du plan et à cette liste avant de partir ; le compte rendu dit ce que le lot n'a pas fait.
 
+## Passe CC26 — Le rattrapage du combat, temps 1 : états, réactions des rivaux, armes et course mesurés ; fiche publiée (2026-12-22)
+
+**Demande** : le lot de rattrapage de la Passe AL2 (l'opérateur : « Lancer le rattrapage », 22/12), en deux temps. Temps 1 : préparer et mesurer sur la branche, publier une fiche courte, s'arrêter. Branche `claude/combat-rattrapage-f8bd2c`, depuis `0d1a103`. **Rien n'est fusionné, `main` n'a pas changé, la course du jeu non plus.**
+
+**Fiche** : https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5 (privée, `briefs/fiche-rattrapage-combat.html`, quatre cartes, aucune lue) : RB-1 la confirmation du retrait de la blessure et cinq phrases des contrats ; RB-2 le joueur visé par la course ; RB-3 la durée des combats ; RB-4 les armes et leurs prix.
+
+**Oublis de la demande, trouvés à la relecture**
+- La blessure et les soins sont cités dans cinq phrases des contrats, pas deux : gameplay § 2, § 4.1, § 5, § 11, et le contrat du projet (« entraînement, équipement, soin, objet rare »). Sur la carte RB-1.
+- Rhosk est glouton au § 9 de la spécification ; la table ne le disait pas. Posé.
+- Les signatures des rivaux portent un état : elles suivent ET-1 et ET-2.
+- Maléfice : L3-5 (« −100 % et 14 s », 20/12) est plus ancienne qu'ET-3 (21/12), dont la carte citait les 14 s. ET-3 l'emporte ; la question n'est pas reposée.
+- Restent hors de ce que voit la course : les six places du joueur (le laboratoire et la répétition jouent des kits de quatre).
+
+**Construit sur la branche, non fusionné**
+- **PQ-12** : un rival garde, pare ou esquive une compétence du joueur au taux de son style (`AutoStyle.react`), un tirage à clé par action. Il paie, coupe sa propre charge et tient jusqu'à l'impact par la même fonction que le joueur (`press`). Son fond ne répond plus qu'aux attaques simples. Taux du § 9 tels quels. Les passants gardent leur fond (aucun taux décidé).
+- **ET-1** : 20 s (poison, saignement, malédiction, paralysie), 15 s (brûlure, cécité). **ET-2** : chances des armes 7 / 3 / 7 / 6 / 18 / 10 % (12 / 8 / 15 / 12 / 40 / 40 avant ; saignement et paralysie baissés encore par les armes) ; armes des rivaux 2 à 3 % ; signatures une fois sur deux. **ET-3** : 15 s, Poudre inchangée, Maléfice −95 %, Toucher 52 %.
+- **Armes** (attend RB-4) : rapière de torpeur 50 pièces, coutelas dentelé 34, épée de braise et fauchon maudit 26, lame de caravane Attaque +18.
+
+**Mesures**
+- **[OK] Présence des états** (30 graines × 3 jours × 7 rivaux), avant → après : poison 22,5 → 24,4 %, saignement 17,4 → 18,3, brûlure 11,7 → 11,0, cécité 14,7 → 15,6, malédiction 57,5 → 58,7, paralysie 59,4 → 59,8 (à 18 % ; 38 % à la chance retenue de 10 %).
+- **[OK] Sorts** (T3, 60 graines, gain net aux trois étapes), avant → après : Maléfice +0,7 / +4,5 / +5,5 → +1,7 / +9,5 / +3,6 ; Toucher +3,8 / +13,8 / +14,3 → +1,9 / +11,4 / +18,6 ; Poudre −25,7 / −21,9 / −34,0 → −19,3 / −12,1 / −11,2, toujours la plus faible.
+- **[OK] T8**, compétences par minute contre le jeu d'avant les points d'action (`9e76d63`, puissante comprise) : Vessa +11 %, Cassius +2, Orla +15, Ilse −3, Marek +11, Rhosk −22, Tobin −36. **L'écart de Tobin est son attaque puissante**, retirée par PQ-9 : ses compétences seules passent de 4,48 à 4,32 (−4 %). Rhosk (5,05 → 4,03) reste sous la cible : la meilleure variante essayée (Peau d'ours dès que prête, taux ou pas) donne −16 à −18 % en allongeant ses duels. BN-7 interdit le revenu de PA ; la Vivacité de sa fiche (DB7-5, A3) le corrigerait (−9 % à 6), non proposée.
+- **[OK] Armes** (100 graines, AC-12) : avant, la rapière domine et cinq armes sont dominées ; après, aucune ne domine et aucune n'est dominée aux trois étapes.
+- **[OK] U-68, un défaut du banc trouvé** : `captureBank` gardait un Ren « à la main » sans appui ; la poule était calée sur un Ren qui ne lance aucune compétence. Corrigé (le plan joue, avec la main modélisée). Sur les combats du jour 2 les deux gagnaient autant (91 %), d'où l'erreur longtemps invisible. Que ce soit toute la cause de l'écart 90 / 80 vu au banc de L0 n'est pas prouvé.
+- **[OK] La course** (calée sur 200 parties, contrôlée sur les graines 101 à 200, titres du planificateur sans réaction / tardif / à l'heure) : calée sans réaction 28 / 47 / 79 ; tardif 12 / 23 / 68 ; mélange 6 / 13 / 41 ; à l'heure 1 / 4 / 25.
+- **[KO] Les durées** dépassent SL1-2 (A3) avec les rivaux qui réagissent : 2:29 / 4:38 / 5:42 pour le tardif. Avec `hpScale` 2,5 au lieu de 3,6 : 1:30 / 3:15 / 3:57, titres 15 / 23 / 60. Carte RB-3.
+- **[OK] La blessure** : 4 défaites sur 23 finies par un ultime en 30 parties du planificateur ; sans blessure, les titres mesurés sont les mêmes (12 / 23 / 68).
+
+**Outil** : `tools/auto-rivals.mjs` (`t8`, `games`, `fit`), les parties partagées entre processus. Le calage reprend les parties au jour 6 puis au jour 9 au lieu de tout rejouer : une minute environ au lieu d'une dizaine, vérifié contre des parties entières (`--check`).
+
+**[?] Non fait** : les tests des anciens nombres échouent sur la branche (`harmful-states` 5, `gp5-gear` 3, `combat-react` 1, `auto-arena` 1 : son oracle ignore la réaction d'un rival) ; la suite entière, `build` et `art:validate` ne sont pas lancés ; les textes, le guide, `AGENTS.md`, les mots d'un rival qui réagit dans l'arène, la répétition de Corvin (elle n'imite pas les réactions du joueur) et la preuve au navigateur sont du temps 2.
+
+**Pensée** : comparer un rythme à « avant » demande de comparer la même chose. Tobin semblait perdre un tiers de ses compétences ; il avait perdu une attaque que l'opérateur a retirée.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1547,9 +1581,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 3. Décidé, pas fait
 
-- **Rattrapage du combat (Passe AL2, `briefs/audit-alignement-al2.md`)**, avant l'essai de réception (L6) : ET-1 à ET-3, les réactions des
-  rivaux (PQ-12), les armes (L3-9), BL-1 et BL-3 s'il confirme ; puis la course une seule fois, le joueur visé étant à son choix (sans réaction,
-  tardif, à l'heure).
+- **Rattrapage du combat (Passes AL2, CC26)**, avant l'essai de réception (L6) : temps 1 fait sur la branche
+  `claude/combat-rattrapage-f8bd2c`, **non fusionné** (ET-1 à ET-3, PQ-12, L3-9 préparés) ; la fiche https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5
+  attend ses réponses (RB-1 à RB-4). Puis le temps 2 : BL-1 et BL-3 s'il confirme, la course une seule fois, textes, tests, preuve, fusion.
 - **Textes et outils (AL2)** : `ui.wares.blows` et `tut.ch.prepare.body` (l'arme ne donne plus le nombre de coups) ; `interfaces2-proof`,
   `challenge-flow`, `training-flow`, `auto-arena-proof`, les graines de `play-flow`, `curtain-proof`.
 - **Effets** : la couleur la nuit autour de l'effet seulement (VX-1, un essai) ; l'onde de choc après les coups (VX-5, « Plus tard »).

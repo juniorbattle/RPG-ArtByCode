@@ -97,7 +97,11 @@ export interface AutoGearFx {
   inflict?: AutoInflict; resist?: Partial<Record<AutoStateId, number>>;
 }
 /** a rival's style (PB-1, the laboratory's BRUTE_STYLES): its pieces' dodge and guard ×, its spending: a greedy fighter (a brawler's) launches a skill as soon as its price is paid (§ 9), a patient one keeps points for its dear skill */
-export interface AutoStyle { dodge: number; guard: number; greedy?: boolean }
+export interface AutoStyle { dodge: number; guard: number; greedy?: boolean;
+  /** its reactions to the opponent's skills that strike (the operator's PQ-12, journal Passe CC26, § 9 of briefs/combat-atb-pa.md): the share it parries, guards (early: an ordinary guard) or dodges, paid and
+   *  held as the player's; with one, its background draws no longer answer a skill (they still answer the light attack: U-43) */
+  react?: AutoRivalReact }
+export interface AutoRivalReact { parry?: number; guard?: number; dodge?: number }
 export interface AutoFighter {
   id: string;
   side: 'ren' | 'foe';
@@ -146,7 +150,9 @@ export const AUTO_RULES = {
    *  cancels the presser's own action (nothing paid for it: a skill pays when it leaves) and holds until the blow arrives; a guard pressed in the last `parryWin` s of the charge is a parry (the
    *  charge is cut, no price for the striker, `parry.open` s open), earlier an ordinary guard (the guard's cut, half the gauge); a dodge dodges the whole action (the striker open `whiff` s); the
    *  next light attack after a reaction charges × `tempo` (the riposte, § 5.4: tempo, never a point) */
-  reaction: { guard: 1, dodge: 2, parryWin: 0.4, tempo: 0.5 },
+  reaction: { guard: 1, dodge: 2, parryWin: 0.4, tempo: 0.5,
+    /** how long before the blow a rival presses each of its reactions (PQ-12, the bench's leads: tools/auto-pa/bench.mjs), s */
+    rival: { parry: 0.2, guard: 0.8, dodge: 0.5 } },
   /** the critical hit (the operator's phrase of 15/12/2026, « ce serait plutot un coup critique de l'attaque simple », the heirs of the heavy blow: briefs/combat-atb-pa.md §§ 4.4 and 8.2, journal Passe CC11):
    *  each hit of a light attack that lands (not guarded, dodged, parried or missed) is critical by its own keyed draw, `perViv` × the striker's Speed likely (1.5 % a point: 15 % at
    *  Speed 10); a critical hit deals `mul` times the damage and counts `gauge` blows on the break gauge, like a skill; the cap of CO-5 holds; a skill is never critical */
@@ -222,14 +228,16 @@ export const AUTO_RULES = {
    *  at most (a new one refreshes the length), the poison's and the burn's share of the target's maximum health each `tick` s by dose, the blindness's miss, the
    *  bleeding's share of the maximum health each action its fighter starts, by dose; `lethal` false: a state leaves its fighter at 1 health at least (a blow ends the
    *  duel) */
+  // the lengths of the operator's ET-1 « A · 20 s (poison, saignement, malédiction, paralysie) et 15 s (brûlure, cécité) » (journal Passes CC16 / CC26; 10, 6, 6, 8, 8 and 10 s before): each weighs on the
+  // duel as much as before by rarer poses (ET-2, the chances of STATE_WEAPON_FAMILIES, AUTO_STYLES and AUTO_SKILL_STATES in autoData.ts)
   states: {
-    poison: { dur: 10, max: 3, pct: 0.0011, tick: 1 },
-    burn: { dur: 6, max: 1, pct: 0.0033, tick: 1 },
-    blind: { dur: 6, max: 1, miss: 0.35 },
+    poison: { dur: 20, max: 3, pct: 0.0011, tick: 1 },
+    burn: { dur: 15, max: 1, pct: 0.0033, tick: 1 },
+    blind: { dur: 15, max: 1, miss: 0.35 },
     // (the short sheet's GC-1 and GC-3, journal Passe GP4-2: the curse's share of the Attack taken off; the paralysis's chance an action freezes and the freeze's length)
-    curse: { dur: 8, max: 1, k: 0.25 },
-    paralysis: { dur: 8, max: 1, chance: 0.3, freeze: 1.5 },
-    bleed: { dur: 10, max: 2, pct: 0.01 },
+    curse: { dur: 20, max: 1, k: 0.25 },
+    paralysis: { dur: 20, max: 1, chance: 0.3, freeze: 1.5 },
+    bleed: { dur: 20, max: 2, pct: 0.01 },
     lethal: false,
   },
   /** the light attack's charge × (it was 1.35 before the action points: the light filled the time of fewer skills); its action's `charge` is now its time on the bar in seconds at Speed 10
@@ -429,12 +437,15 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
 
   // the player's reactions (the operator's PQ-1 to PQ-3, journal Passe CC12): the presses wait in a queue by time; one is validated against the duel as it is when it comes, paid at once,
   // cuts the presser's own action (a skill pays when it leaves: nothing is lost) and holds him until the blow arrives; a press that cannot be taken costs nothing and says why
-  const rq: AutoReact[] = [...(o.reactions ?? [])].sort((a, b) => a.t - b.t);
-  function queue(p: AutoReact): void { let k = rq.length; while (k > 0 && rq[k - 1].t > p.t) k--; rq.splice(k, 0, p); }
-  function press(how: 'guard' | 'dodge'): void {
-    const f = F[0], g = F[1]; settle(f); settle(g);
+  // (since journal Passe CC26 a rival reacts by the same rules, `i` the side that presses: its share by its style, no 'refuse' line for it)
+  const rq: Array<AutoReact & { i?: 0 | 1; key?: number }> = [...(o.reactions ?? [])].sort((a, b) => a.t - b.t);
+  function queue(p: AutoReact & { i?: 0 | 1; key?: number }): void { let k = rq.length; while (k > 0 && rq[k - 1].t > p.t) k--; rq.splice(k, 0, p); }
+  function press(how: 'guard' | 'dodge', i: 0 | 1 = 0, key?: number): void {
+    const f = F[i], g = other(f); settle(f); settle(g);
+    // (the action it had seen is gone, cut or lost: nothing to answer)
+    if (key !== undefined && key !== g.n.acts) return;
     const a = g.act, cost = how === 'guard' ? R.reaction.guard : R.reaction.dodge;
-    const no = (why: 'pa' | 'down' | 'none' | 'done' | 'cant'): void => { log && put({ t: T(), who: f.x.id, ev: 'refuse', act: how, how, why, pa: f.pa, cost }); };
+    const no = (why: 'pa' | 'down' | 'none' | 'done' | 'cant'): void => { log && key === undefined && put({ t: T(), who: f.x.id, ev: 'refuse', act: how, how, why, pa: f.pa, cost }); };
     // open, broken, frozen, or robbed of that reaction (the legs, the guard): neither guard nor dodge (§ 6)
     if (f.broken || f.frozenUntil && f.frozenUntil > t || f.openUntil > t || (how === 'dodge' ? (f.hobbleUntil ?? 0) > t : (f.crackUntil ?? 0) > t)) return no('down');
     if (!a || a.kind === 'light' || !isBlow(a) || g.broken) return no('none');
@@ -466,6 +477,13 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     if (o.reactPolicy && f.i === 1 && a.kind === 'skill' && isBlow(a)) {
       const me = F[0], d = o.reactPolicy({ t, me, foe: f, act: a, impact: f.at, draw: (k) => autoDraw(s0, 0, f.n.acts, k, DRAW.react) });
       if (d) queue({ t: Math.max(t + 1e-6, f.at - d.lead), how: d.how });
+    }
+    // a rival's reaction (PQ-12): decided by its style as the blow starts to charge, one keyed draw shared between its reactions, pressed like the player's a little before the blow
+    const rs = a.kind === 'skill' && isBlow(a) ? other(f).x.style?.react : undefined;
+    if (rs) {
+      const g = other(f), u = autoDraw(s0, g.i, f.n.acts, 9, DRAW.react), p = rs.parry ?? 0, q = p + (rs.guard ?? 0), L = R.reaction.rival;
+      const d: { how: 'guard' | 'dodge'; lead: number } | null = u < p ? { how: 'guard', lead: L.parry } : u < q ? { how: 'guard', lead: L.guard } : u < q + (rs.dodge ?? 0) ? { how: 'dodge', lead: L.dodge } : null;
+      if (d) queue({ t: Math.max(t + 1e-6, f.at - d.lead), how: d.how, i: g.i, key: f.n.acts });
     }
     if (a.kind === 'light') f.n.lights++; else f.n.skills++;
     log && put({ t: T(), who: f.x.id, ev: 'charge', act: a.id, at: +f.at.toFixed(2) });
@@ -610,7 +628,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     // (an evade stance, Sidestep, dodges every blow that can be dodged, even while its fighter charges: NC-5)
     const evading = !!g.ward?.evade && g.ward.until > t;
     if (c.rx) res = c.rx.how === 'dodge' ? 'dodged' : 'guarded';
-    else if (!g.broken && (!exposed || evading) && !open) {
+    else if (!g.broken && (!exposed || evading) && !open && (evading || a.kind !== 'skill' || !st?.react)) {
       if (!a.undodge && (g.hobbleUntil ?? 0) <= t && (evading || autoDraw(s0, f.i, c.k, c.i, DRAW.dodge) < R.react.dodge * ratio(g.x.viv, f.x.viv) * (g.gfx.dodge ?? 1) * (st?.dodge ?? 1))) res = 'dodged';
       else if (!exposed && !a.pierce && !lastPierce && (g.crackUntil ?? 0) <= t && autoDraw(s0, f.i, c.k, c.i, DRAW.guard) < Math.min(R.react.cap, R.react.guard * ratio(defOf(g), atkOf(f)) * (a.kind === 'light' ? 1 : R.react.skillGuard) * (g.gfx.guardChance ?? 1) * (st?.guard ?? 1))) res = 'guarded';
     }
@@ -738,7 +756,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
       }
     }
     // a press of the player's reaction at or before the next event (none without a press: the duel as before)
-    if (rq.length && rq[0].t <= nt + 1e-12) { const p = rq.shift()!; t = Math.max(t, p.t); if (t > R.maxT) break; press(p.how); continue; }
+    if (rq.length && rq[0].t <= nt + 1e-12) { const p = rq.shift()!; t = Math.max(t, p.t); if (t > R.maxT) break; press(p.how, p.i, p.key); continue; }
     t = nt;
     if (t > R.maxT) break;
     if (next.combo) {

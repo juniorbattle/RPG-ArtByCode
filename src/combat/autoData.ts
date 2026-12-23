@@ -224,13 +224,13 @@ export const AUTO_STYLES: Record<string, AutoStyle & { tactic: Record<string, Au
   // her light leathers, Tobin throws dust and half resists it, Cassius poisons his blade (and his Golden Riposte) and carries its antidote, Marek strikes with a hot iron
   // (and his Iron Fall) and does not fear his fire, Ilse (her Smite blinds) does not fear the light, Rhosk (his Northern Cleave bleeds) has his furs, Orla poses none and
   // her mail halves the bleeding; a generic fighter takes its rival's
-  vessa: { dodge: 2, guard: 0.5, tactic: { m_tempo: 'ready', m_lunge: 'auto', m_brace: 'incoming' }, inflict: { state: 'bleed', chance: 0.04 } },
-  tobin: { dodge: 0.8, guard: 0.4, greedy: true, tactic: { m_grit: 'follow', m_wild: 'ready' }, inflict: { state: 'blind', chance: 0.05 }, resist: { blind: 0.5 } },
-  cassius: { dodge: 1.3, guard: 1.2, parry: ['m_brace'], tactic: { m_brace: 'incoming', m_riposte: 'auto', m_gild: 'follow' }, inflict: { state: 'poison', chance: 0.06 }, resist: { poison: 1 } },
-  orla: { dodge: 0.6, guard: 1, greedy: true, tactic: { m_shoulder: 'ready', m_brace: 'incoming' }, resist: { bleed: 0.5 } },
-  ilse: { dodge: 0.5, guard: 1.6, tactic: { m_aegis: 'ready', m_smite: 'auto', m_prayer: 'follow' }, resist: { blind: 1 } },
-  marek: { dodge: 0.3, guard: 1.3, tactic: { m_resolve: 'follow', m_ironfall: 'auto', m_bulwark: 'incoming' }, inflict: { state: 'burn', chance: 0.08, on: 'any' }, resist: { burn: 1 } },
-  rhosk: { dodge: 0.3, guard: 0.8, tactic: { m_hide: 'gauge', m_roar: 'ready', m_cleave: 'ready' }, resist: { bleed: 1 } },
+  vessa: { dodge: 2, guard: 0.5, react: { dodge: 0.45 }, tactic: { m_tempo: 'ready', m_lunge: 'auto', m_brace: 'incoming' }, inflict: { state: 'bleed', chance: 0.02 } },
+  tobin: { dodge: 0.8, guard: 0.4, greedy: true, react: { dodge: 0.15, guard: 0.1 }, tactic: { m_grit: 'follow', m_wild: 'ready' }, inflict: { state: 'blind', chance: 0.02 }, resist: { blind: 0.5 } },
+  cassius: { dodge: 1.3, guard: 1.2, react: { parry: 0.3, guard: 0.2 }, parry: ['m_brace'], tactic: { m_brace: 'incoming', m_riposte: 'auto', m_gild: 'follow' }, inflict: { state: 'poison', chance: 0.03 }, resist: { poison: 1 } },
+  orla: { dodge: 0.6, guard: 1, greedy: true, react: { parry: 0.3 }, tactic: { m_shoulder: 'ready', m_brace: 'incoming' }, resist: { bleed: 0.5 } },
+  ilse: { dodge: 0.5, guard: 1.6, react: { guard: 0.5 }, tactic: { m_aegis: 'ready', m_smite: 'auto', m_prayer: 'follow' }, resist: { blind: 1 } },
+  marek: { dodge: 0.3, guard: 1.3, react: { guard: 0.35 }, tactic: { m_resolve: 'follow', m_ironfall: 'auto', m_bulwark: 'incoming' }, inflict: { state: 'burn', chance: 0.03, on: 'any' }, resist: { burn: 1 } },
+  rhosk: { dodge: 0.3, guard: 0.8, greedy: true, react: { guard: 0.2 }, tactic: { m_hide: 'gauge', m_roar: 'ready', m_cleave: 'ready' }, resist: { bleed: 1 } },
 };
 /** each rival's three plans (the operator's GP-15 « Les rivaux s’adaptent, la rumeur le dit », 15/11/2026, journal Passe GP2): the conditions of its skills, the
  *  first its plan of the pool (AUTO_STYLES' tactic), each next one taken at the cut (day 6) and after each defeat against Ren, in this order, the first again after
@@ -257,19 +257,21 @@ export function autoPlanOf(kitOf: string, plan = 0): Readonly<Record<string, Aut
 export type StateWeaponFamily = 'venom' | 'ember' | 'glare' | 'serrated' | 'hex' | 'numb';
 export type StateArmourFamily = 'leather' | 'padded' | 'mail';
 export type StateCharmFamily = 'bezoar' | 'salamander' | 'hood' | 'tourniquet';
+/** the chances since the operator's ET-2 « A · Même présence qu’aujourd’hui, par des poses rares et longues » (journal Passe CC26): 12, 8, 15, 12, 40 and 40 % before, on lengths half as long; the paralysis and the bleeding
+ *  lower still with the weapons' revision (L3-9: the rapier outdid every weapon at every stage) */
 export const STATE_WEAPON_FAMILIES: Record<StateWeaponFamily, AutoInflict> = {
-  /** envenimée: the poison, 12 % a hit (stopped by a guard) */
-  venom: { state: 'poison', chance: 0.12 },
-  /** ardente: the burn, 8 % a hit, a guarded hit too */
-  ember: { state: 'burn', chance: 0.08, on: 'any' },
-  /** éblouissante: the blindness, 15 % a hit */
-  glare: { state: 'blind', chance: 0.15 },
-  /** dentelée: the bleeding, 12 % a hit */
-  serrated: { state: 'bleed', chance: 0.12 },
-  /** maudite (the short sheet's GC-1 « L’adopter », journal Passe GP4-2): the curse, 40 % a hit, the target's Attack −25 % for 8 s (no cumulation: a new one renews the length) */
-  hex: { state: 'curse', chance: 0.4 },
-  /** engourdissante (GC-3 « L’adopter »): the paralysis, 40 % a hit, 30 % of the target's actions freeze 1.5 s for 8 s */
-  numb: { state: 'paralysis', chance: 0.4 },
+  /** envenimée: the poison, 7 % a hit (stopped by a guard) */
+  venom: { state: 'poison', chance: 0.07 },
+  /** ardente: the burn, 3 % a hit, a guarded hit too */
+  ember: { state: 'burn', chance: 0.03, on: 'any' },
+  /** éblouissante: the blindness, 7 % a hit */
+  glare: { state: 'blind', chance: 0.07 },
+  /** dentelée: the bleeding, 6 % a hit */
+  serrated: { state: 'bleed', chance: 0.06 },
+  /** maudite (the short sheet's GC-1 « L’adopter », journal Passe GP4-2): the curse, 18 % a hit, the target's Attack −25 % for 20 s (no cumulation: a new one renews the length) */
+  hex: { state: 'curse', chance: 0.18 },
+  /** engourdissante (GC-3 « L’adopter »): the paralysis, 10 % a hit, 30 % of the target's actions freeze 1.5 s for 20 s */
+  numb: { state: 'paralysis', chance: 0.1 },
 };
 /** a weapon of a family against the plain piece of its price: Attack points (GE-4's counterpart; doubled as every piece's, AC-11) */
 export const STATE_WEAPON_COUNTERPART = -2;
@@ -348,17 +350,20 @@ export function autoGearFx(pieces: readonly (string | null | undefined)[]): Auto
  *  once he has learnt it (SK-7). Iron Fall burns half as long again, Smite blinds half as long again, the Northern Cleave puts a dose of bleeding (measured at two, it was
  *  the one good answer in three cases, journal Passe GP4-1), the Golden Riposte two doses of poison */
 export const AUTO_SKILL_STATES: Record<string, AutoInflict> = {
-  m_ironfall: { state: 'burn', chance: 1, on: 'any', dur: 1.5 },
-  m_smite: { state: 'blind', chance: 1, dur: 1.5 },
-  m_cleave: { state: 'bleed', chance: 1 },
-  m_riposte: { state: 'poison', chance: 1, dose: 2 },
+  // (one landing in two since ET-2, journal Passe CC26: the state lasts its own length, 15 or 20 s, where it lasted 9 to 10 s at every landing)
+  m_ironfall: { state: 'burn', chance: 0.5, on: 'any' },
+  m_smite: { state: 'blind', chance: 0.5 },
+  m_cleave: { state: 'bleed', chance: 0.5 },
+  m_riposte: { state: 'poison', chance: 0.5, dose: 2 },
   // the hexes of journal Passe SK5 (NK-2, NK-3 and NK-4, each « L’adopter avec ces nombres »): a state put on the opponent by the skill alone (no blow); shortened by the operator's
   // NK-21 « Raccourcir les durées pour que rien ne couvre plus de 60 % du duel (valeurs mesurées à la construction) » (journal Passe SK6): under the stock of uses of NK-20 the Hex at 28 s weighed on the opponent 95 % of the duel, the Numbing Touch at 17.6 s 81 %; all three now last
   // 12 s (the Powder as it was), 54 to 56 % of the duel. At 12 s and the strength first adopted the Hex and the Numbing Touch answered little on AC-12's test (53 / 32 / 23 and 68 / 46 / 33);
   // put to him apart, he raised it, NK-23 « Monter la force : Maléfice −75 %, Toucher 60 % » (journal Passe SK7: the curse × 3 the state's own strength, the paralysis × 2; 78 / 60 / 54 and
   // 76 / 56 / 49); then the Hex alone raised again at lot L3 of the consolidated combat, the operator's L3-5 « −100 % et 14 s » (journal Passe CC14: the curse × 4, the Attack −100 %, and 1.75 × 8 = 14 s;
   // T3 of the action points had found it 24 / 38 / 46 points under an empty place at −75 % and 12 s, +3 / +7 / +13 at −100 % and 14 s; it changes NK-21's 12 s and NK-23's −75 % for the Hex only)
-  q_dust: { state: 'blind', chance: 1, dur: 2, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 1.75, mul: 4 }, q_palsy: { state: 'paralysis', chance: 1, dur: 1.5, mul: 2 },
+  // since ET-3 « A · 15 s au moins pour les sorts, force recalée à la construction » (journal Passe CC26; it changes NK-21's 12 s and L3-5's 14 s): 15 s each, the Powder's strength kept, the Hex −95 % and the Touch 52 %,
+  // measured to answer as much as before (T3: +2 / +10 / +4 against +1 / +5 / +6, and +2 / +11 / +19 against +4 / +14 / +14 points), 45, 57 and 60 % of the duel
+  q_dust: { state: 'blind', chance: 1, mul: 1.4 }, q_hex: { state: 'curse', chance: 1, dur: 0.75, mul: 3.8 }, q_palsy: { state: 'paralysis', chance: 1, dur: 0.75, mul: 1.75 },
 };
 
 /** the states a fighter puts on its opponent, each with where it comes from ('weapon' its light attack and heavy blow, else a skill's id), in the order weapon then skills */
@@ -607,7 +612,7 @@ export function autoFoeActions(kitOf: string, stage: Stage = 0, viv = 10): Pick<
 export const rivalPace = (viv: number): number => (10 * autoCadence(viv)) / Math.max(1, viv);
 export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; brain?: AutoBrain; side?: 'ren' | 'foe'; stage?: Stage; plan?: number } = {}): AutoFighter {
   const kitOf = o.kitOf ?? (AUTO_FOES[id] ? id : 'marek'), acts = autoFoeActions(kitOf, o.stage ?? 0, sheet.viv), S = styleOfId(kitOf);
-  const style: AutoStyle | undefined = S ? { dodge: S.dodge, guard: S.guard, ...(S.greedy ? { greedy: true } : {}) } : undefined;
+  const style: AutoStyle | undefined = S ? { dodge: S.dodge, guard: S.guard, ...(S.greedy ? { greedy: true } : {}), ...(S.react ? { react: S.react } : {}) } : undefined;
   const plan = AUTO_PLANS[kitOf] ? autoPlanOf(kitOf, o.plan ?? 0) : S.tactic;
   // a style's harmful state on its weapon's blows and its resistances (GE-6 « Ces porteurs et ces résistances »)
   const gfx: AutoGearFx | null = S && (S.inflict || S.resist) ? { ...(S.inflict ? { inflict: S.inflict } : {}), ...(S.resist ? { resist: S.resist } : {}) } : null;

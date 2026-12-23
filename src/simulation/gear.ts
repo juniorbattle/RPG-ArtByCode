@@ -74,11 +74,11 @@ export const GEAR: Record<string, GearDef> = {
   'duelist-sabre': { id: 'duelist-sabre', slot: 'weapon', price: 50, fx: { atk: 5, viv: 2 }, shop: 'master' },
   // the weapons of the harmful states (EQ-2 « Ces six armes, à 26-30 pièces »): the imported blade, its blows and its effects, less 2 Attack (GE-4's counterpart), with their family's state
   'viper-blade': { id: 'viper-blade', slot: 'weapon', price: 26, fx: { atk: 2 }, shop: 'mara' },
-  'serrated-cutlass': { id: 'serrated-cutlass', slot: 'weapon', price: 30, fx: { atk: 2 }, shop: 'mara', also: 'master' },
-  'ember-sword': { id: 'ember-sword', slot: 'weapon', price: 30, fx: { atk: 2 }, shop: 'master' },
+  'serrated-cutlass': { id: 'serrated-cutlass', slot: 'weapon', price: 34, fx: { atk: 2 }, shop: 'mara', also: 'master' },
+  'ember-sword': { id: 'ember-sword', slot: 'weapon', price: 26, fx: { atk: 2 }, shop: 'master' },
   'mirror-blade': { id: 'mirror-blade', slot: 'weapon', price: 30, fx: { atk: 2 }, shop: 'master' },
-  'hex-falchion': { id: 'hex-falchion', slot: 'weapon', price: 30, fx: { atk: 2 }, shop: 'master' },
-  'torpor-rapier': { id: 'torpor-rapier', slot: 'weapon', price: 30, fx: { atk: 2 }, shop: 'master' },
+  'hex-falchion': { id: 'hex-falchion', slot: 'weapon', price: 26, fx: { atk: 2 }, shop: 'master' },
+  'torpor-rapier': { id: 'torpor-rapier', slot: 'weapon', price: 50, fx: { atk: 2 }, shop: 'master' },
   // armour: the three of the shops keep a state's chance halved (EQ-3), the passer-by's hauberk the mail's
   'padded-jack': { id: 'padded-jack', slot: 'armour', price: 14, fx: { def: 2 }, shop: 'armourer', also: 'mara' },
   'mail-shirt': { id: 'mail-shirt', slot: 'armour', price: 40, fx: { def: 6, viv: -1 }, shop: 'armourer' },
@@ -95,7 +95,7 @@ export const GEAR: Record<string, GearDef> = {
   'wayfarer-hood': { id: 'wayfarer-hood', slot: 'accessory', price: 18, fx: { viv: 2 }, shop: 'armourer', also: 'master' },
   'field-tourniquet': { id: 'field-tourniquet', slot: 'accessory', price: 18, fx: { hp: 36 }, shop: 'mara' },
   // the end of the tournament (EQ-5, GP-17 « Des pièces de fin de tournoi et une avance sur la bourse »): one a shop, from day 6, dear, their price fixed
-  'caravan-greatblade': { id: 'caravan-greatblade', slot: 'weapon', price: 90, fx: { atk: 10 }, shop: 'mara', from: 6 },
+  'caravan-greatblade': { id: 'caravan-greatblade', slot: 'weapon', price: 90, fx: { atk: 18 }, shop: 'mara', from: 6 },
   'tournament-plate': { id: 'tournament-plate', slot: 'armour', price: 100, fx: { def: 8, viv: -1 }, shop: 'armourer', from: 6 },
   'masters-sash': { id: 'masters-sash', slot: 'accessory', price: 85, fx: { viv: 3, hp: 36 }, shop: 'master', from: 6 },
   'champion-laurel': { id: 'champion-laurel', slot: 'accessory', price: 80, fx: { hp: 60, end: 2, effect: 1.25 }, shop: 'trinkets', from: 6 },
