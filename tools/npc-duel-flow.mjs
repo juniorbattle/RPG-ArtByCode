@@ -49,9 +49,6 @@ function build(seed) {
   while (s.slot !== slot) step({ type: 'wait' });
   if (s.place !== where) step({ type: 'move', to: where });
   if (kind === 'caught') step({ type: 'steal', shop: STALL[who][0] }, LOSE);
-  // a loss needs a Ren the townsperson can beat: none of 2 000 seeds gives one with his own stats (journal Passe AL3), and no wound any more (BL-1), so the
-  // Attack and the Defence of the state the page opens on are cut by a winner's cards turned negative
-  if (mode === 'lose') s.v2.cards = { offers: [], taken: [], stats: { atk: -9, def: -9 } };
   return s;
 }
 /** Node first: the page's own steps (the fight chosen, or the piece demanded and the passer-by talked to) and the duel the game decides */

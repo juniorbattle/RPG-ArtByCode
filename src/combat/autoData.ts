@@ -153,6 +153,8 @@ export const AUTO_PRICE: Readonly<Record<string, 2 | 3 | 4>> = {
   c_counter: 2, c_topple: 2, c_allin: 2, c_burst: 2, c_chain: 2, c_bash: 2, c_first: 2, c_brink: 3,
   // the five supers (journal Passe SU2): supers 3, the Concussion 4 (BN-6)
   b_rend: 3, b_wind: 3, b_hobble: 3, b_crack: 3, b_daze: 4,
+  // the townsfolk's blows, one a weapon (journal Passe HB2): techniques
+  v_sword: 2, v_dagger: 2, v_axe: 2, v_hammer: 2, v_mace: 2,
 };
 /** each skill's role, its gap's class and what it does besides (Ren's catalogue and the rivals' own; the laboratory's BRUTE_ROLES) */
 export const AUTO_ROLES: Record<string, { role: AutoRole; undodge?: boolean; pierce?: boolean; pierceWard?: boolean; unparry?: boolean }> = {
@@ -167,6 +169,8 @@ export const AUTO_ROLES: Record<string, { role: AutoRole; undodge?: boolean; pie
   m_smite: { role: 'exploit' }, m_aegis: { role: 'ward' }, m_prayer: { role: 'load' },
   m_ironfall: { role: 'exploit' }, m_bulwark: { role: 'ward' }, m_resolve: { role: 'load' },
   m_cleave: { role: 'breaker', undodge: true }, m_roar: { role: 'slow' }, m_hide: { role: 'ward' },
+  // the townsfolk's blows (the operator's « Une technique par arme », journal Passe HB2): every one a technique, so no cinematic
+  v_sword: { role: 'pierce', pierceWard: true }, v_dagger: { role: 'punish' }, v_axe: { role: 'punish' }, v_hammer: { role: 'opener' }, v_mace: { role: 'opener' },
   // the new skills (NC-3 to NC-7): the Finishing Blow's long gap (the Thrust's), Disarm's medium one and no parry takes it, Sidestep's medium, Second Wind's long,
   // Wrist Strike's fast
   n_grace: { role: 'finisher' }, n_disarm: { role: 'strip', unparry: true }, n_sidestep: { role: 'evade' },
@@ -573,14 +577,15 @@ export const AUTO_FOES: Record<string, AutoFoeDef> = {
 };
 
 /** the townsfolk's kits (journal Passe PN1: the keepers, the watch and the passers-by who fight themselves, the operator's GP-04 note; src/narrative/npcFighters.ts), one
- *  per weapon: its light attack's enchaînement (the training sword's total, as every kit's) and one technique, the brace (no super, no ultimate: a townsperson has no
- *  cinematic), with a style of its own (a dagger dodges, a hammer guards and spends its points as soon as it can); every number « proposé » */
+ *  per weapon: its light attack's enchaînement (the training sword's total, as every kit's), the brace and one blow of the weapon's (the operator's « Une technique
+ *  par arme », journal Passe HB2: without it Ren beat every townsperson every time; no super, no ultimate: a townsperson has no cinematic; the blows' charges « proposé », set by tools/npc-lab.mjs on the
+ *  band the operator approved, PN-3: day 1, 85 to 100 % of wins and a quarter to half of Ren's health left), with a style of its own (a dagger dodges, a hammer guards and spends its points as soon as it can); every number « proposé » */
 export const AUTO_TOWN_KITS: Record<string, AutoFoeDef & { style: AutoStyle & { tactic: Record<string, AutoCond> } }> = {
-  sword: { weapon: weaponOf(3, 0.36), skills: [wardS('m_brace', 6)], style: { dodge: 0.8, guard: 1, tactic: { m_brace: 'incoming' } } },
-  dagger: { weapon: weaponOf(4, 0.28), skills: [wardS('m_brace', 5)], style: { dodge: 1.4, guard: 0.6, tactic: { m_brace: 'incoming' } } },
-  axe: { weapon: weaponOf(2, 0.42), skills: [wardS('m_brace', 6)], style: { dodge: 0.5, guard: 0.8, greedy: true, tactic: { m_brace: 'incoming' } } },
-  hammer: { weapon: weaponOf(2, 0.45), skills: [wardS('m_brace', 7)], style: { dodge: 0.3, guard: 1.2, greedy: true, tactic: { m_brace: 'incoming' } } },
-  mace: { weapon: weaponOf(3, 0.4), skills: [wardS('m_brace', 6)], style: { dodge: 0.5, guard: 1.1, tactic: { m_brace: 'incoming' } } },
+  sword: { weapon: weaponOf(3, 0.36), skills: [wardS('m_brace', 6), offS('v_sword', 3.7)], style: { dodge: 0.8, guard: 1, tactic: { m_brace: 'incoming', v_sword: 'auto' } } },
+  dagger: { weapon: weaponOf(4, 0.28), skills: [wardS('m_brace', 5), offS('v_dagger', 4)], style: { dodge: 1.4, guard: 0.6, tactic: { m_brace: 'incoming', v_dagger: 'auto' } } },
+  axe: { weapon: weaponOf(2, 0.42), skills: [wardS('m_brace', 6), offS('v_axe', 3.4)], style: { dodge: 0.5, guard: 0.8, greedy: true, tactic: { m_brace: 'incoming', v_axe: 'auto' } } },
+  hammer: { weapon: weaponOf(2, 0.45), skills: [wardS('m_brace', 7), offS('v_hammer', 3.1)], style: { dodge: 0.3, guard: 1.2, greedy: true, tactic: { m_brace: 'incoming', v_hammer: 'auto' } } },
+  mace: { weapon: weaponOf(3, 0.4), skills: [wardS('m_brace', 6), offS('v_mace', 3.2)], style: { dodge: 0.5, guard: 1.1, tactic: { m_brace: 'incoming', v_mace: 'auto' } } },
 };
 /** a kit's table and its style, a rival's or the townsfolk's (Marek's by default) */
 const kitOfId = (k: string): AutoFoeDef => AUTO_FOES[k] ?? AUTO_TOWN_KITS[k] ?? AUTO_FOES.marek;

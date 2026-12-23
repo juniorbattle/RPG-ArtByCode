@@ -26,7 +26,9 @@ export const TRAIN_MIRROR = 1.27;
  *  strength (tools/training-lab.mjs) */
 export function trainingFighters(s: GameState, o: { hand?: boolean } = {}): { ren: AutoFighter; foe: AutoFighter } {
   const f = autoFightersFor(s, TRAIN_FOE, 0, 0, {});
-  const k = TRAIN_MIRROR, foe: AutoFighter = { ...f.foe, hp: f.ren.hp * k, atk: f.ren.atk * k, def: f.ren.def * k, end: f.ren.end * k, viv: f.ren.viv * k };
+  // on the lists Master Corvin keeps to his protection: the blow of his weapon is for a fight in town (journal Passe HB2)
+  const keep = f.foe.skills.map((a) => !!a.ward);
+  const k = TRAIN_MIRROR, foe: AutoFighter = { ...f.foe, skills: f.foe.skills.filter((_, i) => keep[i]), ...(f.foe.tactic ? { tactic: f.foe.tactic.filter((_, i) => keep[i]) } : {}), hp: f.ren.hp * k, atk: f.ren.atk * k, def: f.ren.def * k, end: f.ren.end * k, viv: f.ren.viv * k };
   const ren: AutoFighter = { ...f.ren, hand: o.hand ?? true };
   return { ren, foe };
 }

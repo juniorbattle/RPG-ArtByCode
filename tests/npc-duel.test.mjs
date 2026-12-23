@@ -99,7 +99,7 @@ test('GP-03: the fight is refused the afternoon of the player\'s bout (the fine 
   const m = at(v2(), 'district', 'morning'); m.v2.challenge = { who: 'mara', day: 1, kind: 'caught', caught: { by: 'mara', from: 'mara', item: 'whetstone', fine: 15, shop: 'mara' } };
   const b = AM.autoBoutOf(m, 'challenge');
   assert.ok(b, 'a duel against Mara'); assert.equal(b.foeId, 'mara');
-  // a townsperson's kit: one technique, the brace; no super, no ultimate (no cinematic for a townsperson)
+  // a townsperson's kit: the brace and one blow of their weapon's (journal Passe HB2), techniques; no super, no ultimate (no cinematic for a townsperson)
   for (const [w, k] of Object.entries(AD.AUTO_TOWN_KITS)) for (const sk of k.skills) assert.equal(AD.skillRank(sk.id), 'technique', `${w}: ${sk.id}`);
   assert.deepEqual(b.foe.skills.map((x) => x.id), AD.AUTO_TOWN_KITS[NF.NPC_FIGHTERS.mara.look.weapon].skills.map((x) => x.id));
 });
@@ -253,7 +253,7 @@ test('GP-08: a restitution lifts a passer-by\'s snub (the guide says the muscle,
   // the guide as the game writes it: who the muscle is, from which goodwill she is hired, how many nights she waits; the fight of a thief caught and the piece taken by force
   const law = TU.CHAPTERS.find((c) => c.id === 'law'), guide = TU.chapterText(st, law);
   assert.match(guide, new RegExp(`brings down to -${-L.LAW.grudge} hires ${P.PEOPLE.corra.name}, who waits for you on the quay at night for ${L.LAW.waits} nights`));
-  assert.match(guide, /or fight on the sand: by day the keeper or the passer-by is no fighter and sends their champion, a fighter in their service and in their colours; at night Wynn fights himself\. Won, you walk away without paying/); assert.match(guide, /demanded by force, on the sand, against their champion/);
+  assert.match(guide, /or fight on the sand: by day the keeper or the passer-by is no fighter and sends their champion, a fighter in their service and in their colours; at night Wynn fights himself\. Each of them has one blow that comes with their weapon: you can guard or dodge it\. Won, you walk away without paying/); assert.match(guide, /demanded by force, on the sand, against their champion/);
   assert.match(guide, /a passer-by you robbed speaks to you again/);
 });
 

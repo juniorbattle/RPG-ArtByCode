@@ -108,7 +108,9 @@ export const SKILL_BOOK: Record<string, SkillInfo> = {
   c_bash: { id: 'c_bash', family: 'offensive', source: 'buy', price: 35, looks: 't2' }, c_first: { id: 'c_first', family: 'offensive', source: 'buy', price: 30, looks: 't2' },
 };
 /** the skill whose recipe and sound an action plays (its own, or the one it borrows: NC-10) */
-export const looksOf = (id: string): string => SKILL_BOOK[id]?.looks ?? id;
+export const looksOf = (id: string): string => SKILL_BOOK[id]?.looks ?? TOWN_LOOKS[id] ?? id;
+/** the townsfolk's blows are no skill of the catalogue (nobody learns them): each borrows the recipe and the sound of a skill that looks like its weapon (journal Passe HB2) */
+export const TOWN_LOOKS: Readonly<Record<string, string>> = { v_sword: 't2', v_dagger: 'm_lunge', v_axe: 'm_wild', v_hammer: 'm_shoulder', v_mace: 'm_wild' };
 
 /** a skill's action at level 1 (today's and the heavy attack from DYNAMIC_DATA, the new ones from NEW_SKILLS) */
 export function skillAction(id: string): DynActionDef {

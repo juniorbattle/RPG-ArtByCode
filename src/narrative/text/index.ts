@@ -167,6 +167,8 @@ const SKILL_KEYS: Record<string, TextKey> = {
   c_counter: 'skill.c_counter', c_topple: 'skill.c_topple', c_allin: 'skill.c_allin', c_burst: 'skill.c_burst', c_chain: 'skill.c_chain', c_bash: 'skill.c_bash', c_first: 'skill.c_first', c_brink: 'skill.c_brink',
   // the five supers (journal Passes SU1 / SU2)
   b_rend: 'skill.b_rend', b_wind: 'skill.b_wind', b_hobble: 'skill.b_hobble', b_crack: 'skill.b_crack', b_daze: 'skill.b_daze',
+  // the townsfolk's blows (journal Passe HB2)
+  v_sword: 'skill.v_sword', v_dagger: 'skill.v_dagger', v_axe: 'skill.v_axe', v_hammer: 'skill.v_hammer', v_mace: 'skill.v_mace',
 };
 export function skillName(id: string): string { const k = SKILL_KEYS[id]; return k ? tx(k) : id; }
 
