@@ -634,6 +634,11 @@ export class TownUi {
     this.newsRead = this.card(`<h2 class="pm-h">${news.length > 1 ? tx('ui.meanwhile') : tx('ui.news')}</h2>${body}${vigour}`, tx('ui.goOn'), true);
   }
 
+  /** a word from the page itself (the save that could not be kept, AU-06): a card of its own after the news, before the tour */
+  notice(title: string, text: string): void {
+    this.newsRead = this.newsRead.then(() => this.card(`<h2 class="pm-h">${esc(title)}</h2><p>${esc(text)}</p>`, tx('ui.continue'), true));
+  }
+
   /** `band`: what is read in passing, at the foot of the screen; else a page on the full-screen veil */
   private async card(html: string, ok = tx('ui.close'), band = false): Promise<string> {
     this.modal = true; this.prompt.classList.remove('on');
@@ -874,7 +879,8 @@ export class TownUi {
       [tx('stat.atk'), n1(ren.atk), n1(foe.atk)], [tx('stat.def'), n1(ren.def), n1(foe.def)], [tx('stat.end'), n1(ren.end), n1(foe.end)], [tx('stat.viv'), n1(ren.viv), n1(foe.viv)],
       [tx('auto.sheet.form'), formOf ? signed(form[0]) : tx('prep.sheet.formDay'), formOf ? signed(form[1]) : tx('prep.sheet.formDay')],
       [tx('auto.sheet.dodge'), pc(rr.dodge), pc(fr.dodge)],
-      [tx('auto.sheet.guard'), `${pc(rr.guard)} · ${pc(rr.guardSkill)}`, `${pc(fr.guard)} · ${pc(fr.guardSkill)}`],
+      // (a fighter with reactions, a rival or a fighter of the town, never guards a skill by chance: it pays action points, PQ-12)
+      [tx('auto.sheet.guard'), `${pc(rr.guard)} · ${pc(rr.guardSkill)}`, `${pc(fr.guard)} · ${foe.style?.react ? tx('auto.sheet.byAp') : pc(fr.guardSkill)}`],
       // BL1-10 (« Garder ; le dire au lot 2 sur la fiche de match »): what one light attack (its blows together, § 35.6) and one heavy blow take from the other's bar
       [tx('auto.sheet.lightRow'), bar(ren.light, ren, foe, form[0]), bar(foe.light, foe, ren, form[1])],
       // the critical hit replaces the heavy blow (the operator's PQ-10, journal Passe CC11): its chance by Speed, for each

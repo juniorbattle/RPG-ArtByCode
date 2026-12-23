@@ -195,7 +195,7 @@ test('the first duel\'s lessons: one per first of the duel played by the compute
   const rr = AM.autoReactions(d.ren, d.foe), fr = AM.autoReactions(d.foe, d.ren);
   // the guard by the stats (PB-1: 30 to 70 % by the Defence against the Attack), each side's for this bout
   assert.match(DT.lessonText('react', D), new RegExp(`${R.react.skillGuard} times as often against a skill seen coming\\. A guarded blow loses part of its damage, by Defence against Attack: here your guard takes ${pc(rr.reduce)} % off Marek’s blows, theirs ${pc(fr.reduce)} % off yours`));
-  assert.match(DT.lessonText('react', D), new RegExp(`you dodge ${pc(rr.dodge)} % of Marek’s blows and guard ${pc(rr.guard)} %, ${pc(rr.guardSkill)} % of those seen coming; Marek dodges ${pc(fr.dodge)} % of yours and guards ${pc(fr.guard)} %`));
+  assert.match(DT.lessonText('react', D), new RegExp(`you dodge ${pc(rr.dodge)} % of Marek’s blows and guard ${pc(rr.guard)} %, ${pc(rr.guardSkill)} % of those seen coming; Marek dodges ${pc(fr.dodge)} % of your light attacks and guards ${pc(fr.guard)} % of them`));
   const sg = (f) => `${f >= 1 ? '\\+' : '−'}${Math.round(Math.abs(f - 1) * 100)}`;
   assert.match(DT.lessonText('form', D), new RegExp(`up to ${pc(R.form)} % either way: today ${sg(d.result.form[0])} % for you, ${sg(d.result.form[1])} % for Marek`));
   assert.match(DT.lessonText('gauge', D), new RegExp(`a guarded blow only ${Math.round(R.gauge.guardMul * 100)} % as much, a dodged one nothing`));
@@ -374,7 +374,7 @@ test('the guide\'s « The duel » and « Preparing a bout » for the duel played
   try { assert.equal(T.tx('ui.skill.light'), T.tx('auto.light')); } finally { T.useLanguage('en'); }
   // the eve's hint sends to the match sheet, the tour's last band says the hand (AU-1)
   // GP-12 (« La fiche dès que l’adversaire est connu », journal Passe GP3): the eve's hint sends to the match sheet and the rehearsal
-  assert.match(EN['tut.hint.eve.body'], /set your plan against your opponent on their match sheet \(in the menu\) and rehearse it with Master Corvin/);
+  assert.match(EN['tut.hint.eve.body'], /read your opponent’s match sheet \(in the menu\), order your skills, rehearse with Master Corvin/);
   assert.match(EN['tut.tour.end.body'], /you prepare it, then fight it, launching your skills yourself/);
 });
 

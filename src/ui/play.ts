@@ -6,6 +6,8 @@ import { lang, useLanguage } from '../narrative/text';
 import { pageInEnglish } from '../settings/language';
 import { leaveCarried, leavePage } from './curtain';
 import { openingPlan } from './opening';
+import { drawSeed } from './seed';
+import { tx } from '../narrative/text';
 
 /** The play mode's entry (journal Passe L3; `?play=1`, the tools' way in, and later the title screen's « New game » / « Continue »): the game
  *  state comes from the save (or a new game), and the page shows the scene of the state's place: the district (the town, App), or the
@@ -32,8 +34,9 @@ function keepOpening(): void {
   try { history.replaceState({ ...((history.state as Record<string, unknown> | null) ?? {}), [OPENING]: true }, '', `${location.pathname}${withoutNew(location.search)}${location.hash}`); } catch { /* the address stays: a reload makes the game anew, as before */ }
 }
 
-/** the tools' parameters carried from the address into every play-mode page (measurements, captures, culling checks) */
-const CARRY = ['fps', 'vis', 'viscache', 'painters', 'res', 'msaa', 'refl', 'camera', 'player', 'static', 'occ', 'freeze', 'gpuprof', 'noreload', 'spriteedge', 'npcfacing', 'dyn', 'input', 'cutscene', 'tutorial', 'opening', 'lang', 'fx'];
+/** the tools' parameters carried from the address into every play-mode page (measurements, captures, culling checks); and the new game's seed and name, so that a
+ *  page without a readable save (AU-06) is the same game again, not another */
+const CARRY = ['fps', 'vis', 'viscache', 'painters', 'res', 'msaa', 'refl', 'camera', 'player', 'static', 'occ', 'freeze', 'gpuprof', 'noreload', 'spriteedge', 'npcfacing', 'dyn', 'input', 'cutscene', 'tutorial', 'opening', 'lang', 'fx', 'seed', 'name'];
 
 /** the address of a play-mode page, the carried parameters kept */
 export function playUrl(params: URLSearchParams, extra: Record<string, string> = {}): string {
@@ -65,14 +68,24 @@ export function withRules(s: GameState, params: URLSearchParams, fresh = false):
   return s;
 }
 
-export function startingState(params: URLSearchParams): { state: GameState; note?: string } {
+/** `unread`: why the save could not be read, when it could not (a page without a readable save starts the version 2 anew, AU-06) */
+export function startingState(params: URLSearchParams): { state: GameState; unread?: string } {
   // DEV only: a named state (PROJECT § 10.3) for reviews and proofs
   // (a state of its own seed, lot L4, takes it unless the address gives one)
   if (import.meta.env.DEV && params.has('state')) return { state: withRules(namedState(params.get('state')!, params.has('seed') ? Number(params.get('seed')) >>> 0 : undefined, params.get('name') ?? 'Ren'), params) };
   if (params.has('new')) return { state: withRules(newGame(Number(params.get('seed') ?? 1842) >>> 0, params.get('name') ?? 'Ren'), params, true) };
   const r = readSave();
   if (r.state) return { state: settlePending(r.state) };
-  return { state: newGame(1842, params.get('name') ?? 'Ren'), note: r.error };
+  // no readable save (blocked storage, a broken file, none): the version 2 stays the game (AU-06; it was today's game, in English, without a word), with the address's
+  // seed when it has one, else one drawn
+  const seed = params.has('seed') ? Number(params.get('seed')) >>> 0 : drawSeed();
+  return { state: withRules(newGame(seed, params.get('name') ?? 'Ren'), params, true), unread: r.error };
+}
+
+/** what the page says of its save (AU-06): the game could not be kept, or the saved game could not be read and a new one took its place */
+export function saveNote(saved: boolean, unread: string | undefined): string | undefined {
+  if (!saved) return tx('ui.save.notKept');
+  return unread ? tx('ui.save.unread', { why: unread }) : undefined;
 }
 
 /** the game API of a page: the current state, its actions, applying one (saved at once) */
@@ -103,12 +116,12 @@ export function pageTone(params: URLSearchParams, s: GameState): TimeOfDay {
 
 export async function startPlay(b: Boot): Promise<void> {
   try {
-    const { state, note } = startingState(b.params);
+    const { state, unread } = startingState(b.params);
     // today's game (v2=0), kept to compare, speaks English (the operator's RG-14, journal Passe RG4)
     if (!isV2(state) && lang() !== 'en') { useLanguage('en'); pageInEnglish(); }
     // the loading screen takes the tone of the page it opens (journal Passe UI4), before its first frame
     toneLoading(b.label, pageTone(b.params, state));
-    const saved = writeSave(state);
+    const saved = writeSave(state), note = saveNote(saved, unread);
     // a new game's address is consumed once it is saved (IA-01): never when the save failed (a reload would then have nothing to read)
     // (`welcome`: the page the opening of the game sends a new game to, journal Passe OV2: its tour is still to come, and a reload of it still plays the tour; a replay's
     // quay shot, `scene=opening`, is no new game: a reload of it plays it again)

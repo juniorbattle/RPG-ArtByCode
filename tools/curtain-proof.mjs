@@ -23,7 +23,7 @@ const LOG = `(() => {
   requestAnimationFrame(tick);
   addEventListener('pagehide', () => { try { const all = JSON.parse(sessionStorage.getItem(key) || '[]'); all.push({ page, rows }); sessionStorage.setItem(key, JSON.stringify(all)); } catch {} });
 })();`;
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--use-gl=angle', '--use-angle=d3d11', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 1280, height: 720 } });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', '--use-gl=angle', '--use-angle=d3d11', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 1280, height: 720 } });
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -52,7 +52,8 @@ try {
   // the tool's own navigations (page.goto) have no curtain: only the game's page changes are read
   const game = new Set(['?title=1&lang=fr&tutorial=0 -> ?play=1&new=1&name=Ren', '?play=1&new=1&name=Ren -> /', '?title=1&tutorial=0 -> ?title=1&tutorial=0', '?title=1&tutorial=0 -> ?play=1', '?play=1 -> ?play=1']);
   for (let i = 0; i + 1 < all.length; i++) {
-    const a = all[i], n = all[i + 1], name = `${a.page} -> ${n.page}`;
+    // (a new game's own seed, drawn at random since AU-06, is left out of the name)
+    const a = all[i], n = all[i + 1], name = `${a.page} -> ${n.page}`.replace(/&seed=\d+/g, '');
     if (!game.has(name)) continue;
     const last = a.rows.slice(-3).map((r) => r[1]), rise = a.rows.filter((r) => r[1] > 0.02 && r[1] < 0.98).length;
     const gap = n.rows[0][0] - a.rows[a.rows.length - 1][0], born = n.rows.findIndex((r) => r[2] >= 0), shown = n.rows[born];

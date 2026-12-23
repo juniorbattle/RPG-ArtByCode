@@ -9,8 +9,8 @@
 // checked (Ren's and the opponent's, approved), and the opponent's face in the dialogue (journal Passe GA2).
 //   node tools/challenge-flow.mjs <outDir> <challenge|reprisal> <win|lose> [seed] [who]   (who: the fighter challenged, orla by default; aldric, ambrose, lucan,
 //   piers or kell, the generic fighters, at their place and hour (journal Passes GA2 / GA3); BASE_URL, W / H, CHROME_PATH / CHROME_ARGS / READY_MS as tools/play-flow.mjs)
-//   The default seed (absent, or « - » before a `who`) is one where the expected result happens against Orla or Corra (DEFAULT_SEED, below); before the browser, Node plays the same steps and
-//   says when a seed does not give the result asked for (a race refitted moves them: the operator's GP-16 « Les corriger », journal Passe GP2)
+//   The default seed (absent, or « - » before a `who`) is found: the first of 1 to 200 where Node gives the result asked for (journal Passe AL3; a seed written here
+//   went stale at every refit of the race)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,14 +18,9 @@ import { createServer } from 'vite';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
-/** the default seeds, read in Node on the race of journal Passe SK4 (the audit of journal Passe GP1 found 1842 stale for two of them): Orla on day 1's morning
- *  beats Aster on 1842 and loses on 5; Corra on day 3's evening loses on 1842 and wins on 2 (seeds 1 to 20 scanned by the game's own autoOutcome); since the sheet
- *  before the sand (journal Passe GP3) both duels were played with the plan the tool set on it; since the hand alone (journal Passe CC11) there is none: the duel is the plan's from the
- *  first instant, as « Skip » at the start would play it, and Node decides it the same way; the seeds are read again on that duel */
-const DEFAULT_SEED = { 'challenge:win': '5', 'challenge:lose': '1', 'reprisal:win': '1842', 'reprisal:lose': '2' };
 const [outDir, kind, mode, seedArg, who = 'orla'] = process.argv.slice(2);
 if (!outDir || !['challenge', 'reprisal'].includes(kind) || !['win', 'lose'].includes(mode)) throw new Error('usage: node tools/challenge-flow.mjs <outDir> <challenge|reprisal> <win|lose> [seed] [who]');
-const seedS = seedArg && seedArg !== '-' ? seedArg : DEFAULT_SEED[`${kind}:${mode}`];
+const given = seedArg && seedArg !== '-' ? seedArg : null;
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/', W = +(process.env.W || 1280), H = +(process.env.H || 720), READY = +(process.env.READY_MS || 600000);
 fs.mkdirSync(outDir, { recursive: true });
 const gl = process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=d3d11'];
@@ -39,8 +34,11 @@ if (kind === 'challenge' && !AT[who]) throw new Error(`who: one of ${Object.keys
 const foeId = kind === 'challenge' ? who : 'corra';
 const LOSE = { next: () => 0.999, fork() { return this; } };
 // the state the page opens on, built by the game's own actions (the draws of a reprisal's theft forced)
-const pre = [];
-let s0 = G.makeV2(G.newGame(+seedS >>> 0, 'Aster'));
+const AM0 = await server.ssrLoadModule('/src/combat/autoMatch.ts');
+let pre = [], s0, seedS;
+function build(seed) {
+seedS = String(seed); pre = [];
+s0 = G.makeV2(G.newGame(seed >>> 0, 'Aster'));
 const step = (a, rng) => { const r = G.advance(s0, a, rng); if (!r.ok) throw new Error(`${a.type}: ${r.reason}`); s0 = r.state; pre.push({ a, forced: !!rng }); };
 // (the day's bout, when the slot to reach comes after it, is won as the reprisal's wait wins it)
 const boutDue = () => s0.slot === 'afternoon' && s0.tournament.matches.some((m) => m.day === s0.day && !m.winner && (m.a === 'player' || m.b === 'player'));
@@ -57,21 +55,31 @@ if (kind === 'reprisal') {
   step({ type: 'payFine' });
   while (!(s0.slot === 'evening' && s0.v2.reprisal)) step(s0.slot === 'afternoon' && s0.tournament.matches.some((m) => m.day === s0.day && !m.winner && (m.a === 'player' || m.b === 'player')) ? { type: 'fight', outcome: { winner: 'player', playerHp: 120, playerMaxHp: 200, opponentHp: 0, opponentMaxHp: 600, finisher: 'tech' } } : { type: 'wait' });
   if (s0.place !== 'district') step({ type: 'move', to: 'district' });
-  check(!!s0.v2.reprisal, `Node: the muscle waits for Mara's debt (${JSON.stringify(s0.v2.reprisal)})`);
 }
-const saved = G.serialize(s0), coins0 = s0.player.coins;
+}
 // Node first: the page's own steps (the walk to the fighter, the talk, the challenge put or the muscle faced) and the duel the game decides from them; a seed that does
 // not give the result asked for stops here, before any browser
-{
-  let s = G.deserialize(saved);
+function ahead() {
+  let s = G.deserialize(G.serialize(s0));
   const go = (a) => { const r = G.advance(s, a); if (!r.ok) throw new Error(`Node: ${a.type}: ${r.reason}`); s = r.state; };
   if (kind === 'challenge') { if (s.place !== AT[who][0]) go({ type: 'move', to: AT[who][0] }); go({ type: 'talk', who }); go({ type: 'challenge', who, stake: 'coins' }); }
   else { go({ type: 'talk', who: 'corra' }); go({ type: 'faceMuscle' }); }
-  const AM0 = await server.ssrLoadModule('/src/combat/autoMatch.ts'), o = AM0.autoOutcome(s, 'challenge', { hand: true }), want = mode === 'win' ? 'player' : 'opponent';
-  console.log(`Node: seed ${seedS}, ${foeId}: ${o.winner} wins at ${o.duel.t.toFixed(1)} s`);
-  if (o.winner !== want) { console.log(`KO  seed ${seedS} gives « ${o.winner === 'player' ? 'win' : 'lose'} », not « ${mode} »: choose another seed`); await server.close(); process.exit(1); }
+  return AM0.autoOutcome(s, 'challenge', { hand: true });
 }
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
+let found = null;
+for (let n = 1; n <= 200 && !found; n++) {
+  const seed = given ? +given : n;
+  build(seed);
+  const o = ahead();
+  if (o.winner === (mode === 'win' ? 'player' : 'opponent')) found = o;
+  else if (given) break;
+}
+if (!found) { console.log(`KO  ${given ? `seed ${given} does not give` : 'no seed from 1 to 200 gives'} « ${mode} »`); await server.close(); process.exit(1); }
+console.log(`Node: seed ${seedS}, ${foeId}: ${found.winner} wins at ${found.duel.t.toFixed(1)} s`);
+if (kind === 'reprisal') check(!!s0.v2.reprisal, `Node: the muscle waits for Mara's debt (${JSON.stringify(s0.v2.reprisal)})`);
+const saved = G.serialize(s0), coins0 = s0.player.coins;
+const GO = (await server.ssrLoadModule('/src/narrative/text/en.ts')).EN['prep.challenge.go'];
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
 const errors = [], done = [];
 try {
   const page = await b.newPage();
@@ -119,7 +127,7 @@ try {
     // the winner's card (the operator's CV-3, journal Passe CV3): a challenge won offers three cards of stats, a reprisal none
     check(kind === 'challenge' ? /A win also offers 3 cards of stats: you take one\./.test(sheet.text) : !/cards of stats/.test(sheet.text), 'the sheet says what a win offers in cards');
     check(kind === 'challenge' ? sheet.text.includes('A challenge won adds no health') : !sheet.text.includes('A challenge won adds no health'), 'the vigour: a challenge gives none (GP-14), a reprisal says nothing of it');
-    check(sheet.foot.some((t) => /Go onto the sand with these four/.test(t)), `its way in: ${sheet.foot.join(' | ')}`);
+    check(sheet.foot.some((t) => t.includes(GO)), `its way in: ${sheet.foot.join(' | ')}`);
     // no plan to set for them any more (the hand alone, journal Passe CC11): the sheet offers no condition and no box for the computer
     check(await page.evaluate(() => !document.querySelector('.pm-skills .sk-conds, .pm-skills .sk-slot .chip, .pm-skills [data-fk="mode"]')) && !(await page.evaluate(() => window.__game.state().v2.kit.plans)), 'the sheet offers no plan, no condition, no computer');
     await page.screenshot({ path: path.join(outDir, `${kind}-${mode}-1b-sheet.png`) });

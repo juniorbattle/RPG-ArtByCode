@@ -8,6 +8,7 @@ import type { KeyTable } from '../settings/keys';
 import { actName, slotName } from '../input/caps';
 import { chooseLanguage, pageLang } from '../settings/language';
 import { leavePage } from './curtain';
+import { drawSeed, newGameUrl } from './seed';
 
 /** The title screen (choice P2, journal Passe L4; the operator's decisions UM-R4 « La vraie ville derrière » and UM2-4 « Le titre d'abord, la ville apparaît
  *  derrière », journal Passe UM3): « New game » (it asks the player's name, choice K2; a version 2 game, the default game since the operator's decision
@@ -153,7 +154,8 @@ export function showTitle(c: TitleChoice): { live(): void } {
       }
       // the press that asked never answers, nor a second one within a breath
       if (breath()) return;
-      leaveTo(`?play=1&new=1&name=${encodeURIComponent(cleanName(input.value))}`);
+      // a seed drawn for every new game, shown in its journal (AU-06, src/ui/seed.ts)
+      leaveTo(newGameUrl(cleanName(input.value), drawSeed()));
     };
     go.addEventListener('click', start); back.addEventListener('click', () => { if (!breath()) menuButtons(); });
     // a key held down repeats Enter: it never answers the question the first one asked; the key is consumed, so the button the focus moves to is not pressed by it

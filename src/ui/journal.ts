@@ -84,7 +84,7 @@ export function whyOf(s: GameState, cause: string): string | null {
 export function journalPage(s: GameState, close: () => void): { root: HTMLElement; focus(): void } {
   const days = journalDays(s), root = el('div', 'pm pm-overlay'), card = el('div', 'pm-card pm-two pm-days');
   card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', tx('ui.journal'));
-  card.innerHTML = `<section class="pm-col"><header class="pm-head"><h2 class="pm-h">${tx('ui.journal')}</h2></header><div class="pm-glist pm-grow"></div></section>`
+  card.innerHTML = `<section class="pm-col"><header class="pm-head"><h2 class="pm-h">${tx('ui.journal')}</h2>${isV2(s) ? `<p class="pm-sub pm-seed">${esc(tx('ui.journal.seed', { n: String(s.seed) }))}</p>` : ''}</header><div class="pm-glist pm-grow"></div></section>`
     + `<section class="pm-col"><header class="pm-head"><h2 class="pm-h"></h2></header><div class="pm-detail pm-grow"></div><div class="pm-foot"></div></section>`;
   root.appendChild(card);
   const list = card.querySelector('.pm-glist') as HTMLElement, detail = card.querySelector('.pm-detail') as HTMLElement, title = card.querySelector('section:last-child .pm-h') as HTMLElement;

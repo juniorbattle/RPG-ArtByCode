@@ -234,8 +234,8 @@ test('GE-8: the scouting says a rival\'s states and resistances (its style), the
   assert.deepEqual(note.states?.taken, { burn: burnt });
   assert.equal(note.advice.k, 'state'); assert.equal(note.advice.state, 'burn');
   for (const l of [NB.noteLines(note), inFrench(() => NB.noteLines(note))]) { assert.equal(l.length, 6); for (const x of l) assert.ok(!/[{}]/.test(x), x); }
-  assert.match(NB.adviceText(note.advice, 'marek'), /^Marek[^']*'s Burn did \d+ % of your wounds: an armour halves its chance, an accessory keeps it off\.$/);
-  assert.match(inFrench(() => NB.adviceText(note.advice, 'marek')), /^« Brûlure » de Marek[^:]* a fait \d+ % de vos blessures : une armure en réduit de moitié la chance, un accessoire l’écarte\.$/);
+  assert.match(NB.adviceText(note.advice, 'marek'), /^Marek[^']*'s Burn did \d+ % of the damage you took: an armour halves its chance, an accessory keeps it off\.$/);
+  assert.match(inFrench(() => NB.adviceText(note.advice, 'marek')), /^« Brûlure » de Marek[^:]* a fait \d+ % des dégâts que vous avez subis : une armure en réduit de moitié la chance, un accessoire l’écarte\.$/);
   // Ren's state that the opponent resists in full: the advice says it put none
   const venom = fighter({ id: 'ren', hp: 400, gfx: { inflict: { state: 'poison', chance: 0.3 } } }), cass = dummy({ id: 'cassius', hp: 400, gfx: { resist: { poison: 1 } } });
   assert.deepEqual(AN.adviceOf({ ...note, states: undefined, skills: [], open: [1, 0], foeTop: undefined, taken: [10, 0, 0], won: true, breaks: [0, 0] }, venom, undefined, 0, 0, cass), { k: 'resisted', state: 'poison', from: 'weapon' });

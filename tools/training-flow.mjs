@@ -20,9 +20,11 @@ const [outDir, mode, seedS = '9'] = process.argv.slice(2);
 if (!outDir || !['offer', 'later', 'corvin', 'pad', 'old'].includes(mode)) throw new Error('usage: node tools/training-flow.mjs <outDir> <offer|later|corvin|pad|old> [seed]');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/', W = +(process.env.W || 1280), H = +(process.env.H || 720), READY = +(process.env.READY_MS || 600000);
 const LANG = process.env.PAGE_LANG === 'fr' ? 'fr' : 'en';
+// the lessons the training bout teaches, read from the game (journal Passe AL3: the count written here had gone stale)
+const LESSONS = fs.readFileSync(new URL('../src/ui/trainingBout.ts', import.meta.url), 'utf8').match(/TRAIN_LESSONS: readonly LessonId\[\] = \[([^\]]*)\]/)[1].split(',').length;
 fs.mkdirSync(outDir, { recursive: true });
 const gl = process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=d3d11'];
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
 const errors = [];
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };
@@ -178,13 +180,13 @@ try {
       await press('Enter');
       await nextPage('the arena', 'scene=arena');
       const info = await page.evaluate(() => window.__training);
-      check(info?.part === undefined && info?.reached?.length === 10, `one bout: the pick reaches ${info?.reached?.length} lessons of 10 (seed ${info?.seed})`);
+      check(info?.part === undefined && info?.reached?.length === LESSONS, `one bout: the pick reaches ${info?.reached?.length} lessons of ${LESSONS} (seed ${info?.seed})`);
       await page.waitForSelector('.pm-card .pm-btn.primary', { timeout: READY });
       const gate = await page.evaluate(() => document.querySelector('.pm-card')?.textContent ?? '');
       check(gate.includes(await T('train.gate.hand')), 'the gate says that the player launches the skills');
       const launched = await playBout('bout');
       const names = lessonsSaid.map((l) => l.title);
-      check(names.length >= 9, `${names.length} lessons said (${names.join(' · ')}), ${launched} skills asked for`);
+      check(names.length >= LESSONS - 1, `${names.length} lessons said (${names.join(' · ')}), ${launched} skills asked for`);
       const out = await page.evaluate(() => window.__trainingOutcome);
       await shot('result');
       const body = await page.evaluate(() => document.querySelector('.pm-big')?.parentElement?.textContent ?? '');

@@ -27,7 +27,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/', W = +(process.env
 fs.mkdirSync(outDir, { recursive: true });
 const gl = process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=d3d11'];
 // a headed window kept off-screen (the sound and the autoplay rule as a person has them; tools/audio/page-proof.mjs)
-const b = await puppeteer.launch({ executablePath: exe, headless: false, args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', '--window-position=-3000,0', `--window-size=${W + 40},${H + 140}`, '--autoplay-policy=document-user-activation-required', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, ignoreDefaultArgs: ['--enable-automation'], protocolTimeout: READY });
+const b = await puppeteer.launch({ executablePath: exe, headless: false, args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', '--window-position=-3000,0', `--window-size=${W + 40},${H + 140}`, '--autoplay-policy=document-user-activation-required', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, ignoreDefaultArgs: ['--enable-automation'], protocolTimeout: READY });
 const XBOX = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)';
 const BTN = { A: 0, B: 1 };
 let failed = 0, errors = 0;
@@ -107,7 +107,7 @@ try {
   check(!err, `the new game's page is ready${err ? `: ${err}` : ''}`);
   const q = await page.evaluate(() => location.search);
   // the address loses `new` once the game is made and saved (journal Passe IA3, IA-01: a reload reads the save); no v2 in it either
-  check(/^\?play=1&name=Aster$/.test(q), `the address « New game » opened, new consumed: ${q} (no v2 in it)`);
+  check(/^\?play=1&name=Aster&seed=\d+$/.test(q), `the address « New game » opened, new consumed: ${q} (no v2 in it)`);
   const st = await page.evaluate(() => { const s = window.__game.state(); return { v2: s.flags.v2 ?? null, combat: s.flags.combat ?? null, day: s.day, slot: s.slot, place: s.place, name: s.player.name, kit: !!s.v2?.kit, foe: s.tournament.matches.find((m) => m.a === 'player' || m.b === 'player')?.day ?? null }; });
   check(st.v2 === true && st.combat === 'dynamic' && st.kit, `a version 2 game: ${JSON.stringify(st)}`);
   check(st.day === 1 && st.slot === 'morning' && st.place === 'district' && st.name === 'Aster' && st.foe === 2, `the first morning on the quay, the first bout on day 2 (the pool of the ten days): day ${st.day}, ${st.slot}, ${st.place}, bout on day ${st.foe}`);

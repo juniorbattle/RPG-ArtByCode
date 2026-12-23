@@ -1562,6 +1562,55 @@ Tests : `tests/legibility-l5.test.mjs` (treize), `tutorial`, `training`, `interf
 
 **Validation** : `typecheck`, `build`, `npm test` 1196 sur 1196, `art:validate` 0 erreur ; au navigateur `react-proof` en français (64 contrôles, dont un rival qui esquive et un qui pare, capture lue), `modes-proof`, `rivals-flow sand`. Des tests relisaient des graines (curieux, Rhosk, cinématiques) : graines relues, raison écrite dans chaque test ; les états nommés `v2-sand-*` passent de la graine 8 à la 1. Fusion en avance rapide dans `main`, branche supprimée.
 
+## Passe AL3 — Les petites corrections de l'audit, avant l'essai de réception (2026-12-22)
+
+**Demande** : l'opérateur a répondu « Lancer les corrections » à l'audit AL2 (relayé par la séance qui l'a lancé) : la graine, les textes faux,
+les outils périmés, le rideau. Aucune règle ni aucun nombre du combat changé ; aucun contrat touché.
+
+**Construit**
+- **[OK] AU-06, la graine** : « Nouvelle partie » tire une graine de 1 à 999 999 dans l'interface (`src/ui/seed.ts`, la simulation ne tire
+  rien), le journal du jeu la montre, la sauvegarde la garde, les pages de la partie la portent (`CARRY`). Une adresse sans `seed=` garde 1842.
+  Une page sans sauvegarde lisible garde la version 2 (avant : le jeu d'aujourd'hui) et le dit ; une sauvegarde que le navigateur refuse de
+  garder est dite aussi.
+- **[OK] Les textes** : `ui.wares.blows` retiré (PQ-8) et la phrase de l'arme dans « Préparer un combat » (les coups viennent de la Vivacité,
+  RC-1) ; et, trouvés en route : « réglez votre plan » (conseil de la veille : plus de plan depuis PQ-9), « vos blessures » (les deux conseils de
+  Corvin), « les deux dernières lignes du tableau » (la fiche de match), la garde des compétences d'un rival sur la fiche, le chapitre « Le
+  duel » et la leçon de la garde (un rival répond avec des points, pas au hasard, PQ-12), « à sec » et « attendent » au repérage (Tapis, Ralliement),
+  les nombres écrits à la main des compétences vendues par Corvin (« quatorze », « deux ») : lus dans le livre (22, dont 8 à condition ; 4 au sable).
+- **[OK] Le rideau** : mesuré d'abord. Les dernières images avant le départ étaient à 0,85, 0,92 puis 0,999 : le minuteur de 380 ms partait de la
+  pose du rideau, le fondu de 350 ms deux images plus tard. La page part maintenant à la fin du fondu (`transitionend`, puis trois images),
+  une seconde au plus. La preuve passe trois fois de suite, dont une avec le mouvement réduit du système.
+- **[OK] Un défaut du jeu trouvé par `auto-arena-proof`** : un rival qui parait par réaction (CC26) disparaissait le temps d'une image : la ligne
+  est jouée 1e-9 s avant l'horloge, le temps du clip était un cheveu sous 0, et le clip bouclé de la garde donnait l'image -1. Borné à 0
+  (`src/arena/autoView.ts`), présentation seule ; le test échouait avant.
+
+**Les graines** : 1 200 parties (graines 1 à 1 000, et 200 tirées sur tout l'intervalle) : le combat d'entraînement atteint ses 12 leçons sur
+12 dans toutes ; le choix de sa graine prend 5 ms au milieu, 36 ms au pire (Node) ; trois joueurs du laboratoire vont au bout de chaque partie
+sans erreur ni action refusée. Aucun cas raté.
+
+**Les outils de preuve** (le jeu était bon à chaque fois, sauf le défaut de l'arène ci-dessus)
+- **[OK]** `interfaces2-proof` (la page des six places : Espace retire, la tuile ramène), `challenge-flow` (le texte lu dans la table, la
+  graine cherchée), `training-flow` (le nombre de leçons lu dans le jeu), `auto-arena-proof` (les six places, « avec des PA »), `play-flow`
+  (la graine cherchée ; les jours à combat de la version 2 sont 2, 4 et 5), `curtain-proof` (la graine hors du nom de page), `prep-proof`
+  (six places), `default-proof` (la graine dans l'adresse), tous avec `--mute-audio`.
+- **[OK]** Relancés : `cards-flow`, `quest-flow`, `sabotage-flow`, `rivals-flow tale`, `npc-duel-flow`, `prep-proof`, `pad-proof`,
+  `gear-proof`, `default-proof`.
+- **Pensée** : trois outils fabriquaient une défaite par une blessure ou une graine ; sans blessure (BL-1), `npc-duel-flow caught lose` et
+  `quest-flow fight` (`WANT=lose`) baissent maintenant l'Attaque et la Défense de Ren dans l'état de départ.
+
+**[?] À juger par l'opérateur, rien de changé** : les combats contre les habitants sont devenus gagnés d'avance. Contre le champion de Mara,
+0 défaite sur 2 000 graines, **sans lancer une seule compétence** ; `npc-strength` (quatre parties, huit duels, jours 1 et 4) : 100 % contre
+les dix-sept, avec 54 à 82 % de santé restante (PN1 mesurait 85 à 100 % au jour 1). Se faire prendre à voler ne coûte donc plus qu'un créneau.
+
+**Validation** : `typecheck`, `build`, `npm test` 1212 sur 1212, `art:validate` 0 erreur ; au navigateur, deux parties neuves depuis
+l'écran titre (graines 948463 et 284030, montrées dans le journal, gardées après F5 et après un changement de langue), l'ouverture passée
+garde sa graine, un stockage bloqué le dit en version 2 ; l'entraînement sur la graine 531458.
+
+**[?] Vus en route, pas corrigés** : trois preuves hors de la demande échouent sur des contrôles périmés (le jeu est bon) :
+`interfaces-proof` (il attend encore « Se reposer »), `interfaces5-proof` (les quatre noms de la croix, avant les six places),
+`opening-flow skip` (un seuil d'images fait pour l'ouverture entière). Une sauvegarde illisible est remplacée par la partie neuve (avant ce
+lot aussi ; la page le dit maintenant).
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1603,6 +1652,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
+- **Les habitants** (AL3) : Ren les bat à tout coup, même sans compétence ; faut-il qu'un vol pris puisse se perdre ?
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
 - Les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » : son avis n'est pas donné.
@@ -1631,6 +1681,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   voie de l'art : la vue 2 des planches comme trois-quarts face), le sol libre des places (VP7 à VP9).
 
 ### 4. Défauts et restes connus
+
+**Preuves**
+- `interfaces-proof`, `interfaces5-proof`, `opening-flow skip` : contrôles périmés (AL3).
 
 **Duel et effets**
 - Aucun son propre aux effets neufs ; les annonces des rivaux et la tenue des protections sont muettes ; un Désarmement fait tomber la

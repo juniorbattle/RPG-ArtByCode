@@ -482,5 +482,5 @@ test('a duel under the version 2\'s rules alone reaches the effects: the rule, t
 });
 
 test('the play mode carries the comparison into a game\'s duel', () => {
-  for (const f of ['src/ui/play.ts', 'src/ui/playArena.ts']) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /'fx'\]/, f);
+  for (const f of ['src/ui/play.ts', 'src/ui/playArena.ts']) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /'fx'[\],]/, f);
 });

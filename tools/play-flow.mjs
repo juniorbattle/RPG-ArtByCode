@@ -1,11 +1,11 @@
 // The play mode's scene changes in a browser (journal Passe L3): a new game in the town page, the clock driven by window.__game to the day's
 // bout, the arena page loaded from the save (the address the town would go to: window.__go, read with ?noreload=1), the bout decided by
 // scripted inputs on window.__arena in today's game (win: the opponent brought down by a technique; lose: the player struck by heavy blows); a version 2
-// game's bout is the duel played by the computer (journal Passe LC3): the state decides it, so <win|lose> is the result the tool expects (a new game that
-// only waits wins on day 2 with seed 3 and loses with seed 2 since the critical hit in the heavy blow's place and the race fitted again, journal Passe CC11 (seed 7 loses under the action points alone, journal Passe CC10; with seed 9 and 7 since the race fitted last with the gold and the gear of chantier 5, journal Passe GP5-3 (seed 5 and 7 since the blows' weights of journal Passe BE1; with seed 4 since the clash and the gauge of journal Passe BL1's sheet; with seed 1842 under the model « La Brute » before them); the reverse since lot 2's rhythm and break, journal Passe SL3; with seed 1 from the same rules for every fighter, journal Passe SL1; the reverse before), the duel skipped (« Skip ») and its outcome checked against Node's own; the result
+// game's bout is the duel played by the computer (journal Passe LC3): the state decides it, so <win|lose> is the result the tool expects; without a seed, the
+// first of 1 to 200 whose bout ends so is found in Node (journal Passe AL3: a seed written here went stale at every refit of the race); the bout decided, the
 // screen's button, then the town page loaded again from the save. At the end the browser's state is replayed in Node (src/simulation, the
 // same actions and the outcome the arena handed in) and both fingerprints must match.
-//   node tools/play-flow.mjs <outDir> <win|lose> [seed] [day=2|3]   (BASE_URL, W / H, CHROME_PATH / CHROME_ARGS / READY_MS as tools/detshots.mjs;
+//   node tools/play-flow.mjs <outDir> <win|lose> [seed] [day: 2 by default, 4 or 5 for a version 2 game, 3 for today's]   (BASE_URL, W / H, CHROME_PATH / CHROME_ARGS / READY_MS as tools/detshots.mjs;
 //   COMBAT=dynamic: the new game under the rules of the « tour par tour dynamique », &combat=dynamic, its bout in DynamicSim, journal Passe C2;
 //   a version 2 game by default, the default game since the operator's decision of journal Passe VD1: the bare ?play=1&new=1, its flag and the
 //   dynamic rules with it, journal Passe V0; V2=0: today's game, &v2=0; COMBAT=dynamic: today's game under the dynamic rules, &v2=0&combat=dynamic;
@@ -17,13 +17,29 @@ import { createServer } from 'vite';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
-const [outDir, mode, seedS = '1842', dayS = '2'] = process.argv.slice(2);
+const [outDir, mode, seedArg, dayS = '2'] = process.argv.slice(2);
 if (!outDir || !['win', 'lose'].includes(mode)) throw new Error('usage: node tools/play-flow.mjs <outDir> <win|lose> [seed] [day]');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/', W = +(process.env.W || 1280), H = +(process.env.H || 720), day = +dayS;
 const READY = +(process.env.READY_MS || 600000), V2 = process.env.V2 !== '0' && process.env.COMBAT !== 'dynamic', DYN = process.env.COMBAT === 'dynamic' || V2;
 fs.mkdirSync(outDir, { recursive: true });
 const gl = process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=d3d11'];
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
+/** a version 2 game's seed whose bout of that day ends as asked, played in Node as the page plays it (today's game: its bout is scripted, any seed does) */
+async function findSeed() {
+  if (!V2) return '1842';
+  const server = await createServer({ root: path.resolve(import.meta.dirname, '..'), configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+  try {
+    const G = await server.ssrLoadModule('/src/simulation/index.ts'), AM = await server.ssrLoadModule('/src/combat/autoMatch.ts');
+    for (let n = 1; n <= 200; n++) {
+      let s = G.newGame(n, 'Aster'); G.makeV2(s);
+      for (let i = 0; i < (day - 1) * 3 + 1; i++) s = G.advance(s, s.slot === 'afternoon' && s.tournament.matches.some((m) => m.day === s.day && !m.winner && (m.a === 'player' || m.b === 'player')) ? { type: 'fight', outcome: { winner: 'player', playerHp: 120, playerMaxHp: 200, opponentHp: 0, opponentMaxHp: 600, finisher: 'tech' } } : { type: 'wait' }).state;
+      if (AM.autoOutcome(s).winner === (mode === 'win' ? 'player' : 'opponent')) return String(n);
+    }
+    throw new Error(`no seed from 1 to 200 gives « ${mode} » on day ${day}`);
+  } finally { await server.close(); }
+}
+const seedS = seedArg && seedArg !== '-' ? seedArg : await findSeed();
+console.log(`seed ${seedS}`);
 const errors = [], actionsDone = [];
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };

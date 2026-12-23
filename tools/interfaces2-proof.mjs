@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) fails++; };
 const gl = process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=d3d11'];
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', '--hide-scrollbars'], protocolTimeout: 600000 });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', '--hide-scrollbars'], protocolTimeout: 600000 });
 const FR = LANG === 'fr';
 const q = `vis=0&tutorial=0&lang=${LANG}${process.env.REDUCED ? '&reduced=1' : ''}`;
 const table = (f) => fs.readFileSync(new URL(`../src/narrative/text/${f}`, import.meta.url), 'utf8');
@@ -101,25 +101,30 @@ try {
     check(n1[0] === n0[1] && n1[1] === n0[0] && (await fk(page)) === 'slot:0', `A moves the place earlier (${n0.join(', ')} → ${n1.join(', ')}), the keyboard follows it`);
     await key(page, 'd');
     check(JSON.stringify(await places(page)) === JSON.stringify(n0), 'D moves it back');
-    // « Free this place » says what it does
+    // Space on a place takes its skill out of the kit (the six places, KT-1, journal Passe CC18): the techniques close up, and its tile brings it back
     await page.evaluate(() => document.querySelector('[data-fk="slot:2"]').focus());
     const o1 = await order(page);
     const footVerb = () => page.evaluate(() => document.querySelector('.pm-skills .pm-foot .pm-btn span')?.textContent ?? '');
     check((await footVerb()) === say('ui.sk.remove'), `the foot says « ${await footVerb()} »`);
+    const taken = await page.evaluate(() => document.querySelector('[data-fk="slot:2"]').dataset.skill);
     await key(page, ' ');
     const said = await page.evaluate(() => document.querySelector('.sk-say')?.textContent ?? '');
-    check(pat('ui.sk.freed').test(said.replace(/\s+/g, ' ')), `freeing a place says what happened: « ${said} »`);
-    check((await footVerb()) === say('ui.sk.keepHere'), `on the freed place Space says « ${await footVerb()} »`);
-    await shot(page, 'ia06-freed');
+    check(pat('ui.sk.out').test(said.replace(/\s+/g, ' ')), `taking a skill out says what happened: « ${said} »`);
+    const n2 = await places(page);
+    check(!n2.includes(n0[2]) && n2[2] === n0[3] && (await order(page)) !== o1, `the skill is out and the techniques close up (${n2.join(', ')})`);
+    await shot(page, 'ia06-out');
+    await page.evaluate((id) => document.querySelector(`[data-fk="tile:${id}"]`).focus(), taken);
     await key(page, ' ');
-    check((await places(page))[2] === n0[2] && (await order(page)) === o1, 'Space again keeps the skill: nothing left the game\'s four');
+    check((await places(page)).includes(n0[2]), 'its tile brings it back, in the last free place of the techniques');
     // the mode's line: a new game is the hand's (MS-1) and nothing of the computer shows on the skills page (the operator's AU-1, journal Passe RT2)
     const line = () => page.evaluate(() => document.querySelector('.sk-say.sk-modeline')?.textContent ?? '');
     const sw = () => page.evaluate(() => !!document.querySelector('.pm-skills [data-fk="mode"]'));
+    // (the page says what was just done until it is opened again)
+    await key(page, 'Escape'); await sleep(400); await page.evaluate(() => __ui.openSkills(false)); await sleep(700);
     check((await line()) === say('ui.sk.modeManual') && !(await sw()), `the mode's line says the hand, no switch: « ${await line()} »`);
     // the key caps of the manual places never bite their text (B-19)
     const bite = await page.evaluate(() => [...document.querySelectorAll('.sk-slot .sk-main')].map((m) => { const n = m.querySelector('.n kbd')?.getBoundingClientRect(), s = m.querySelector('small')?.getBoundingClientRect(); if (!n || !s) return -1; const ox = Math.min(n.right, s.right) - Math.max(n.left, s.left), oy = Math.min(n.bottom, s.bottom) - Math.max(n.top, s.top); return ox > 0 && oy > 0 ? ox * oy : 0; }));
-    check(bite.length === 4 && bite.every((x) => x === 0), `the manual keys' caps overlap no text (${bite.join(', ')})`);
+    check(bite.length === 6 && bite.every((x) => x === 0), `the manual keys' caps overlap no text (${bite.join(', ')})`);
     await shot(page, 'ia06-manual');
     // the hand alone (the operator's PQ-9, journal Passe CC11): no mode to leave to the computer, so no game left to it, no way back; C opens no conditions
     const refused = await page.evaluate(() => { const r = __game.act({ type: 'setMode', mode: 'auto' }); return r && r.ok === false ? 'refused' : (r && r.ok === true ? 'accepted' : String(r)); });

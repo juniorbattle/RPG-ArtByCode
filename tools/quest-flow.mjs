@@ -52,15 +52,16 @@ if (kind === 'qfight') { s0 = G.advance(s0, { type: 'talk', who: 'lio' }).state;
 const AM = await server.ssrLoadModule('/src/combat/autoMatch.ts');
 const want = process.env.WANT === 'lose' ? 'opponent' : 'player';
 if (kind === 'fight' || kind === 'qfight') {
-  // a lost fight needs a player the sharps' leader can beat: wounded, the sand's health halved
-  if (want === 'opponent') s0.player.injury = 2;
+  // a lost fight needs a player the sharps' leader can beat: no wound any more (BL-1), so the Attack and the Defence of the state the page opens on are cut by a
+  // winner's cards turned negative (journal Passe AL3)
+  if (want === 'opponent') s0.v2.cards = { offers: [], taken: [], stats: { atk: -9, def: -9 } };
   let found = 0;
   for (let k = 1; k <= 120 && !found; k++) { const c = structuredClone(s0); c.seed = k; const r = G.advance(c, kind === 'qfight' ? { type: 'faceSharps', how: 'fight' } : { type: 'answer', how: 'fight' }); if (r.ok && AM.autoOutcome(r.state, 'challenge', { hand: true }).winner === want) { s0.seed = k; found = k; } }
   if (!found) { console.log(`KO  no seed of 1 to 120 gives « ${want} » against the sharps' leader`); await server.close(); process.exit(1); }
   console.log(`Node: seed ${found}, the sharps' leader: ${want} wins`);
 }
 const saved = G.serialize(s0);
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
 const errors = [], done = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {

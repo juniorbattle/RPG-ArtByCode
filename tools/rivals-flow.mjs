@@ -30,7 +30,7 @@ const { rumourText } = await server.ssrLoadModule('/src/simulation/v2intel.ts'),
 const TALE_SAID = rumourText('orla', { day: 3, src: 'lio', ...TALE }).replace(/\.$/, '');
 const s0 = G.namedState(kind === 'tale' ? 'v2-tale-day3' : 'v2-sand-day9');
 const saved = G.serialize(s0);
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
 const errors = [], done = [];
 try {
   const page = await b.newPage();

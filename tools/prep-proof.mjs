@@ -45,7 +45,7 @@ step({ type: 'move', to: 'forecourt' }); step({ type: 'scout', who: 'vessa' }); 
 check(SC.scoutTier(s0, 'vessa') === 1 && s0.slot === 'afternoon' && s0.place === 'training', `Node: Vessa's style seen, the afternoon on the training ground (tier ${SC.scoutTier(s0, 'vessa')})`);
 const saved = G.serialize(s0);
 
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 }, protocolTimeout: READY });
 const errors = [], done = [];
 try {
   const page = await b.newPage();
@@ -75,7 +75,7 @@ try {
   check(norm(fromMenu.text).includes(norm(tx('prep.sheet.formDay'))), `the form of the day « ${tx('prep.sheet.formDay')} »`);
   check(!fromMenu.foot.some((t) => t.includes(tx('v2.skills.keep'))), `no way into the arena before the day: ${fromMenu.foot.join(' | ')}`);
   // the sheet shows the keys and no condition (the hand alone, journal Passe CC11): no plan to set for Vessa, the order of the four is the one played, the rehearsal an estimate
-  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 0 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 4 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills [data-fk="mode"]')), 'the sheet of a bout of the tournament shows the keys, no condition, no computer');
+  check(await page.evaluate(() => document.querySelectorAll('.pm-skills .sk-slot .chip').length === 0 && document.querySelectorAll('.pm-skills .sk-slot .n kbd').length === 6 && !document.querySelector('.pm-skills .sk-modebox, .pm-skills [data-fk="mode"]')), 'the sheet of a bout of the tournament shows the keys of the six places, no condition, no computer');
   await shot('0-sheet-ahead');
   await page.keyboard.press('Escape');
   // the skills page reckons against her (no longer the pool's Marek)

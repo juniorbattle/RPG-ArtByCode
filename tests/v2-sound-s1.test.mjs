@@ -144,7 +144,7 @@ test('the engine\'s rules: nothing without a gesture on this tab, the page\'s ha
   // the page goes once the curtain is down, with it once its fade has had its time
   const c = src('src/ui/curtain.ts');
   assert.match(c, /const wait: number = \(window as \{ __soundLeave\?: \(\) => number \}\)\.__soundLeave\?\.\(\) \?\? 0;/);
-  assert.match(c, /void curtainDown\(\)\.then\(\(\) => \{ const left = wait - LEAVE_MS; if \(left > 0\) setTimeout\(go, left\); else go\(\); \}\);/);
+  assert.match(c, /void curtainDown\(\)\.then\(\(\) => \{ const left = wait - \(performance\.now\(\) - from\); if \(left > 0\) setTimeout\(go, left\); else go\(\); \}\);/);
   assert.match(p, /leavePage\(playUrl\(params, extra\)\);/);
   assert.match(p, /if \(params\.has\('noreload'\)\) return;/);
   assert.doesNotMatch(src('src/ui/play.ts'), /audio\/Sound/, 'the page knows no engine');

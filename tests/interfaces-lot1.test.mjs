@@ -32,7 +32,7 @@ test('IA-01: the address of a game\'s first page loses `new` and keeps the rest,
 
 test('IA-01: the game is created once; the page consumes `new` only after its save is written, and a reload plays the opening again without making the game anew', () => {
   const s = src('src/ui/play.ts');
-  assert.match(s, /const saved = writeSave\(state\);/, 'the save\'s success is read');
+  assert.match(s, /const saved = writeSave\(state\)[;,]/, 'the save\'s success is read');
   assert.match(s, /if \(fresh && saved\) keepOpening\(\);/, 'never consumed when the save failed (a reload would have nothing to read)');
   assert.match(s, /const fresh = b\.params\.has\('new'\) \|\| \(b\.params\.has\('welcome'\) && b\.params\.get\('scene'\) !== 'opening'\);/, '`welcome`, the page the opening of the game leads to (journal Passe OV2), is a fresh page as `new` is, except the quay\'s shot of a replay (`scene=opening`, journal Passe OV4)');
   assert.match(s, /b\.opening = fresh \|\| openingKept\(\);/, 'the opening (tour, title music) follows `new` (or `welcome`) or the history entry\'s memory');
@@ -50,7 +50,7 @@ test('IA-01 / A-09: « New game » over a save asks before it replaces it, namin
   assert.match(s, /e\.key === 'Enter'\) \{ e\.preventDefault\(\); if \(!e\.repeat\) start\(\);/, 'a key held down does not press twice, and the Enter that asks is consumed (the button the focus moves to is not pressed by it)');
   assert.match(s, /performance\.now\(\) - asked < 400/, 'nor a second press within a breath');
   assert.match(s, /e\.key === 'Escape' && asked[\s\S]*?menuButtons\(\)/, 'Esc keeps the save');
-  assert.match(s, /leaveTo\(`\?play=1&new=1&name=/, 'a game without a save goes straight in');
+  assert.match(s, /leaveTo\(newGameUrl\(cleanName\(input\.value\), drawSeed\(\)\)\);/, 'a game without a save goes straight in, on its own seed (AU-06)');
   for (const k of ['ui.title.replaceAsk', 'ui.title.replaceYes']) {
     assert.ok(EN[k] && FR_TEXTS[k], `${k} in both languages`);
     assert.equal(EN[k].match(/\{[a-z]+\}/g)?.sort().join() ?? '', FR_TEXTS[k].match(/\{[a-z]+\}/g)?.sort().join() ?? '', `${k}: the same slots`);

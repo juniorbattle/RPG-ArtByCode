@@ -329,8 +329,8 @@ test('NK-13: the words in English and in French (names, roles, descriptions buil
   assert.equal(hit('q_last'), 't4'); assert.equal(R.blowRecipe('q_last', 'skill', 'ren').id, 'q_last', 'a drawing of its own since journal Passe VX25');
   assert.deepEqual([SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_remedy', family: 'support' }, 5)[0].id, SFX.sfxOf({ type: 'effect', who: 'ren', action: 'q_thorns', family: 'defensive' }, 5)[0].id], ['s1', 'k_iron']);
   // the guide says where they come from and what they do (the chapters' own sentences)
-  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, tcap: 3, tcapHp: 60, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, cap: 3, sday: 6 });
-  assert.match(g, /On the training ground Master Corvin sells fourteen skills, spells, supports and eight that count more in their moment, two more are drilled on the practice sand, and Corra Dunmere, beaten in a challenge, teaches the Last Stand\./);
+  const g = T.tx('tut.ch.prepare.body', { train: 1, trainHp: 20, tcap: 3, tcapHp: 60, base: 300, vigour: 24, sessions: 3, hp: 3.6, wound: 10, anwen: 'Sister Anwen', rehearse: 30, sold: 22, cond: 8, drilled: 4, cap: 3, sday: 6 });
+  assert.match(g, /On the training ground Master Corvin sells 22 skills, among them spells, supports, supers and 8 that count more in their moment; 4 skills are drilled on the practice sand; and Corra Dunmere, beaten in a challenge, teaches the Last Stand\./);
   assert.match(EN['tut.ch.duel.body'], /A hex puts one on the opponent without a blow; a remedy cures yours\./);
   assert.match(FR['tut.ch.prepare.body'], /Corra Dunmere/); assert.match(FR['tut.ch.duel.body'], /sort|maléfice/i);
   // the scouting: a rival's role line, from the data

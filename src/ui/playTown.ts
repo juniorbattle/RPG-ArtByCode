@@ -3,7 +3,6 @@ import { isV2, lookOf, placeName, townQuery, type Action, type GameState } from 
 import { keepSeen, markSeen, seenBefore } from './news';
 import { go, installGameApi, type Boot } from './play';
 import { TownUi } from './townUi';
-import { esc, overlay } from './style';
 import { cap, shortName, tx, word } from '../narrative/text';
 import { fontsReady, installDesign } from './design/system';
 import { preloadPortraits } from './portraits';
@@ -234,7 +233,8 @@ export async function startPlayTown(b: Boot, st0: GameState, note?: string, film
   wait();
   // the place's name on arriving by a way, once the news are read (the operator's MK-13 « Un carton à chaque arrivée par une sortie », journal Passe MK5)
   if (arrive) void ui.newsRead.then(() => showZoneCard(shortName(placeName(st.place, true)), `${cap(word(st.slot))} · ${tx('ui.clockDay', { day: st.day })}`));
+  // what the save could not do (AU-06): said once the news are read, before the tour
+  if (note) ui.notice(tx('ui.newGame'), note);
   // the tutorial (journal Passe TU3): a new game's tour, a game begun before's line, the moment's hints; the quay's picture kept for the guide (TU-4)
   if (isV2(st) && tutorialOn(b.params)) { void ui.welcome(b.opening ?? b.params.has('new')); setTimeout(() => keepPlace(st.place, () => { app.render(); return b.canvas; }), 1500); }
-  if (note) void overlay(`<h2 class="pm-h">${tx('ui.newGame')}</h2><p>${esc(note)}</p>`, [{ id: 'ok', label: tx('ui.continue'), primary: true }]).done;
 }

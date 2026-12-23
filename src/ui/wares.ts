@@ -8,7 +8,6 @@ import { resaleOf } from '../simulation/v2work';
 import { ACTIONS } from '../simulation/actions';
 import { PASSERS } from '../simulation/v2barter';
 import { isV2 } from '../simulation/v2';
-import { AUTO_WEAPONS } from '../combat/autoData';
 import { PEOPLE, titleOf } from '../narrative/people';
 import { num, said, skillName, tx, type TextKey, type TextRef } from '../narrative/text';
 import { SKILL_BOOK, skillAction } from '../combat/skillbook';
@@ -64,13 +63,9 @@ export const isWare = (o: ActionOption): boolean => WARE_TYPES.includes(o.action
 export const isGoods = (o: ActionOption): boolean => isWare(o) || isArg(o);
 
 /** « a mail shirt » as a line's name */
-/** a piece's words; a weapon's with the blows of the light attack it gives in a version 2 game's duel (AUTO_WEAPONS, AC-02; journal Passe CO1: the page showed
- *  the Attack and the Speed only, the sabre's three light cuts said by the guide alone) */
-export const pieceAbout = (s: GameState, id: string): string => {
-  // a version 2 piece: its points and its effects in a bout, read from the duel's tables (the operator's GP-20 « Les corriger », journal Passe GP2)
-  const w = isV2(s) ? AUTO_WEAPONS[id] : undefined, about = isV2(s) ? pieceWords(id) : itemAbout(id);
-  return w ? `${about} · ${tx('ui.wares.blows', { n: w.hits.length, pct: Math.round(w.hits[0] * 100) })}` : about;
-};
+/** a piece's words: a version 2 piece's points and its effects in a bout, read from the duel's tables (the operator's GP-20 « Les corriger », journal Passe GP2).
+ *  No number of blows: since RC-1 a light attack's blows come from Speed, not from the weapon (the operator's PQ-8, journal Passe AL2) */
+export const pieceAbout = (s: GameState, id: string): string => (isV2(s) ? pieceWords(id) : itemAbout(id));
 /** « in place of » the piece a line takes off, with what that piece gave in a bout (GP-20: a comparison names both pieces' effects) */
 export const insteadOf = (s: GameState, id: string): string => {
   const fx = isV2(s) ? pieceFx(id) : [];

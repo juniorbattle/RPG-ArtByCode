@@ -56,7 +56,7 @@ const foe = expect.v2.sabotage.eves[5].foe, foeName = RIVALS[foe].name;
 check(expect.v2.sabotage.eves[5].result === WANT, `the night ends ${mode === 'seen' ? 'seen' : mode === 'blade' ? 'unseen, the blade blunted' : BOTH ? 'unseen, the strap cut and the blade blunted' : 'unseen, the strap cut'} against ${foeName}`);
 const weapon = SAB.weaponState(foe);
 
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 } });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', ...gl, '--ignore-gpu-blocklist', '--no-sandbox', `--window-size=${W},${H}`, '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'], defaultViewport: { width: W, height: H, deviceScaleFactor: 1 } });
 const errors = [], pageActs = [];
 try {
   const page = await b.newPage();

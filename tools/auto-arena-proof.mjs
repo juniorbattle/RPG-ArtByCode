@@ -38,6 +38,9 @@ let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };
 const server = await createServer({ root: path.resolve(import.meta.dirname, '..'), configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 try {
+  const { kitPlaces } = await server.ssrLoadModule('/src/combat/autoData.ts');
+  /** the skills as the six places hold them (KT-1, journal Passe CC18): the techniques in their order, then the super and the ultimate; null a free place */
+  const placesOf = (skills) => kitPlaces(skills.map((a) => a.id));
   const AV = await server.ssrLoadModule('/src/arena/autoView.ts'), G = await server.ssrLoadModule('/src/simulation/index.ts'), AM = await server.ssrLoadModule('/src/combat/autoMatch.ts'), AU = await server.ssrLoadModule('/src/combat/auto.ts'), T = await server.ssrLoadModule('/src/narrative/text/index.ts'), { FR } = await server.ssrLoadModule('/src/narrative/text/fr.ts');
   /** the game's words in the page's language */
   const inLang = (f) => { T.useLanguage(L, L === 'fr' ? FR : undefined); try { return f(); } finally { T.useLanguage('en'); } };
@@ -103,7 +106,7 @@ try {
     const sc = AV.sceneAutoDuel(foe);
     check(JSON.stringify(r.res) === JSON.stringify({ hp: sc.result.hp, winner: sc.result.winner, t: sc.result.t }), `${foe}: the page's duel is Node's (${r.res.winner === 0 ? 'Ren' : r.res.winner === 1 ? foe : 'decided on health'} at ${r.res.t} s, ${r.res.hp.join(' / ')})`);
     check(r.end.ren === r.res.hp[0] && r.end.marek === r.res.hp[1] && /Victory|Defeat|Victoire|Défaite/.test(r.end.ko ?? ''), `${foe}: the replay ends on it (${r.end.ko})`);
-    check(r.slots.join() === sc.ren.skills.map((a) => a.id).join() && r.ctl.join() === 'speed:attack,skip:undefined,pause:pause' /* the pause since journal Passe IA6, IA-09, C-02; no key on « Skip » since journal Passe MA1 */, `${foe}: the foot: ${r.slots.join(', ')} | ${r.ctl.join(', ')}`);
+    check(r.slots.join() === placesOf(sc.ren.skills).filter(Boolean).join() && r.ctl.join() === 'speed:attack,skip:undefined,pause:pause' /* the pause since journal Passe IA6, IA-09, C-02; no key on « Skip » since journal Passe MA1 */, `${foe}: the foot: ${r.slots.join(', ')} | ${r.ctl.join(', ')}`);
     // (half the steps at least: under the model a haste shortens the charges, a four-blow enchaînement takes the rest; journal Passe BL1, Vessa 54 %)
     check(r.cards[0] > 0.5 * r.steps && r.cards[1] > 0.5 * r.steps, `${foe}: each card shows its charge on the timeline (Ren ${Math.round(100 * r.cards[0] / r.steps)} %, ${foe} ${Math.round(100 * r.cards[1] / r.steps)} % of the steps)`);
     check(r.sheets?.join(', ') === `hero-x3-combat production, ${foe}-x3-combat production` && r.face[1] === 32, `${foe}: the sheets worn: ${r.sheets?.join(', ')}; faces ${r.face}`);
@@ -218,7 +221,7 @@ try {
     // the health of the bout: every health × the duel's scale (×3.132 under the model « La Brute » with the clash, journal Passe BL1)
     [lb('auto.sheet.hp'), String(Math.round(bout.ren.hp * AU.AUTO_RULES.hpScale)), String(Math.round(bout.foe.hp * AU.AUTO_RULES.hpScale))], [lb('stat.atk'), n1(bout.ren.atk), n1(bout.foe.atk)], [lb('stat.def'), n1(bout.ren.def), n1(bout.foe.def)],
     [lb('stat.end'), n1(bout.ren.end), n1(bout.foe.end)], [lb('stat.viv'), n1(bout.ren.viv), n1(bout.foe.viv)], [lb('auto.sheet.form'), sg(forms[0]), sg(forms[1])],
-    [lb('auto.sheet.dodge'), pc(rr.dodge), pc(fr.dodge)], [lb('auto.sheet.guard'), `${pc(rr.guard)} · ${pc(rr.guardSkill)}`, `${pc(fr.guard)} · ${pc(fr.guardSkill)}`],
+    [lb('auto.sheet.dodge'), pc(rr.dodge), pc(fr.dodge)], [lb('auto.sheet.guard'), `${pc(rr.guard)} · ${pc(rr.guardSkill)}`, `${pc(fr.guard)} · ${bout.foe.style?.react ? lb('auto.sheet.byAp') : pc(fr.guardSkill)}`],
     // BL1-10 (lot 2 of « La Brute », journal Passe BL2): what one light attack and one heavy blow take from the other's bar, as the duel strikes them (an oracle
     // written here from src/combat/auto.ts hitOnce: each hit its share of the power, at least 1; the Attack against the Defence, the share taken, the form)
     [lb('auto.sheet.lightRow'), bar(bout.ren.light, bout.ren, bout.foe, forms[0]), bar(bout.foe.light, bout.foe, bout.ren, forms[1])],
@@ -229,17 +232,18 @@ try {
   ];
   check(JSON.stringify(sheet.rows) === JSON.stringify(want), `the match sheet's table is the duel's fighters: ${sheet.rows.map((r) => r.join(' ')).join(' | ')}`);
   check(bout.prep < 0.05 || sheet.text.includes(inLang(() => T.tx('auto.sheet.prep', { name: sheet.foe, n: T.num(+bout.prep.toFixed(1)) }))), `the rival's training as Attack points (${+bout.prep.toFixed(1)})`);
-  // (the four places in a row of cards since journal Passe CM2, the operator's CM-02: each place's name, in the order the duel uses them)
-  check(sheet.order.join() === inLang(() => bout.ren.skills.map((x) => T.skillName(x.id)).join()), `the order shown: ${sheet.order.join(', ')}`);
+  // (the six places in a row of cards, each place's name, a free place said: KT-1)
+  const shown = placesOf(bout.ren.skills);
+  check(sheet.order.join() === inLang(() => shown.map((id) => (id ? T.skillName(id) : T.tx('ui.sk.free'))).join()), `the order shown: ${sheet.order.join(', ')}`);
   await page.screenshot({ path: path.join(outDir, 'sheet-1.png') });
-  // the order set at the keyboard: the last skill one place earlier (the A key, since journal Passe IA4, IA-06: the four arrows walk the page as the gear page's; the pad's LT)
-  const last = bout.ren.skills[3].id;
-  await page.focus('[data-fk="slot:3"]');
+  // the order set at the keyboard: the last technique one place earlier (the A key, since journal Passe IA4, IA-06: the four arrows walk the page as the gear page's; the pad's LT)
+  const tech = shown.slice(0, 4).filter(Boolean).length, last = shown[tech - 1];
+  await page.focus(`[data-fk="slot:${tech - 1}"]`);
   await page.keyboard.press('a');
   const st1 = await page.evaluate(() => window.__game.state());
   // the order set on the match sheet is the game's order of the four (the hand alone since journal Passe CC11: no plan kept for a rival any more, `setOrder` takes no `foe`)
   const order = st1.v2.kit.order ?? [];
-  check(order[2] === last && order.length === 4 && !st1.v2.kit.plans, `A sets the order in the game, no plan kept for a rival: ${order.join(', ')}`);
+  check(order[tech - 2] === last && order.length === bout.ren.skills.length && !st1.v2.kit.plans, `A sets the order in the game, no plan kept for a rival: ${order.join(', ')}`);
   actions.push({ type: 'setOrder', skills: order });
   await page.screenshot({ path: path.join(outDir, 'sheet-2-order.png') });
   await page.keyboard.press('Enter');

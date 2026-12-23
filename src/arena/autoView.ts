@@ -468,19 +468,20 @@ export class AutoReplay {
       // its blow or effect up to its impact (a blow lands drawn), else a reaction (a dodge, a block; a flinch only while it strikes nothing), else the blow's
       // follow-through: each drawn from its window, its run-up begun before it lands
       const r = this.at(this.reacts[seat], t), strike = this.at(this.wins[seat], t), landing = !!strike && t - strike.t0 <= strike.impactAt + 0.04;
-      if (r && !landing && (r.name !== 'hit' || !strike)) { f.state = 'idle'; f.anim = { name: r.name, t: t - r.t0, dur: r.dur, impactAt: r.impactAt }; f.act = null; continue; }
+      // (the same hair below 0 on a reaction: a looping clip, a combat sheet's block, gave the frame -1, journal Passe AL3)
+      if (r && !landing && (r.name !== 'hit' || !strike)) { f.state = 'idle'; f.anim = { name: r.name, t: Math.max(0, t - r.t0), dur: r.dur, impactAt: r.impactAt }; f.act = null; continue; }
       if (strike) {
         f.state = 'acting';
-        f.anim = { name: strike.name, t: t - strike.t0, dur: strike.dur, impactAt: strike.impactAt, prep: 0 };
+        f.anim = { name: strike.name, t: Math.max(0, t - strike.t0), dur: strike.dur, impactAt: strike.impactAt, prep: 0 };
         f.act = { def: { id: strike.id, kind: strike.kind, family: strike.family, anim: strike.name }, t: t - strike.t0 };
         continue;
       }
-      if (r) { f.state = 'idle'; f.anim = { name: r.name, t: t - r.t0, dur: r.dur, impactAt: r.impactAt }; f.act = null; continue; }
+      if (r) { f.state = 'idle'; f.anim = { name: r.name, t: Math.max(0, t - r.t0), dur: r.dur, impactAt: r.impactAt }; f.act = null; continue; }
       // a rival charging a big action holds its wind-up's first frame (its telegraph): the sheets draw a rival's skill by its family
       if (c && seat === 'marek' && c.kind !== 'light') {
         const a = this.acts.marek.get(c.id)!, name = animOf(a), prep = Math.max(0, c.leave - c.start);
         f.state = 'acting';
-        f.anim = { name, t: t - c.start, dur: prep + 0.4, impactAt: prep + 0.3, prep: prep + 1 };
+        f.anim = { name, t: Math.max(0, t - c.start), dur: prep + 0.4, impactAt: prep + 0.3, prep: prep + 1 };
         f.act = { def: { id: c.id, kind: c.kind, family: c.family ?? 'offensive', anim: name }, t: t - c.start };
         continue;
       }
