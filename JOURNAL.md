@@ -1611,6 +1611,35 @@ garde sa graine, un stockage bloqué le dit en version 2 ; l'entraînement sur l
 `opening-flow skip` (un seuil d'images fait pour l'ouverture entière). Une sauvegarde illisible est remplacée par la partie neuve (avant ce
 lot aussi ; la page le dit maintenant).
 
+## Passe HB1 — Les combats contre les habitants, gagnés d'avance : pistes mesurées (2026-12-22)
+
+**Demande** : après la Passe AL3, l'opérateur a choisi « Chercher des pistes » (Ren ne peut plus perdre contre les habitants). Mesure seule :
+**rien de changé dans le jeu**.
+
+**Ce qu'il avait validé** (fiche du chantier 1, PN-3 « Bien ainsi », 15/11) : au jour 1, Ren gagne 85 à 100 % et finit avec 24 à 46 % de sa
+santé ; « le combat coûte surtout un créneau et un risque modeste ». Il avait écarté « Plus forts (environ 70 % au jour 1) ».
+
+**Aujourd'hui** : 100 % partout, 59 % de santé restante au jour 1, 82 % au jour 4. **[?]** Cause probable, non vérifiée : les habitants n'ont
+qu'une attaque simple et une protection, et le coup puissant qu'ils avaient aussi a été retiré pour tous (PQ-10).
+
+**Mesuré** (`tools/npc-lab.mjs`, neuf ; six parties du planificateur, huit duels, dix-sept habitants ; % de victoires de Ren aux jours
+1 / 4 / 7 / 9, puis sa santé restante au jour 1 et la durée ; « plan » : ses compétences sans réaction, « tard » : avec les réactions tardives
+de la course)
+
+| Piste | plan | tard | santé j1 | durée |
+|---|---|---|---|---|
+| aujourd'hui | 100 / 100 / 100 / 100 | pareil | 59 % | 1,7 à 2,9 min |
+| santé et coups × 1,3 | 95 / 100 / 100 / 100 | pareil | 42 % | 2,0 à 3,4 min |
+| santé et coups × 1,6 | 70 / 100 / 100 / 99 | pareil | 24 % | 2,4 à 4,0 min |
+| une technique qui frappe par arme | 71 / 98 / 96 / 81 | 85 / 100 / 100 / 96 | 40 % (tard) | 1,2 à 1,8 min |
+| technique et santé, coups × 1,2 | 49 / 92 / 78 / 64 | 51 / 98 / 89 / 74 | 29 % (tard) | 1,3 à 2,2 min |
+
+- **[KO]** Les réactions seules des habitants (garde, parade) : 100 % partout. Ren sans équipement : ne pèse qu'au jour 9 (90 %).
+- **[OK] pour juger** : deux pistes retrouvent à peu près la bande validée. **× 1,3** : deux nombres par habitant, rien d'autre, mais des combats
+  plus longs et rien de neuf à faire. **La technique** : des combats plus courts et un coup à parer ou esquiver ; il faut un nom par arme (EN et
+  FR), un son et un effet empruntés, et un joueur qui ne lance rien et ne réagit pas perd souvent au jour 1 (22 % de victoires).
+- Recommandation : **la technique** (nombres empruntés aux techniques des rivaux, à régler à la construction). À trancher par l'opérateur.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1652,7 +1681,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
-- **Les habitants** (AL3) : Ren les bat à tout coup, même sans compétence ; faut-il qu'un vol pris puisse se perdre ?
+- **Les habitants** (AL3, pistes en HB1) : Ren les bat à tout coup ; une technique qui frappe par arme (recommandée) ou santé et coups × 1,3 ?
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
 - Les effets d'essai « Couperet d'ambre » et « Rempart d'ivoire » : son avis n'est pas donné.
