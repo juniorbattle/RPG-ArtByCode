@@ -1784,6 +1784,36 @@ tournoi, « Durée » sur la fiche ; les deux dernières non comparées sur `mai
 **Non vérifié.** Son œil ; une partie jouée par une personne ; le tactile et une vraie manette. À la fusion, mettre à jour la section
 « Interface » d'`AGENTS.md`.
 
+## Passe HD3 — L'essai « HD-2D Ennobli » : les résumés raccourcis (2026-12-23)
+
+**Origine.** L'opérateur, mot pour mot, avec la capture de la page de défaite : « on est plutôt bon mais je trouve que les textes de resumes
+sont beaucoup trop long ( voir image joint ) ». Même essai sur branche, non fusionné. Aucune règle, aucun nombre ni aucune ligne du journal
+de la partie n'a changé : seulement ce que les pages en montrent.
+
+**Fait.**
+- **[OK] La fin d'un combat** (version 2, combats et défis) dit : Victoire ou Défaite (« De justesse »), ce qui change en pastilles
+  (réputation, pièces, renom, vigueur et PV au prochain combat, place dans la poule), les autres combats sur une ligne chacun, et **le seul
+  conseil** de maître Corvin. Le texte entier (lignes du combat, note complète, tableau de la poule) est plié derrière **« Détails »** (C, la
+  touche Y de la manette). Il reste aussi dans le carnet, le journal et la page du tournoi. L'entraînement et la répétition revue : pareil.
+- **[OK] La carte au retour en ville** ne redit plus le combat lu sur sa page (marque gardée dans l'onglet, `src/ui/news.ts`) : elle ne
+  montre que ce qui est neuf dans la Cité, ou ne s'ouvre pas. Un combat quitté avant sa fin, qui n'a pas de page, y est dit en entier ; les
+  autres combattants ne sont plus répétés après un combat.
+- Le jeu d'aujourd'hui (`v2=0`) garde sa page.
+
+**Pensée.** Un résumé dit ce qui change en chiffres et une seule chose à faire ; le récit reste à portée d'une touche. Deux cartes qui se
+suivent ne doivent pas dire la même chose.
+
+**Preuves** (serveur de développement de la copie, port 5452). `tsc` sans erreur, `npm test` 1218 / 1218, `npm run build`. `cards-flow` (clavier
+et manette), `challenge-flow` (gagné et perdu), `play-flow` (gagné et perdu), `prep-proof`, `training-flow`, `tutorial-proof`, `pad-proof`,
+`small-screen` : tout bon ; `interfaces5-proof` : le seul échec est le contrôle périmé déjà noté. Page de fin mesurée : aucun défilement à
+1280 × 720 ni à 568 × 320, contraste au moins 6:1, tailles de texte bonnes. La manette ouvre les détails avec Y (essai à part).
+**[KO] puis [OK]** : « Détails » placé avant « Choisir plus tard » faisait cliquer deux outils au mauvais endroit (il est après dans la page,
+dessiné avant) ; à la manette, le mot « Résumé » remplaçait le symbole du bouton ; la pastille des pièces montrait le solde du moment (+16 :
+une bourse de 20 moins un vol) et montre la bourse. Les trois contrôles qui comptaient un seul bouton (`cards-flow`, `training-flow`) excluent
+« Détails ».
+
+**Non vérifié.** Son œil ; une vraie manette ; le tactile.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1797,7 +1827,7 @@ main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page 
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
-- **La nouvelle interface « HD-2D Ennobli + Accents patinés » : essai sur branche** (Passes HD1 et HD2, `claude/ui-ennobli-lots-1-2-a04c5b`,
+- **La nouvelle interface « HD-2D Ennobli + Accents patinés » : essai sur branche** (Passes HD1 à HD3, `claude/ui-ennobli-lots-1-2-a04c5b`,
   **non fusionnée** : le combat, qu’il a vu et jugé bon hors la pause, puis la pause épurée et les pages hors combat) : son œil sur le hors combat et un
   combat joué avant toute fusion ; il tranche alors UM-1, UM-S2 et UM-S3. À la fusion, mettre à jour la section « Interface » d’`AGENTS.md`.
 - **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :

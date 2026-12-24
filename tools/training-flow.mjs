@@ -191,7 +191,7 @@ try {
       await shot('result');
       const body = await page.evaluate(() => document.querySelector('.pm-big')?.parentElement?.textContent ?? '');
       check(body.includes(await T('train.result.nothing', { corvin: 'X' }).then((x) => x.split('X')[1].slice(0, 30))), `the result: ${out?.winner}, « nothing at stake » said`);
-      check((await page.evaluate(() => [...document.querySelectorAll('.pm-big ~ * .pm-btn, .pm-card .pm-btn')].map((x) => x.textContent.trim()))).filter(Boolean).length === 1, 'one button: back to the city, no second bout');
+      check((await page.evaluate(() => [...document.querySelectorAll('.pm-big ~ * .pm-btn:not([data-id=details]), .pm-card .pm-btn:not([data-id=details])')].map((x) => x.textContent.trim()))).filter(Boolean).length === 1, 'one button: back to the city, no second bout');
       // EN-6: what the training said is marked seen, so the first real bout holds none of it again (the browser's memory of the lessons, never the save)
       const seenKeys = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('cite-du-tournoi.auto-lessons') ?? '[]'); } catch { return []; } });
       check(['start', 'hand'].every((l) => seenKeys.includes(l)) && seenKeys.length >= names.length, `the lessons said are marked seen: ${seenKeys.join(', ')}`);

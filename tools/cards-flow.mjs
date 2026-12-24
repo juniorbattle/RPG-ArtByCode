@@ -92,7 +92,8 @@ try {
   const flairEv = (await state()).log.find((e) => e.id === 'flair'), pageText = await page.evaluate(() => document.querySelector('.pm-overlay .pm-body')?.textContent ?? '');
   check(!!flairEv, 'the bout earned panache (an exploit landed in an opening)');
   if (flairEv) { const n = /\+(\d+)/.exec(flairEv.text)[1]; check(pageText.includes(`+${n} `) && /(fame|renommée)/.test(pageText), `the result page says the panache: +${n}`); }
-  const foot = await page.evaluate(() => [...document.querySelectorAll('.pm-overlay .pm-foot button')].map((x) => x.textContent.trim()));
+  // « Details » unfolds the page (journal Passe HD3): not a way out
+  const foot = await page.evaluate(() => [...document.querySelectorAll('.pm-overlay .pm-foot button:not([data-id=details])')].map((x) => x.textContent.trim()));
   const later = await T('ui.card.later');
   check(foot.length === 1 && foot[0].includes(later), `the foot offers one way out: ${foot.join(' | ')}`);
   const focus0 = await page.evaluate(() => document.activeElement?.dataset?.card ?? null);
@@ -138,7 +139,7 @@ try {
     st = await state();
     check(st.v2.cards.taken.join() === taken && st.v2.cards.offers.length === 0, `the card taken is in the state: ${st.v2.cards.taken.join()}`);
     check(JSON.stringify(st.v2.cards.stats) !== '{}' || taken.startsWith('skill:') || taken.startsWith('purse:'), 'its effect is kept');
-    const after = await page.evaluate(() => ({ tiles: document.querySelectorAll('.pm-cardrow .cd-tile').length, foot: [...document.querySelectorAll('.pm-overlay .pm-foot button')].map((x) => x.textContent.trim()), slot: document.querySelector('.pm-cards-slot')?.textContent ?? '', active: document.activeElement?.textContent ?? '' }));
+    const after = await page.evaluate(() => ({ tiles: document.querySelectorAll('.pm-cardrow .cd-tile').length, foot: [...document.querySelectorAll('.pm-overlay .pm-foot button:not([data-id=details])')].map((x) => x.textContent.trim()), slot: document.querySelector('.pm-cards-slot')?.textContent ?? '', active: document.activeElement?.textContent ?? '' }));
     const backLabel = await T('ui.arena.back');
     check(after.tiles === 0 && after.foot.length === 1 && after.foot[0].includes(backLabel) && /Enter|Entrée|⏎|A/.test(after.foot[0]), `the cards leave, the foot says « ${after.foot[0]} »`);
     check(after.slot.length > 10, `the page says what was taken: ${after.slot.trim().slice(0, 80)}`);

@@ -46,14 +46,14 @@ type ActFn = (a: Action) => { ok: boolean; reason?: string; $reason?: TextRef; e
 
 /** the result page's cards (src/ui/playArena.ts): fills `slot` with the offer's row and takes the picks one after another through `act`; once the cards are taken the
  *  foot's way out (`later`, the overlay's own button: Esc, « Decide later ») gives way to « Back », which clicks it */
-export function mountCards(opts: { slot: HTMLElement; foot: HTMLElement; later: HTMLButtonElement; state: () => GameState; act: ActFn; backLabel: string; onTaken?: () => void }): void {
+export function mountCards(opts: { slot: HTMLElement; foot: HTMLElement; later: HTMLButtonElement; state: () => GameState; act: ActFn; backLabel: string; onTaken?: () => void; keep?: HTMLElement | null }): void {
   const { slot, foot, later, state, act } = opts;
   let left = true;
   later.addEventListener('click', () => { left = false; });
   const done = (): void => {
     if (!left) return;
     const back = footBtn('Enter', opts.backLabel, () => later.click(), true);
-    fillFoot(foot, back); back.focus();
+    fillFoot(foot, back, opts.keep ?? null); back.focus();
   };
   const draw = (said1: string[]): void => {
     const s = state(), offer = pendingOffer(s);

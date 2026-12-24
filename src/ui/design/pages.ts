@@ -100,6 +100,24 @@ ${choice(':focus:not(:disabled)')},${choice('.on')}{color:var(--ds-ivory);border
 .pm .pm-foot .pm-btn[data-confirm]{padding:3px 16px;border:1px solid var(--ds-guard-fill);border-radius:4px;background:color-mix(in srgb,var(--ds-guard-fill) 30%,transparent)}
 .pm .pm-foot .pm-btn[data-confirm=no]{border-color:var(--ds-accent);background:${gold(22)}}
 
+/* « Details » stands on the left, before a way out */
+.pm .pm-foot:has(.out) [data-id=details]{order:-1}
+
+/* a result in figures: a chip a change, a line a bout, one advice */
+.pm .pm-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0 8px}
+.pm .pm-chip{display:inline-flex;align-items:center;gap:8px;padding:3px 14px;border:1px solid var(--ds-rim);border-radius:999px;background:var(--ds-plate);font-size:var(--ds-fs-small);color:var(--ds-ivory);white-space:nowrap}
+.pm .pm-chip .ds-ic{color:var(--ds-accent)}
+.pm .pm-chip.good .ds-ic{color:var(--ds-heal)}
+.pm .pm-chip.bad{border-color:var(--ds-harm-fill)}
+.pm .pm-chip.bad .ds-ic{color:var(--ds-harm)}
+.pm .pm-body .pm-lab{margin:14px 0 4px;color:var(--ds-accent);text-align:center}
+.pm .pm-bouts{list-style:none;margin:0;padding:0;text-align:center}
+.pm .pm-bouts li{margin:2px 0;font-size:var(--ds-fs-small);color:var(--ds-ivory)}
+.pm .pm-bouts b{font-weight:600;color:var(--ds-accent)}
+.pm .pm-advice{margin:0 auto;max-width:560px;text-align:center}
+.pm .pm-more:not([hidden]){margin-top:14px;padding-top:6px;border-top:1px solid var(--ds-line)}
+${SHORT}{.pm .pm-big{padding-bottom:0;margin:0}.pm .pm-big::before,.pm .pm-big::after{display:none}.pm .pm-chips{gap:4px;margin:2px 0 4px}.pm .pm-chip{padding:1px 8px;gap:5px}.pm .pm-body .pm-lab{margin:6px 0 2px}.pm .pm-bouts{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px}}
+
 /* the two fighters at the head of a result: the winner ringed in the accent, the one beaten dimmed; the word under them on its rule */
 .pm .pm-faceoff{display:flex;justify-content:center;align-items:flex-end;gap:64px;margin-bottom:4px}
 .pm .pm-vf{display:flex;flex-direction:column;align-items:center;gap:4px}

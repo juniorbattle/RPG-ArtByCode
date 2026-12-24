@@ -14,7 +14,8 @@ import { PEOPLE } from '../narrative/people';
 import { NPC_FIGHTERS } from '../narrative/npcFighters';
 import { masterOf, championHead, championTitle } from '../narrative/champions';
 import { boutPiece } from '../audio/plan';
-import { RIVALS } from '../narrative/roster';
+import { PLAYER_ID, RIVALS } from '../narrative/roster';
+import { icon, type IconName } from './design/icons';
 import { ACTION_NAMES_EN } from '../narrative/texts';
 
 /** a panel of the arena that comes up by itself (the gate, a result): a press under way never answers it (journal Passe MA1) */
@@ -35,6 +36,29 @@ function faceOff<O extends { root: HTMLElement }>(o: O, ren: string, foe: string
   o.root.querySelector('.pm-body')?.prepend(row);
   return o;
 }
+/** a result page says what happened in a few figures and one piece of advice (journal Passe HD3: the operator, « les textes de résumés sont beaucoup trop long »); the whole text
+ *  stands folded under them, shown and folded again by « Details » (C, the pad's Y) */
+function withDetails<O extends { root: HTMLElement }>(o: O): O {
+  const more = o.root.querySelector<HTMLElement>('.pm-more'), foot = o.root.querySelector<HTMLElement>('.pm-foot');
+  if (!more || !foot) return o;
+  const b = footBtn('C', tx('ui.result.details'), () => {
+    more.hidden = !more.hidden;
+    // the button's own words (a pad's cap holds spans of its own)
+    b.querySelector(':scope > span')!.textContent = tx(more.hidden ? 'ui.result.details' : 'ui.result.brief');
+    const zone = o.root.querySelector<HTMLElement>('.pm-body')!;
+    zone.scrollTop = more.hidden ? 0 : more.offsetTop - zone.offsetTop;
+    zone.dispatchEvent(new Event('scroll'));
+  });
+  b.dataset.id = 'details';
+  // the page's own button stays the first of the foot; before a way out, the style draws « Details » first
+  foot.appendChild(b);
+  o.root.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); b.click(); } });
+  return o;
+}
+/** Master Corvin's one piece of advice (the note's numbers are in the details and in his notebook) */
+const adviceHtml = (note: ReturnType<typeof boutNote>): string => `<p class="pm-sub pm-lab">${esc(tx('ui.result.advice'))}</p><p class="pm-advice">${esc(adviceText(note.advice, note.foe))}</p>`;
+const chip = (sign: IconName, tone: 'good' | 'bad' | '', text: string): string => `<span class="pm-chip ${tone}">${icon(sign)}${esc(text)}</span>`;
+const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
 /** the actions' names in the page's language (journal Passe RG4: the English through the table's `word`) */
 const actionNames = (): Record<string, string> => Object.fromEntries(Object.entries(ACTION_NAMES_EN).map(([k, v]) => [k, word(v)]));
 import { cap, lang, num, said, tx, word, type TextRef } from '../narrative/text';
@@ -42,7 +66,8 @@ import { arenaQuery, lookOf, standings, type GameState } from '../simulation';
 import { go, installGameApi, type Boot } from './play';
 import { portraitUrl, preloadPortraits } from './portraits';
 import { writeSave } from './save';
-import { esc, overlay } from './style';
+import { esc, footBtn, overlay } from './style';
+import { markTold } from './news';
 import { breathe } from '../input/press';
 import type { DuelOutcome } from '../tournament/pool';
 import { standingsHtml } from './board';
@@ -53,7 +78,8 @@ import { AUTO_RULES } from '../combat/auto';
 import { titleOf } from '../narrative/people';
 import { TRAIN_FOE, pickTrainingSeed, trainingFighters, trainingState } from './trainingBout';
 import { boutNote } from '../combat/autoNotes';
-import { fighterName, noteLines } from './notebook';
+import { adviceText, fighterName, noteLines } from './notebook';
+import { boutPurse, matchId, rankOf } from '../tournament/pool';
 import { REHEARSAL, reviewOf } from '../simulation/v2prep';
 import { pendingOffer } from '../simulation/v2cards';
 import { mountCards } from './cardsPage';
@@ -168,10 +194,13 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   async function settle(outcome: DuelOutcome, note?: ReturnType<typeof boutNote>): Promise<void> {
     (window as any).__outcome = outcome;
     if (st.v2) delete st.v2.$pending;
+    const before = { rep: st.player.reputation, fame: Number(st.flags['pulse:playerFame'] ?? 0) };
     const res = (window as any).__game.act(challenge ? { type: 'challengeResult', outcome } : { type: 'fight', outcome });
     if (!res.ok) { console.error(res.reason); return; }
     writeSave(st);
-    const won = outcome.winner === 'player', lines = (res.events as Array<{ visible: boolean; text: string; kind: string; id: string; $t?: TextRef }>).filter((e) => e.visible && e.id !== 'cards:offered' && (e.kind === 'match' || e.kind === 'consequence' || (!!challenge && e.kind === 'action'))).map((e) => `<p>${esc(said(e.text, e.$t))}</p>`).join('');
+    type Said = { visible: boolean; text: string; kind: string; id: string; cause?: string; $t?: TextRef };
+    const won = outcome.winner === 'player', events = (res.events as Said[]).filter((e) => e.visible && e.id !== 'cards:offered' && (e.kind === 'match' || e.kind === 'consequence' || (!!challenge && e.kind === 'action')));
+    const line = (e: Said): string => `<p>${esc(said(e.text, e.$t))}</p>`, lines = events.map(line).join('');
     // the operator's DB11-5 « Le dire partout » (journal Passe DB13): a version 2 bout won says the vigour it gives and the health of the next bout; a challenge won
     // says it gives none (GP-14 « La vigueur pour les combats du tournoi seulement (décision A3 : précise DB7-4) », journal Passe GP2), a reprisal nothing
     const vigour = won && v2 && !challenge ? `<p class="pm-vigour">${esc(tx('v2.result.vigour', { n: VIGOUR_HP, hp: duelStats(st).hp ?? 0, k: num(AUTO_RULES.hpScale) }))}</p>`
@@ -180,13 +209,41 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
     // the winner's card (the operator's CL-2, journal Passe CV1; src/simulation/v2cards.ts): after a bout of the tournament won (and a challenge won in town, CV-3), the cards the game drew sit in a row on this page, the
     // player takes one (Enter, a click, its number); « Decide later » leaves them waiting in the list
     const offered = (res.events as Array<{ id: string }>).some((e) => e.id === 'cards:offered'), offer = won && v2 && offered ? pendingOffer(st) : null;
-    const html = `<p class="pm-big ${won ? 'won' : 'lost'}">${won ? tx('ui.arena.victory') : tx('ui.arena.defeat')}</p>${lines}${offer ? '<div class="pm-cards-slot"></div>' : ''}${vigour}${corvin}${challenge ? '' : `<p class="pm-sub">${tx('ui.pool')}</p>${standingsHtml(st, standings(st))}`}`;
+    // the whole text, as the page said it before; today's game shows it at once, a version 2 game folds it under its summary
+    const full = `${lines}${offer && !v2 ? '<div class="pm-cards-slot"></div>' : ''}${vigour}${corvin}${challenge ? '' : `<p class="pm-sub">${tx('ui.pool')}</p>${standingsHtml(st, standings(st))}`}`;
+    const big = `<p class="pm-big ${won ? 'won' : 'lost'}">${won ? tx('ui.arena.victory') : tx('ui.arena.defeat')}</p>`;
+    let html = big + full;
+    if (v2) {
+      const matchOf = (e: Said) => st.tournament.matches.find((x) => `match:${matchId(x)}` === e.cause);
+      const mine = events.find((e) => e.id === 'player-won' || e.id === 'player-lost'), bout = mine && matchOf(mine);
+      const chips: string[] = [];
+      if (!challenge) {
+        // the purse the bout pays (what else moved the coins in the same moment is told as news)
+        const rep = st.player.reputation - before.rep, coins = bout ? boutPurse(st, bout, won) : 0, fame = Number(st.flags['pulse:playerFame'] ?? 0) - before.fame;
+        if (rep) chips.push(chip('laurel', rep > 0 ? 'good' : 'bad', tx('ui.result.rep', { n: signed(rep) })));
+        if (coins) chips.push(chip('coin', coins > 0 ? 'good' : 'bad', tx('ui.result.coins', { n: signed(coins) })));
+        if (fame) chips.push(chip('star', 'good', tx('ui.result.fame', { n: signed(fame) })));
+        if (won) chips.push(chip('heart', 'good', tx('ui.result.vigour', { n: VIGOUR_HP, hp: duelStats(st).hp ?? 0 })));
+        if (bout && !bout.stage) chips.push(chip('trophy', '', tx('ui.result.rank', { r: rankOf(st, PLAYER_ID), n: standings(st).length })));
+      } else if (won && !reprisal) chips.push(chip('heart', '', tx('ui.result.noHp')));
+      // what is not a figure and not another fighter's bout stays said: a challenge's lines, an advance given back, a tampering found
+      const kept = events.filter((e) => !['player-won', 'player-lost', 'result', 'upset', 'flair'].includes(e.id));
+      const others = events.filter((e) => e.id === 'result' || e.id === 'upset').flatMap((e) => {
+        const x = matchOf(e);
+        if (!x?.winner) return [];
+        const w = RIVALS[x.winner].name, l = RIVALS[x.winner === x.a ? x.b : x.a].name;
+        return [`<li>${esc(tx('ui.result.beat', { winner: w, loser: l })).replace(esc(w), `<b>${esc(w)}</b>`)}</li>`];
+      });
+      // the card back in town does not tell this bout again (src/ui/news.ts)
+      if (mine?.cause) markTold(mine.cause);
+      html = `${big}${bout?.close ? `<p class="pm-sub pm-center">${esc(tx('ui.result.close'))}</p>` : ''}${chips.length ? `<div class="pm-chips">${chips.join('')}</div>` : ''}${kept.map(line).join('')}${offer ? '<div class="pm-cards-slot"></div>' : ''}${others.length && !offer ? `<p class="pm-sub pm-lab">${esc(tx('ui.result.others'))}</p><ul class="pm-bouts">${others.join('')}</ul>` : ''}${note ? adviceHtml(note) : ''}<div class="pm-more" hidden>${full}</div>`;
+    }
     if (offer) {
-      const o = faceOff(overlay(html, [{ id: 'later', label: tx('ui.card.later') }]), st.player.name, opp.name, won), foot = o.root.querySelector<HTMLElement>('.pm-foot')!;
+      const o = withDetails(faceOff(overlay(html, [{ id: 'later', label: tx('ui.card.later') }]), st.player.name, opp.name, won)), foot = o.root.querySelector<HTMLElement>('.pm-foot')!;
       breathe(o.root);
-      mountCards({ slot: o.root.querySelector<HTMLElement>('.pm-cards-slot')!, foot, later: foot.querySelector<HTMLButtonElement>('button')!, state: () => st, act: (a) => (window as any).__game.act(a), backLabel: tx('ui.arena.back') });
+      mountCards({ slot: o.root.querySelector<HTMLElement>('.pm-cards-slot')!, foot, keep: foot.querySelector<HTMLElement>('[data-id=details]'), later: foot.querySelector<HTMLButtonElement>('[data-id=later]')!, state: () => st, act: (a) => (window as any).__game.act(a), backLabel: tx('ui.arena.back') });
       await o.done;
-    } else await ready(faceOff(overlay(html, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]), st.player.name, opp.name, won));
+    } else await ready(withDetails(faceOff(overlay(html, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]), st.player.name, opp.name, won)));
     go(b.params);
   }
 }
@@ -238,8 +295,8 @@ async function startTraining(b: Boot, real: GameState): Promise<void> {
     const note = boutNote(app.auto?.result ?? result, ren, foe, { day: st.day, foe: TRAIN_FOE, kind: 'rehearsal' });
     (window as any).__trainingOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note, raw).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    await ready(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`,
-      [{ id: 'back', label: tx('train.result.back'), primary: true }]));
+    await ready(withDetails(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p>${adviceHtml(note)}<div class="pm-more" hidden><p class="pm-sub">${tx('note.title')}</p>${lines}</div>`,
+      [{ id: 'back', label: tx('train.result.back'), primary: true }])));
     go(b.params);
   }
 }
@@ -283,7 +340,7 @@ async function startReview(b: Boot, st: GameState, which: 'win' | 'loss'): Promi
     const note = boutNote(app.auto?.result ?? r0.result, r0.ren, r0.foe, { day: st.day, foe: r0.foeId, kind: 'rehearsal' });
     (window as any).__reviewOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    await ready(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'prep.review.won' : 'prep.review.lost')}</p><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`, [{ id: 'back', label: tx('prep.review.back'), primary: true }]));
+    await ready(withDetails(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'prep.review.won' : 'prep.review.lost')}</p><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p>${adviceHtml(note)}<div class="pm-more" hidden><p class="pm-sub">${tx('note.title')}</p>${lines}</div>`, [{ id: 'back', label: tx('prep.review.back'), primary: true }])));
     go(b.params);
   }
 }

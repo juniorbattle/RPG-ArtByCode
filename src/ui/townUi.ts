@@ -12,7 +12,7 @@ import { journalPage } from './journal';
 import { portraitUrl, portraitsReady } from './portraits';
 import { downloadSave, loadSaveFile, writeSave } from './save';
 import { arrowKeys, closeLabel, el, enterFoot, esc, fillFoot, footBtn, footOf, injectStyle, overlay, pageShell, scrollFade, setOutLabel } from './style';
-import { newsLines } from './news';
+import { newsLines, wasTold } from './news';
 import { ENCOUNTERS, encounterOf } from '../simulation/v2encounter';
 import { NPC_FIGHTERS } from '../narrative/npcFighters';
 import { masterOf, masterName, championName, championHead, championTitle } from '../narrative/champions';
@@ -629,12 +629,18 @@ export class TownUi {
     // the operator's DB11-5 « Le dire partout » (journal Passe DB13): a bout of the tournament won says the vigour it gives and the health of the next bout; a challenge
     // won that it gives none (GP-14 « La vigueur pour les combats du tournoi seulement (décision A3 : précise DB7-4) », journal Passe GP2)
     const won = isV2(this.st) && news.some((e) => e.id === 'player-won'), sand = isV2(this.st) && !won && news.some((e) => e.id === 'challenge:won');
-    const vigour = won ? `<p class="pm-vigour">${esc(tx('v2.result.vigour', { n: VIGOUR_HP, hp: duelStats(this.st).hp ?? 0, k: num(AUTO_RULES.hpScale) }))}</p>`
+    const vigour = won ? `<p class="pm-vigour">${esc(tx('ui.result.vigour', { n: VIGOUR_HP, hp: duelStats(this.st).hp ?? 0 }))}</p>`
       : sand ? `<p class="pm-vigour">${esc(tx('v2.result.noVigour'))}</p>` : '';
     // a version 2 game never cuts a sign or a consequence (GP-11, src/ui/news.ts newsLines), the rest left to the journal; today's game keeps its last eight lines
     const { lines, rest } = isV2(this.st) ? newsLines(news) : { lines: news.slice(-8), rest: 0 };
-    const body = lines.map((e) => `<p>${esc(said(e.text, e.$t))}</p>`).join('') + (rest > 0 ? `<p class="pm-sub">${esc(tx('ui.news.rest', { n: rest }))}</p>` : '');
-    if (duel) { this.newsRead = this.card(`<div class="pm-result"><p class="pm-big">${duel.id === 'player-won' ? tx('v2.result.won') : tx('v2.result.lost')}</p>${body}${vigour}</div>`, tx('ui.goOn')); return; }
+    // back from a bout, the other fighters' results are not told again (journal Passe HD3: the result page said them, the tournament's page keeps them): they join the journal's count
+    const others = duel ? lines.filter((e) => e.id === 'result' || e.id === 'upset') : [], read = !!duel && wasTold(duel.cause);
+    const told = lines.filter((e) => !others.includes(e) && !(read && (e.id === 'player-won' || e.id === 'player-lost' || e.id === 'flair')));
+    const left = rest + others.length;
+    const body = told.map((e) => `<p>${esc(said(e.text, e.$t))}</p>`).join('') + (left > 0 ? `<p class="pm-sub">${esc(tx('ui.news.rest', { n: left }))}</p>` : '');
+    // a bout already read on its result page leaves the card to what is new in the Cité, or no card at all
+    if (read && !told.length && !vigour) return;
+    if (duel && !read) { this.newsRead = this.card(`<div class="pm-result"><p class="pm-big">${duel.id === 'player-won' ? tx('v2.result.won') : tx('v2.result.lost')}</p>${body}${vigour}</div>`, tx('ui.goOn')); return; }
     this.newsRead = this.card(`<h2 class="pm-h">${news.length > 1 ? tx('ui.meanwhile') : tx('ui.news')}</h2>${body}${vigour}`, tx('ui.goOn'), true);
   }
 

@@ -9,6 +9,8 @@ import type { GameEvent, GameState } from '../simulation';
 export interface SeenStore { getItem(key: string): string | null; setItem(key: string, value: string): void }
 
 const SEEN = 'cite-du-tournoi.seen';
+const TOLD = 'cite-du-tournoi.told';
+const tabStore = (): SeenStore | null => { try { return sessionStorage; } catch { return null; } };
 const browserStore = (): SeenStore | null => { try { return localStorage; } catch { return null; } };
 
 /** the last entry the player was shown, on a page that opens: what follows it is news; a page without storage shows the latest news */
@@ -17,6 +19,15 @@ export function seenBefore(st: GameState, store: SeenStore | null = browserStore
   try { seen = Number(store?.getItem(SEEN) ?? -1); } catch { /* a page without storage shows the latest news */ }
   if (!(seen >= 0) || seen >= st.log.length) seen = Math.max(-1, st.log.length - 2);
   return seen;
+}
+
+/** a bout whose result page was read in this tab (journal Passe HD3): the card back in town shows its headline and what is new, not the same lines again. A bout left before its
+ *  end has no result page: its card says it whole */
+export function markTold(cause: string, store: SeenStore | null = tabStore()): void {
+  try { store?.setItem(TOLD, cause); } catch { /* a page without storage says it again */ }
+}
+export function wasTold(cause: string | undefined, store: SeenStore | null = tabStore()): boolean {
+  try { return !!cause && store?.getItem(TOLD) === cause; } catch { return false; }
 }
 
 /** the lines a news card shows (the operator's GP-11 « Corriger la lecture et ajouter le chapitre », journal Passe GP2: « les signes jamais coupés »): every sign
