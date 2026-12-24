@@ -27,6 +27,7 @@ import { trained, v2KitOf } from '../simulation/v2';
 import { forgetLessons } from './duelTutorial';
 import { arrowKeys, closeLabel, el, esc, fillFoot, footBtn, pickRow, scrollFade } from './style';
 import { bindCap, keyCap } from '../input/caps';
+import { icon, type IconName } from './design/icons';
 import { BREATH_MS } from '../input/press';
 import type { Act } from '../settings/keys';
 
@@ -454,7 +455,9 @@ export function guidePage(host: GuideHost, close: () => void, first?: string): {
     detail.innerHTML = figure(s, c.fig, here) + rich(chapterText(s, c), 'tu-lead') + (c.keys ? keysHtml(c.keys) : '');
     detail.scrollTop = 0; fit();
   };
-  const rows = CHAPTERS.map((c) => list.appendChild(pickRow(`<span>${tx(c.title)}<span class="why">${tx(c.line)}</span></span>`, { select: () => show(c), press: () => {} })));
+  // each chapter its sign (journal Passe HD2), by its id
+  const SIGN: Record<string, IconName> = { tournament: 'trophy', time: 'sun', moving: 'map', places: 'globe', shops: 'coin', money: 'coin', law: 'dodge', challenges: 'swords', intel: 'note', events: 'low', renown: 'laurel', prepare: 'armour', duel: 'offensive', react: 'ward', keys: 'gamepad' };
+  const rows = CHAPTERS.map((c) => list.appendChild(pickRow(`<span>${tx(c.title)}<span class="why">${tx(c.line)}</span></span>${icon(SIGN[c.id] ?? 'help', 'lead')}`, { select: () => show(c), press: () => {} })));
   arrowKeys(list); scrollFade(list);
   // a window without the system's focus gets no focus event (the arrows move the focus all the same): the chapter follows the row the arrows reached
   list.addEventListener('keydown', (e) => {

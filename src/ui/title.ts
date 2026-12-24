@@ -7,6 +7,7 @@ import { keysOf, LANGS, onSettings, type Lang } from '../settings/settings';
 import type { KeyTable } from '../settings/keys';
 import { actName, slotName } from '../input/caps';
 import { chooseLanguage, pageLang } from '../settings/language';
+import { icon } from './design/icons';
 import { leavePage } from './curtain';
 import { drawSeed, newGameUrl } from './seed';
 
@@ -89,7 +90,7 @@ export function showTitle(c: TitleChoice): { live(): void } {
   const menuButtons = (): void => {
     menu.innerHTML = '';
     const add = (id: string, label: string, sub: string, f: () => void, primary = false) => {
-      const b = el('button', `pm-btn${primary ? ' primary' : ''}`, `<span>${esc(label)}<span class="why line">${esc(sub)}</span></span>`);
+      const b = el('button', `pm-btn${primary ? ' primary' : ''}`, `<span>${esc(label)}<span class="why line">${esc(sub)}</span></span>${icon(({ continue: 'play', new: 'swords', explore: 'map', settings: 'cog' } as const)[id as 'new'], 'lead')}`);
       b.dataset.id = id; b.addEventListener('click', f); menu.appendChild(b);
       return b;
     };

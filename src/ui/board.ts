@@ -114,10 +114,13 @@ export function boardPage(st: GameState, rows: Row[], close: () => void, sheet?:
   let start: HTMLElement | null = null;
   rows.forEach((r, i) => {
     const c = st.competitors[r.id], hurt = c && c.healthState !== 'fit' ? `<span class="why">${tx('ui.board.hurt')}</span>` : '';
-    const b = pickRow(`<span class="rk">${i + 1}.</span><span>${esc(nameOf(st, r.id))}${r.id === PLAYER_ID ? `<span class="me">${tx('ui.board.you')}</span>` : ''}${hurt}</span><span class="cost">${r.points} ${tx('ui.board.pts')}</span>`, {
+    const face = portraitUrl(r.id);
+    const b = pickRow(`<span class="rk">${i + 1}.</span>${face ? `<span class="pm-port"><img src="${face}" alt=""></span>` : ''}<span>${esc(nameOf(st, r.id))}${r.id === PLAYER_ID ? `<span class="me">${tx('ui.board.you')}</span>` : ''}${hurt}</span><span class="cost">${r.points} ${tx('ui.board.pts')}</span>`, {
       select: () => { const f = fighterHtml(st, r.id); who.innerHTML = f.head; detail.innerHTML = f.body; detail.scrollTop = 0; fit(); fillFoot(foot, r.id === nextFoe ? toSheet : null, out); },
       press: () => { if (r.id === nextFoe) sheet?.(); },
     });
+    if (r.id === PLAYER_ID) b.classList.add('bd-me');
+    if (r.id === nextFoe) b.classList.add('bd-foe');
     list.appendChild(b);
     if (r.id === first) start = b;
   });

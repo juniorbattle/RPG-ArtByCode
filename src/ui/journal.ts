@@ -7,6 +7,7 @@ import { matchId } from '../tournament/pool';
 import { arrowKeys, closeLabel, el, esc, fillFoot, footBtn, pickRow, scrollFade } from './style';
 import { QUEST, QUEST_IDS, QUESTS, REWARD, TITLE, questDeadline, questStep, type QuestId } from '../simulation/v2quests';
 import { placeName } from '../simulation/state';
+import { icon } from './design/icons';
 
 /** the « In progress » page of a version 2 game's journal (the operator's GP-09 « Quatre quêtes de ville et une page « En cours » », journal Passe GP2): every quest
  *  taken, the open ones first, each with what to do now (where, with whom), its deadline and what it gives; then the ones done and failed, with what came of them */
@@ -96,7 +97,7 @@ export function journalPage(s: GameState, close: () => void): { root: HTMLElemen
   };
   const show = (d: JournalDay): void => {
     title.textContent = tx('ui.dayN', { day: d.day });
-    detail.innerHTML = d.slots.map((x) => `<p class="pm-sub">${esc(cap(word(x.slot)))}</p>${x.entries.map(entry).join('')}`).join('');
+    detail.innerHTML = d.slots.map((x) => `<p class="pm-sub">${icon(x.slot === 'morning' ? 'dawn' : x.slot === 'evening' ? 'moon' : 'sun')}${esc(cap(word(x.slot)))}</p>${x.entries.map(entry).join('')}`).join('');
     detail.scrollTop = 0; fit();
   };
   // a version 2 game: the quests in progress first (GP-09), opened first while one is open
@@ -104,9 +105,9 @@ export function journalPage(s: GameState, close: () => void): { root: HTMLElemen
   const showQuests = (): void => { title.textContent = tx('ui.quests.title'); detail.innerHTML = questsHtml(s); detail.scrollTop = 0; fit(); };
   // the row says a failure too (the operator's IA-09 « Tout dire là où le joueur décide », journal Passe IA2; C-20 of journal Passe IA1: after a failure it read « all settled »)
   const qSub = questSummary(quests);
-  const qRow = isV2(s) ? list.appendChild(pickRow(`<span>${tx('ui.quests.title')}<span class="why">${esc(qSub)}</span></span>`, { select: showQuests, press: () => {} })) : null;
+  const qRow = isV2(s) ? list.appendChild(pickRow(`<span>${tx('ui.quests.title')}<span class="why">${esc(qSub)}</span></span>${icon('note', 'lead')}`, { select: showQuests, press: () => {} })) : null;
   if (qRow) qRow.dataset.quests = '1';
-  for (const d of days) list.appendChild(pickRow(`<span>${tx('ui.dayN', { day: d.day })}<span class="why">${esc(d.bout ? sentence(said(d.bout.text, d.bout.$t)) : tx(d.size === 1 ? 'ui.journal.one' : 'ui.journal.many', { n: d.size }))}</span></span>`, { select: () => show(d), press: () => {} }));
+  for (const d of days) list.appendChild(pickRow(`<span>${tx('ui.dayN', { day: d.day })}<span class="why">${esc(d.bout ? sentence(said(d.bout.text, d.bout.$t)) : tx(d.size === 1 ? 'ui.journal.one' : 'ui.journal.many', { n: d.size }))}</span></span><i class="pm-num" aria-hidden="true">${d.day}</i>`, { select: () => show(d), press: () => {} }));
   if (qRow && open) { qRow.classList.add('on'); showQuests(); }
   if (!days.length && !qRow) detail.appendChild(el('p', 'pm-sub', tx('ui.journal.empty')));
   arrowKeys(list); scrollFade(list);

@@ -1,4 +1,5 @@
 import { installDesign } from './design/system';
+import { PAGE_CSS } from './design/pages';
 import { keyCap } from '../input/caps';
 import { PHONE_QUERY } from './design/tokens';
 import { installPageKeys, moreBelow, topModal, zoneFor } from '../input/zone';
@@ -420,7 +421,7 @@ export function injectStyle(): void {
   installDesign();
   if (document.getElementById('pm-css')) return;
   const st = document.createElement('style');
-  st.id = 'pm-css'; st.textContent = CSS;
+  st.id = 'pm-css'; st.textContent = CSS + PAGE_CSS;
   document.head.appendChild(st);
 }
 

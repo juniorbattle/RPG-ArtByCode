@@ -322,8 +322,8 @@ try {
     const kept = await page.evaluate(() => ({ over: window.__arena.sim.over, fade: !!window.__arena.skipFade, overlay: !!document.querySelector('.pm-overlay') }));
     check(!kept.over && !kept.fade && !kept.overlay, `A (Cross) skips nothing: ${JSON.stringify(kept)}`);
     const ask = () => page.evaluate(() => ({ paused: window.__arena.paused, focus: document.activeElement?.dataset?.p ?? null, title: document.querySelector('#ah-pause .ah-pm b')?.textContent ?? '' }));
-    // Start, down to « Give up » (past the hand's skills), A: the question, « No » held; down to « Yes », A: the bout is lost (CM-13), a defeat
-    await press(B.START); await sleep(450); await press(B.DOWN); await press(B.DOWN);
+    // Start, down to « Give up » (no skill is listed in the pause, journal Passe HD2), A: the question, « No » held; down to « Yes », A: the bout is lost (CM-13), a defeat
+    await press(B.START); await sleep(450); await press(B.DOWN);
     const line = await ask();
     check(line.paused && line.focus === 'giveup', `Start, then down to « Give up »: ${JSON.stringify(line)}`);
     await press(B.A);

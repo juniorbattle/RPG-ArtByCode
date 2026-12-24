@@ -2,6 +2,8 @@ import type { ActionOption } from '../simulation';
 import { tx } from '../narrative/text';
 import { el, esc } from './style';
 import { BREATH_MS } from '../input/press';
+import { icon } from './design/icons';
+import type { Look } from './design/choice';
 
 /** What asks before it happens (the operator's play-test of 04/12/2026, word for word « lorsque nous interragissons avec les pnjs il y a des actions/evenements qui s'activent
  *  automatiquement sans meme confirmer, il y a clairement un probleme de panel UI et activaation d'event »; journal Passe MA1): every action that spends a slot or coins, starts a
@@ -44,6 +46,8 @@ export interface Question {
   yes: () => void;
   /** where the keyboard goes back on « No » */
   line?: HTMLElement | null;
+  /** the colour and sign of what « Yes » does (journal Passe HD2); absent: a plain going on */
+  look?: Look;
 }
 
 /** a question's two answers, the same wherever one is asked (a town's confirmation, a sale, the gear page): the keyboard goes to the refusal; the four arrows (the pad's
@@ -73,7 +77,10 @@ export function askIn(q: Question): void {
   const head = el('p', 'pm-sub pm-ask', esc(tx('ui.confirm.head'))), what = el('p', 'pm-ask-what', esc(q.title));
   const why = q.lines.map((t) => el('p', 'pm-sub', esc(t)));
   // neither is the page's primary button: the accent says the one the keyboard is on
-  const yes = el('button', 'pm-btn', `<span>${esc(tx('ui.confirm.yes'))}</span>`), no = el('button', 'pm-btn', `<span>${esc(tx('ui.confirm.no'))}</span>`);
+  // « Yes » wears its own look, else the colour of the line it was asked from
+  const from = [...(q.line?.classList ?? [])].find((c) => c.startsWith('tk-'))?.slice(3);
+  const [tint, sign] = q.look ?? [from ?? 'guard', 'play'] as Look;
+  const yes = el('button', `pm-btn tk-${tint}`, `<span>${esc(tx('ui.confirm.yes'))}</span>${icon(sign, 'lead')}`), no = el('button', 'pm-btn tk-gold', `<span>${esc(tx('ui.confirm.no'))}</span>${icon('exit', 'lead')}`);
   yes.dataset.confirm = 'yes'; no.dataset.confirm = 'no';
   q.box.replaceChildren(head, what, ...why, yes, no);
   armQuestion(q.root, yes, no, { yes: q.yes, no: () => { q.box.replaceChildren(...saved); q.line?.focus(); } });

@@ -9,6 +9,7 @@ import { DEFAULT_KEYS, labelOf, normCode, rebind, reserved, type Act, type KeyTa
 import { bindCap, fixedName, slotName } from '../input/caps';
 import { closeLabel, el, esc, fillFoot, footBtn, injectStyle, pickRow, scrollFade } from './style';
 import { chooseLanguage, pageLang } from '../settings/language';
+import { icon, type IconName } from './design/icons';
 
 /** The settings page (the operator's sheet of journal Passe RG2: RG-1 « Une page « Réglages », quatre parties, titre et menu », RG-2 « Depuis la pause du
  *  duel aussi »): built as the journal, the four parts on the left (graphics, sound, controls, language), their settings on the right, one foot with
@@ -77,6 +78,7 @@ const ACT_LABEL: Record<Act, TextKey> = {
   attack: 'set.keys.attack', guard: 'set.keys.guard', dodge: 'set.keys.dodge', pause: 'set.keys.pause',
   skill1: 'set.keys.skill1', skill2: 'set.keys.skill2', skill3: 'set.keys.skill3', skill4: 'set.keys.skill4', skill5: 'set.keys.skill5', skill6: 'set.keys.skill6',
 };
+const SECTION_SIGN: Record<SettingsSection, IconName> = { graphics: 'screen', sound: 'speaker', controls: 'gamepad', language: 'globe' };
 const SECTION_KEY: Record<SettingsSection, [TextKey, TextKey]> = {
   graphics: ['set.graphics', 'set.graphics.sub'], sound: ['set.sound', 'set.sound.sub'], controls: ['set.controls', 'set.controls.sub'], language: ['set.language', 'set.language.sub'],
 };
@@ -330,7 +332,7 @@ export function settingsPage(o: SettingsOptions): { root: HTMLElement; focus(): 
 
   for (const sec of SECTIONS) {
     const [t, s] = SECTION_KEY[sec];
-    const row = pickRow(`<span>${esc(tx(t))}<span class="why">${esc(tx(s))}</span></span>`, { select: () => { if (shown !== sec || !detail.childElementCount) show(sec); }, press: enter });
+    const row = pickRow(`${icon(SECTION_SIGN[sec], 'lead')}<span>${esc(tx(t))}<span class="why">${esc(tx(s))}</span></span>`, { select: () => { if (shown !== sec || !detail.childElementCount) show(sec); }, press: enter });
     row.dataset.section = sec;
     row.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); enter(); } });
     rows.set(sec, row); list.appendChild(row);

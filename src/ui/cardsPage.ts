@@ -4,6 +4,8 @@ import { cardId, cardLine, cardLive, cardTitle, pendingOffer, type V2Card, type 
 import { said, tx, type TextKey, type TextRef } from '../narrative/text';
 import { el, esc, fillFoot, footBtn } from './style';
 import { askIn } from './confirm';
+import { icon, type IconName } from './design/icons';
+import type { Tint } from './design/choice';
 
 /** The winner's card on the page (the operator's CL-2, journal Passe CV1; src/simulation/v2cards.ts): after a bout won, the cards the game drew sit in a row of tiles on the
  *  result page, in the skills page's drawing (`sk-tile`); the arrows move between them (the pad's D-pad too), Enter or Space or a click takes one, the number keys the
@@ -12,12 +14,16 @@ import { askIn } from './confirm';
 const KIND: Record<V2Card['k'], TextKey> = { stat: 'ui.card.kind.stat', skill: 'ui.card.kind.skill', purse: 'ui.card.kind.purse' };
 
 /** one tile per live card of the offer (a title, what it does, its kind), `pick` called with the card's id */
+/** each kind of card its colour and sign (journal Passe HD2) */
+const LOOK: Record<V2Card['k'], [Tint, IconName]> = { stat: ['guard', 'boost'], skill: ['arcane', 'star'], purse: ['gold', 'coin'] };
+
 export function cardRow(s: GameState, offer: V2CardOffer, pick: (id: string) => void): HTMLElement {
   const row = el('div', 'pm-glist sk-tiles pm-cardrow');
   row.setAttribute('role', 'group'); row.setAttribute('aria-label', tx('ui.card.title'));
   const live = offer.cards.filter((c) => cardLive(s, c));
   live.forEach((c, i) => {
-    const b = el('button', 'sk-tile cd-tile', `<span class="st">${esc(tx(KIND[c.k]))}</span><b>${esc(cardTitle(s, c))}</b><small>${esc(cardLine(s, c))}</small>`);
+    const [tint, sign] = LOOK[c.k];
+    const b = el('button', `sk-tile cd-tile tk-${tint}`, `<span class="st">${esc(tx(KIND[c.k]))}</span><b>${esc(cardTitle(s, c))}</b><small>${esc(cardLine(s, c))}</small>${icon(sign, 'lead')}`);
     b.dataset.kind = c.k; b.dataset.card = cardId(c); b.dataset.n = String(i + 1);
     b.addEventListener('click', () => pick(cardId(c)));
     row.appendChild(b);

@@ -222,3 +222,20 @@ test('L4: a baked face is cropped around the figure\'s head, from its top row', 
   for (let y = 0; y < 10; y++) for (let x = 0; x < 6; x++) r2[(y * fw + x) * 4 + 3] = 255;
   assert.deepEqual(P.faceCrop(r2, fw, fh), { x: 0, y: 0, size: 32 });
 });
+
+// journal Passe HD2: a choice's colour and sign say what it does (the oracle written out: the operator's families, a fight crimson, a gain emerald, training cobalt)
+test('HD2: each choice wears the colour and the sign of what it does', async () => {
+  const { choiceLook } = await load('/src/ui/design/choice.ts');
+  const look = (action, more = {}) => choiceLook({ action, ...more }).join(':');
+  assert.equal(look({ type: 'challenge' }), 'harm:swords');
+  assert.equal(look({ type: 'steal' }), 'harm:dodge');
+  assert.equal(look({ type: 'work' }, { gain: 10 }), 'heal:coin');
+  assert.equal(look({ type: 'train' }), 'guard:boost');
+  assert.equal(look({ type: 'scout' }), 'guard:note');
+  assert.equal(look({ type: 'payFine' }, { coins: 20 }), 'gold:coin');
+  assert.equal(look({ type: 'wait' }), 'plain:moon');
+  assert.equal(look({ type: 'answer', how: 'fight' }), 'harm:swords');
+  assert.equal(look({ type: 'answer', how: 'refuse' }), 'arcane:note');
+  // the four places of the Cité, each its sign on the map
+  assert.deepEqual(['district', 'forecourt', 'training', 'lanterns'].map((to) => look({ type: 'move', to })), ['gold:coin', 'gold:trophy', 'gold:swords', 'gold:laurel']);
+});

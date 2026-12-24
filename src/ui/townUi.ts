@@ -56,6 +56,8 @@ import { actsOf, onSettings } from '../settings/settings';
 import type { Act } from '../settings/keys';
 import { bindCap, keyCap } from '../input/caps';
 import { leavePage } from './curtain';
+import { icon, type IconName } from './design/icons';
+import { choiceLook, type Tint } from './design/choice';
 import { notebookPage, adviceText } from './notebook';
 import { hasFought, resistListText, scoutLines, scoutTier, stateListText, styleText } from '../simulation/v2scout';
 import { rehearsalFresh, rehearsalOf } from '../simulation/v2prep';
@@ -413,10 +415,10 @@ export class TownUi {
     this.status.setAttribute('aria-label', v2 ? tx('ui.clockV2', { day: s.day, slot: slotName }) : tx('ui.clock', { day: s.day, slot: slotName }));
     this.status.innerHTML = `<div class="clock">${tx('ui.clockDay', { day: s.day })} <span>${tx('ui.clockOf', { days })}</span></div>
       <div class="ticks">${Array.from({ length: days }, (_, i) => `<i class="${i + 1 < s.day ? 'on' : i + 1 === s.day ? 'cur' : ''}"></i>`).join('')}</div>
-      <div class="where">${esc(cap(word(slotName)))} · ${esc(place)}</div><div class="next">${esc(next)}</div>`;
+      <div class="where">${icon(s.slot === 'morning' ? 'dawn' : s.slot === 'evening' ? 'moon' : 'sun')}${esc(cap(word(slotName)))} · ${esc(place)}</div><div class="next">${esc(next)}</div>`;
     // a version 2 game (lot L2a, EV-2; L2-2 « Des marques »): the marks of Hale's ledger beside the reputation, only once there is one (two numbers apart)
     const sus = v2 ? marksOf(s) : 0;
-    this.figs.innerHTML = `<div><b>${P.coins}</b><small>${tx('ui.coins')}</small></div><div><b>${P.reputation}</b><small>${tx('ui.reputation')}</small></div>${sus > 0 ? `<div class="hurt"><b>${sus}/3</b><small>${tx('ui.marks')}</small></div>` : ''}${P.injury ? `<div class="hurt"><b>${P.injury}</b><small>${P.injury > 1 ? tx('ui.badlyHurt') : tx('ui.hurt')}</small></div>` : ''}`;
+    this.figs.innerHTML = `<div>${icon('coin')}<b>${P.coins}</b><small>${tx('ui.coins')}</small></div><div>${icon('laurel')}<b>${P.reputation}</b><small>${tx('ui.reputation')}</small></div>${sus > 0 ? `<div class="hurt">${icon('low')}<b>${sus}/3</b><small>${tx('ui.marks')}</small></div>` : ''}${P.injury ? `<div class="hurt">${icon('heart')}<b>${P.injury}</b><small>${P.injury > 1 ? tx('ui.badlyHurt') : tx('ui.hurt')}</small></div>` : ''}`;
     if (this.welcomed && v2 && sus > 0) this.hint('mark');
     const bout = this.boutNow();
     this.hereKey.className = `pm-btn${bout ? ' primary' : ''}`;
@@ -474,13 +476,13 @@ export class TownUi {
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', tx('ui.here'));
     card.innerHTML = `<div class="who"><h2 class="pm-h">${esc(shortName(placeName(s.place, v2)))}</h2><div class="pm-sub">${esc(s.player.name)}${s.player.items.length ? ` · ${esc(s.player.items.map((i) => (lang() === 'en' ? i.replace('-', ' ') : itemText(i, 'name'))).join(', '))}` : ''}</div>${this.saidHtml()}</div>`;
     if (fight) {
-      const b = el('button', 'pm-btn primary', `<span>${tx('ui.enterArena')}</span><span class="cost">${tx('ui.oneSlot')}</span>`);
+      const b = el('button', 'pm-btn primary tk-gold', `<span>${tx('ui.enterArena')}</span><span class="cost">${tx('ui.oneSlot')}</span>${icon('swords', 'lead')}`);
       // the version 2: the match sheet chooses the four skills first (lot V2, journal Passe V2)
       b.addEventListener('click', () => { if (isV2(s)) { this.openMatchSheet(); return; } writeSave(s); this.host.reload({ scene: 'arena' }); }); list.appendChild(b);
     }
     // the version 2: a challenge waits on the sand (lot V4); its short sheet first (the operator's GP-13 « Une fiche courte avant un défi », journal Passe GP2)
     if (s.v2?.challenge) {
-      const b = el('button', 'pm-btn primary', `<span>${this.sandLabel(s)}</span><span class="cost">${tx('ui.oneSlot')}</span>`);
+      const b = el('button', 'pm-btn primary tk-harm', `<span>${this.sandLabel(s)}</span><span class="cost">${tx('ui.oneSlot')}</span>${icon('swords', 'lead')}`);
       b.addEventListener('click', () => this.openChallengeSheet(() => this.openHere())); list.appendChild(b);
     }
     const line = (o: ActionOption): HTMLButtonElement => {
@@ -511,7 +513,8 @@ export class TownUi {
         // the person's mark beside their name (the operator's MK-11 « La liste, un conseil et une ligne du guide », journal Passe MK2)
         const who = (o.action as { who: string }).who, mk = o.ok ? peopleMarks(s).get(who) : undefined;
         if (mk) installMarkCss();
-        const b = el('button', 'pm-btn', `<span>${mk ? `<span class="pm-mk" data-kind="${mk}" role="img" aria-label="${esc(tx(MARK_WORD[mk]))}">${markGlyph(mk)}</span>` : ''}${esc(PEOPLE[who].name)}<span class="why">${o.ok ? esc(PEOPLE[who].title) : esc(o.reason ?? '')}</span></span>`);
+        const face = portraitUrl(who);
+        const b = el('button', 'pm-btn tk-plain', `<span>${mk ? `<span class="pm-mk" data-kind="${mk}" role="img" aria-label="${esc(tx(MARK_WORD[mk]))}">${markGlyph(mk)}</span>` : ''}${esc(PEOPLE[who].name)}<span class="why">${o.ok ? esc(PEOPLE[who].title) : esc(o.reason ?? '')}</span></span>${face ? `<span class="pm-face"><img src="${face}" alt=""></span>` : ''}`);
         b.disabled = !o.ok; b.addEventListener('click', () => this.openPerson(who)); list.appendChild(b);
       }
     }
@@ -538,14 +541,15 @@ export class TownUi {
     const root = line.closest<HTMLElement>('.pm-talk, .pm-overlay'), box = line.parentElement;
     if (!root || !box) return;
     const risk = this.theftRisk(this.st, o);
-    askIn({ root, box, line, title: shortLabel(o), lines: confirmLines(o, risk ? [risk] : []), yes: go });
+    askIn({ root, box, line, title: shortLabel(o), lines: confirmLines(o, risk ? [risk] : []), yes: go, look: choiceLook(o) });
   }
 
   /** `gate`: asked in its own words (a sale: IA-07); else a version 2 game asks before every action that spends, fights or cannot be undone; `go` is what the click does once
    *  answered */
   private optionButton(o: ActionOption, after?: () => void, tag = true, gate?: (go: () => void, line: HTMLButtonElement) => void): HTMLButtonElement {
     // a challenge is once a phase: said on the offer, not only at the refusal (the operator's IA-09, C-11 of journal Passe IA1)
-    const b = el('button', 'pm-btn', `<span>${esc(shortLabel(o))}${o.ok ? '' : `<span class="why">${esc(o.reason ?? '')}</span>`}</span>${tag ? costTag(o) : ''}${tag && o.ok && o.action.type === 'challenge' ? `<span class="cost">${esc(tx((o.action as { last?: boolean }).last ? 'ui.onceRival' : 'ui.oncePhase'))}</span>` : ''}`);
+    const [tint, sign] = choiceLook(o);
+    const b = el('button', `pm-btn tk-${tint}`, `<span>${esc(shortLabel(o))}${o.ok ? '' : `<span class="why">${esc(o.reason ?? '')}</span>`}</span>${tag ? costTag(o) : ''}${tag && o.ok && o.action.type === 'challenge' ? `<span class="cost">${esc(tx((o.action as { last?: boolean }).last ? 'ui.onceRival' : 'ui.oncePhase'))}</span>` : ''}${icon(sign, 'lead')}`);
     b.disabled = !o.ok;
     b.addEventListener('click', () => {
       const go = (): void => { this.run(o.action); after?.(); };
@@ -561,7 +565,7 @@ export class TownUi {
   private askSale(o: ActionOption, list: HTMLElement, root: HTMLElement, go: () => void, line: HTMLButtonElement): void {
     const item = (o.action as { item: string }).item, n = o.gain ?? 0, saved = [...list.children];
     const q = el('p', 'pm-sub', esc(tx('ui.gear.confirm', { item: bare(itemName(item)), n }))), what = el('p', 'pm-sub', esc(tx('ui.gear.confirmWhat')));
-    const yes = el('button', 'pm-btn', `<span>${esc(tx('ui.wares.sell', { n }))}</span>`), keep = el('button', 'pm-btn', `<span>${esc(tx('ui.gear.keep'))}</span>`);
+    const yes = el('button', 'pm-btn tk-heal', `<span>${esc(tx('ui.wares.sell', { n }))}</span>${icon('coin', 'lead')}`), keep = el('button', 'pm-btn tk-gold', `<span>${esc(tx('ui.gear.keep'))}</span>${icon('exit', 'lead')}`);
     yes.dataset.confirm = 'yes'; keep.dataset.confirm = 'no';
     list.replaceChildren(q, what, yes, keep);
     armQuestion(root, yes, keep, { yes: go, no: () => { list.replaceChildren(...saved); line.focus(); } });
@@ -699,22 +703,22 @@ export class TownUi {
     const again = () => { if (this.current === root) this.openPerson(who); };
     if (offer) {
       const title = tx('ui.quest.accept', { title: tx(TITLE[offer]) });
-      const b = el('button', 'pm-btn', `<span>${esc(title)}</span>`);
+      const b = el('button', 'pm-btn tk-arcane', `<span>${esc(title)}</span>${icon('note', 'lead')}`);
       b.dataset.quest = offer;
       b.addEventListener('click', () => askIn({ root, box: list, line: b, title, lines: [tx('ui.confirm.quest', { when: deadlineText(offer) })], yes: () => { this.run({ type: 'talk', who }); again(); } }));
       list.appendChild(b);
     }
-    if (goods) { const b = el('button', 'pm-btn', `<span>${tx(who === 'bram' ? 'ui.wares.seeForge' : 'ui.wares.see')}</span>`); b.addEventListener('click', () => this.openShop(who)); list.appendChild(b); }
+    if (goods) { const b = el('button', 'pm-btn tk-gold', `<span>${tx(who === 'bram' ? 'ui.wares.seeForge' : 'ui.wares.see')}</span>${icon('coin', 'lead')}`); b.addEventListener('click', () => this.openShop(who)); list.appendChild(b); }
     // Master Corvin keeps his notebook (lot 3 of « La Brute »): Esc back to him
     // (his rehearsal first among his offers, then his notebook)
     const first = opts.filter((o) => o.action.type === 'rehearse');
     for (const o of first) list.appendChild(this.optionButton(o, again));
-    if (who === 'corvin' && isV2(st)) { const b = el('button', 'pm-btn', `<span>${tx('nb.see')}</span>`); b.addEventListener('click', () => { this.openNotebook(); this.back = () => this.openPerson(who); }); list.appendChild(b); }
+    if (who === 'corvin' && isV2(st)) { const b = el('button', 'pm-btn tk-guard', `<span>${tx('nb.see')}</span>${icon('book', 'lead')}`); b.addEventListener('click', () => { this.openNotebook(); this.back = () => this.openPerson(who); }); list.appendChild(b); }
     // the plan against the next opponent, which his rehearsal plays (GP-12 « La fiche dès que l’adversaire est connu »)
     // the training bout on the lists: no slot, nothing at stake, at will (the operator's EN-7 « À volonté chez Corvin, sans créneau », journal Passe EN1)
-    if (who === 'corvin' && isV2(st)) { const b = el('button', 'pm-btn', `<span>${esc(tx('train.corvin'))}</span>`); b.addEventListener('click', () => this.openTraining(() => this.openPerson(who))); list.appendChild(b); }
+    if (who === 'corvin' && isV2(st)) { const b = el('button', 'pm-btn', `<span>${esc(tx('train.corvin'))}</span>`); b.addEventListener('click', () => this.openTraining(() => this.openPerson(who))); b.classList.add('tk-guard'); b.insertAdjacentHTML('beforeend', icon('boost', 'lead')); list.appendChild(b); }
     const nb = who === 'corvin' && isV2(st) ? autoNextBout(st) : null;
-    if (nb) { const b = el('button', 'pm-btn', `<span>${esc(tx('prep.sheet.corvin', { name: fighterName(nb.foeId) }))}</span>`); b.addEventListener('click', () => this.openMatchSheet(() => this.openPerson(who))); list.appendChild(b); }
+    if (nb) { const b = el('button', 'pm-btn tk-gold', `<span>${esc(tx('prep.sheet.corvin', { name: fighterName(nb.foeId) }))}</span>${icon('swords', 'lead')}`); b.addEventListener('click', () => this.openMatchSheet(() => this.openPerson(who))); list.appendChild(b); }
     // a sale asks first (IA-07, B-08)
     for (const o of opts) if ((!goods || !isGoods(o)) && !first.includes(o)) list.appendChild(this.optionButton(o, again, true, o.action.type === 'sell' ? (go, line) => this.askSale(o, list, root, go, line) : undefined));
     const leave = footBtn('Esc', tx('ui.leave'), () => this.closeModal());
@@ -917,7 +921,7 @@ export class TownUi {
   private openMap(): void {
     const s = this.st, moves = actions(s).filter((o) => o.action.type === 'move');
     this.page();
-    const { root, card, body, foot } = pageShell(tx('ui.cite'));
+    const { root, card, body, foot } = pageShell(tx('ui.cite'), 'pm-map');
     body.innerHTML = `<h2 class="pm-h">${tx('ui.cite')}</h2><p class="pm-sub">${tx('ui.youAreIn', { place: esc(placeName(s.place, isV2(s))) })}</p>`;
     // the sheet says walking is free: no tag on each line (the audit of journal Passe UM1)
     for (const o of moves) {
@@ -1039,8 +1043,12 @@ export class TownUi {
     // each page's key: the player's (the remapping, journal Passe RM2, RM-6)
     // a page opened from a line comes back to this line on Esc (IA-08, A-11: it closed everything)
     let n = 0;
+    // each line's sign (journal Passe HD2): by its page's key, else by its words; the one other line is the next bout's match sheet, whose words carry a name and a day
+    const signs: Partial<Record<Act, IconName>> = { map: 'map', journal: 'book', board: 'trophy', skills: 'star', gear: 'armour', settings: 'cog', guide: 'help' };
+    const named = new Map<string, IconName>([[tx('nb.open'), 'note'], [tx('open.menu'), 'play'], [tx('ui.menu.saveFile'), 'save'], [tx('ui.menu.loadFile'), 'load'], [tx('ui.menu.quit'), 'exit']]);
+    const tints: Partial<Record<IconName, Tint>> = { map: 'guard', book: 'arcane', trophy: 'gold', note: 'guard', swords: 'harm', star: 'arcane', armour: 'heal', help: 'heal', play: 'gold', exit: 'harm' };
     const add = (label: string, f: () => void, act: Act | '' = '') => {
-      const i = n++, b = el('button', 'pm-btn', `<span>${esc(label)}</span>${act ? bindCap(act) : ''}`);
+      const i = n++, sign = (act ? signs[act] : named.get(label)) ?? 'swords', b = el('button', `pm-btn tk-${tints[sign] ?? 'plain'}`, `${icon(sign, 'lead')}<span>${esc(label)}</span>${act ? bindCap(act) : ''}`);
       b.addEventListener('click', () => { this.nextVia = i; f(); this.nextVia = null; });
       body.appendChild(b);
     };

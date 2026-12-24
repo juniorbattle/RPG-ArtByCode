@@ -14,6 +14,7 @@ import { SKILL_BOOK, skillAction } from '../combat/skillbook';
 import { chargeTime } from '../combat/skills';
 import { heroFigure, portraitUrl } from './portraits';
 import { arrowKeys, closeLabel, el, esc, fillFoot, footBtn, pickRow, scrollFade } from './style';
+import { icon, type IconName } from './design/icons';
 
 /** The gear and the shops, one page (the operator's choice UM7-3 « Lot à part : héros, détail, comparaison », journal Passe UM9; direction A « Voile »): on
  *  the left the hero in large from the baked sheet, the places on the body and the numbers of a bout; on the right the list, and for the line selected
@@ -157,15 +158,16 @@ export function figHtml(s: GameState): string {
   return f ? `<div class="pm-fig"><i class="pm-hero" style="--fw:${f.w};--fh:${f.h};--fn:${f.frames};--fd:${f.ms * f.frames}ms;background-image:url(${f.url})"></i><h2 class="pm-h">${esc(s.player.name)}</h2></div>` : '';
 }
 
+const STAT_SIGN: Partial<Record<StatId, IconName>> = { hp: 'heart', atk: 'offensive', def: 'defensive', end: 'boost', viv: 'paralysis', effect: 'ward' };
 export function statsHtml(s: GameState): string {
   const st = duelStats(s);
-  return `<p class="ttl">${tx('ui.stat.title')}</p>${STAT_IDS.filter((id) => st[id] !== undefined).map((id) => `<div><dt>${tx(STAT_TEXT[id])}</dt><dd>${statValue(id, st[id]!)}</dd></div>`).join('')}`;
+  return `<p class="ttl">${tx('ui.stat.title')}</p>${STAT_IDS.filter((id) => st[id] !== undefined).map((id) => `<div class="st-${id}"><dt>${STAT_SIGN[id] ? icon(STAT_SIGN[id]!) : ''}${tx(STAT_TEXT[id])}</dt><dd>${statValue(id, st[id]!)}</dd></div>`).join('')}`;
 }
 
 export function cmpHtml(l: Pick<Line, 'action'>, p: Preview | null): string {
   const purse = l.action.type !== 'equip' && p && p.coins[0] !== p.coins[1];
   if (!p || (!p.rows.length && !purse)) return '';
-  const rows = p.rows.map((r) => `<span class="l">${tx(STAT_TEXT[r.id])}</span><span class="v">${statValue(r.id, r.now)}</span><span class="a${r.better ? ' up' : ''}">${statValue(r.id, r.after)}</span><span class="m${r.better ? ' up' : ''}">${tx(r.better ? 'ui.wares.better' : 'ui.wares.worse')}</span>`);
+  const rows = p.rows.map((r) => `<span class="l">${tx(STAT_TEXT[r.id])}</span><span class="v">${statValue(r.id, r.now)}</span><span class="a${r.better ? ' up' : ' down'}">${statValue(r.id, r.after)}</span><span class="m${r.better ? ' up' : ''}">${tx(r.better ? 'ui.wares.better' : 'ui.wares.worse')}</span>`);
   if (purse) rows.push(`<span class="l">${tx('ui.wares.purse')}</span><span class="v">${p.coins[0]}</span><span class="a">${p.coins[1] < 0 ? tx('ui.wares.short', { n: -p.coins[1] }) : p.coins[1]}</span><span class="m"></span>`);
   return `<div class="pm-cmp"><span class="h"></span><span class="h">${tx('ui.wares.now')}</span><span class="h">${tx('ui.wares.after')}</span><span class="h"></span>${rows.join('')}</div>`;
 }

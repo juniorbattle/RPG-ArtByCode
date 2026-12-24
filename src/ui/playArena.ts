@@ -19,6 +19,22 @@ import { ACTION_NAMES_EN } from '../narrative/texts';
 
 /** a panel of the arena that comes up by itself (the gate, a result): a press under way never answers it (journal Passe MA1) */
 const ready = (o: { root: HTMLElement; done: Promise<string> }): Promise<string> => { breathe(o.root); return o.done; };
+/** a result shows its two fighters face to face, as the pause does (journal Passe HD2): the faces the duel's cards hold, the one beaten dimmed; nothing when the HUD is off */
+function faceOff<O extends { root: HTMLElement }>(o: O, ren: string, foe: string, won: boolean): O {
+  const faces = [['ren', ren, won], ['marek', foe, !won]] as const, row = document.createElement('div');
+  row.className = 'pm-faceoff'; row.setAttribute('aria-hidden', 'true');
+  for (const [who, name, up] of faces) {
+    const src = document.querySelector<HTMLCanvasElement>(`#ah-${who} .ah-port`);
+    if (!src) return o;
+    const f = document.createElement('span'), medal = document.createElement('i'), cv = document.createElement('canvas'), label = document.createElement('small');
+    f.className = `pm-vf${up ? ' won' : ' lost'}`; label.textContent = name;
+    cv.width = src.width; cv.height = src.height; cv.style.width = cv.style.height = `${src.width * (src.width > 24 ? 2 : 3)}px`;
+    const x = cv.getContext('2d')!; x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0);
+    medal.appendChild(cv); f.append(medal, label); row.appendChild(f);
+  }
+  o.root.querySelector('.pm-body')?.prepend(row);
+  return o;
+}
 /** the actions' names in the page's language (journal Passe RG4: the English through the table's `word`) */
 const actionNames = (): Record<string, string> => Object.fromEntries(Object.entries(ACTION_NAMES_EN).map(([k, v]) => [k, word(v)]));
 import { cap, lang, num, said, tx, word, type TextRef } from '../narrative/text';
@@ -164,13 +180,13 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
     // the winner's card (the operator's CL-2, journal Passe CV1; src/simulation/v2cards.ts): after a bout of the tournament won (and a challenge won in town, CV-3), the cards the game drew sit in a row on this page, the
     // player takes one (Enter, a click, its number); « Decide later » leaves them waiting in the list
     const offered = (res.events as Array<{ id: string }>).some((e) => e.id === 'cards:offered'), offer = won && v2 && offered ? pendingOffer(st) : null;
-    const html = `<p class="pm-big">${won ? tx('ui.arena.victory') : tx('ui.arena.defeat')}</p>${lines}${offer ? '<div class="pm-cards-slot"></div>' : ''}${vigour}${corvin}${challenge ? '' : `<p class="pm-sub">${tx('ui.pool')}</p>${standingsHtml(st, standings(st))}`}`;
+    const html = `<p class="pm-big ${won ? 'won' : 'lost'}">${won ? tx('ui.arena.victory') : tx('ui.arena.defeat')}</p>${lines}${offer ? '<div class="pm-cards-slot"></div>' : ''}${vigour}${corvin}${challenge ? '' : `<p class="pm-sub">${tx('ui.pool')}</p>${standingsHtml(st, standings(st))}`}`;
     if (offer) {
-      const o = overlay(html, [{ id: 'later', label: tx('ui.card.later') }]), foot = o.root.querySelector<HTMLElement>('.pm-foot')!;
+      const o = faceOff(overlay(html, [{ id: 'later', label: tx('ui.card.later') }]), st.player.name, opp.name, won), foot = o.root.querySelector<HTMLElement>('.pm-foot')!;
       breathe(o.root);
       mountCards({ slot: o.root.querySelector<HTMLElement>('.pm-cards-slot')!, foot, later: foot.querySelector<HTMLButtonElement>('button')!, state: () => st, act: (a) => (window as any).__game.act(a), backLabel: tx('ui.arena.back') });
       await o.done;
-    } else await ready(overlay(html, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]));
+    } else await ready(faceOff(overlay(html, [{ id: 'back', label: tx('ui.arena.back'), primary: true }]), st.player.name, opp.name, won));
     go(b.params);
   }
 }
@@ -222,7 +238,7 @@ async function startTraining(b: Boot, real: GameState): Promise<void> {
     const note = boutNote(app.auto?.result ?? result, ren, foe, { day: st.day, foe: TRAIN_FOE, kind: 'rehearsal' });
     (window as any).__trainingOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note, raw).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    await ready(overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`,
+    await ready(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`,
       [{ id: 'back', label: tx('train.result.back'), primary: true }]));
     go(b.params);
   }
@@ -267,7 +283,7 @@ async function startReview(b: Boot, st: GameState, which: 'win' | 'loss'): Promi
     const note = boutNote(app.auto?.result ?? r0.result, r0.ren, r0.foe, { day: st.day, foe: r0.foeId, kind: 'rehearsal' });
     (window as any).__reviewOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    await ready(overlay(`<p class="pm-big">${tx(r.winner === 'ren' ? 'prep.review.won' : 'prep.review.lost')}</p><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`, [{ id: 'back', label: tx('prep.review.back'), primary: true }]));
+    await ready(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'prep.review.won' : 'prep.review.lost')}</p><p class="pm-sub">${esc(tx('prep.review.note', { n: REHEARSAL.n }))}</p><p class="pm-sub">${tx('note.title')}</p>${lines}`, [{ id: 'back', label: tx('prep.review.back'), primary: true }]));
     go(b.params);
   }
 }

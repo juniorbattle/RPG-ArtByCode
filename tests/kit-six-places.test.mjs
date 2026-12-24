@@ -173,7 +173,8 @@ test('KT-1: the HUD gives each skill its place (1 to 4 the techniques, 5 the sup
   const hud = src('src/arena/AutoHud.ts');
   assert.match(hud, /const placed = \[\.\.\.M\.slots\]\.sort\(/); assert.match(hud, /data-place="\$\{s\.place\}"/);
   assert.match(hud, /bindCap\(`skill\$\{n\}` as 'skill1'\)/);
-  assert.match(hud, /\/\^sk\[1-6\]\$\/\.test\(p\)/, 'the pause\'s row launches any of the six');
+  // the pause lists no skill (the operator, journal Passe HD2: « pas besoin la section sélection compétences »); the six are launched from the bar and by their keys
+  assert.doesNotMatch(hud, /ah-pm-row|data-p="sk/, 'no skill row in the pause');
   // an empty place presses nothing; a skill is pressed by its place, not by its place in the order
   const app = src('src/arena/ArenaApp.ts');
   assert.match(app, /const id = kitPlaces\(a\.fighters\.ren\.skills\.map\(\(x\) => x\.id\)\)\[place\]/);

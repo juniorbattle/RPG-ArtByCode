@@ -11,6 +11,10 @@ import { bare, cmpHtml, figHtml, goodsLine, insteadOf, isArg, isGoods, isWare, p
 import { closeLabel, el, esc, fillFoot, footBtn, scrollFade } from './style';
 import { arrowFocus } from './nav';
 import { armQuestion, confirmLines } from './confirm';
+import { icon, type IconName } from './design/icons';
+
+/** a kind's colour and sign (journal Passe HD2): the families' colours of the skills, a weapon in the attack's, an armour in the guard's, an accessory in the support's */
+const KIND_LOOK: Record<Kind, [string, IconName]> = { weapon: ['fam-offensive', 'offensive'], armour: ['fam-defensive', 'armour'], accessory: ['fam-support', 'ring'] };
 
 /** The gear and the keepers' goods, made again for the operator's request of 16/11/2026 (« il faudra faire pareil pour les equipements afin d'avoir un aspect intuitif et
  *  manipulable pour gerer nos armes/armure/accessoires », journal Passes EP1 to EP3; the sheet https://claude.ai/artifact/Q2F5qVfX6u6vL2Sp1aKQa1, PE-1 to PE-10 read back ten of
@@ -100,18 +104,18 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     const url = who ? portraitUrl(who) : null;
     head.innerHTML = `${url ? `<img src="${url}" alt="">` : ''}<h2 class="pm-h">${esc(title)}${p ? `<small>${esc(titleOf(p, true))}</small>` : ''}</h2>`
       + (resale ? `<div class="sk-modebox gp-panels" role="group" aria-label="${esc(tx('ui.gear.panel'))}"><button type="button" class="gp-seg" data-fk="panel:buy" aria-pressed="${S.panel === 'buy'}">${esc(tx('ui.gear.buy'))}</button><button type="button" class="gp-seg" data-fk="panel:sell" aria-pressed="${S.panel === 'sell'}">${esc(tx('ui.gear.sell'))}</button></div>` : '')
-      + `<div class="pm-purse"><b>${s.player.coins}</b><small>${tx('ui.coins')}</small></div>`;
+      + `<div class="pm-purse"><b>${icon('coin')}${s.player.coins}</b><small>${tx('ui.coins')}</small></div>`;
   };
   const paintStats = (s: GameState): void => { statsEl.innerHTML = statsHtml(s); };
   /** one of the four places as the model (src/ui/gearModel.ts) shows it: a free place, the hand's own sword, or a piece with its Remove button and, where Mara can buy it, its Sell */
   const caseHtml = (v: PlaceView, hit: WornPlace[]): string => {
     const { place, kind, id, hand } = v, armed = S.armed !== null && typeof place === 'number', fk = `case:${place}`;
-    const kindName = tx(KIND_TEXT[kind]), cls = `sk-slot gp-case${armed ? ' armed' : ''}${hit.includes(place) ? ' hit' : ''}`;
+    const kindName = tx(KIND_TEXT[kind]), sign = icon(KIND_LOOK[kind][1]), cls = `sk-slot gp-case ${KIND_LOOK[kind][0]}${armed ? ' armed' : ''}${hit.includes(place) ? ' hit' : ''}`;
     if (!id) {
-      return `<div class="${cls} free"><button class="pm-btn sk-main" type="button" data-fk="${fk}"><span class="gp-k">${esc(kindName)}</span><b>${esc(armed ? tx('ui.gear.placeN', { n: (place as number) + 1 }) : tx('ui.gear.free'))}</b><small>${esc(tx(FITS[kind]))}</small><small class="hint">${esc(v.bag ? tx('ui.gear.bagN', { n: v.bag }) : tx('ui.gear.soldBy', { who: v.sellers }))}</small></button></div>`;
+      return `<div class="${cls} free"><button class="pm-btn sk-main" type="button" data-fk="${fk}"><span class="gp-k">${sign}${esc(kindName)}</span><b>${esc(armed ? tx('ui.gear.placeN', { n: (place as number) + 1 }) : tx('ui.gear.free'))}</b><small>${esc(tx(FITS[kind]))}</small><small class="hint">${esc(v.bag ? tx('ui.gear.bagN', { n: v.bag }) : tx('ui.gear.soldBy', { who: v.sellers }))}</small></button></div>`;
     }
     const tier = v.tier ? tx('v2.gear.tier', { tier: v.tier }) : '';
-    return `<div class="${cls}${hand ? ' hand' : ''}"><button class="pm-btn sk-main" type="button" data-fk="${fk}" aria-label="${esc(`${kindName}: ${bare(itemName(id))}`)}"><span class="gp-k">${esc(kindName)}${tier ? `<i>${esc(tier)}</i>` : ''}</span><b>${esc(bare(itemName(id)))}</b><small>${esc(v.points || tx('ui.gear.noPoints'))}</small></button>`
+    return `<div class="${cls}${hand ? ' hand' : ''}"><button class="pm-btn sk-main" type="button" data-fk="${fk}" aria-label="${esc(`${kindName}: ${bare(itemName(id))}`)}"><span class="gp-k">${sign}${esc(kindName)}${tier ? `<i>${esc(tier)}</i>` : ''}</span><b>${esc(bare(itemName(id)))}</b><small>${esc(v.points || tx('ui.gear.noPoints'))}</small></button>`
       + (hand ? '' : `<span class="sk-ctl"><button type="button" tabindex="-1" data-rm="${place}">${esc(tx('ui.gear.remove'))}</button>${v.sale !== null ? `<button type="button" tabindex="-1" class="sell" data-sell="${place}">${esc(tx('ui.gear.sellBtn', { n: v.sale }))}</button>` : ''}</span>`) + '</div>';
   };
   /** the places the selected piece would take light up, the places themselves left as they are (the keyboard may be on one) */
@@ -123,7 +127,7 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     const lab = S.armed ? tx('ui.gear.pick', { name: bare(itemName(S.armed)) }) : S.mode ? '' : resale && S.panel === 'sell' ? tx('ui.gear.sellBar', { n: sellList(s).length }) : who ? tx('ui.gear.shopBar') : tx('ui.gear.owned', { n });
     bar.innerHTML = `<span class="sk-lab${S.armed ? ' say' : ''}" role="status">${esc(lab)}</span>${S.mode ? '' : `<span class="sk-filters">${filterBtn('all', tx('ui.sk.all'))}${(['weapon', 'armour', 'accessory'] as Kind[]).map((k) => filterBtn(k, tx(KIND_PLURAL[k]))).join('')}</span>`}`;
   };
-  const tile = (fk: string, name: string, sub: string, st: string, o: { pressed?: boolean; off?: boolean } = {}): string => `<button class="pm-btn sk-tile${o.off ? ' warn' : ''}" type="button" data-fk="${esc(fk)}" aria-pressed="${!!o.pressed}"><b>${esc(name)}</b><small>${esc(sub)}</small><span class="st">${st}</span></button>`;
+  const tile = (fk: string, name: string, sub: string, st: string, o: { pressed?: boolean; off?: boolean; kind?: Kind } = {}): string => `<button class="pm-btn sk-tile${o.kind ? ` ${KIND_LOOK[o.kind][0]}` : ''}${o.off ? ' warn' : ''}" type="button" data-fk="${esc(fk)}" aria-pressed="${!!o.pressed}"><b>${esc(name)}${o.kind ? icon(KIND_LOOK[o.kind][1]) : ''}</b><small>${esc(sub)}</small><span class="st">${st}</span></button>`;
   const sub2 = (t: string): string => `<p class="pm-sub gp-sub">${esc(t)}</p>`;
   const sellList = sellListOf;
   const keep = (id: string): boolean => S.filter === 'all' || kindOfId(id) === S.filter;
@@ -137,20 +141,20 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
     } else if (resale && S.panel === 'sell') {
       const list = sellList(s).filter(({ o }) => keep(o.id));
       if (!list.length) parts.push(`<p class="sk-lab gp-empty">${esc(tx('ui.gear.sellNone'))}</p>`);
-      for (const { o, sale } of list) parts.push(tile(`sell:${o.key}`, bare(itemName(o.id)), subOf(o.id), `<span>${o.place !== null ? esc(tx('ui.gear.wornTag')) : ''}</span><span class="cost">${esc(tx('ui.coinsN', { n: sale.n }))}</span>`, { pressed: o.place !== null, off: !sale.ok }));
+      for (const { o, sale } of list) parts.push(tile(`sell:${o.key}`, bare(itemName(o.id)), subOf(o.id), `<span>${o.place !== null ? esc(tx('ui.gear.wornTag')) : ''}</span><span class="cost">${esc(tx('ui.coinsN', { n: sale.n }))}</span>`, { pressed: o.place !== null, off: !sale.ok, kind: kindOfId(o.id) }));
     } else {
       const shown = wares.filter((l) => { const id = pieceOfLine(l); return id ? keep(id) : S.filter === 'all'; });
       if (shown.length) {
         parts.push(sub2(tx('ui.gear.here')));
         for (const l of shown) {
           const id = pieceOfLine(l), short = !l.ok && !l.done && (l.price ?? 0) > s.player.coins ? `<em>${esc(tx('ui.wares.short', { n: (l.price ?? 0) - s.player.coins }))}</em>` : '';
-          parts.push(tile(`good:${l.key}`, l.name, id ? subOf(id) : l.sub, `<span>${l.tag}</span>${short}`, { off: !l.ok }));
+          parts.push(tile(`good:${l.key}`, l.name, id ? subOf(id) : l.sub, `<span>${l.tag}</span>${short}`, { off: !l.ok, kind: id ? kindOfId(id) : undefined }));
         }
       }
       if (taught.length && S.filter === 'all') { parts.push(sub2(tx('ui.wares.teach'))); for (const l of taught) parts.push(tile(`good:${l.key}`, l.name, l.sub, l.tag, { off: !l.ok })); }
       const mine = own.filter((o) => keep(o.id));
       if (who && (own.length || shown.length)) parts.push(sub2(tx('ui.gear.yours', { n: own.length })));
-      for (const o of mine) parts.push(tile(`tile:${o.key}`, bare(itemName(o.id)), subOf(o.id), esc(statusOf(s, o)), { pressed: o.place !== null }));
+      for (const o of mine) parts.push(tile(`tile:${o.key}`, bare(itemName(o.id)), subOf(o.id), esc(statusOf(s, o)), { pressed: o.place !== null, kind: kindOfId(o.id) }));
       if (!own.length && !shown.length && !taught.length) parts.push(`<p class="sk-lab gp-empty">${esc(tx('v2.gear.empty'))}</p><p class="pm-where">${esc(tx('v2.gear.where'))}</p>`);
     }
     tiles.innerHTML = parts.join('');

@@ -112,7 +112,8 @@ export function notebookPage(st: GameState, close: () => void, watch: (which: 'w
   let start: HTMLElement | null = null;
   for (const id of ids) {
     const tier = RIVALS[id] ? `<span class="cost">${esc(tierWord(scoutTier(st, id)))}</span>` : '';
-    const b = pickRow(`<span>${esc(fighterName(id))}${id === next ? `<span class="me">${tx('nb.next')}</span>` : ''}</span>${tier}`, { select: () => show(id), press: () => {} });
+    const face = portraitUrl(id);
+    const b = pickRow(`<span>${esc(fighterName(id))}${id === next ? `<span class="me">${tx('nb.next')}</span>` : ''}</span>${tier}${face ? `<span class="pm-face"><img src="${face}" alt=""></span>` : ''}`, { select: () => show(id), press: () => {} });
     list.appendChild(b);
     if (id === (first ?? next) || (!start && !first && !next)) start = b;
   }

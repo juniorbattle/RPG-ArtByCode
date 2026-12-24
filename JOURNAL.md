@@ -1738,6 +1738,52 @@ par « avec des PA » depuis CC26, et l'outil cherchait un nombre dans chaque mo
 que les touches en relief ; les lots 3 et 4 (fiche de match, compétences, équipement, menus, ville, titre) ne sont pas commencés. Si l'essai est
 retenu, la section « Interface » d'`AGENTS.md` est à mettre à jour à la fusion.
 
+## Passe HD2 — L'essai « HD-2D Ennobli » : la pause repeinte, puis le même style hors combat (2026-12-23)
+
+**Origine.** L'opérateur, après avoir vu les lots 1 et 2 (Passe HD1), mot pour mot : « on est presque bon mais je pense que nous pouvons
+améliorer l'UI hors combat qui est encore trop terne, et dans le menu pause combat pas besoin la section sélection compétences, gardons cela
+épuré sinon le reste est bon » ; pendant le travail : « peux tu rendre cela encore plus jolie... c'est assez terne donc il faut peaufiner »
+(avec l'image de la pause épurée) ; puis, la pause repeinte sous les yeux : « oui c'est beaucoup mieux et je pense que nous devons adapter le
+reste de UI de la meme maniere ».
+
+**Statut.** Même essai sur la même branche (`claude/ui-ennobli-lots-1-2-a04c5b`), **non fusionné** ; UM-1, UM-S2 et UM-S3 restent en vigueur
+sur `main`. Aucune règle ni aucun nombre du jeu n'a changé.
+
+**Fait.**
+- **[OK] La pause du duel** ne liste plus les compétences. Leurs touches répondent toujours en pause (CM-10) ; à la manette il n'y a plus de
+  moyen d'en lancer une depuis la pause, et les deux textes du tutoriel qui le disaient précisent « au clavier ». **Repeinte** : l'arène reste
+  visible sous un voile à lueur d'or ; la carte a quatre coins d'or, les deux combattants face à face (les visages de leurs cartes) et un bouton
+  par choix, chacun sa couleur et son signe (Reprendre en or, Abandonner en cramoisi, Réglages en cobalt) ; les questions de même.
+- **[OK] Le même vocabulaire partout** (`src/ui/design/pages.ts`, posé sur les feuilles des pages sans les réécrire) : plaques à coins d'or,
+  titres sur un filet à losange, visages en médaillon, et **chaque choix en carte** à bande colorée et signe (menu, réponses, liste [Q], carte,
+  lignes des pages de gauche), d'après ce qu'il fait (`src/ui/design/choice.ts` : combat et vol en cramoisi, gain et soins en émeraude, pièces
+  en or, entraînement et observation en cobalt, affaires de la Cité en améthyste ; `tests/ui-design.test.mjs` fige la règle). Les personnes de la
+  liste et les rivaux du carnet ont leur visage, les jours du journal leur numéro, les chapitres du guide leur signe, les cartes du vainqueur
+  leur couleur ; la page de résultat montre les deux combattants, le vainqueur cerclé d'or.
+- **[OK] Signes et couleurs** par écran (`icons.ts`) : heure, pièces, réputation, santé en ville ; familles, super et ultime des compétences ;
+  genre des pièces ; comparatif (mieux en émeraude, moins bien en cramoisi).
+
+**Essais écartés en route.** **[KO]** l'icône devant le nom d'une tuile d'équipement : noms à la ligne, deuxième rangée de Mara cachée ; elle
+est devenue un écusson dans le coin. **[KO]** une couleur écrite en `color-mix` pour les titres de section : `ui-contrast.mjs` la lit comme du
+noir ; l'or uni la remplace. **[KO]** l'icône placée avant le nom dans le HTML : `pad-proof` et `play-day` lisent le premier nœud d'un bouton ;
+le nom reste premier, le style (`order:-1`) dessine le signe devant. **[KO]** le filet à losange sous les titres prenait 10 px : la deuxième rangée
+d'articles de Mara se coupait à 1280 × 720 ; il est dessiné dans la marge du titre. **[KO]** le signe et les marges des cartes rendaient des réponses
+plus hautes que leur boîte à 568 × 320 : sur un écran bas elles n'ont ni signe ni bande large. **[KO]** une bague à taille fixe autour du portrait
+adverse (72 px pour une image de 48 px) faisait déborder la fiche d'un défi ; elle est dessinée par une ombre nette, sans place prise.
+
+**Pensée.** Les signes se posent après le texte dans le HTML et se placent par le style : les outils et les lecteurs d'écran gardent le nom en
+tête. Sur une grille serrée, un signe va dans un coin. Vérifier 568 × 320 après chaque ajout.
+
+**Preuves** (serveur de développement de la copie, port 5451). `tsc` sans erreur, `npm test` 1218 / 1218, `npm run build`, `art:validate`.
+`small-screen` (568 × 320 à 1280 × 720), `catalogue-sizes` FR et EN, `ui-text`, `gear-proof`, `interfaces2`, `interfaces4`, `pad-proof`,
+`modes-proof`, `react-proof`, `arena-bar-proof`, `settings-proof`, `tutorial-proof`, `cards-flow` : tout bon. `interfaces-proof` (2 échecs) et
+`interfaces5-proof` (1 échec) : contrôles périmés déjà notés en Passe AL3. **[?]** `ui-contrast` : restent sous 4,5:1 les chiffres des touches
+1 à 6 des pages de compétences (déjà le cas sur `main`) et des lignes coupées au bas d'une zone qui défile (« Tam » dans la liste, « Jour 8 » au
+tournoi, « Durée » sur la fiche ; les deux dernières non comparées sur `main`). `play-day` non relancé.
+
+**Non vérifié.** Son œil ; une partie jouée par une personne ; le tactile et une vraie manette. À la fusion, mettre à jour la section
+« Interface » d'`AGENTS.md`.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1751,9 +1797,9 @@ main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page 
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
-- **La nouvelle interface « HD-2D Ennobli + Accents patinés », lots 1 et 2 : essai sur branche** (Passe HD1,
-  `claude/ui-ennobli-lots-1-2-a04c5b`, **non fusionnée**) : son œil et un combat joué avant toute suite (lots 3 et 4) ou fusion ; il tranche alors
-  UM-1, UM-S2 et UM-S3. À la fusion, mettre à jour la section « Interface » d'`AGENTS.md`.
+- **La nouvelle interface « HD-2D Ennobli + Accents patinés » : essai sur branche** (Passes HD1 et HD2, `claude/ui-ennobli-lots-1-2-a04c5b`,
+  **non fusionnée** : le combat, qu’il a vu et jugé bon hors la pause, puis la pause épurée et les pages hors combat) : son œil sur le hors combat et un
+  combat joué avant toute fusion ; il tranche alors UM-1, UM-S2 et UM-S3. À la fusion, mettre à jour la section « Interface » d’`AGENTS.md`.
 - **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).

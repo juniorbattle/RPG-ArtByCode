@@ -131,7 +131,7 @@ test('the pause asks with « No » first and in focus; the pad and the mouse rea
   assert.ok(hud.includes("focus ?? (this.view === 'menu' ? 'resume' : 'no')"), '« Resume » in focus on the menu, « No » on a question');
   assert.match(hud, /breathe\(this\.q<HTMLElement>\('#ah-pause'\), BREATH_MS, activates\)/);
   const H = await load('/src/arena/AutoHud.ts');
-  const keys = ['resumeBtn', 'skipBtn', 'giveUpBtn', 'launch', 'skipAsk', 'skipWhat', 'giveUpAsk', 'giveUpWhat', 'giveUpFree', 'giveUpReview', 'yes', 'no', 'cineSkip'];
+  const keys = ['resumeBtn', 'skipBtn', 'giveUpBtn', 'skipAsk', 'skipWhat', 'giveUpAsk', 'giveUpWhat', 'giveUpFree', 'giveUpReview', 'yes', 'no', 'cineSkip'];
   for (const k of keys) {
     assert.ok(H.AUTO_TEXTS_EN[k] && H.AUTO_TEXTS_FR[k], k);
     if (k !== 'no') assert.notEqual(H.AUTO_TEXTS_EN[k], H.AUTO_TEXTS_FR[k], `${k} not in French`);

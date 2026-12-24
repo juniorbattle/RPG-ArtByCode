@@ -10,6 +10,7 @@ import { PEOPLE } from '../narrative/people';
 import { GENERICS } from '../narrative/generics';
 import { SIGNATURE_DAY, SKILL_BOOK } from '../combat/skillbook';
 import { AUTO_ROLES, KIT_PLACES, kitPlaceOf, kitPlaces, skillRank } from '../combat/autoData';
+import { icon } from './design/icons';
 import { AUTO_RULES, type AutoRole } from '../combat/auto';
 import { closeLabel, el, esc, fillFoot, footBtn, scrollFade } from './style';
 import { ARROWS, arrowFocus } from './nav';
@@ -223,8 +224,9 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
     if (id === null) return `<div class="sk-slot free"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}"><span class="n">${n}</span><b>${esc(tx('ui.sk.free'))}</b><small>${esc(tx(FREE[k]))}</small></button></div>`;
     const t = autoOrderView(host.state(), v2KitOf(host.state()).loadout as string[]).find((x) => x.id === id);
     const meta = `${cap(tx(FAMILY[famOf(id)]))} · ${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.price', { n: t?.price ?? 0 })}`;
+    const fam = famOf(id), rank = skillRank(id), shown = `${esc(cap(tx(FAMILY[fam])))} · <span class="rkw">${esc(rankName(id))}</span> · ${esc(`${tx('v2.skills.level', { level: lvOf(id) })} · ${tx('ui.order.price', { n: t?.price ?? 0 })}`)}`;
     const cond = tx('ui.sk.byHand'), mv = k < 4 ? `<button type="button" tabindex="-1" data-mv="${k}:-1" aria-label="${esc(tx('ui.order.earlier'))}"${k === 0 ? ' disabled' : ''}>‹</button><button type="button" tabindex="-1" data-mv="${k}:1" aria-label="${esc(tx('ui.order.later'))}"${!six()[k + 1] || k === 3 ? ' disabled' : ''}>›</button>` : '';
-    return `<div class="sk-slot${S.pick !== null && k < 4 ? ' armed' : ''}${k > 3 ? ' big' : ''}"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(id)}" aria-label="${k + 1}. ${esc(skillName(id))} · ${esc(meta)} · ${esc(cond)}"><span class="n">${n}</span><b>${esc(skillName(id))}</b><small>${esc(meta)}</small></button>`
+    return `<div class="sk-slot fam-${fam} rk-${rank}${S.pick !== null && k < 4 ? ' armed' : ''}${k > 3 ? ' big' : ''}"><button class="pm-btn sk-main" type="button" data-fk="slot:${k}" data-skill="${esc(id)}" aria-label="${k + 1}. ${esc(skillName(id))} · ${esc(meta)} · ${esc(cond)}"><span class="n">${n}</span><b>${esc(skillName(id))}${icon(fam)}</b><small>${shown}</small></button>`
       + `<p class="cd">${esc(cond)}</p>`
       + `<span class="sk-ctl">${mv}<button type="button" tabindex="-1" data-rm="${k}">${esc(tx('ui.sk.remove'))}</button></span></div>`;
   };
@@ -246,8 +248,8 @@ export function skillsPage(host: SkillsHost, sheet: string | null): { root: HTML
   };
   const paintTiles = (): void => {
     tiles.innerHTML = owned.filter((id) => S.filter === 'all' || famOf(id) === S.filter).map((id) => {
-      const at = placeOf(id), st = at >= 0 ? tx('ui.sk.inPlace', { n: at + 1 }) : tx('ui.sk.tileFree');
-      return `<button class="pm-btn sk-tile" type="button" data-fk="tile:${esc(id)}" data-skill="${esc(id)}" aria-pressed="${at >= 0}"><b>${esc(skillName(id))}</b><small><span class="fam">${esc(cap(tx(FAMILY[famOf(id)])))} · </span>${esc(`${rankName(id)} · ${tx('v2.skills.level', { level: lvOf(id) })}`)}</small><span class="st">${esc(st)}</span></button>`;
+      const at = placeOf(id), st = at >= 0 ? tx('ui.sk.inPlace', { n: at + 1 }) : tx('ui.sk.tileFree'), fam = famOf(id);
+      return `<button class="pm-btn sk-tile fam-${fam} rk-${skillRank(id)}" type="button" data-fk="tile:${esc(id)}" data-skill="${esc(id)}" aria-pressed="${at >= 0}"><b>${esc(skillName(id))}${icon(fam)}</b><small><span class="fam">${esc(cap(tx(FAMILY[fam])))} · </span><span class="rkw">${esc(rankName(id))}</span>${esc(` · ${tx('v2.skills.level', { level: lvOf(id) })}`)}</small><span class="st">${esc(st)}</span></button>`;
     }).join('');
   };
   const paintDetail = (): void => {
