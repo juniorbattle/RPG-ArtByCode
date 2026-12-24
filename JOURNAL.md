@@ -1814,6 +1814,17 @@ une bourse de 20 moins un vol) et montre la bourse. Les trois contrôles qui com
 
 **Non vérifié.** Son œil ; une vraie manette ; le tactile.
 
+## Passe HD4 — Le style « HD-2D Ennobli » fusionné dans `main` (2026-12-24)
+
+**Décision de l'opérateur.** À la question « La longueur des résumés te convient-elle maintenant ? », sa réponse, mot pour mot : « Oui,
+fusionne ». Les Passes HD1 à HD3 entrent dans `main` par avance rapide ; la branche d'essai est supprimée.
+
+**Ce que cela change.** Le style en place sur `main` s'écarte de UM-1 « A · Voile » (plaques sur la scène) et de UM-S3 « Maintenir, allégée »
+(couleurs de sens) ; UM-S2 « Lever » tient à la lettre (aucune image de cadre). Il n'a pas nommé ces choix en fusionnant : la section
+« Interface » d'`AGENTS.md` dit le style en place et garde ses anciennes lignes comme trace.
+
+**Non vérifié.** Il n'a pas dit avoir joué un combat entier ni une partie dans cette version ; une vraie manette ; le tactile.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1827,9 +1838,9 @@ main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page 
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
-- **La nouvelle interface « HD-2D Ennobli + Accents patinés » : essai sur branche** (Passes HD1 à HD3, `claude/ui-ennobli-lots-1-2-a04c5b`,
-  **non fusionnée** : le combat, qu’il a vu et jugé bon hors la pause, puis la pause épurée et les pages hors combat) : son œil sur le hors combat et un
-  combat joué avant toute fusion ; il tranche alors UM-1, UM-S2 et UM-S3. À la fusion, mettre à jour la section « Interface » d’`AGENTS.md`.
+- **La nouvelle interface « HD-2D Ennobli »** (sur `main`, Passes HD1 à HD4) : une partie jouée par lui, une vraie manette et le tactile restent à
+  essayer ; les HUD des trois anciens duels n'ont que les touches en relief ; `ui-contrast` signale encore les chiffres des touches 1 à 6 et des
+  lignes coupées au bas des zones qui défilent.
 - **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).
