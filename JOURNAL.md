@@ -1670,6 +1670,74 @@ coup vue dans l'arène. Les défaites s'obtiennent de nouveau sans affaiblir Ren
 
 **[?] Pour l'essai** : un joueur qui ne lance aucune compétence perd souvent contre les habitants (22 % de victoires au jour 1, 6 % au jour 9).
 
+## Passe HD1 — La nouvelle interface, essai « HD-2D Ennobli + Accents patinés » : lots 1 et 2, sur branche (2026-12-23)
+
+**Origine.** La séance de coordination transmet les mots de l'opérateur, dans l'ordre : « c'est moi qui lui est demande de peaufiner le UI et HUD »,
+« penses tu pouvoir le faire ? », puis « Okay go » à la question « Veux-tu que je lance les lots 1 et 2 de la nouvelle interface dans une
+nouvelle séance, sur une branche à part, et que tu arrêtes l'autre agent ? ». Il juge le style à l'œil et jouera un combat avant toute suite ou
+fusion. L'audit et le plan en quatre lots venaient d'un autre agent, qui n'avait rien écrit.
+
+**Statut : essai sur branche**, `claude/ui-ennobli-lots-1-2-a04c5b`, **non fusionné**. Le style touche ses choix UM-1 « A · Voile » (des plaques
+sous le HUD du combat là où la direction n'en mettait pas), UM-S2 « Lever » (un liseré fin, sans image ni `border-image`) et UM-S3 « Maintenir,
+allégée » (quatre couleurs de sens à côté du seul accent). **Ces choix restent en vigueur sur `main`** ; il tranchera après avoir joué. Aucune
+règle ni aucun nombre du combat n'a changé (la fenêtre de parade reste 0,4 s).
+
+**Fait [OK].**
+- **Socle** : `SEMANTIC` dans `tokens.ts` (émeraude : soin, soutien, gains ; cramoisi : vie adverse, vie basse, états néfastes, malus ; cobalt :
+  défense, garde ; améthyste : rang super, malédictions ; l'or / ambre reste la sélection, la parade, le critique, l'ultime, les PA, la rupture),
+  variables `--ds-*` et plaque dans `system.ts`, touches `<kbd>` en relief (géométrie inchangée), `src/ui/design/icons.ts` (SVG du projet).
+  Les quatre tonalités `DayState` sont inchangées.
+- **HUD du duel** (`src/arena/AutoHud.ts` seul) : cartouches en plaques à double liseré, portraits en médaillons (les pixels des visages
+  intacts), vie de Ren ivoire et de l'adversaire cramoisi avec traînée de dégâts et alerte « PV bas » à 30 %, PA en gemmes avec « 3 / 4 PA »,
+  jauge de rupture crantée et nommée, barre de charge à hauteur réservée, états en pastilles, barre de compétences par famille avec le coût (Super
+  et Ultime distincts, « ×2 » et « Pause » séparés), carte de pause avec touche, signe, nom et coût, bannière de fin.
+- **Parade** : une zone hachurée entre deux bords ivoire, pleine et cerclée quand la fenêtre est ouverte ; le bouton Garde dit « Parade ! » avec un
+  halo, et le même mot vient près de Ren. Aucune pulsation sous `html.cdt-reduced`.
+- **568 × 320** : « Garde » et « Esquive » restent écrits.
+- **Chez Mara à 1280 × 720** : la ligne Attaque du comparatif était sous le pli ; sur une fenêtre large et basse (plus de 1000 px, 800 px de haut au
+  plus) le texte de l'article et le tableau Actuel / Après sont côte à côte. Le reste du lot 3 n'est pas fait.
+
+**Trouvé en route, présent sur `main`.**
+- **[KO] En mouvement réduit, les chiffres et les mots qui montent au-dessus des combattants ne se voyaient jamais** (opacité mesurée à 0) :
+  `ArenaHud` ramène l'animation à 0,01 s et elle finit invisible. Corrigé pour le HUD du duel joué par l'ordinateur ; les HUD des anciens duels
+  (`duel=charge`, `combat=dynamic`) gardent la règle.
+- **Le menu de pause cherchait les compétences par leur rang dans la liste et non par leur place** : l'ultime et la super n'y étaient jamais mises à
+  jour. Corrigé.
+- **Deux choses partageaient une clé de cache** (le mot d'état et les états néfastes). Corrigé.
+- **Contraste** : sur `main`, 19 textes sous 4,5:1 sur les 18 écrans mesurés en français (surtout des touches à 568 × 320) ; sur la branche,
+  **aucun** en français ni en anglais (36 écrans).
+
+**Ce que les mesures ont fait retoucher.** Le rebord d'une touche en relief et le fond d'un badge entrent dans la boîte du texte voisin : rebord
+assombri, badge « ×2 » remis au-dessus de sa carte (au-dessus de l'onglet de rang à 1241 px et plus, « ultimate » le recouvrait en anglais), la
+bande de parade ne monte plus sur le nom de la charge, le mot « Étourdi » a sa pastille.
+
+**Trois défauts de mise en page de l'essai, qu'aucune preuve ne regardait, corrigés avant remise.** Une mesure des textes du HUD qui passent à la
+ligne, sortent de leur plaque ou se recouvrent (douze tailles, FR et EN, sur la branche et sur `main`) : de 900 à 1100 px le prix « 1 PA » se
+coupait sur deux lignes (sous 1240 px les boutons Garde et Esquive passent le nom au-dessus du prix) ; à 667 et 568 px le nom de la charge
+adverse dépassait sa plaque (sous 700 px la plaque s'élargit vers le centre) ; à 1024 et 900 px l'étiquette « Parade » recouvrait ce nom (sous
+1240 px la touche seule, sous la barre ; `main` avait ce recouvrement à 900 px). Après : rien sur les 24 tailles-langues.
+
+**Vu, pas touché.** `ui-contrast` donne six chiffres de touches à 1:1 sur la page des compétences, sur `main` comme ici ; ils se lisent à
+l'écran ; non cherché (page du lot 3). Chez Mara à 1600 × 900, la ligne « Pièces » du gambison de docker reste sous le pli, comme sur `main`.
+
+**Pensée.** La notification d'une tâche en arrière-plan rend le code de sa dernière commande : après `npm test` suivi d'un `echo`, « code 0 » cachait
+deux échecs. Lire `# fail` dans le journal de la tâche, ou finir par la commande que l'on juge.
+
+**Preuves.** `typecheck`, `build`, `art:validate` (75 manifestes d'images, 23 de son), `npm test` 1217 sur 1217 (deux contrôles ajoutés à
+`ui-design.test.mjs` : les couleurs de sens à 4,5:1 sur les quatre encres et sur une plaque posée sur du blanc ; les icônes sans texte, les
+touches sans flou, chaque pulsation arrêtée en mouvement réduit). Navigateur (serveur `ui-ennobli`, port 5451, Chrome muet) : `ui-contrast`
+18 écrans en français et 18 en anglais à 1280 × 720 et 568 × 320, rien sous 4,5:1 ; les écrans de la ville, rien non plus hormis la page des
+compétences ci-dessus ; `ui-text` 18 / 18 dans les deux langues ; `react-proof` 64 contrôles à 1600 × 900, 1024 × 768 et 568 × 320 ;
+`arena-bar-proof` 22 ; `auto-arena-proof` 246 ; `gauge-proof` 26 ; `modes-proof` 70 ; `pad-proof` 80 ; `tutorial-proof` 97 en anglais (et en
+français avant les dernières retouches de mise en page) ; `gear-proof` ; `catalogue-sizes` (G, Mara) ; chez les quatre marchands, article par
+article (sur `main` à 1280 × 720, cinq articles de Mara sur huit ont une ligne du comparatif sous le pli ; sur la branche, aucun) ; les barres
+des trois anciens duels aux mêmes dimensions que sur `main`. **[KO] `tutorial-proof` était périmé sur `main`** (la case « Gardes » du rival finit
+par « avec des PA » depuis CC26, et l'outil cherchait un nombre dans chaque morceau) : une ligne corrigée.
+
+**Non vérifié.** Aucun combat joué par une personne ; l'œil de l'opérateur ; le tactile ; une vraie manette ; les HUD des anciens duels n'ont reçu
+que les touches en relief ; les lots 3 et 4 (fiche de match, compétences, équipement, menus, ville, titre) ne sont pas commencés. Si l'essai est
+retenu, la section « Interface » d'`AGENTS.md` est à mettre à jour à la fusion.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1683,6 +1751,9 @@ main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page 
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 
+- **La nouvelle interface « HD-2D Ennobli + Accents patinés », lots 1 et 2 : essai sur branche** (Passe HD1,
+  `claude/ui-ennobli-lots-1-2-a04c5b`, **non fusionnée**) : son œil et un combat joué avant toute suite (lots 3 et 4) ou fusion ; il tranche alors
+  UM-1, UM-S2 et UM-S3. À la fusion, mettre à jour la section « Interface » d'`AGENTS.md`.
 - **Effets de combat** : les onze effets communs (garde, rupture, K.O., charge, attente, lâcher, signes, états, cinématiques) en « L'éclat » (VX28, fusionnés sur son « Fusionner », son essai en jeu à venir), un dessin par compétence (VX25), les cinématiques chorégraphiées (VX24 ; leur durée, 3,5 à 3,9 s, est gardée :
   VX26), les soutiens (VX23), les attaques des rivaux (VX20), « L'éclat » (VX11), les offensifs au
   premier plan (VX15), les protections et leur tenue (VX16, VX18), les sorts néfastes et leurs marques (VX13).

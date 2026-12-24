@@ -11,6 +11,7 @@ import { actName, bindCap, keyCap } from '../input/caps';
 import { activates, BREATH_MS, breathe } from '../input/press';
 import { actsOf } from '../settings/settings';
 import { MIN_TEXT, PHONE_QUERY } from '../ui/design/tokens';
+import { icon, type IconName } from '../ui/design/icons';
 
 /** The HUD of the duel played by the computer (lot 2 of briefs/combat-auto.md § 17.3, journal Passe LC3): « deux barres de charge, les PV, les jauges, les PA,
  *  les quatre compétences et leurs recharges, ×2 et « Passer » » (§ 17.3). Built on the arena HUD's rules (ArenaHud.ts and DynamicHud.ts: direction A
@@ -49,83 +50,178 @@ export interface AutoTexts extends DynTexts {
   marks: Record<string, string>;
   /** the harmful states (the operator's GE-8 « Ainsi », journal Passe GP4-2): each one's word over its fighter and on its card; a blow its striker's blindness made miss */
   states: Record<string, string>; missed: string; frozen: string; crit: string;
+  /** the health at 30 % and under, said beside the action points (journal Passe HD1) */
+  lowHp: string;
 }
 export type UltMiss = 'guarded' | 'dodged' | 'parried' | 'cut' | 'lost' | 'missed';
 const EN_EXTRA = { speed: '×2', speedSub: 'twice as fast', speedOn: 'back to ×1', skip: 'Skip', skipSub: 'to the result', pauseBtn: 'Pause', pauseSub: 'the bout waits',
   resumeBtn: 'Resume', skipBtn: 'Skip the bout', giveUpBtn: 'Give up', launch: 'Launch a skill', skipAsk: 'Skip the bout?', skipWhat: 'The rest of the bout is played without you, straight to the result.',
   giveUpAsk: 'Give up?', giveUpWhat: 'Giving up is a defeat, as when the bout is left.', giveUpFree: 'Nothing is at stake in training: you go back to the Cité and lose nothing.', giveUpReview: 'Nothing changes: you go back to the training ground.', yes: 'Yes', no: 'No', cineSkip: 'Skip the animation', charging: (n: string) => `Charging ${n}`, order: 'Your order', secs: (n: number) => `${n} s`, waiting: 'At your next choice', clash: 'Clash',
   openOn: 'Open', opened: 'Open!', interrupted: 'Interrupted', parried: 'Parried', inBreak: (k: number) => `in the break ×${k}`, inOpen: (k: number) => `in the opening ×${k}`, price: (n: number) => `${n} AP`, paCount: (h: number, c: number) => `${h} / ${c} AP`, parryLabel: 'Parry', reactNoGuard: 'Goes through a guard', reactNoDodge: 'Cannot be dodged', points: (h: number, c: number) => `${h} of ${c} action points`, noPoints: 'Not enough AP', reactGuard: 'Guard', reactDodge: 'Dodge', reactParry: 'Parry!', reactWhy: { pa: 'Not enough AP', down: 'Cannot react now', none: 'Nothing to answer', done: 'Already answered', cant: 'No use against this blow' },
-  ultMiss: { guarded: 'Ultimate guarded', dodged: 'Ultimate dodged', parried: 'Ultimate parried', cut: 'Ultimate cut', lost: 'Ultimate lost', missed: 'Ultimate missed' }, stripped: 'Disarmed', sapped: 'Sapped', reflected: 'Thorns', marks: { rend: 'Armour rent', winded: 'Winded', hobble: 'Hobbled', crack: 'Guard broken' }, states: { poison: 'Poison', burn: 'Burn', blind: 'Blinded', bleed: 'Bleeding', curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen', crit: 'Critical!' };
+  ultMiss: { guarded: 'Ultimate guarded', dodged: 'Ultimate dodged', parried: 'Ultimate parried', cut: 'Ultimate cut', lost: 'Ultimate lost', missed: 'Ultimate missed' }, stripped: 'Disarmed', sapped: 'Sapped', reflected: 'Thorns', lowHp: 'Low health', marks: { rend: 'Armour rent', winded: 'Winded', hobble: 'Hobbled', crack: 'Guard broken' }, states: { poison: 'Poison', burn: 'Burn', blind: 'Blinded', bleed: 'Bleeding', curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen', crit: 'Critical!' };
 const comma = (k: number): string => String(k).replace('.', ',');
 const FR_EXTRA = { speed: '×2', speedSub: 'deux fois plus vite', speedOn: 'retour à ×1', skip: 'Passer', skipSub: 'au résultat', pauseBtn: 'Pause', pauseSub: 'le combat attend',
   resumeBtn: 'Reprendre', skipBtn: 'Passer le combat', giveUpBtn: 'Abandonner', launch: 'Lancer une compétence', skipAsk: 'Passer le combat ?', skipWhat: 'La fin du combat se joue sans vous, jusqu’au résultat.',
   giveUpAsk: 'Abandonner ?', giveUpWhat: 'Abandonner est une défaite, comme quitter le combat.', giveUpFree: 'Rien n’est en jeu à l’entraînement : vous revenez à la Cité sans rien perdre.', giveUpReview: 'Rien ne change : vous revenez au terrain d’entraînement.', yes: 'Oui', no: 'Non', cineSkip: 'Passer l’animation', charging: (n: string) => `Charge : ${n}`, order: 'Votre ordre', secs: (n: number) => `${n} s`, waiting: 'À votre prochain choix', clash: 'Entrechoc',
   openOn: 'Faille', opened: 'Faille !', interrupted: 'Interrompu', parried: 'Paré', inBreak: (k: number) => `dans la rupture ×${comma(k)}`, inOpen: (k: number) => `dans la faille ×${comma(k)}`, price: (n: number) => `${n} PA`, paCount: (h: number, c: number) => `${h} / ${c} PA`, parryLabel: 'Parade', reactNoGuard: 'Perce la garde', reactNoDodge: 'Ne s’esquive pas', points: (h: number, c: number) => `${h} point${h > 1 ? 's' : ''} d’action sur ${c}`, noPoints: 'Pas assez de PA', reactGuard: 'Garde', reactDodge: 'Esquive', reactParry: 'Parade !', reactWhy: { pa: 'Pas assez de PA', down: 'Réaction impossible', none: 'Rien à contrer', done: 'Déjà contré', cant: 'Sans effet contre ce coup' },
-  ultMiss: { guarded: 'Ultime gardée', dodged: 'Ultime esquivée', parried: 'Ultime parée', cut: 'Ultime coupée', lost: 'Ultime perdue', missed: 'Ultime manquée' }, stripped: 'Désarmé', sapped: 'Sapé', reflected: 'Épines', marks: { rend: 'Armure fendue', winded: 'Souffle coupé', hobble: 'Jarret tranché', crack: 'Garde brisée' }, states: { poison: 'Poison', burn: 'Brûlure', blind: 'Aveuglé', bleed: 'Saignement', curse: 'Maudit', paralysis: 'Paralysé' }, missed: 'Manqué', frozen: 'Figé', crit: 'Critique !' };
+  ultMiss: { guarded: 'Ultime gardée', dodged: 'Ultime esquivée', parried: 'Ultime parée', cut: 'Ultime coupée', lost: 'Ultime perdue', missed: 'Ultime manquée' }, stripped: 'Désarmé', sapped: 'Sapé', reflected: 'Épines', lowHp: 'PV bas', marks: { rend: 'Armure fendue', winded: 'Souffle coupé', hobble: 'Jarret tranché', crack: 'Garde brisée' }, states: { poison: 'Poison', burn: 'Brûlure', blind: 'Aveuglé', bleed: 'Saignement', curse: 'Maudit', paralysis: 'Paralysé' }, missed: 'Manqué', frozen: 'Figé', crit: 'Critique !' };
 export const AUTO_TEXTS_EN: AutoTexts = { ...DYN_TEXTS_EN, ...EN_EXTRA, restart: 'An official bout cannot be restarted' };
 export const AUTO_TEXTS_FR: AutoTexts = { ...DYN_TEXTS_FR_GAME, ...FR_EXTRA };
 
 /** the additions to the arena HUD's rules: each card's charge on the timeline, the foot's four skills in their order, ×2 and « Skip » */
 const AUTO_CSS = `
+/* journal Passe HD1, a trial on its branch: « HD-2D Ennobli + Accents patinés » (the operator judges it after a bout): plates on the ink framed by two thin lines, the portraits in medallions, the skills'
+   families and the harmful states in their meaning's colour (src/ui/design/tokens.ts, SEMANTIC), the parry's zone unlike the health and the charge. Every rule of this duel's HUD is scoped here: the duels of
+   before (ArenaHud.ts, DynamicHud.ts) keep theirs. */
 /* the big skills' layer (journal Passe CC18): R1 held, the four techniques fall back and the two big places stand out */
 #arena-hud.layer .ah-b.slot:not(.rk-super):not(.rk-ultimate){opacity:.4}
-#arena-hud.layer .ah-b.slot.rk-super,#arena-hud.layer .ah-b.slot.rk-ultimate{outline:2px solid var(--ds-accent);outline-offset:2px}
-/* the pause's menu (journal Passe MA1): the title, its buttons one under the other (the line in focus in the accent), the four skills in a row in the manual mode (CM-10: a press is taken in the pause too);
-   a question takes its place, « No » first */
+#arena-hud.layer .ah-b.slot.rk-super,#arena-hud.layer .ah-b.slot.rk-ultimate{outline:2px solid var(--ds-accent);outline-offset:3px}
+#arena-hud .fam-offensive{--fam:var(--ds-harm-fill);--famt:var(--ds-harm)}
+#arena-hud .fam-defensive{--fam:var(--ds-guard-fill);--famt:var(--ds-guard)}
+#arena-hud .fam-support{--fam:var(--ds-heal-fill);--famt:var(--ds-heal)}
+/* the pause's menu (journal Passe MA1) on its plate: the title over a rule, its buttons one under the other (the line in focus in the accent), the skills as small cards in the manual mode (CM-10: a press is taken
+   in the pause too); a question takes its place, « No » first */
 body.cdt-settings #ah-pause>div{visibility:hidden}
-#ah-pause .ah-pm{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 16px);overflow:auto;padding:8px 12px;pointer-events:auto}
+#ah-pause .ah-pm{display:flex;flex-direction:column;align-items:center;gap:6px;box-sizing:border-box;min-width:min(440px,calc(100vw - 16px));max-width:min(880px,calc(100vw - 16px));max-height:calc(100vh - 12px);overflow:auto;padding:18px 28px 16px;pointer-events:auto;background:var(--ds-plate);border:1px solid var(--ds-rim);border-radius:4px;box-shadow:var(--ds-liser)}
 #ah-pause .ah-pm p{margin:6px 0 10px;max-width:34em;font-size:var(--ds-fs-body);color:var(--ds-ivory)}
-#ah-pause .ah-pm>b{margin-bottom:12px}
-#ah-pause .ah-pm button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:240px;padding:7px 16px 6px;font:400 var(--ds-fs-label)/1.2 var(--ds-text);color:var(--ds-ivory);background:none;border:0;border-bottom:1px solid transparent;cursor:pointer}
-#ah-pause .ah-pm button:hover,#ah-pause .ah-pm button:focus{color:var(--ds-accent);border-bottom-color:var(--ds-accent);outline:0}
-#ah-pause .ah-pm .ah-pm-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px;margin:4px 0}
-#ah-pause .ah-pm .ah-pm-row em{font-style:normal;font-size:var(--ds-fs-small);color:var(--ds-muted)}
-#ah-pause .ah-pm .ah-pm-row button{min-width:0;padding:5px 8px 4px;font-size:var(--ds-fs-small)}
-#ah-pause .ah-pm .ah-pm-row button.waiting{border-bottom-color:var(--ds-ivory)}
-#ah-pause .ah-pm .ah-pm-row button[aria-disabled="true"]{color:var(--ds-muted)}
-@media (max-height:480px){#ah-pause .ah-pm{gap:0;padding:4px 8px}#ah-pause .ah-pm>b{margin-bottom:4px;font-size:var(--ds-fs-title)}#ah-pause .ah-pm p{margin:2px 0 4px;font-size:var(--ds-fs-small)}#ah-pause .ah-pm button{padding:3px 12px 2px;font-size:var(--ds-fs-body)}#ah-pause .ah-pm .ah-pm-row{margin:1px 0}}
+#ah-pause .ah-pm>b{margin-bottom:10px;padding:0 32px 8px;border-bottom:1px solid var(--ds-accent)}
+#ah-pause .ah-pm button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:260px;padding:7px 16px 6px;font:400 var(--ds-fs-label)/1.2 var(--ds-text);color:var(--ds-ivory);background:none;border:1px solid transparent;border-radius:3px;cursor:pointer}
+#ah-pause .ah-pm button:hover,#ah-pause .ah-pm button:focus{color:var(--ds-accent);border-color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 12%,transparent);outline:0}
+#ah-pause .ah-pm .ah-pm-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:8px;margin:4px 0 8px;max-width:100%}
+#ah-pause .ah-pm .ah-pm-row>em{flex-basis:100%;text-align:center;font-style:normal;font-size:var(--ds-fs-small);color:var(--ds-muted)}
+#ah-pause .ah-pm .ah-pm-row button{min-width:0;gap:7px;padding:5px 10px 4px 7px;font-size:var(--ds-fs-small);background:color-mix(in srgb,var(--ds-ink) 72%,transparent);border-color:var(--ds-rim);border-top:3px solid var(--fam,var(--ds-rim))}
+#ah-pause .ah-pm .ah-pm-row button:hover,#ah-pause .ah-pm .ah-pm-row button:focus{border-color:var(--ds-accent);border-top-color:var(--fam,var(--ds-accent))}
+#ah-pause .ah-pm .ah-pm-row button .ds-ic{color:var(--famt,var(--ds-ivory))}
+#ah-pause .ah-pm span.nm{display:inline;margin:0;font-size:inherit;color:inherit}
+#ah-pause .ah-pm .ah-pm-row button em{font-style:normal;color:var(--ds-muted);font-variant-numeric:tabular-nums}
+#ah-pause .ah-pm .ah-pm-row button.waiting{border-color:var(--ds-ivory)}
+#ah-pause .ah-pm .ah-pm-row button[aria-disabled="true"]{color:var(--ds-muted);opacity:.6}
+@media (max-height:480px){#ah-pause .ah-pm{gap:0;padding:6px 10px}#ah-pause .ah-pm>b{margin-bottom:4px;padding-bottom:3px;font-size:var(--ds-fs-title)}#ah-pause .ah-pm p{margin:2px 0 4px;font-size:var(--ds-fs-small)}#ah-pause .ah-pm button{padding:2px 12px 1px;font-size:var(--ds-fs-body)}#ah-pause .ah-pm .ah-pm-row{gap:4px;margin:1px 0 2px}#ah-pause .ah-pm .ah-pm-row>em{display:none}#ah-pause .ah-pm .ah-pm-row button{padding:2px 5px 1px 4px}#ah-pause .ah-pm .ah-pm-row button kbd{min-width:20px;padding:0 3px;line-height:20px}#ah-pause .ah-pm .ah-pm-row button .ds-ic{display:none}}
 .ah-b.ctl.nocap{grid-template-columns:auto}.ah-b.ctl.nocap b,.ah-b.ctl.nocap em{grid-column:1}
 /* the cards are taller than the other duels' (the gauge, the charge and its name on their own line, the state under them): the top veil reaches lower (journal Passe LC4: « Stunned » at 3.7:1 at the end of day) */
 #arena-hud.auto .top{height:min(300px,42vh)}
-#arena-hud .ah-ch{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px}
+/* the portrait in its medallion, ringed by its side's colour; the face's texels are drawn whole over it, never clipped */
+#arena-hud.auto .ah-f{gap:10px}
+.ah-f.l{--side:var(--ds-ivory)}.ah-f.r{--side:var(--ds-harm-fill)}
+.ah-medal{flex:none;display:grid;place-items:center;padding:4px;border-radius:50%;background:var(--ds-plate);border:2px solid var(--side);box-shadow:var(--ds-liser)}
+/* the plate: the name, the health, the action points and the break; its height does not move when a gauge breaks (the label keeps its line) */
+#arena-hud.auto .ah-box{box-sizing:border-box;padding:5px 12px 7px;background:var(--ds-plate);border:1px solid var(--ds-rim);border-radius:3px;box-shadow:var(--ds-liser)}
+#arena-hud.auto .ah-hp{height:10px;margin-top:6px;background:var(--ds-trough);border:1px solid var(--ds-rim)}
+#arena-hud.auto .ah-hp i{background:var(--ds-ivory)}
+#arena-hud.auto .ah-f.r .ah-hp i{background:var(--ds-harm-fill)}
+/* the damage trail: what was just lost, crimson on the ivory health, ivory on the crimson one */
+#arena-hud.auto .ah-hp u{background:var(--ds-harm-fill);opacity:.9}
+#arena-hud.auto .ah-f.r .ah-hp u{background:var(--ds-ivory);opacity:.7}
+#arena-hud.auto .ah-hp.healed{animation:ahheal .7s ease-out}
+@keyframes ahheal{0%,40%{box-shadow:0 0 0 3px var(--ds-heal)}100%{box-shadow:0 0 0 0 transparent}}
+/* low health (30 % and under): a crimson ring that beats, the figure in crimson, the words beside the action points */
+#arena-hud.auto .ah-f.low .ah-hp{border-color:var(--ds-harm);animation:ahlow 1s ease-in-out infinite alternate}
+#arena-hud.auto .ah-f.l.low .ah-hp i{background:var(--ds-harm-fill)}
+#arena-hud.auto .ah-f.l.low .ah-hp u{background:var(--ds-ivory);opacity:.7}
+#arena-hud.auto .ah-f.low .ah-nm em{color:var(--ds-harm)}
+@keyframes ahlow{from{box-shadow:0 0 0 0 transparent}to{box-shadow:0 0 0 3px var(--ds-harm-fill)}}
+#arena-hud.auto .ah-pa .lw{display:none;margin-left:auto;gap:5px;align-items:center;font:600 var(--ds-fs-small)/1 var(--ds-text);color:var(--ds-harm);white-space:nowrap}
+#arena-hud.auto .ah-f.low .ah-pa .lw{display:inline-flex}
+#arena-hud.auto .ah-f.r .ah-pa .lw{order:-2;margin:0 auto 0 0}
+/* the action points held (journal Passe CC10): a gem each in the accent, the count beside them (the operator's L5-1 « A · « 1 / 4 PA » à droite des carrés »), a point gained (L5-2 « A »: the gem lights for 0.25 s)
+   and a point lost at the cap (the four blink once): journal Passe CC25 */
+#arena-hud .ah-pa{display:flex;align-items:center;gap:7px;min-height:18px;margin-top:7px}#arena-hud .ah-f.r .ah-pa{justify-content:flex-end}
+#arena-hud .ah-pa i{display:block;width:10px;height:10px;margin:0 1px;transform:rotate(45deg);border:1px solid var(--ds-accent);background:color-mix(in srgb,var(--ds-ink) 60%,transparent)}
+#arena-hud .ah-pa i.on{background:linear-gradient(135deg,var(--ds-ivory) 0 28%,var(--ds-accent) 28%)}
+#arena-hud .ah-pa .pn{margin-left:4px;align-self:center;font:600 var(--ds-fs-small)/1 var(--ds-text);font-variant-numeric:tabular-nums;color:var(--ds-ivory);white-space:nowrap}
+#arena-hud .ah-f.r .ah-pa .pn{order:-1;margin:0 4px 0 0}
+#arena-hud .ah-pa i.gain{animation:ahpg .25s ease-out}
+#arena-hud .ah-pa.full i{animation:ahpb .55s ease-in-out}
+@keyframes ahpg{0%{background:var(--ds-ivory);transform:rotate(45deg) scale(1.6)}100%{transform:rotate(45deg) scale(1)}}
+@keyframes ahpb{0%,100%{opacity:1}25%,75%{opacity:.15}50%{opacity:1}}
+html.cdt-reduced #arena-hud .ah-pa i.gain,html.cdt-reduced #arena-hud .ah-pa.full i,html.cdt-reduced .ah-b.slot.refused,html.cdt-reduced #arena-hud .ah-rx button.refused{animation:none}
+html.cdt-reduced #arena-hud.auto .ah-hp.healed{animation:none}
+html.cdt-reduced #arena-hud.auto .ah-f.low .ah-hp{animation:none;box-shadow:0 0 0 2px var(--ds-harm-fill)}
+/* the break gauge: its sign and its word on the gauge's own line, notched in five, full and in the accent while broken */
+#arena-hud.auto .ah-rs{gap:7px;min-height:18px;margin-top:6px}
+#arena-hud.auto .ah-rs>.ds-ic{font-size:var(--ds-fs-small);color:var(--ds-accent)}
+#arena-hud.auto .ah-rs>span{display:block;min-width:4.4em;font:400 var(--ds-fs-small)/1.1 var(--ds-text);color:var(--ds-muted)}
+#arena-hud.auto .ah-f.r .ah-rs>span{text-align:right}
+#arena-hud.auto .ah-rb{height:7px;border:1px solid var(--ds-line)}
+#arena-hud.auto .ah-rb i{background:color-mix(in srgb,var(--ds-accent) 80%,var(--ds-ink))}
+#arena-hud.auto .ah-rb::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),var(--ds-ink) calc(20% - 2px) 20%)}
+#arena-hud.auto .ah-rs.brk>span{color:var(--ds-accent)}
+#arena-hud.auto .ah-rs.brk .ah-rb{border-color:var(--ds-accent)}
+#arena-hud.auto .ah-rs.brk .ah-rb i{background:var(--ds-accent)}
+html.cdt-reduced #arena-hud.auto .ah-rs.brk .ah-rb i{animation:none}
+/* the charge on the timeline, on its own strip (its height kept when nothing charges): the family's sign before the name, a skill's bar brighter than a plain blow's, a ward's in cobalt, a support's in emerald */
+#arena-hud .ah-ch{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px;padding:3px 8px 6px;background:var(--ds-plate);border:1px solid var(--ds-line);border-radius:3px}
 #arena-hud .ah-f.r .ah-ch{align-items:flex-end}
-#arena-hud .ah-ch>span{min-height:1.3em;font-size:var(--ds-fs-small);line-height:1.3;color:var(--ds-muted);white-space:nowrap}
-#arena-hud .ah-ch.big>span{color:var(--ds-accent)}
+#arena-hud .ah-ch>span{display:flex;align-items:center;gap:6px;min-height:1.3em;font-size:var(--ds-fs-small);line-height:1.3;color:var(--ds-muted);white-space:nowrap}
+#arena-hud .ah-f.r .ah-ch>span{flex-direction:row-reverse}
+#arena-hud .ah-ch.big>span{color:var(--ds-ivory)}
+#arena-hud .ah-ch[data-fam="offensive"]>span .ds-ic{color:var(--ds-harm)}
+#arena-hud .ah-ch[data-fam="defensive"]>span .ds-ic{color:var(--ds-guard)}
+#arena-hud .ah-ch[data-fam="support"]>span .ds-ic{color:var(--ds-heal)}
 #arena-hud .ah-cb{position:relative;align-self:stretch;height:6px;background:var(--ds-trough)}
 #arena-hud .ah-cb i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--ds-muted)}
-/* the parry zone on the opponent's charge (journal Passe CC12): the last part of the bar, where a guard pressed is a parry; it lights when the charge is in it. The fill of a right card grows from its right
-   edge, so the end of the charge is the left edge there */
-#arena-hud .ah-cb .zn{position:absolute;top:-3px;bottom:-3px;left:0;width:0;box-sizing:border-box;border:1px solid var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 22%,transparent);pointer-events:none}
+#arena-hud .ah-f.r .ah-cb i{left:auto;right:0}
+#arena-hud .ah-ch.big .ah-cb i{background:var(--ds-ivory)}
+#arena-hud .ah-ch.big[data-fam="defensive"] .ah-cb i{background:var(--ds-guard)}
+#arena-hud .ah-ch.big[data-fam="support"] .ah-cb i{background:var(--ds-heal)}
+#arena-hud .ah-ch.off{visibility:hidden}
+/* the parry zone on the opponent's charge (journal Passe CC12): the last part of the bar, where a guard pressed is a parry, hatched in gold between two ivory lines, so that it reads apart from the health (crimson)
+   and the charge (ivory); solid and ringed when the charge is in it. The fill of a right card grows from its right edge, so the end of the charge is the left edge there */
+#arena-hud .ah-cb .zn{position:absolute;top:-3px;bottom:-3px;left:0;width:0;box-sizing:border-box;border:1px solid var(--ds-ivory);background:repeating-linear-gradient(135deg,var(--ds-accent) 0 3px,var(--ds-ink) 3px 6px);pointer-events:none}
 #arena-hud .ah-f:not(.r) .ah-cb .zn{left:auto;right:0}
-#arena-hud .ah-cb .zn.now{background:color-mix(in srgb,var(--ds-accent) 70%,transparent)}
+#arena-hud .ah-cb .zn.now{background:var(--ds-accent);box-shadow:0 0 0 1px var(--ds-accent),0 0 0 3px var(--ds-ivory);animation:ahzn .3s ease-in-out infinite alternate}
+@keyframes ahzn{to{box-shadow:0 0 0 1px var(--ds-accent),0 0 0 2px var(--ds-ivory)}}
+html.cdt-reduced #arena-hud .ah-cb .zn.now{animation:none}
 /* the parry band's label (the operator's L5-7 « A · Bande étiquetée avec la touche, barre plus épaisse », journal Passe CC25): the word and the key over the band, only while a blow can be answered */
 #arena-hud .ah-cb .zn:not(.on){visibility:hidden}
-#arena-hud .ah-cb .zn u{position:absolute;bottom:calc(100% + 3px);left:0;display:flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;font:400 var(--ds-fs-small)/1.1 var(--ds-text);color:var(--ds-accent);-webkit-text-stroke:3px var(--ds-ink);paint-order:stroke fill}
+#arena-hud .ah-cb .zn u{position:absolute;bottom:calc(100% + 3px);left:0;display:flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;font:600 var(--ds-fs-small)/1.1 var(--ds-text);color:var(--ds-accent);-webkit-text-stroke:3px var(--ds-ink);paint-order:stroke fill}
 #arena-hud .ah-f:not(.r) .ah-cb .zn u{left:auto;right:0}
 #arena-hud .ah-cb .zn u kbd{-webkit-text-stroke:0}
 /* a short window: the key alone, under the bar, where the charge's name above it is not covered */
-@media (max-height:480px){#arena-hud .ah-cb .zn u .w{display:none}#arena-hud .ah-cb .zn u{bottom:auto;top:calc(100% + 3px)}}
-/* Ren's two reactions under his charge (journal Passe CC12): the key, the name and the price; ivory while the press would be taken, the accent when a guard now is a parry, muted when refused */
-#arena-hud .ah-rx{display:flex;gap:12px;margin-top:6px}
-#arena-hud .ah-rx .rxc{display:flex;flex-direction:column;align-items:flex-start}
-/* the half-line under a reaction that would do nothing now (the operator's L5-8 « A », journal Passe CC25); its room is kept so that the card never jumps */
-#arena-hud .ah-rx .why{min-height:1.2em;font:400 var(--ds-fs-small)/1.2 var(--ds-text);color:var(--ds-muted);white-space:nowrap}
-#arena-hud .ah-rx button{display:inline-flex;align-items:baseline;gap:6px;padding:2px 6px 1px;font:400 var(--ds-fs-small)/1.2 var(--ds-text);color:var(--ds-muted);background:color-mix(in srgb,var(--ds-ink) 50%,transparent);border:0;border-bottom:1px solid var(--ds-muted);cursor:pointer;pointer-events:auto}
-#arena-hud .ah-rx button b{font-weight:400}
+@media (max-height:480px),(max-width:1240px){#arena-hud .ah-cb .zn u .w{display:none}#arena-hud .ah-cb .zn u{bottom:auto;top:calc(100% + 3px)}}
+/* Ren's two reactions under his charge (journal Passe CC12): the key, the sign, the name and the price on a raised button; framed in cobalt while the press would be taken, in the accent when held, a gold halo when a
+   guard now is a parry (the word on it says so), muted when refused */
+#arena-hud .ah-rx{display:flex;align-items:flex-start;gap:10px;margin-top:8px}
+#arena-hud .ah-rx .rxc{display:flex;flex-direction:column;align-items:stretch}
+/* the half-line under a reaction that would do nothing now (the operator's L5-8 « A », journal Passe CC25); its room is kept so that the card never jumps, and it never widens the button's column */
+#arena-hud .ah-rx .why{width:0;min-width:100%;min-height:1.2em;margin-top:4px;font:400 var(--ds-fs-small)/1.2 var(--ds-text);color:var(--ds-muted)}
+#arena-hud .ah-rx button{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 5px;font:400 var(--ds-fs-small)/1.2 var(--ds-text);color:var(--ds-muted);background:var(--ds-plate);border:1px solid var(--ds-line);border-radius:4px;cursor:pointer;pointer-events:auto}
+#arena-hud .ah-rx button b{min-width:3.8em;font-weight:400;text-align:left}
 #arena-hud .ah-rx button em{font-style:normal;font-variant-numeric:tabular-nums}
-#arena-hud .ah-rx button.on{color:var(--ds-ivory);border-bottom-color:var(--ds-ivory)}
-#arena-hud .ah-rx button.parry,#arena-hud .ah-rx button.held{color:var(--ds-accent);border-bottom-color:var(--ds-accent)}
-@media (max-height:480px){#arena-hud .ah-rx b{display:none}#arena-hud .ah-rx{gap:8px;margin-top:3px}}
-#arena-hud .ah-f.r .ah-cb i{left:auto;right:0}
-#arena-hud .ah-ch.big .ah-cb i{background:var(--ds-accent)}
-#arena-hud .ah-ch.off{visibility:hidden}
+#arena-hud .ah-rx button.on{color:var(--ds-ivory);border-color:var(--ds-guard-fill)}
+#arena-hud .ah-rx button.on .ds-ic{color:var(--ds-guard)}
+#arena-hud .ah-rx button.held{color:var(--ds-accent);border-color:var(--ds-accent)}
+#arena-hud .ah-rx button.parry{color:var(--ds-accent);border-color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 22%,var(--ds-ink));box-shadow:0 0 0 2px var(--ds-accent),0 0 0 6px color-mix(in srgb,var(--ds-accent) 34%,transparent);animation:ahhalo .34s ease-in-out infinite alternate}
+#arena-hud .ah-rx button.parry b{font-weight:700}
+#arena-hud .ah-rx button.parry .ds-ic{color:var(--ds-accent)}
+@keyframes ahhalo{to{box-shadow:0 0 0 2px var(--ds-accent),0 0 0 3px color-mix(in srgb,var(--ds-accent) 60%,transparent)}}
+html.cdt-reduced #arena-hud .ah-rx button.parry{animation:none}
+/* a phone held sideways: the words « Guard » and « Dodge » stay, the key on their left and the price under them */
+@media (max-height:480px),(max-width:1240px){#arena-hud .ah-rx{gap:4px;margin-top:3px}#arena-hud .ah-rx button{display:grid;grid-template-columns:auto auto;column-gap:5px;padding:3px 5px 2px 3px}#arena-hud .ah-rx button kbd{grid-row:1 / span 2;grid-column:1;min-width:20px;padding:0 3px;line-height:20px}#arena-hud .ah-rx button .ds-ic{display:none}#arena-hud .ah-rx button b{grid-row:1;grid-column:2;min-width:0;line-height:1.1;white-space:nowrap}#arena-hud .ah-rx button em{grid-row:2;grid-column:2;line-height:1.1;white-space:nowrap}#arena-hud .ah-rx .why{margin-top:2px;line-height:1.1;min-height:1.1em}}
+/* « Parry! » beside Ren, where the eyes are, while a guard would be a parry: the key and the word ringed in gold */
+#ah-cue{position:absolute;left:0;top:0;display:none;align-items:center;gap:8px;padding:4px 14px 4px 6px;transform:translate(-50%,-100%);font:700 var(--ds-fs-label)/1.2 var(--ds-text);color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 16%,var(--ds-ink));border:1px solid var(--ds-accent);border-radius:18px;box-shadow:0 0 0 2px var(--ds-accent),0 0 0 6px color-mix(in srgb,var(--ds-accent) 34%,transparent);white-space:nowrap;pointer-events:none}
+#ah-cue.on{display:flex;animation:ahhalo .34s ease-in-out infinite alternate}
+/* a phone held sideways: beside Ren's head, clear of his card */
+@media (max-height:480px){#ah-cue{transform:translate(0,-100%);margin-left:12px;padding:2px 10px 2px 4px;font-size:var(--ds-fs-small)}}
+html.cdt-reduced #ah-cue.on{animation:none}
+/* the states and marks under the card, as pills: the sign, the word and the seconds, in their meaning's colour */
+#arena-hud.auto .ah-tags{flex-wrap:wrap;gap:4px;min-height:24px;margin-top:5px}
+#arena-hud.auto .ah-tags b{display:none;align-items:center;gap:5px;padding:1px 9px 1px 7px;font:600 var(--ds-fs-small)/1.3 var(--ds-text);color:var(--pc,var(--ds-ivory));background:var(--ds-plate);border:1px solid var(--pc,var(--ds-rim));border-radius:12px;white-space:nowrap}
+#arena-hud.auto .ah-tags b.on{display:inline-flex}
+#arena-hud.auto .ah-tags b.st.on{display:contents}
+#arena-hud.auto .ah-tags b.st span{display:inline-flex;align-items:center;gap:5px;padding:1px 9px 1px 7px;color:var(--ds-harm);background:var(--ds-plate);border:1px solid var(--ds-harm-fill);border-radius:12px;white-space:nowrap}
+#arena-hud.auto .ah-tags b.st span[data-st="curse"]{color:var(--ds-arcane);border-color:var(--ds-arcane-fill)}
+#arena-hud.auto .ah-tags .op{--pc:var(--ds-accent)}
+#arena-hud.auto .ah-tags .wd{--pc:var(--ds-guard)}
+#arena-hud.auto .ah-tags .bs{--pc:var(--ds-heal)}
 #arena-hud.auto #ah-bar{gap:10px;width:max-content;max-width:calc(100vw - 32px)}
-.ah-b.slot{grid-template-columns:auto 1fr;cursor:pointer}
-.ah-b.slot{cursor:default}#arena-hud.hand .ah-b.slot{cursor:pointer}
-.ah-b.slot.ready{box-shadow:inset 0 0 0 1px var(--ds-ivory)}
+/* the foot's skills as cards: the family on the top edge and its sign beside the price, the two thin lines inside; an ultimate in gold, a super in amethyst; the ready one ringed (by hand) */
+.ah-b.slot{grid-template-columns:auto 1fr;cursor:default}#arena-hud.hand .ah-b.slot{cursor:pointer}
+#arena-hud.auto .ah-b.slot{--ring:transparent;--liser:var(--ds-line);background:var(--ds-plate);border:1px solid var(--ds-rim);border-top:3px solid var(--fam,var(--ds-rim));border-radius:4px;box-shadow:inset 0 0 0 2px var(--ds-ink),inset 0 0 0 3px var(--liser),0 0 0 2px var(--ring)}
+#arena-hud.auto .ah-b.slot.ready{--liser:var(--ds-ivory)}
 .ah-b.slot em .cond{display:block;max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-muted)}.ah-b.slot.cooling em .cond{display:none}
+.ah-b.slot em .ds-ic{margin-right:5px;color:var(--famt,var(--ds-muted))}
 .ah-mode{align-self:center;margin-right:10px;font:400 var(--ds-fs-label)/1 var(--ds-title);letter-spacing:.08em;text-transform:uppercase;color:var(--ds-muted)}
-.ah-b.slot.waiting{box-shadow:inset 0 0 0 1px var(--ds-accent)}.ah-b.slot.waiting b{color:var(--ds-accent)}
 .ah-b.slot .ord{grid-row:1 / span 2;grid-column:1;font:400 var(--ds-fs-label)/1 var(--ds-title);color:var(--ds-muted);min-width:14px;text-align:center}
 .ah-b.slot b{color:var(--ds-ivory)}
 .ah-b.slot.charging b,.ah-b.slot.charging .ord{color:var(--ds-accent)}
@@ -134,20 +230,8 @@ body.cdt-settings #ah-pause>div{visibility:hidden}
 .ah-b.slot em .cdn{display:none;font-variant-numeric:tabular-nums}
 .ah-b.slot.cooling em .cdn{display:inline}.ah-b.slot.cooling em q,.ah-b.slot.cooling em .fam{display:none}
 .ah-b.slot .cdv{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--ds-muted)}
-/* lot 2 of « La Brute »: a skill's uses, a filled square a use left; a skill spent in the muted grey; the opening's tag in the accent; a float's second line */
 .ah-b.slot .price{margin-right:6px;font-variant-numeric:tabular-nums;color:var(--ds-ivory)}.ah-b.slot.spent .price{color:var(--ds-muted)}
 .ah-b.slot em .fam{display:none}
-/* the action points held (journal Passe CC10): a filled square each, under the health */
-#arena-hud .ah-pa{display:flex;gap:4px;margin-top:5px}#arena-hud .ah-f.r .ah-pa{justify-content:flex-end}
-#arena-hud .ah-pa i{display:block;width:10px;height:10px;border:1px solid var(--ds-muted);background:none}#arena-hud .ah-pa i.on{background:var(--ds-ivory);border-color:var(--ds-ivory)}
-/* the count said (the operator's L5-1 « A · « 1 / 4 PA » à droite des carrés »), a point gained (L5-2 « A »: the square lights for 0.25 s) and a point lost at the cap (the four blink once): journal Passe CC25 */
-#arena-hud .ah-pa .pn{margin-left:4px;align-self:center;font:400 var(--ds-fs-small)/1 var(--ds-text);font-variant-numeric:tabular-nums;color:var(--ds-muted);white-space:nowrap}
-#arena-hud .ah-f.r .ah-pa .pn{order:-1;margin:0 4px 0 0}
-#arena-hud .ah-pa i.gain{animation:ahpg .25s ease-out}
-#arena-hud .ah-pa.full i{animation:ahpb .55s ease-in-out}
-@keyframes ahpg{0%{background:var(--ds-accent);border-color:var(--ds-accent);transform:scale(1.5)}100%{transform:scale(1)}}
-@keyframes ahpb{0%,100%{opacity:1}25%,75%{opacity:.15}50%{opacity:1}}
-html.cdt-reduced #arena-hud .ah-pa i.gain,html.cdt-reduced #arena-hud .ah-pa.full i,html.cdt-reduced .ah-b.slot.refused,html.cdt-reduced #arena-hud .ah-rx button.refused{animation:none}
 /* a key the points do not pay is dimmed (L5-3 « A · Estomper (45 %) »); a press it refuses shakes it (L5-4 « A »): journal Passe CC25 */
 .ah-b.slot.spent{opacity:.45}
 .ah-b.slot.refused,#arena-hud .ah-rx button.refused{animation:ahsh .24s ease-in-out}
@@ -156,48 +240,80 @@ html.cdt-reduced #arena-hud .ah-pa i.gain,html.cdt-reduced #arena-hud .ah-pa.ful
 /* a critical hit (L5-5 « A · Grand chiffre en accent, le mot au-dessus »): the number larger in the accent, the word above it */
 #ah-dmg .hit.crit{display:flex;flex-direction:column-reverse;align-items:center;color:var(--ds-accent);font-size:calc(var(--ds-fs-fig) * 1.45)}
 #ah-dmg .hit.crit small.cw{order:1;margin:0 0 3px;font:600 var(--ds-fs-label)/1.1 var(--ds-text);letter-spacing:.1em;text-transform:uppercase;color:var(--ds-ivory)}
+/* the floating words in their meaning's colour: a blow guarded or a ward in cobalt, a heal in emerald, a harmful state or a penalty in crimson, a curse in amethyst */
+#arena-hud.auto #ah-dmg .guarded,#arena-hud.auto #ah-dmg .ward{color:var(--ds-guard)}
+#arena-hud.auto #ah-dmg .heal{font-size:var(--ds-fs-label);color:var(--ds-heal)}
+#arena-hud.auto #ah-dmg .harm{color:var(--ds-harm)}
+#arena-hud.auto #ah-dmg .arcane{color:var(--ds-arcane)}
+/* under the game's reduced motion a number or a word stays where it is and fades: the arena's rule cut its animation to 0.01 s, which ends unseen (journal Passe HD1) */
+@keyframes ahfr{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
+html.cdt-reduced #arena-hud.auto #ah-dmg div{animation:ahfr 1.05s linear forwards}
+html.cdt-reduced #arena-hud.auto.still #ah-dmg div{animation-delay:-.22s;animation-play-state:paused}
 .ah-b.slot.spent b,.ah-b.slot.spent .ord{color:var(--ds-muted)}
-/* an ultimate and a super stand out on the bar (journal Passe SO2): the rank's tab standing on the tile's top edge, a diamond before the name (filled for the ultimate, hollow for the super), a ring
-   (the accent for the ultimate, ivory for the super) that brightens, and for the ultimate pulses, once it is ready; muted again while it charges its breath */
-.ah-b.slot .rk{display:none;position:absolute;bottom:100%;left:8px;padding:1px 7px;font:400 var(--ds-fs-small)/1.1 var(--ds-title);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;background:var(--ds-ink);border:1px solid currentColor}
+/* an ultimate and a super stand out on the bar (journal Passe SO2): the rank's tab standing on the card's top edge, a diamond before the name (filled for the ultimate, hollow for the super), the frame in gold for
+   the ultimate and in amethyst for the super, a ring once it is ready (the ultimate's beats) */
+.ah-b.slot .rk{display:none;position:absolute;bottom:calc(100% + 3px);left:8px;padding:1px 7px;font:400 var(--ds-fs-small)/1.1 var(--ds-title);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;background:var(--ds-ink);border:1px solid currentColor}
 .ah-b.slot.rk-ultimate .rk,.ah-b.slot.rk-super .rk{display:block}
 .ah-b.slot.rk-ultimate,.ah-b.slot.rk-super{overflow:visible}
-.ah-b.slot.rk-ultimate{box-shadow:inset 0 0 0 1px var(--ds-accent)}.ah-b.slot.rk-ultimate .rk{color:var(--ds-accent)}
-.ah-b.slot.rk-super{box-shadow:inset 0 0 0 1px var(--ds-ivory)}.ah-b.slot.rk-super .rk{color:var(--ds-ivory)}
+.ah-b.slot.rk-ultimate .rk{color:var(--ds-accent)}.ah-b.slot.rk-super .rk{color:var(--ds-arcane)}
+#arena-hud.auto .ah-b.slot.rk-super{border-color:var(--ds-arcane-fill);border-top-color:var(--fam,var(--ds-arcane-fill))}
+#arena-hud.auto .ah-b.slot.rk-ultimate{border-color:var(--ds-accent);border-top-color:var(--fam,var(--ds-accent))}
+#arena-hud.auto .ah-b.slot.rk-ultimate:not(.spent){background:linear-gradient(0deg,color-mix(in srgb,var(--ds-accent) 24%,transparent),transparent 72%),var(--ds-plate)}
+#arena-hud.auto .ah-b.slot.rk-super:not(.spent){background:linear-gradient(0deg,color-mix(in srgb,var(--ds-arcane-fill) 34%,transparent),transparent 72%),var(--ds-plate)}
 .ah-b.slot.rk-ultimate b::before,.ah-b.slot.rk-super b::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;vertical-align:1px;transform:rotate(45deg)}
-.ah-b.slot.rk-ultimate b::before{background:var(--ds-accent)}.ah-b.slot.rk-super b::before{border:1px solid var(--ds-ivory)}
-.ah-b.slot.rk-ultimate:not(.spent):not(.cooling){background:linear-gradient(0deg,color-mix(in srgb,var(--ds-accent) 16%,transparent),transparent 70%)}
-.ah-b.slot.rk-ultimate.ready{box-shadow:inset 0 0 0 2px var(--ds-accent),0 0 16px color-mix(in srgb,var(--ds-accent) 45%,transparent);animation:ahu 1.4s ease-in-out infinite alternate}
-.ah-b.slot.rk-super.ready{box-shadow:inset 0 0 0 2px var(--ds-ivory)}
-.ah-b.slot.rk-ultimate.charging,.ah-b.slot.rk-super.charging{box-shadow:inset 0 0 0 2px var(--ds-accent)}
-.ah-b.slot.rk-ultimate.spent,.ah-b.slot.rk-ultimate.cooling,.ah-b.slot.rk-super.spent,.ah-b.slot.rk-super.cooling{box-shadow:inset 0 0 0 1px var(--ds-muted);background:none}
+.ah-b.slot.rk-ultimate b::before{background:var(--ds-accent)}.ah-b.slot.rk-super b::before{border:1px solid var(--ds-arcane)}
+#arena-hud.auto .ah-b.slot.rk-ultimate.ready{--ring:var(--ds-accent);animation:ahu 1.4s ease-in-out infinite alternate}
+#arena-hud.auto .ah-b.slot.rk-ultimate.ready.hit{animation:ahk .18s}
+#arena-hud.auto .ah-b.slot.rk-super.ready{--ring:var(--ds-arcane-fill)}
+#arena-hud.auto .ah-b.slot.waiting,#arena-hud.auto .ah-b.slot.charging{--liser:var(--ds-accent);--ring:var(--ds-accent)}
+.ah-b.slot.waiting b{color:var(--ds-accent)}
+#arena-hud.auto .ah-b.slot.spent{--ring:transparent}
 .ah-b.slot.rk-ultimate.spent .rk,.ah-b.slot.rk-ultimate.cooling .rk,.ah-b.slot.rk-super.spent .rk,.ah-b.slot.rk-super.cooling .rk{color:var(--ds-muted)}
 .ah-b.slot.rk-ultimate.spent b::before,.ah-b.slot.rk-ultimate.cooling b::before{background:var(--ds-muted)}.ah-b.slot.rk-super.spent b::before,.ah-b.slot.rk-super.cooling b::before{border-color:var(--ds-muted)}
-@keyframes ahu{to{box-shadow:inset 0 0 0 2px var(--ds-accent),0 0 6px color-mix(in srgb,var(--ds-accent) 20%,transparent)}}
-/* a skill whose moment is there now (the operator's CS-10 « Oui, pour toutes les compétences sous condition », journal Passe SC2): what it counts more, on the tile's top edge, the rank's tab's other side; shown at every width */
-.ah-b.slot .mo{display:none;position:absolute;bottom:100%;right:6px;padding:1px 6px;font:700 var(--ds-fs-small)/1.15 var(--ds-text);font-variant-numeric:tabular-nums;text-decoration:none;background:var(--ds-accent);color:var(--ds-ink)}
+@keyframes ahu{to{box-shadow:inset 0 0 0 2px var(--ds-ink),inset 0 0 0 3px var(--ds-ivory),0 0 0 4px color-mix(in srgb,var(--ds-accent) 34%,transparent)}}
+/* a skill whose moment is there now (the operator's CS-10 « Oui, pour toutes les compétences sous condition », journal Passe SC2): what it counts more, on the card's top edge, the rank's tab's other side; inside the
+   card on a phone, where nothing sits above it */
+.ah-b.slot .mo{display:none;position:absolute;bottom:calc(100% + 5px);right:6px;padding:1px 6px;font:700 var(--ds-fs-small)/1.3 var(--ds-text);font-variant-numeric:tabular-nums;text-decoration:none;background:var(--ds-accent);color:var(--ds-ink)}
 .ah-b.slot.met{overflow:visible}.ah-b.slot.met .mo{display:block}
-html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
+@media (max-height:480px){.ah-b.slot .mo{right:1px;padding:0 3px}}
+html.cdt-reduced #arena-hud.auto .ah-b.slot.rk-ultimate.ready,html.cdt-reduced .ah-b.slot.rk-ultimate.ready{animation:none}
 @media (max-width:1240px){.ah-b.slot .rk{display:none!important}}
 /* the rank tag hangs over its key and is wider than the key once the condition badge is gone (the hand alone, journal Passe CC11): the key is as wide as its tag where the tag shows */
-@media (min-width:1241px){.ah-b.slot.rk-ultimate{min-width:122px}.ah-b.slot.rk-super{min-width:100px}}
-/* a laptop window (journal Passe DA3): the bar's single row no longer holds the controls' second lines beside the four skills' (« Comme l’automatique », « deux fois plus vite »: 7 labels cut at 1280 px wide in French); the controls keep their key and their name, the sentence is in the guide and the tutorial */
+@media (min-width:1241px){.ah-b.slot.rk-ultimate{min-width:122px}.ah-b.slot.rk-super{min-width:100px}.ah-b.slot.rk-ultimate .mo,.ah-b.slot.rk-super .mo{bottom:calc(100% + 29px)}}
+/* a laptop window (journal Passe DA3): the bar's single row no longer holds the controls' second lines beside the four skills' (« Comme l'automatique », « deux fois plus vite »: 7 labels cut at 1280 px wide in French); the controls keep their key and their name, the sentence is in the guide and the tutorial */
 @media (min-width:1241px) and (max-width:1500px){#arena-hud.auto .ah-b.ctl em{display:none}#arena-hud.auto .ah-b.ctl{grid-template-columns:auto auto}#arena-hud.auto .ah-b.ctl b{grid-row:1 / span 2;align-self:center}#arena-hud.auto .ah-b{column-gap:8px;padding:0 8px 0 4px}}
-#arena-hud .ah-tags b.op{color:var(--ds-accent);border-color:var(--ds-accent)}
 #ah-dmg div small{display:block;margin-top:2px;font:600 var(--ds-fs-small)/1.2 var(--ds-text);-webkit-text-stroke:4px var(--ds-ink);paint-order:stroke fill;color:var(--ds-accent);text-align:center}
+/* the foot's controls, ×2 and the pause apart from the skills and from each other */
+#arena-hud.auto .ah-b.ctl{background:var(--ds-plate);border:1px solid var(--ds-line);border-radius:4px}
+#arena-hud.auto .ah-b.ctl.active{border-color:var(--ds-accent)}
 .ah-b.ctl b{color:var(--ds-ivory)}
 #arena-hud .ah-b.ctl kbd{width:max-content;min-width:30px;flex:none}
 .ah-b.ctl.active b,.ah-b.ctl.active em{color:var(--ds-accent)}
 #arena-hud .ah-b.ctl.active kbd{border-color:var(--ds-accent);color:var(--ds-accent)}
-@media (max-width:1240px){.ah-b.slot .ord{grid-row:1;margin-bottom:2px}}
+/* the end of a bout: a banner between two double lines, gold for a victory, crimson for a defeat, its sign over the word */
+#arena-hud.auto #ah-ko{--end:var(--ds-accent)}#arena-hud.auto #ah-ko.lose{--end:var(--ds-harm-fill)}
+#arena-hud.auto #ah-ko>div{display:flex;flex-direction:column;align-items:center;padding:0 16px;background:linear-gradient(to right,transparent 0,var(--ds-veil-strong) 22%,var(--ds-veil-strong) 78%,transparent 100%);-webkit-mask-image:none;mask-image:none}
+#arena-hud.auto #ah-ko>div::before,#arena-hud.auto #ah-ko>div::after{content:"";display:block;width:min(820px,92vw);height:5px;background:linear-gradient(to bottom,var(--end) 0 2px,transparent 2px 4px,var(--end) 4px);-webkit-mask-image:linear-gradient(to right,transparent,#000 24%,#000 76%,transparent);mask-image:linear-gradient(to right,transparent,#000 24%,#000 76%,transparent)}
+#arena-hud.auto #ah-ko .ko-ic{display:block;margin:20px 0 4px;font-size:var(--ds-fs-title-huge);line-height:1;color:var(--end)}
+#arena-hud.auto #ah-ko b{padding:0 24px}
+#arena-hud.auto #ah-ko.lose b{color:var(--ds-harm)}
+#arena-hud.auto #ah-ko b::after{display:none}
+#arena-hud.auto #ah-ko span{margin:6px 0 20px}
+@media (max-height:480px){#arena-hud.auto #ah-ko .ko-ic{margin:8px 0 0;font-size:var(--ds-fs-title)}#arena-hud.auto #ah-ko span{margin:2px 0 8px}}
+@media (max-width:1240px){#arena-hud.auto .ah-b.slot{grid-template-columns:auto;column-gap:0}}
+@media (max-width:1240px){.ah-medal{padding:3px}#arena-hud.auto .ah-box{padding:3px 8px 5px}.ah-b.slot .ord{grid-row:1;margin-bottom:2px}}
 /* a narrow window or a phone (journal Passe CC24, T11: « aucun chiffre caché »): the arena's rule hides the sub-label under 1240 px, and with it the price of each skill, the one number a player
    needs on the key; the price stays, the family stays away */
 @media (max-width:1240px){#arena-hud .ah-b.slot em{display:block;grid-row:3;grid-column:1;line-height:1.2}#arena-hud .ah-b.slot.cooling em .cdn{display:inline}}
 /* six skills (the kit of six places, journal Passe CC18): on a window of 900 px or less the names wrap and the buttons give up their side room, so that none is cut */
-@media (max-width:900px){#arena-hud #ah-bar{gap:3px}#arena-hud .ah-b{padding:2px 3px 4px}#arena-hud .ah-b b{white-space:normal;text-align:center;line-height:1.1}#arena-hud .ah-sep{margin:8px 0}#arena-hud .ah-b.ctl{flex:none}}
+@media (max-width:900px){#arena-hud.auto #ah-bar{gap:3px}#arena-hud .ah-b{padding:2px 3px 4px}#arena-hud .ah-b b{white-space:normal;text-align:center;line-height:1.1}#arena-hud .ah-sep{margin:8px 0}#arena-hud .ah-b.ctl{flex:none}}
+@media (max-width:700px){#arena-hud.auto .ah-b.slot{padding:2px 1px 3px}}
 @media (max-width:700px){#arena-hud .ah-mode{display:none}#arena-hud .ah-b.ctl{padding:2px 1px 4px}#arena-hud .ah-b.ctl kbd{min-width:0;padding:0 3px;font-size:var(--ds-fs-small);letter-spacing:0}#arena-hud .ah-b.ctl b{font-size:var(--ds-fs-small)}}
-@media (max-height:480px){#arena-hud .ah-ch{margin-top:3px;gap:2px}}
-`;
+@media (max-height:480px){#arena-hud.auto .ah-f{gap:5px}#arena-hud .ah-ch{gap:4px;margin-top:3px;padding:1px 5px 4px}#arena-hud .ah-cb .zn{top:-2px;bottom:-2px}#arena-hud .ah-cb .zn.now{box-shadow:0 0 0 2px var(--ds-ivory)}#arena-hud.auto .ah-hp{height:6px;margin-top:3px}#arena-hud .ah-pa{gap:5px;min-height:14px;margin-top:3px}#arena-hud .ah-pa i{width:8px;height:8px}#arena-hud.auto .ah-rs{gap:5px;min-height:14px;margin-top:3px}#arena-hud.auto .ah-rs>span{display:none}#arena-hud.auto .ah-rs.brk>span{display:block;min-width:0}#arena-hud.auto .ah-rb{height:5px}#arena-hud.auto .ah-tags{min-height:20px;margin-top:3px}}
+
+#arena-hud.auto .ah-state{width:max-content;max-width:100%;margin-inline:auto;padding:1px 10px;background:var(--ds-plate);border:1px solid var(--ds-line);border-radius:999px}
+/* a narrow window: a charge's plate grows toward the middle with its words, never under them */
+@media (max-width:700px){#arena-hud.auto .ah-card{display:flex;flex-direction:column}#arena-hud.auto .ah-ch{align-self:flex-start;width:max-content;min-width:100%;box-sizing:border-box}#arena-hud.auto .ah-f.r .ah-ch{align-self:flex-end}#arena-hud.auto .ah-cb{align-self:flex-start;width:calc(min(30vw,250px) - 12px)}#arena-hud.auto .ah-f.r .ah-cb{align-self:flex-end}}`;
 
 /** the font size that holds a name on one line (journal Passe DA1): its own (`base`) when it fits the `room` beside the health figure, else shrunk in proportion to its
  *  `natural` width, never under the interface's floor `min` (a name the floor cannot hold wraps) */
@@ -224,6 +340,13 @@ function fitName(card: HTMLElement): void {
   if (size < base) nm.style.fontSize = `${size}px`;
 }
 
+/** 30 % of the health and under is low (the music's rule F takes the same line) */
+export const LOW_HP = 30;
+/** the sign of a skill's family and of a harmful state (src/ui/design/icons.ts); a plain blow wears the attack's */
+const familyIcon = (f: string | null | undefined): IconName => (f === 'defensive' ? 'defensive' : f === 'support' ? 'support' : 'offensive');
+const stateIcon = (id: string): IconName => (id === 'burn' || id === 'blind' || id === 'curse' || id === 'paralysis' ? id : id === 'bleed' ? 'bleed' : 'poison');
+const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
 export class AutoHud {
   readonly el: HTMLDivElement;
   private c = new Map<string, unknown>();
@@ -241,7 +364,7 @@ export class AutoHud {
   private pane = false;
   private view: 'menu' | 'skip' | 'giveup' = 'menu';
   private fromBar = false;
-  private handSkills: Array<{ id: string; name: string; place: number }> = [];
+  private handSkills: Array<{ id: string; name: string; place: number; family: string; price: number }> = [];
 
   /** `name(id)`: an action's name in the page's language (Ren's skills, a rival's skills and blows) */
   constructor(replay: AutoReplay, portraits: Record<Seat, HTMLCanvasElement | null>, names: Record<Seat, string>, private name: (id: string) => string, private t: AutoTexts = AUTO_TEXTS_EN, time: TimeOfDay | null = null, rep?: { text: string; face: string | null }) {
@@ -261,18 +384,18 @@ export class AutoHud {
     this.hand = hand;
     // the six places in their order (the operator's KT-1, journal Passe CC18): the four techniques, the super, the ultimate; a skill without a place (a fifth technique, DEV) after them
     const placed = [...M.slots].sort((x, y) => (x.place < 0 ? 9 : x.place) - (y.place < 0 ? 9 : y.place));
-    this.handSkills = hand ? placed.map((s) => ({ id: s.id, name: name(s.id), place: s.place })) : [];
+    this.handSkills = hand ? placed.map((s) => ({ id: s.id, name: name(s.id), place: s.place, family: s.family, price: s.price })) : [];
     // an ultimate and a super stand out on the bar (the operator's request of 2026-12-01, « la mise en avant de la competences ultime en combat ( via le HUD ) car elles semblent se confondre avec
     // les autres competences .... pareil pour la competences super », journal Passe SO2): the rank's tab over the tile, its diamond before the name, a ring in the accent for the ultimate and in ivory for the super
-    const slots = placed.map((s, i) => { const n = s.place >= 0 ? s.place + 1 : 0; const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-place="${s.place}" data-label="${n || i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${n || i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand && n ? bindCap(`skill${n}` as 'skill1') : n || i + 1}</span><b>${this.name(s.id)}</b><em><span class="price">${t.price(s.price)}</span><span class="fam">${t.families[s.family] ?? ''}</span></em><i class="pg"></i></button>`; }).join('');
+    const slots = placed.map((s, i) => { const n = s.place >= 0 ? s.place + 1 : 0; const rk = skillRank(s.id), rankTxt = rk === 'technique' ? '' : tx(rk === 'ultimate' ? 'ui.rank.ultimate' : 'ui.rank.super'); return `<button class="ah-b slot wide fam-${s.family}${rk === 'technique' ? '' : ` rk-${rk}`}" type="button" tabindex="-1" data-slot="${s.id}" data-place="${s.place}" data-label="${n || i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}" aria-label="${n || i + 1}. ${this.name(s.id)}${rankTxt ? ` (${rankTxt})` : ''}">${rankTxt ? `<u class="rk" aria-hidden="true">${rankTxt}</u>` : ''}<u class="mo" aria-hidden="true"></u><span class="ord">${hand && n ? bindCap(`skill${n}` as 'skill1') : n || i + 1}</span><b>${this.name(s.id)}</b><em>${icon(familyIcon(s.family))}<span class="price">${t.price(s.price)}</span><span class="fam">${t.families[s.family] ?? ''}</span></em><i class="pg"></i></button>`; }).join('');
     // « Skip » has no key of its own: it asks first, here and in the pause's menu (journal Passe MA1)
     const ctl = (id: 'speed' | 'skip' | 'pause', act: 'attack' | 'pause' | null, label: string, sub: string) => `<button class="ah-b ctl wide${act ? '' : ' nocap'}" type="button" data-act="${id}" aria-label="${label}${act ? ` (${actName(act)})` : ''}">${act ? bindCap(act) : ''}<b>${label}</b><em>${sub}</em></button>`;
-    const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas><div class="ah-card"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-pa" role="meter" aria-valuemin="0" aria-valuemax="${M[who].paCap}">${'<i></i>'.repeat(M[who].paCap)}<span class="pn"></span></div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100"><span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i><s class="zn">${who === 'marek' ? `<u aria-hidden="true"><span class="w">${t.parryLabel}</span>${bindCap('guard')}</u>` : ''}</s></div></div>${who === 'ren' && hand ? `<div class="ah-rx"><div class="rxc"><button type="button" tabindex="-1" data-rx="guard" aria-label="${t.reactGuard} (${actName('guard')}) · ${t.price(AUTO_RULES.reaction.guard)}">${bindCap('guard')}<b>${t.reactGuard}</b><em>${t.price(AUTO_RULES.reaction.guard)}</em></button><small class="why" data-why="guard"></small></div><div class="rxc"><button type="button" tabindex="-1" data-rx="dodge" aria-label="${t.reactDodge} (${actName('dodge')}) · ${t.price(AUTO_RULES.reaction.dodge)}">${bindCap('dodge')}<b>${t.reactDodge}</b><em>${t.price(AUTO_RULES.reaction.dodge)}</em></button><small class="why" data-why="dodge"></small></div></div>` : ''}<div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
+    const card = (who: Seat, side: 'l' | 'r', sub: string) => `<div class="ah-f ${side}" id="ah-${who}" aria-label="${names[who]}, ${sub}"><span class="ah-medal"><canvas class="ah-port" width="24" height="24" aria-hidden="true"></canvas></span><div class="ah-card"><div class="ah-box"><div class="ah-nm${names[who].length > 22 ? ' xlong' : names[who].length > 16 ? ' long' : ''}">${names[who]}<em></em></div><div class="ah-hp" role="meter" aria-label="${t.health(names[who])}" aria-valuemin="0" aria-valuemax="${M[who].maxHp}"><u></u><i></i></div><div class="ah-pa" role="meter" aria-valuemin="0" aria-valuemax="${M[who].paCap}">${'<i></i>'.repeat(M[who].paCap)}<span class="pn"></span><span class="lw">${icon('low')}${t.lowHp}</span></div><div class="ah-rs" role="meter" aria-label="${t.breakBar}" aria-valuemin="0" aria-valuemax="100">${icon('brk')}<span>${t.breakBar}</span><div class="ah-rb"><i></i><s></s></div></div></div><div class="ah-ch off" aria-live="off"><span></span><div class="ah-cb"><i></i><s class="zn">${who === 'marek' ? `<u aria-hidden="true"><span class="w">${t.parryLabel}</span>${bindCap('guard')}</u>` : ''}</s></div></div>${who === 'ren' && hand ? `<div class="ah-rx"><div class="rxc"><button type="button" tabindex="-1" data-rx="guard" aria-label="${t.reactGuard} (${actName('guard')}) · ${t.price(AUTO_RULES.reaction.guard)}">${bindCap('guard')}${icon('ward')}<b>${t.reactGuard}</b><em>${t.price(AUTO_RULES.reaction.guard)}</em></button><small class="why" data-why="guard"></small></div><div class="rxc"><button type="button" tabindex="-1" data-rx="dodge" aria-label="${t.reactDodge} (${actName('dodge')}) · ${t.price(AUTO_RULES.reaction.dodge)}">${bindCap('dodge')}${icon('dodge')}<b>${t.reactDodge}</b><em>${t.price(AUTO_RULES.reaction.dodge)}</em></button><small class="why" data-why="dodge"></small></div></div>` : ''}<div class="ah-tags"><b class="op"></b><b class="wd"></b><b class="bs"></b><b class="st"></b></div><div class="ah-state"></div>${who === 'marek' && rep ? `<div class="ah-rep">${rep.face ? `<img src="${rep.face}" alt="" width="32" height="32">` : ''}<span>${rep.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>` : ''}</div></div>`;
     this.el.setAttribute('aria-label', t.subtitle);
     this.el.innerHTML = `<div class="top"></div><div class="bot"></div>
       ${card('ren', 'l', t.subRen)}${card('marek', 'r', t.subMarek)}
-      <div id="ah-dmg"></div><div id="ah-bar" aria-label="${t.order}">${hand ? '' : `<span class="ah-mode">${tx('v2.mode.auto')}</span>`}${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${hand ? '' : ctl('skip', null, t.skip, t.skipSub)}${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
-      <div id="ah-ko" role="status"><div><b></b><span></span></div></div>
+      <div id="ah-dmg"></div>${hand ? `<div id="ah-cue" aria-hidden="true">${bindCap('guard')}<span>${t.reactParry}</span></div>` : ''}<div id="ah-bar" aria-label="${t.order}">${hand ? '' : `<span class="ah-mode">${tx('v2.mode.auto')}</span>`}${slots}<span class="ah-sep"></span>${ctl('speed', 'attack', t.speed, t.speedSub)}${hand ? '' : ctl('skip', null, t.skip, t.skipSub)}<span class="ah-sep"></span>${ctl('pause', 'pause', t.pauseBtn, t.pauseSub)}</div>
+      <div id="ah-ko" role="status"><div><i class="ko-ic" aria-hidden="true"></i><b></b><span></span></div></div>
       <div id="ah-pause" aria-label="${t.pause}"><div class="ah-pm"></div></div>
       <div id="ah-rotate" role="alert"><div><b>${t.title}</b><span>${t.rotate}</span></div></div>`;
     document.body.appendChild(this.el);
@@ -315,7 +438,8 @@ export class AutoHud {
     const t = this.t, box = this.q<HTMLElement>('#ah-pause .ah-pm');
     const btn = (p: string, label: string, cap = '', cls = '') => `<button type="button" data-p="${p}"${cls ? ` class="${cls}"` : ''}>${cap}${label}</button>`;
     if (this.view === 'menu') {
-      const row = this.handSkills.length ? `<div class="ah-pm-row"><em>${t.launch}</em>${this.handSkills.filter((s) => s.place >= 0).map((s) => btn(`sk${s.place + 1}`, s.name)).join('')}</div>` : '';
+      // each skill a small card: its key, its family's sign, its name and its price (journal Passe HD1)
+      const row = this.handSkills.length ? `<div class="ah-pm-row"><em>${t.launch}</em>${this.handSkills.filter((s) => s.place >= 0).map((s) => btn(`sk${s.place + 1}`, `${icon(familyIcon(s.family))}<span class="nm">${esc(s.name)}</span><em>${t.price(s.price)}</em>`, bindCap(`skill${s.place + 1}` as 'skill1'), `fam-${s.family}`)).join('')}</div>` : '';
       box.innerHTML = `<b>${t.pause}</b>${btn('resume', t.resumeBtn, bindCap('pause'))}${row}${this.hand ? '' : btn('skip', t.skipBtn)}${btn('giveup', t.giveUpBtn)}${btn('settings', tx('set.title'), keyCap('Esc'), 'ah-set')}`;
     } else {
       const skip = this.view === 'skip';
@@ -398,6 +522,7 @@ export class AutoHud {
   private card(id: Seat, g: AutoGauge, stateText: string): void {
     const root = this.q(`#ah-${id}`), t = this.t;
     this.set(`hp${id}`, g.hpPct, () => { (root.querySelector('.ah-hp i') as HTMLElement).style.width = `${g.hpPct}%`; (root.querySelector('.ah-hp u') as HTMLElement).style.width = `${g.hpPct}%`; root.querySelector('.ah-hp')!.setAttribute('aria-valuenow', String(g.hp)); });
+    this.cls(`low${id}`, root, 'low', g.hp > 0 && g.hpPct <= LOW_HP);
     // the action points held: a filled square each, over the health (journal Passe CC10)
     const pa = root.querySelector('.ah-pa')!;
     const was = this.c.get(`pa${id}`);
@@ -417,26 +542,28 @@ export class AutoHud {
     const label = g.broken ? t.brokenTag(Math.ceil(g.stunLeft)) : t.breakBar;
     this.set(`rsl${id}`, label, () => { rs.querySelector('span')!.textContent = label; });
     const wd = root.querySelector('.ah-tags .wd')!, bs = root.querySelector('.ah-tags .bs')!;
+    // a pill: the sign, then the word (the sign holds no text: textContent stays the word)
+    const pill = (el: Element, sign: IconName, text: string) => { el.innerHTML = text ? `${icon(sign)}${esc(text)}` : ''; el.classList.toggle('on', !!text); };
     // the skill's own name (lot 2 of « La Brute »: a rival's protection is its own, not Ren's Rampart)
     const w = g.ward > 0 ? `${g.wardId ? this.name(g.wardId) : t.wardOn} ${Math.ceil(g.ward)} s` : '', b = g.boost > 0 ? `${g.boostId ? this.name(g.boostId) : t.boostOn} ${Math.ceil(g.boost)} s` : '';
-    this.set(`wd${id}`, w, () => { wd.textContent = w; wd.classList.toggle('on', !!w); });
-    this.set(`bs${id}`, b, () => { bs.textContent = b; bs.classList.toggle('on', !!b); });
+    this.set(`wd${id}`, w, () => pill(wd, 'ward', w));
+    this.set(`bs${id}`, b, () => pill(bs, 'boost', b));
     // the opening (PB-1's faille): its seconds left, while it lasts
     const op = root.querySelector('.ah-tags .op')!, o = g.open > 0 ? `${t.openOn} ${Math.ceil(g.open)} s` : '';
-    this.set(`op${id}`, o, () => { op.textContent = o; op.classList.toggle('on', !!o); });
-    // the harmful states on it (GE-8): each one's word, its doses, its seconds left
-    const stEl = root.querySelector('.ah-tags .st')!, sl = (g.states ?? []).map((x) => `${t.states[x.id] ?? x.id}${x.dose > 1 ? ` ×${x.dose}` : ''} ${Math.ceil(x.left)} s`).join(' · ');
-    this.set(`st${id}`, sl, () => { stEl.textContent = sl; stEl.classList.toggle('on', !!sl); });
-    // the charge on the timeline: what it charges, filling until it leaves (a skill or a heavy blow in the accent)
-    const ch = root.querySelector('.ah-ch')!, c = g.charge, big = !!c && c.kind !== 'light';
+    this.set(`op${id}`, o, () => pill(op, 'open', o));
+    // the harmful states on it (GE-8): each one's word, its doses, its seconds left, a pill each
+    const stEl = root.querySelector('.ah-tags .st')!, sts = (g.states ?? []).map((x) => ({ id: x.id, text: `${t.states[x.id] ?? x.id}${x.dose > 1 ? ` ×${x.dose}` : ''} ${Math.ceil(x.left)} s` })), sl = sts.map((x) => x.text).join(' · ');
+    this.set(`st${id}`, sl, () => { stEl.innerHTML = sts.map((x) => `<span data-st="${x.id}">${icon(stateIcon(x.id))}${esc(x.text)}</span>`).join(''); stEl.classList.toggle('on', !!sl); });
+    // the charge on the timeline: what it charges, filling until it leaves (a skill brighter than a plain blow), its family's sign before the name
+    const ch = root.querySelector('.ah-ch') as HTMLElement, c = g.charge, big = !!c && c.kind !== 'light';
     this.cls(`cho${id}`, ch, 'off', !c);
     this.cls(`chb${id}`, ch, 'big', big);
-    const nm = c ? t.charging(this.name(c.id)) : '';
-    this.set(`chn${id}`, nm, () => { ch.querySelector('span')!.textContent = nm; });
+    const nm = c ? t.charging(this.name(c.id)) : '', fam = c ? familyIcon(c.family) : null;
+    this.set(`chn${id}`, `${fam}|${nm}`, () => { ch.dataset.fam = fam ?? ''; ch.querySelector('span')!.innerHTML = c ? `${icon(familyIcon(c.family))}${esc(nm)}` : ''; });
     const w2 = c ? Math.round(c.pct) : 0;
     this.set(`chw${id}`, w2, () => { (ch.querySelector('i') as HTMLElement).style.width = `${w2}%`; });
     const se = root.querySelector('.ah-state')!;
-    this.set(`st${id}`, stateText, () => { if (stateText) se.textContent = stateText; se.classList.toggle('on', !!stateText); });
+    this.set(`sta${id}`, stateText, () => { if (stateText) se.textContent = stateText; se.classList.toggle('on', !!stateText); });
   }
 
   /** per frame: the replay's state to the DOM (cached writes only) */
@@ -477,6 +604,14 @@ export class AutoHud {
       const why = rx && !rx[how] ? rx[how === 'guard' ? 'whyGuard' : 'whyDodge'] : null, line = why === 'pierce' ? t.reactNoGuard : why === 'undodge' ? t.reactNoDodge : why ? t.reactWhy[why] : '';
       this.set(`rxw${how}`, line, () => { const w = this.el.querySelector(`.ah-rx [data-why="${how}"]`); if (w) w.textContent = line; });
     }
+    // while a guard would be a parry: the button says « Parry! », and the same beside Ren (journal Passe HD1)
+    const parryNow = !!rx && rx.guard && rx.parry && !over;
+    this.set('rxt', parryNow, () => { const b = this.el.querySelector('.ah-rx [data-rx="guard"] b'); if (b) b.textContent = parryNow ? t.reactParry : t.reactGuard; });
+    const cue = this.el.querySelector<HTMLElement>('#ah-cue');
+    if (cue) {
+      this.cls('cue', cue, 'on', parryNow);
+      if (parryNow) { const p = this.project('ren'), x = Math.round(p.x), y = Math.round(p.y + 20); this.set('cuep', `${x},${y}`, () => { cue.style.left = `${x}px`; cue.style.top = `${y}px`; }); }
+    }
     const sp = this.btn.get('speed')!;
     this.cls('fast', sp, 'active', fast);
     const sub = fast ? t.speedOn : t.speedSub;
@@ -489,11 +624,14 @@ export class AutoHud {
     this.set('pausesub', ps, () => { pb.querySelector('em')!.textContent = ps; });
     this.showPause(paused && !over);
     // the menu's skills: which one waits, which cannot be pressed (the points held fall short of its price)
-    if (this.pane && this.view === 'menu') M.slots.forEach((s, i) => {
-      const b = this.el.querySelector(`#ah-pause [data-p="sk${i + 1}"]`); if (!b) return;
+    if (this.pane && this.view === 'menu') for (const s of M.slots) {
+      // a skill is found by its place (the super and the ultimate are sk5 and sk6, whatever their rank in the list)
+      const b = this.el.querySelector(`#ah-pause [data-p="sk${s.place + 1}"]`); if (!b) continue;
       b.classList.toggle('waiting', s.waiting);
       b.setAttribute('aria-disabled', String(!s.usable));
-    });
+      const price = b.querySelector('em'), text = t.price(s.price);
+      if (price && price.textContent !== text) price.textContent = text;
+    }
   }
 
   /** the events' feedback: floating numbers, a dodge, a guard, a break, a ward or a boost taking hold, the K.O. screen */
@@ -513,29 +651,34 @@ export class AutoHud {
       else if (e.type === 'paLost') { const pa = this.el.querySelector(`#ah-${e.who as Seat} .ah-pa`); if (pa) this.restart(pa, 'full'); }
       // a reaction taken (journal Passe CC12): its name over the fighter who takes it, with what it cost, « Parry! » when the guard is a parry; a rival's too (PQ-12, journal
       // Passe CC26): the player sees why his blow is guarded, parried or dodged, and that it cost points
-      else if (e.type === 'react') this.float(e.who as Seat, e.how === 'dodge' ? t.reactDodge : e.parry ? t.reactParry : t.reactGuard, 'ap', -34, `-${t.price(Number(e.cost))}`);
-      else if (e.type === 'strip') this.float(e.who as Seat, t.stripped, 'ap', -34);
-      else if (e.type === 'mark') this.float(e.who as Seat, t.marks[e.role as string] ?? '', 'ap', -34, t.secs(Math.round(Number(e.dur))));
-      else if (e.type === 'sap') this.float(e.who as Seat, t.sapped, 'ap', -34, t.secs(Math.round(Number(e.dur))));
+      else if (e.type === 'react') this.float(e.who as Seat, e.how === 'dodge' ? t.reactDodge : e.parry ? t.reactParry : t.reactGuard, e.how === 'dodge' || e.parry ? 'ap' : 'ap ward', -34, `-${t.price(Number(e.cost))}`);
+      else if (e.type === 'strip') this.float(e.who as Seat, t.stripped, 'ap harm', -34);
+      else if (e.type === 'mark') this.float(e.who as Seat, t.marks[e.role as string] ?? '', 'ap harm', -34, t.secs(Math.round(Number(e.dur))));
+      else if (e.type === 'sap') this.float(e.who as Seat, t.sapped, 'ap harm', -34, t.secs(Math.round(Number(e.dur))));
       // Remedy's health given back as a number over its user, the thorns' return as a number over the one struck by it (journal Passe SK5)
-      else if (e.type === 'heal') this.float(e.who as Seat, `+${e.amount}`, 'ap', 4);
+      else if (e.type === 'heal') { this.float(e.who as Seat, `+${e.amount}`, 'heal', 4); const hp = this.el.querySelector(`#ah-${e.who as Seat} .ah-hp`); if (hp) this.restart(hp, 'healed'); }
       else if (e.type === 'reflect') this.float(e.who as Seat, `-${e.damage}`, 'hit', 4, t.reflected);
       // a harmful state over the fighter it takes hold of, its seconds below; a poison's, a burn's or a bleeding's damage as a number (GE-8)
-      else if (e.type === 'state') this.float(e.who as Seat, `${t.states[e.state as string] ?? String(e.state)}${Number(e.dose) > 1 ? ` ×${e.dose}` : ''}`, 'ap', -34, t.secs(Math.round(Number(e.dur))));
-      else if (e.type === 'stateTick') this.float(e.who as Seat, `-${e.damage}`, 'hit', 4);
+      else if (e.type === 'state') this.float(e.who as Seat, `${t.states[e.state as string] ?? String(e.state)}${Number(e.dose) > 1 ? ` ×${e.dose}` : ''}`, e.state === 'curse' ? 'ap arcane' : 'ap harm', -34, t.secs(Math.round(Number(e.dur))));
+      else if (e.type === 'stateTick') this.float(e.who as Seat, `-${e.damage}`, 'hit harm', 4);
       // an action frozen by a paralysis: the word over its fighter, the seconds it lasts below (GC-3, GC-5)
-      else if (e.type === 'freeze') this.float(e.who as Seat, t.frozen, 'ap', -34, t.secs(Math.round(Number(e.dur) * 10) / 10));
+      else if (e.type === 'freeze') this.float(e.who as Seat, t.frozen, 'ap harm', -34, t.secs(Math.round(Number(e.dur) * 10) / 10));
       else if (e.type === 'break') this.float(e.who as Seat, t.breakFloat, 'guardbreak', -34);
-      else if (e.type === 'effect') this.float(e.who as Seat, e.action ? this.name(e.action as string) : e.family === 'defensive' ? t.wardOn : t.boostOn, 'ap', -34);
-      else if (e.type === 'ko') { const ko = this.q('#ah-ko'); ko.querySelector('b')!.textContent = e.who === 'marek' ? t.victory : t.defeat; ko.querySelector('span')!.textContent = t.isDown(this.names[e.who as Seat]); ko.classList.add('on'); this.el.classList.add('ko'); }
-      else if (e.type === 'reset') { this.q('#ah-ko').classList.remove('on'); this.el.classList.remove('ko'); this.q('#ah-dmg').textContent = ''; }
+      else if (e.type === 'effect') this.float(e.who as Seat, e.action ? this.name(e.action as string) : e.family === 'defensive' ? t.wardOn : t.boostOn, e.family === 'defensive' ? 'ap ward' : 'ap heal', -34);
+      else if (e.type === 'ko') this.banner(e.who === 'marek', t.isDown(this.names[e.who as Seat]));
+      else if (e.type === 'reset') { this.q('#ah-ko').classList.remove('on', 'win', 'lose'); this.el.classList.remove('ko'); this.q('#ah-dmg').textContent = ''; }
     }
   }
 
   /** given up on the arena's own page (no game to take it): the defeat on the K.O. screen, until the page's restart */
-  gaveUp(name: string): void {
+  gaveUp(name: string): void { this.banner(false, this.t.isDown(name)); }
+
+  /** the end of a bout: its sign, its word and who is down, gold for a victory, crimson for a defeat (journal Passe HD1) */
+  private banner(won: boolean, down: string): void {
     const ko = this.q('#ah-ko');
-    ko.querySelector('b')!.textContent = this.t.defeat; ko.querySelector('span')!.textContent = this.t.isDown(name); ko.classList.add('on'); this.el.classList.add('ko');
+    ko.querySelector('.ko-ic')!.innerHTML = icon(won ? 'crown' : 'broken');
+    ko.querySelector('b')!.textContent = won ? this.t.victory : this.t.defeat; ko.querySelector('span')!.textContent = down;
+    ko.classList.remove('win', 'lose'); ko.classList.add('on', won ? 'win' : 'lose'); this.el.classList.add('ko');
   }
 
   /** each fighter's ultimates (their ids) */
@@ -580,7 +723,7 @@ export class AutoHud {
   }
 
   /** restart a one-shot CSS animation on `el` by its class */
-  private restart(el: Element, cls: string): void { el.classList.remove(cls); void (el as HTMLElement).offsetWidth; el.classList.add(cls); if (cls !== 'full') setTimeout(() => el.classList.remove(cls), 400); else setTimeout(() => el.classList.remove(cls), 700); }
+  private restart(el: Element, cls: string): void { el.classList.remove(cls); void (el as HTMLElement).offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), cls === 'full' || cls === 'healed' ? 700 : 400); }
 
   /** a press the duel refused (the operator's L5-4 « A · Secousse de la touche + le mot près de la touche », journal Passe CC25): the key pressed shakes and the reason is said above it,
    *  where the player looks, not over the fighter */

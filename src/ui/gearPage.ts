@@ -34,7 +34,8 @@ const KIND_PLURAL: Record<Kind, TextKey> = { weapon: 'ui.gear.weapons', armour: 
 const FITS: Record<Kind, TextKey> = { weapon: 'ui.gear.fits.weapon', armour: 'ui.gear.fits.armour', accessory: 'ui.gear.fits.accessory' };
 export function gearPage(who: string | null, host: WaresHost): { root: HTMLElement; focus(): void } {
   const s0 = host.state();
-  const root = el('div', 'pm pm-overlay'), card = el('div', 'pm-card pm-two pm-wares pm-gear');
+  // (a keeper's page puts the before / after beside the article's words on a short, wide window: journal Passe HD1)
+  const root = el('div', 'pm pm-overlay'), card = el('div', `pm-card pm-two pm-wares pm-gear${who ? ' gp-shop' : ''}`);
   const p = who ? PEOPLE[who] : null, title = p ? p.name : tx('v2.gear.title'), resale = who !== null && offeredBy({ type: 'sell', item: HAND } as never) === who;
   card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', title);
   card.innerHTML = `<section class="pm-self">${figHtml(s0)}<div class="gp-casebox"><p class="sk-lab gp-lab">${esc(tx('ui.gear.places'))}</p><div class="gp-cases" role="group" aria-label="${esc(tx('ui.gear.places'))}"></div></div><dl class="pm-stats"></dl></section>`
@@ -42,7 +43,13 @@ export function gearPage(who: string | null, host: WaresHost): { root: HTMLEleme
   root.appendChild(card);
   const q = <T extends HTMLElement>(s: string): T => card.querySelector(s) as T;
   const head = q('.pm-ghead'), casesEl = q('.gp-cases'), statsEl = q('.pm-stats'), bar = q('.sk-bar'), tiles = q('.gp-tiles'), detail = q('.pm-detail'), foot = q('.pm-foot');
-  const fit = scrollFade(detail); scrollFade(tiles);
+  const faded = scrollFade(detail); scrollFade(tiles);
+  /** a keeper's article: its words in one column beside its before / after (src/ui/style.ts puts them side by side on a short wide window: journal Passe HD1); the other details as they were */
+  const fit = (): void => {
+    const cmp = who ? detail.querySelector(':scope > .pm-cmp') : null;
+    if (cmp && !detail.querySelector(':scope > .gp-words')) { const w = el('div', 'gp-words'); w.append(...[...detail.childNodes].filter((n) => n !== cmp)); detail.prepend(w); }
+    faded();
+  };
   const close = footBtn('Esc', who ? tx('ui.leave') : closeLabel(), () => host.close());
 
   /** what the page holds besides the game: the control selected, an accessory waiting for its place (`armed`: both are taken), a piece waiting for the sale's confirmation

@@ -78,6 +78,49 @@ test('S3 / L2: four tones with the same tokens, ivory, ink and one accent (no gr
   assert.ok(T.VEIL.soft >= 58 && T.VEIL.mid > T.VEIL.soft && T.VEIL.strong > T.VEIL.mid);
 });
 
+test('the trial « HD-2D Ennobli » (journal Passe HD1): the meaning\'s colours read on every ink and on a plate over a white scene, their fills stand out, the tones untouched', () => {
+  assert.deepEqual(Object.keys(T.SEMANTIC).sort(), ['arcane', 'guard', 'harm', 'heal']);
+  assert.deepEqual(T.SEMANTIC, { heal: { text: '#7cc99c', fill: '#4b996c' }, harm: { text: '#f0968b', fill: '#c74d44' }, guard: { text: '#82b8e6', fill: '#487eb0' }, arcane: { text: '#c8a2ec', fill: '#8c5fb8' } });
+  // the worst a plate can sit on: a white pixel behind its ink (WCAG's formula, written out here)
+  const over = (ink) => '#' + hexRgb(ink).map((v) => Math.round(v * T.PLATE.ink / 100 + 255 * (1 - T.PLATE.ink / 100)).toString(16).padStart(2, '0')).join('');
+  for (const [name, tone] of Object.entries(T.TONES)) {
+    for (const [role, c] of Object.entries(T.SEMANTIC)) {
+      assert.ok(ratio(c.text, tone.ink) >= 4.5, `${name}: ${role} text on ink ${ratio(c.text, tone.ink).toFixed(2)}`);
+      assert.ok(ratio(c.text, over(tone.ink)) >= 4.5, `${name}: ${role} text on a plate over white ${ratio(c.text, over(tone.ink)).toFixed(2)}`);
+      assert.ok(ratio(c.fill, tone.ink) >= 3, `${name}: ${role} fill on ink ${ratio(c.fill, tone.ink).toFixed(2)}`);
+    }
+    // ivory, grey and the accent on the same plate
+    for (const k of ['ivory', 'muted', 'accent']) assert.ok(ratio(tone[k], over(tone.ink)) >= 4.5, `${name}: ${k} on a plate over white ${ratio(tone[k], over(tone.ink)).toFixed(2)}`);
+  }
+  assert.ok(T.PLATE.ink >= 58, 'a plate is at least a veil');
+});
+
+test('the trial « HD-2D Ennobli »: the icons are drawn (no glyph), the keys stand raised without a blur, nothing pulses under the game\'s reduced motion', async () => {
+  const I = await load('/src/ui/design/icons.ts');
+  assert.ok(I.ICON_NAMES.length >= 15);
+  for (const n of I.ICON_NAMES) {
+    const svg = I.icon(n);
+    assert.match(svg, /^<svg class="ds-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false">(<path [^>]*\/>|<circle [^>]*\/>)+<\/svg>$/, n);
+    assert.doesNotMatch(svg, /<title|<text/, `${n}: no text of its own`);
+  }
+  const S = fs.readFileSync(path.join(ROOT, 'src/ui/design/system.ts'), 'utf8');
+  const kbd = S.match(/\.ci-skip kbd\{[^}]*\}/)[0];
+  assert.match(kbd, /box-shadow:0 2px 0 /, 'a raised key: a hard edge, no blur');
+  const H = fs.readFileSync(path.join(ROOT, 'src/arena/AutoHud.ts'), 'utf8').replace(/\r\n/g, '\n');
+  const css = H.slice(H.indexOf('const AUTO_CSS = `'), H.indexOf('`;\n', H.indexOf('const AUTO_CSS = `') + 20));
+  // every looping animation the duel's HUD adds has its stop under the game's reduced motion (the system's is read nowhere)
+  const loops = [...css.matchAll(/([^{}\n]+)\{[^{}]*animation:(ah[a-z]+) [^;}]*infinite[^}]*\}/g)].map((m) => ({ sel: m[1], name: m[2] }));
+  assert.ok(loops.length >= 4, `looping animations: ${loops.map((l) => l.name)}`);
+  for (const l of loops) {
+    const last = l.sel.split(',').pop().trim().split(' ').pop().replace(/:not\([^)]*\)/g, '');
+    const stop = css.split('\n').filter((line) => line.includes('html.cdt-reduced') && line.includes('animation:none')).join(' ');
+    const key = last.match(/\.[a-zA-Z-]+(\.[a-zA-Z-]+)*|#[a-zA-Z-]+(\.[a-zA-Z-]+)*/)?.[0] ?? last;
+    assert.ok(stop.includes(key), `${l.name} on ${l.sel}: no stop for ${key} under html.cdt-reduced`);
+  }
+  // no gauge or card of the duel reads the system's setting, and no smeared shadow
+  assert.doesNotMatch(css, /prefers-reduced-motion|drop-shadow|border-image/);
+});
+
 test('S4: the type scale keeps 16 px on a computer and 14 px on a phone; no smaller literal size in the screens\' CSS', () => {
   assert.deepEqual(T.MIN_TEXT, { desktop: 16, phone: 14 });
   for (const d of ['desktop', 'phone']) for (const [k, v] of Object.entries(T.TYPE[d])) assert.ok(v >= T.MIN_TEXT[d], `${d}.${k} = ${v}`);

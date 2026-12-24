@@ -173,7 +173,8 @@ async function firstBout(page, sheet, tag) {
   const off = said.filter((x) => x.id !== 'start' && x.id !== 'hand' && !(x.t >= want[x.id] - 1e-9 && x.t - want[x.id] <= duel.dt + 1e-6));
   check(off.length === 0, `each at the line that opens it (within the arena's step)${off.length ? `: ${off.map((x) => `${x.id} ${x.t} / ${want[x.id]}`).join('; ')}` : ''}`);
   // its numbers the match sheet's: the chances to dodge and guard, the forms of the day
-  const num = (s) => +String(s).replace(',', '.').match(/\d+(?:\.\d+)?/)[0];
+  // (the rival's guard cell ends « 15 % · with AP » since the rivals react, journal Passe CC26: a part without a number is no number)
+  const num = (s) => +(String(s).replace(',', '.').match(/\d+(?:\.\d+)?/)?.[0] ?? NaN);
   const react = said.find((x) => x.id === 'react'), form = said.find((x) => x.id === 'form');
   if (react) {
     const got = (react.text.match(/\d+/g) ?? []).slice(-5).map(Number), g = (s) => s.split('·').map(num);

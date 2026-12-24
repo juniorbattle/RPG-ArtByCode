@@ -1,7 +1,7 @@
 import titleFont from '../fonts/Marcellus-latin.woff2?url';
 import textFont from '../fonts/SourceSans3-latin.woff2?url';
 import type { TimeOfDay } from '../../atmosphere/DayState';
-import { PHONE_QUERY, TYPE, VEIL, toneOf } from './tokens';
+import { PHONE_QUERY, PLATE, SEMANTIC, TYPE, VEIL, toneOf } from './tokens';
 
 /** The interface's design system in the page (journal Passes UI3 / UM1, direction A « Voile »): the two embedded fonts (UM-S1, `src/ui/fonts/FONTS.md`),
  *  the tone of the page's day state as CSS custom properties (UM-L2, UM-S3), the veils (gradients rising from the edge of the screen: UM-S2 took
@@ -24,10 +24,14 @@ const FONTS = `
 
 const veil = (pc: number) => `color-mix(in srgb,var(--ds-ink) ${pc}%,transparent)`;
 
+/** the meaning's colours as custom properties (`--ds-heal`, `--ds-heal-fill`...) and the plates' (`--ds-plate`, its rim; `--ds-liser`, the second thin line inside it, journal Passe HD1) */
+const meaning = Object.entries(SEMANTIC).map(([k, c]) => `--ds-${k}:${c.text};--ds-${k}-fill:${c.fill}`).join(';');
+
 /** the veils as custom properties: `--ds-veil-*` a flat ink, `--ds-grad-b` / `-t` a band rising from the bottom / falling from the top of the
- *  screen, `--ds-grad-spot` the pool under one short text; the keycap in outline */
+ *  screen, `--ds-grad-spot` the pool under one short text; the keycap raised (journal Passe HD1) */
 const BASE = `
-:root{--ds-text:${TEXT};--ds-title:${TITLE};${sizes('desktop')};
+:root{--ds-text:${TEXT};--ds-title:${TITLE};${sizes('desktop')};${meaning};
+--ds-plate:${veil(PLATE.ink)};--ds-rim:color-mix(in srgb,var(--ds-ivory) ${PLATE.rim}%,transparent);--ds-liser:inset 0 0 0 2px var(--ds-ink),inset 0 0 0 3px var(--ds-line);
 --ds-veil-strong:${veil(VEIL.strong)};--ds-veil:${veil(VEIL.mid)};--ds-veil-soft:${veil(VEIL.soft)};
 --ds-grad-b:linear-gradient(to top,var(--ds-veil-strong) 0,var(--ds-veil) 66%,transparent 100%);
 --ds-grad-t:linear-gradient(to bottom,var(--ds-veil) 55%,transparent 100%);
@@ -39,7 +43,8 @@ const BASE = `
 @keyframes ds-rise{from{opacity:0;transform:translateY(calc(32px * var(--ds-move,1)))}}
 @keyframes ds-rule{from{transform:scaleX(calc(1 - var(--ds-move,1)))}}
 html.cdt-reduced{--ds-move:0}
-.pm kbd,#arena-hud kbd,#ex-prompt kbd,.ci-skip kbd{flex:none;display:inline-block;box-sizing:border-box;min-width:30px;padding:0 8px;font:600 var(--ds-fs-small)/26px var(--ds-text);text-align:center;color:inherit;background:none;border:1px solid var(--ds-muted);border-radius:3px}`;
+.ds-ic{display:inline-block;flex:none;width:1em;height:1em;vertical-align:-.13em;fill:currentColor}
+.pm kbd,#arena-hud kbd,#ex-prompt kbd,.ci-skip kbd{flex:none;display:inline-block;box-sizing:border-box;min-width:30px;padding:0 8px;font:600 var(--ds-fs-small)/26px var(--ds-text);text-align:center;color:inherit;background:linear-gradient(to bottom,color-mix(in srgb,var(--ds-ivory) 16%,var(--ds-ink)),var(--ds-ink));border:1px solid var(--ds-muted);border-radius:4px;box-shadow:0 2px 0 color-mix(in srgb,var(--ds-muted) 36%,var(--ds-ink))}`;
 
 function sizes(d: 'desktop' | 'phone'): string {
   const t = TYPE[d];

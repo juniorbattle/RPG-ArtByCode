@@ -33,6 +33,20 @@ export const TONES: Record<TimeOfDay, Tone> = {
   afternoon: { ink: '#100d1e', ivory: IVORY, muted: GREY, accent: GOLD, line: LINE, trough: TROUGH, scrim: 'rgba(16,13,30,.55)' },
 };
 
+/** the meaning's colours (journal Passe HD1, a trial on its branch: « HD-2D Ennobli + Accents patinés », the operator's to judge after a bout; it touches his UM-1 « A · Voile », UM-S2 and UM-S3 and
+ *  does not replace them until he says so). The same on the four tones, on the ink or a plate: `text` for words and icons (at least 4.5:1), `fill` for bars, frames and rings (at least 3:1).
+ *  Emerald: heal, support, a gain. Crimson: the opponent's health, low health, a harmful state, a penalty. Cobalt: defence, guard. Amethyst: the super rank, a curse. Gold / amber stay the
+ *  tone's accent: what is selected, the parry, the critical hit, the ultimate, the action points, the break. */
+export const SEMANTIC = {
+  heal: { text: '#7cc99c', fill: '#4b996c' },
+  harm: { text: '#f0968b', fill: '#c74d44' },
+  guard: { text: '#82b8e6', fill: '#487eb0' },
+  arcane: { text: '#c8a2ec', fill: '#8c5fb8' },
+} as const;
+
+/** a plate: the ink behind a group of words, its share of the scene showing through, and the two thin lines that frame it (% of ivory) */
+export const PLATE = { ink: 86, rim: 38 } as const;
+
 /** the veils' strength in % of ink, the screen's edge first (a plain ivory text needs at least 58 %, journal Passe UM1) */
 export const VEIL = { strong: 92, mid: 84, soft: 66 } as const;
 

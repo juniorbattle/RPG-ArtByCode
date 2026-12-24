@@ -199,6 +199,8 @@ const CSS = `
 .gp-tiles .sk-tile.warn{opacity:.8}
 .gp-tiles .sk-tile .st .cost{margin-left:0}
 .gp-confirm .nm{color:var(--ds-accent)}
+/* a keeper's article on a short wide window (journal Passe HD1: at 1280 x 720 the « Attack » row of the before / after sat under the fold): the words on the left, the table on the right */
+@media (min-width:1001px) and (max-height:800px){.pm-gear.gp-shop .pm-detail:has(>.pm-cmp){display:flex;align-items:flex-start;gap:28px}.pm-gear.gp-shop .pm-detail>.gp-words{flex:1;min-width:0}.pm-gear.gp-shop .pm-detail>.pm-cmp{flex:none;margin-top:0;grid-template-columns:max-content 64px 64px max-content}.pm-gear.gp-shop .pm-detail>.pm-cmp .l{padding-right:16px}}
 @media (max-height:900px){.pm-overlay .pm-card.pm-two.pm-gear{grid-template-columns:minmax(0,480px) minmax(0,1fr)}.pm-gear .gp-lab{display:none}.pm-gear .pm-ghead img{width:48px;height:48px}}
 @media (max-width:1000px){.pm-gear .gp-casebox{grid-column:1}}
 @media (max-height:760px){.sk-legend{display:none}.pm-skills .pm-goods .pm-detail{max-height:18vh}.sk-slot{padding:7px 10px 6px;gap:5px}}
