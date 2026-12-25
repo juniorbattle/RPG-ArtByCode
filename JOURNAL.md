@@ -1911,6 +1911,44 @@ style HD-2D Ennobli. Rien n'y est changé ici.
 **Fusion.** La tâche disait de ne rien fusionner avant la relecture de la fiche : elle est faite. La branche (journal, fiche et
 `AGENTS.md`, aucun fichier de `src/`, `tests/` ni `tools/`) entre dans `main` par avance rapide après les validations du projet.
 
+## Passe AU8 — La page de l'essai guidé remise à jour sur le jeu d'aujourd'hui (25/12/2026)
+
+**Demande** : la séance précédente avait proposé la mise à jour (la page datait de la Passe AU6, 71 commits plus tôt) ; l'opérateur, mot
+pour mot : « Do this task here: “Mettre à jour la page de l'essai guidé” ». Aucun code du jeu, aucune décision prise à sa place.
+
+**Avant de toucher à la page** : sa collection `decisions` était vide (aucune réponse à garder) et la page publiée identique à
+`briefs/fiche-essai-guide.html` (mêmes octets).
+
+**Ce qui était périmé** (la page du 9/12) : les usages qui reviennent, « Passer le combat », la blessure après une défaite, la ligne
+« Reprendre la main » (le mode automatique n'existe plus), les nombres « 32 contre 9 » et « 98 → 88 » (course recalée plusieurs fois), les
+trois quarts de protection. **Plusieurs raccourcis ne montraient plus ce qu'ils annonçaient** avec les points d'action (mesuré dans le
+script du duel) : l'Estoc et le Coup de grâce ne sortaient plus jamais, le Dernier sursaut non plus, Concentration ne sortait pas, et
+plusieurs ultimes n'arrivaient qu'après deux minutes ou plus.
+
+**La page** : dix-huit cartes d'essai (E1 à E18), six questions (Q1 à Q6) et le bilan (F1), à la même adresse. Neuf : les points d'action,
+la garde, la parade et l'esquive, les six places et les nouvelles compétences, les cinq supers, les combats contre les habitants, le style
+« HD-2D Ennobli », les touches de combat au clavier et à la manette. Deux questions de plus, reprises de « À reprendre » : apprendre la
+parade à l'entraînement (Q5), une aide à la parade après l'essai (Q6). Les graines des liens « à regarder » sont choisies pour que la
+compétence nommée sorte vite.
+
+**Preuves** (serveur de développement de la copie, port 5186, Chrome sans tête et muet).
+- **[OK]** Seize preuves du jeu en français, toutes passées : ouverture (lecture, rejeu), entraînement (offre, Corvin), la main seule,
+  les réactions, les sorties, l'équipement, la préparation, un PNJ défié et un vol pris, la quête de la cargaison, le sabotage, le festival,
+  la manette (fausse), les réglages.
+- **[OK]** Les 37 liens distincts vers le jeu ouverts : aucune erreur de page. La page d'écoute Safari existe toujours.
+- **[OK]** Le chemin des cartes marché comme un joueur en français : la liste, la fiche, « Combattre », le menu du jour 7, la ligne de la
+  sangle sur la fiche de match, R et Espace sur une page « à regarder ». Il a corrigé trois choses de ma première rédaction : les
+  compétences de départ sont aux places 1, 2, 3 et 6 (pas 1 à 4), il y a un « Combattre » après la fiche, et les raccourcis ouvrent des
+  bandeaux d'aide qui prennent la touche suivante.
+- **[?]** La page publiée n'a pas été ouverte dans le visualiseur : l'enregistrement d'une réponse n'est pas essayé. Vraie manette et
+  tactile : non essayés (ce sont des cartes).
+
+**Le dossier de l'opérateur** (lu seulement) : branche `ui/hd2d-ennobli` à `0723712`, dont le jeu est celui de `main` (les commits
+d'après ne touchent que des documents) ; son `.gitignore` modifié y est, non touché.
+
+**Pensée** : un raccourci « à regarder » vaut par sa graine ; toute refonte du combat le périme sans rien casser. Les vérifier contre le
+script du duel avant de redonner la page.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1920,7 +1958,7 @@ style HD-2D Ennobli. Rien n'y est changé ici.
 ### 1. L'essai de l'opérateur
 
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
-main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6),
+main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
 l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3). Vérifier d'abord la branche du dossier d'où il joue.
 

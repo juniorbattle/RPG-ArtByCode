@@ -95,21 +95,23 @@ label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
 
 <div class="wrap">
   <header class="top">
-    <span class="eyebrow">Cité du Tournoi · ton essai · 9 décembre 2026</span>
+    <span class="eyebrow">Cité du Tournoi · ton essai · mis à jour le 25 décembre 2026</span>
     <h1>L’essai guidé</h1>
-    <p class="lede">Presque tout ce qui a été construit attend d’être joué par toi. Chaque carte dit comment y arriver et quoi regarder. Réponds au fil de l’eau, dans l’ordre que tu veux, en plusieurs fois si tu préfères : tout est gardé.</p>
+    <p class="lede">Presque tout ce qui a été construit attend d’être joué par toi, et depuis la première version de cette page le combat et le style ont changé. Chaque carte dit comment y arriver et quoi regarder. Réponds au fil de l’eau, dans l’ordre que tu veux, en plusieurs fois si tu préfères : tout est gardé.</p>
   </header>
 
   <section class="setup">
     <h2>Avant de commencer</h2>
     <ol>
-      <li>Lance le jeu depuis le dossier du projet, et laisse la fenêtre ouverte :<pre><code>npm run dev</code></pre></li>
+      <li>Lance le jeu depuis le dossier du projet, et laisse la fenêtre ouverte :<pre><code>npm run dev</code></pre>Ton dossier a la même version du jeu que la branche principale (vérifié le 25 décembre) : rien à mettre à jour.</li>
       <li><b>Ta partie</b> est à l’adresse habituelle : <a href="http://127.0.0.1:5173/" target="_blank" rel="noopener">http://127.0.0.1:5173/</a></li>
-      <li><b>Les raccourcis</b> des cartes sautent à un moment précis du jeu. Ils s’ouvrent à l’adresse <code>localhost:5173</code>, qui a sa propre sauvegarde : ta partie n’est pas touchée. N’ouvre pas un raccourci en remplaçant <code>localhost</code> par <code>127.0.0.1</code>, il écraserait ta partie. Certains s’ouvrent sur un résumé de ce qui s’est passé : Entrée pour continuer.</li>
+      <li><b>Les raccourcis</b> des cartes sautent à un moment précis du jeu. Ils s’ouvrent à l’adresse <code>localhost:5173</code>, qui a sa propre sauvegarde : ta partie n’est pas touchée. N’ouvre pas un raccourci en remplaçant <code>localhost</code> par <code>127.0.0.1</code>, il écraserait ta partie. Certains s’ouvrent sur un résumé ou un bandeau d’aide : Entrée pour les fermer, avant toute autre touche.</li>
       <li>Branche ta manette PlayStation et monte le son.</li>
     </ol>
-    <p>Clavier AZERTY : Z Q S D pour marcher, Maj pour courir, E pour parler, A pour la liste « ici », Échap pour le menu, G l’équipement, K les compétences, V les réglages. En combat : 1 à 4 pour les compétences, Espace pour la pause.</p>
-    <p><b>Si tu manques de temps</b>, fais les cartes 1, 3, 4, 5 et 15.</p>
+    <p><b>Clavier AZERTY, en ville :</b> Z Q S D marcher, Maj courir, E parler, A la liste « ici », Échap le menu, G l’équipement, K les compétences, H le guide, V les réglages.</p>
+    <p><b>En combat :</b> 1 à 4 les techniques, 5 la super, 6 l’ultime, K garder, L esquiver, J deux fois plus vite, Espace la pause.</p>
+    <p><b>Manette, en combat :</b> la croix pour les techniques ; R1 tenu, haut pour la super et bas pour l’ultime ; ○ ou L2 garder ; ✕ esquiver ; □ deux fois plus vite ; Options la pause.</p>
+    <p><b>Si tu manques de temps</b>, fais les cartes 1, 4, 5, 6 et 16.</p>
   </section>
 
   <div class="progress" role="status" aria-live="polite">
@@ -141,88 +143,93 @@ const GROUPS = [
       look: ['Le rythme des lignes du récit : le temps de lire, sans attendre.', 'Le passage du survol de la ville au quai, puis jusqu’à Ren.', 'La lumière : midi pendant le survol, puis le matin.', 'La musique d’un plan à l’autre.'] },
     { id: 'E2', tag: '2', title: 'La visite et le combat d’entraînement',
       how: ['Juste après l’introduction : les nouvelles, la visite, puis « Un combat d’entraînement ? » : accepte.', 'Plus tard : parle à maître Corvin sur les lices, « S’entraîner sur les lices ».'],
-      look: ['La visite : claire, pas trop longue ?', 'L’entraînement : comprends-tu comment lancer tes compétences ?', 'Les messages qui s’affichent pendant le combat.'] },
-    { id: 'E3', tag: '3', title: 'Marcher dans la ville',
-      how: ['Traverse le quai, prends une sortie, fais le tour d’une place.'],
-      look: ['La vitesse de Ren, la course, le départ et l’arrêt, la marche en diagonale.', 'Les passants : ils s’arrêtent souvent ; en vois-tu encore marcher de travers ?', 'Les losanges au-dessus des gens, la mini-carte, les flèches de sortie.', 'La liste « ici » (touche A) : sais-tu toujours quoi faire ?'] },
+      look: ['La visite : claire, pas trop longue ?', 'L’entraînement : comprends-tu comment lancer une compétence, et d’où viennent les points qu’elle coûte ?', 'Les leçons qui s’affichent pendant le combat.'],
+      info: 'L’entraînement ne t’apprend pas encore à parer : maître Corvin n’y charge aucune compétence qui frappe. Cette leçon arrive à ton premier vrai combat (question Q5, plus bas).' },
+    { id: 'E3', tag: '3', title: 'La ville et les places',
+      how: ['Traverse le quai, prends une sortie, fais le tour des trois places, à des heures différentes.'],
+      links: [['Le parvis à midi', play('v2-forecourt-midday')], ['Les lices à midi', play('v2-training-midday')], ['La grand-place le soir', play('v2-square-night')]],
+      look: ['La vitesse de Ren, la course, le départ et l’arrêt, la marche en diagonale.', 'Les passants : ils s’arrêtent souvent ; en vois-tu encore marcher de travers ?', 'Les losanges au-dessus des gens, la mini-carte, les flèches de sortie, la liste « ici » : sais-tu toujours quoi faire ?', 'Y a-t-il un endroit qui fait vide ou plat ?'] },
   ] },
 
-  { id: 'combat', title: 'Les combats', sub: 'Les raccourcis ne touchent pas à ta partie.', fam: 'var(--cendre)', items: [
-    { id: 'E4', tag: '4', title: 'Un combat du tournoi, à la main',
-      how: ['Le raccourci t’amène à l’après-midi de ton premier combat, contre Vessa Lark.', 'Appuie sur A, choisis d’entrer dans l’arène, regarde la fiche de match, puis lance tes compétences avec 1 à 4.', 'Essaie la pause : « Passer le combat » et « Abandonner » demandent confirmation.'],
+  { id: 'combat', title: 'Le nouveau combat', sub: 'Le cœur de cet essai. Les raccourcis ne touchent pas à ta partie.', fam: 'var(--cendre)', items: [
+    { id: 'E4', tag: '4', title: 'Un combat du tournoi : lancer avec les points',
+      how: ['Le raccourci t’amène à l’après-midi de ton premier combat, contre Vessa Lark.', 'Touche A (la liste), « Entrer dans l’arène pour votre combat ». La fiche montre ton adversaire à gauche et tes compétences à droite : Entrée, puis « Combattre ».', 'La première fois, le jeu explique chaque chose au fil du combat : Entrée pour continuer.', 'Chaque attaque simple qui touche te donne un point (4 au plus). Lance tes compétences avec leurs touches (au début : 1, 2, 3 pour les techniques, 6 pour l’Estoc, ton ultime) : elles coûtent 2 à 4 points.', 'Essaie la pause : « Abandonner » demande confirmation.'],
       links: [['Le premier combat', play('v2-day2-afternoon')]],
-      look: ['Est-ce que lancer les compétences toi-même est agréable ?', 'Les usages qui reviennent un par un : le bon rythme ?', 'La durée du combat.', 'Si tu gagnes : les trois cartes proposées. Si tu perds : ta blessure te coûte la soirée, est-ce trop ?'] },
-    { id: 'E5', tag: '5', title: 'Les ultimes et les supers',
-      how: ['Ici l’ordinateur joue les deux combattants : tu regardes.', 'La cinématique de l’ultime arrive au bout de 40 secondes à une minute et demie : J joue le combat deux fois plus vite, Espace le met en pause, R le relance.'],
-      links: [['Frappe du Temple', duel('orla', 'm_smite,t1,d1,s1', 138)], ['Estoc et Tourbillon', duel('marek', 't4,t3,d1,s1', 45)], ['Chute de Fer', duel('tobin', 'm_ironfall,t1,d1,s1', 100)], ['Coup de grâce et Coup sauvage', duel('ilse', 'n_grace,m_wild,k_iron,k_cry', 113)], ['Dernier sursaut et Taille du Nord', duel('rhosk', 'q_last,m_cleave,t1,q_remedy', 70)]],
-      look: ['Les mouvements pendant les cinématiques : assez dynamiques ?', 'Chaque compétence se reconnaît-elle à sa façon de bouger ?', 'Les voit-on trop souvent ?'] },
-    { id: 'E6', tag: '6', title: 'Soutiens, protections et sorts',
-      how: ['Même chose : tu regardes. Chaque lien montre les compétences de son nom.'],
-      links: [['Quatre soutiens', duel('marek', 's1,k_cry,k_focus,q_rally')], ['D’autres soutiens', duel('vessa', 'q_remedy,q_fury,q_flurry,n_wind')], ['Les trois sorts', duel('cassius', 'q_dust,q_hex,q_palsy,t1')], ['Rempart', duel('rhosk', 'd1,t1,t2,s1')], ['Peau de fer', duel('rhosk', 'k_iron,t1,t2,s1')], ['Garde de riposte', duel('rhosk', 'k_parry,t1,t2,s1')], ['Garde d’épines', duel('rhosk', 'q_thorns,t1,t2,s1')], ['Pas de côté', duel('cassius', 'n_sidestep,t1,t2,s1')]],
-      look: ['Chaque effet est-il lisible et différent des autres ?', 'Ce qui reste autour du combattant tant qu’une protection tient.', 'Les protections couvrent environ les trois quarts d’un combat quand on les relance aussitôt : trop ?', 'Les marques des sorts sur l’adversaire.'] },
-    { id: 'E7', tag: '7', title: 'Les attaques des sept rivaux',
-      how: ['Un combat contre chacun, à regarder.'],
-      links: [['Marek', duel('marek')], ['Vessa', duel('vessa')], ['Orla', duel('orla')], ['Cassius', duel('cassius')], ['Ilse', duel('ilse')], ['Rhosk', duel('rhosk')], ['Tobin', duel('tobin')]],
-      look: ['Reconnais-tu chaque rival à ses coups ?', 'Les effets passent-ils bien devant les personnages ?', 'Il n’y a pas encore de son propre à ces effets : te manque-t-il ?'] },
-    { id: 'E8', tag: '8', title: 'Les compétences à conditions',
-      how: ['Le raccourci t’amène aux lices au jour 7, avec des pièces.', 'Parle à maître Corvin, achète une compétence à condition (Contre-pied, Bascule, Détonation…), place-la avec K.', 'Puis défie quelqu’un sur place et surveille la barre du bas.'],
+      look: ['Sais-tu toujours combien de points tu as, et le prix de chaque compétence ?', 'Un appui refusé : comprends-tu pourquoi ?', 'Le coup critique : le vois-tu, le sens-tu passer ?', 'Lancer toi-même : agréable, trop d’attente, trop rapide ?', 'Plus de blessure après une défaite : est-ce devenu trop facile ?'],
+      info: 'La durée, mesurée sur un joueur simulé : environ 1 min 30 en poule, puis 3 à 4 minutes en phase finale. Dis en note si c’est trop court ou trop long.' },
+    { id: 'E5', tag: '5', title: 'Garder, parer, esquiver',
+      how: ['Dans le même combat : quand une compétence se charge chez l’adversaire (la barre sous son nom), réponds. La première de Vessa qui frappe, sa fente, arrive vers 20 secondes.', 'K garde (1 point), L esquive (2 points).', 'Garder à la toute fin de la charge, dans la bande marquée sur sa barre, c’est parer : rien ne passe.'],
+      links: [['Le premier combat', play('v2-day2-afternoon')]],
+      look: ['La bande de parade : la vois-tu à temps ?', 'Les mots au-dessus des combattants (garde, esquive, parade, et la raison d’un refus) : lisibles ?', 'Répondre ou garder ses points pour frapper : est-ce un vrai choix ?', 'Les rivaux se défendent aussi contre tes compétences : le comprends-tu ?'],
+      info: 'La difficulté est réglée pour un joueur qui répond un peu tard. Sur un joueur simulé, le tournoi est gagné 15 fois sur 100 sans jamais répondre, 23 en répondant tard, 60 en répondant à temps.' },
+    { id: 'E6', tag: '6', title: 'Six places et de nouvelles compétences',
+      how: ['Le raccourci t’amène aux lices au jour 7, avec des pièces.', 'Parle à maître Corvin : achète une super (Fend-armure, Souffle coupé, Jarret tranché, Brise-garde, Assommoir) ou une compétence à condition (Contre-pied, Bascule, Détonation…).', 'Place-la avec K (quatre techniques, une super, une ultime), puis défie quelqu’un sur place.'],
       links: [['Aux lices, jour 7', play('v2-day7-training')]],
-      look: ['La marque « ×n » sur le bouton quand c’est le bon moment : la vois-tu, la comprends-tu ?', 'Le coup placé au bon moment se sent-il plus fort ?', 'Les compétences prises aux rivaux et aux combattants de la ville : envie de les chercher ?'] },
+      look: ['Changer ses compétences : simple ?', 'R1 tenu pour la super et l’ultime, à la manette : naturel ?', 'La marque « ×n » sur un bouton quand c’est le bon moment : la comprends-tu ?', 'Les trois niveaux d’une compétence, les compétences prises en défiant les autres : envie de les chercher ?'],
+      info: 'Un rival sorti du titre propose aussi un dernier défi, une seule fois, qui t’enseigne sa super.' },
+    { id: 'E7', tag: '7', title: 'Les ultimes et les supers',
+      how: ['Ici l’ordinateur joue les deux combattants : tu regardes. La cinématique arrive en moins d’une minute.', 'J joue deux fois plus vite, Espace met en pause, R relance.'],
+      links: [['Frappe du Temple', duel('vessa', 'm_smite,d1', 46)], ['Estoc', duel('vessa', 't4,d1', 46)], ['Chute de Fer et Coup sauvage', duel('vessa', 'm_ironfall,m_wild,d1', 5)], ['Coup de grâce et Coup sauvage', duel('vessa', 'n_grace,m_wild,d1', 122)], ['Dernier sursaut et Taille du Nord', duel('orla', 'q_last,m_cleave,d1', 41)], ['Tourbillon', duel('vessa', 't3,d1', 13)], ['Fend-armure et Souffle coupé', duel('marek', 'b_rend,b_wind,t1,t2')], ['Jarret tranché', duel('orla', 'b_hobble,t1,t2,d1')], ['Brise-garde', duel('cassius', 'b_crack,t1,t2,d1')], ['Assommoir', duel('ilse', 'b_daze,t1,t2,d1')]],
+      look: ['Les mouvements : assez dynamiques ?', 'Chaque compétence se reconnaît-elle à sa façon de bouger ?', 'À la fin, les combattants reprennent-ils leur place sans saut ?', 'Les voit-on trop souvent ?'] },
+    { id: 'E8', tag: '8', title: 'Soutiens, protections et sorts',
+      how: ['Même chose : tu regardes. Chaque lien montre les compétences de son nom.'],
+      links: [['Ferveur et Cri de guerre', duel('orla', 's1,k_cry', 53)], ['Concentration', duel('orla', 'k_focus,t1', 49)], ['Remède et Fureur téméraire', duel('vessa', 'q_remedy,q_fury', 46)], ['Rafale et Second souffle', duel('vessa', 'q_flurry,n_wind', 29)], ['Les trois sorts', duel('tobin', 'q_dust,q_hex,q_palsy', 48)], ['Rempart', duel('orla', 'd1', 39)], ['Peau de fer', duel('orla', 'k_iron', 39)], ['Garde de riposte', duel('orla', 'k_parry', 39)], ['Garde d’épines', duel('orla', 'q_thorns', 39)], ['Pas de côté', duel('orla', 'n_sidestep', 39)]],
+      look: ['Chaque effet est-il lisible et différent des autres ?', 'Ce qui reste autour du combattant tant qu’une protection tient.', 'Les protections tiennent-elles trop longtemps ?', 'Les marques des sorts et des états sur l’adversaire, qui durent maintenant 15 à 20 secondes.'] },
+    { id: 'E9', tag: '9', title: 'Les attaques des sept rivaux',
+      how: ['Un combat contre chacun, à regarder.', 'Son coup à lui arrive dans la première demi-minute, sauf chez Marek et Ilse (un peu plus d’une minute).'],
+      links: [['Marek', duel('marek', '', 173)], ['Vessa', duel('vessa', '', 98)], ['Orla', duel('orla', '', 199)], ['Cassius', duel('cassius', '', 144)], ['Ilse', duel('ilse', '', 81)], ['Rhosk', duel('rhosk', '', 106)], ['Tobin', duel('tobin', '', 161)]],
+      look: ['Reconnais-tu chaque rival à ses coups ?', 'Les effets passent-ils bien devant les personnages ?', 'Il n’y a pas de son propre à ces effets : te manque-t-il ?'] },
   ] },
 
   { id: 'prep', title: 'Préparer et acheter', sub: '', fam: 'var(--voile)', items: [
-    { id: 'E9', tag: '9', title: 'L’équipement et les boutiques',
+    { id: 'E10', tag: '10', title: 'Préparer son combat',
+      how: ['Menu (Échap) : « Fiche de match ».', 'Sur les lices, observe d’abord ton adversaire à l’entraînement : maître Corvin peut ensuite estimer tes chances. Il tient un carnet après chaque combat, et tu peux t’y entraîner.'],
+      links: [['Aux lices, jour 7', play('v2-day7-training')]],
+      look: ['La fiche de match : sais-tu ce que fera l’adversaire ?', 'L’estimation et le carnet : utiles ?', 'L’entraînement, gardé pour de bon (jusqu’à +3 par caractéristique) : deviens-tu trop fort ?', 'Les trois cartes après une victoire : un vrai choix ?'] },
+    { id: 'E11', tag: '11', title: 'L’équipement et les boutiques',
       how: ['G ouvre ton équipement.', 'Sur le quai, parle à Mara et ouvre ses marchandises : il y a un côté Achat et un côté Vente.'],
       links: [['Au jour 7, avec des pièces', play('v2-day7-training')]],
       look: ['Porter, retirer, comparer, vendre : intuitif ?', 'Le panneau Achat / Vente chez Mara : est-ce bien ce que tu demandais ?', 'Les pièces chères de fin de tournoi : te font-elles envie ?', 'Gagnes-tu assez d’argent avec les petits travaux et les bourses ?'] },
-    { id: 'E10', tag: '10', title: 'Les compétences et la préparation',
-      how: ['K ouvre tes compétences.', 'Menu (Échap) : la fiche de ton prochain combat.', 'Sur les lices, maître Corvin fait répéter ton plan et tient un carnet après chaque combat.'],
-      links: [['Aux lices, jour 7', play('v2-day7-training')]],
-      look: ['Changer tes quatre compétences : sans hésiter sur la manière ?', 'La fiche de match : sais-tu ce que fera l’adversaire ?', 'La répétition et le carnet : utiles ?'],
-      info: 'Une ligne « Reprendre la main » a été ajoutée sans que tu la demandes, visible seulement si tu as laissé l’ordinateur jouer. Dis en note si tu n’en veux pas.' },
   ] },
 
   { id: 'ville', title: 'La ville et le tournoi', sub: '', fam: 'var(--ronce)', items: [
-    { id: 'E11', tag: '11', title: 'Voler, défier, les champions',
-      how: ['Dans ta partie ou par le raccourci : liste « ici » (A), vole à un étal, ou défie quelqu’un.', 'Si on te prend, tu paies ou tu affrontes son champion.'],
+    { id: 'E12', tag: '12', title: 'Voler, défier, les champions',
+      how: ['Liste « ici » (A) : vole à un étal, ou défie quelqu’un.', 'Si on te prend, tu paies ou tu affrontes son champion.'],
       links: [['Aux lices, jour 7', play('v2-day7-training')], ['La grand-place, le soir', play('v2-square-night')]],
-      look: ['Comprends-tu que le champion se bat à la place de la personne ?', 'Les mots avant et après le combat.', 'Le risque et le gain : justes ?'],
-      info: 'À savoir : un joueur simulé qui défie souvent remporte le tournoi 32 fois sur 100, contre 9 sans les cartes gagnées en défi.' },
-    { id: 'E12', tag: '12', title: 'Les quêtes de la ville',
-      how: ['Le raccourci t’amène au jour 3 avec des quêtes en cours. Ouvre le journal (J), page « En cours ».'],
-      links: [['Jour 3, les quêtes en cours', play('v2-quests-day3')]],
-      look: ['Sais-tu où aller et quoi faire ensuite ?', 'Les récompenses valent-elles le temps passé ?'],
-      info: 'Trois choses à valider en même temps : avec les quêtes, le joueur simulé atteint la demi-finale 88 fois sur 100 au lieu de 98 ; la trempe à l’acier-wyrm coûte 10 pièces, même sur une arme au dernier palier ; perdre le combat contre le chef des tricheurs te prend 15 pièces et la quête reste ouverte (c’est moi qui l’ai décidé).' },
-    { id: 'E13', tag: '13', title: 'Plus loin : les rivaux et les sabotages',
-      how: ['Premier raccourci : le jour de la demi-finale, quelqu’un a touché à ton équipement.', 'Pour saboter toi-même, dans ta partie à partir du soir du jour 4 : repère les casiers sur le parvis de jour, achète une lame fine à l’inconnu à capuche sur le quai la nuit, puis agis sur le parvis le soir.'],
+      look: ['Comprends-tu que le champion se bat à la place de la personne ?', 'Les mots avant et après le combat.', 'Le risque et le gain : justes ?', 'Les combats contre les habitants, qui ont maintenant une technique par arme : trop faciles, trop durs ?'],
+      info: 'Sans lancer aucune compétence, on ne bat un habitant qu’environ deux fois sur dix au premier jour.' },
+    { id: 'E13', tag: '13', title: 'Les quêtes et le festival',
+      how: ['Les quêtes : ouvre le journal (J), page « En cours ».', 'Le festival : le matin du jour 9, fais les services, puis attends le soir.'],
+      links: [['Jour 3, les quêtes en cours', play('v2-quests-day3')], ['Le matin du festival', play('v2-festival-day9')]],
+      look: ['Sais-tu où aller et quoi faire ensuite ?', 'Les récompenses valent-elles le temps passé ?', 'La parade : comprends-tu qui la mène et pourquoi ? La scène du soir.'],
+      info: 'Deux choses à valider en même temps : la trempe à l’acier-wyrm coûte 10 pièces, même sur une arme au dernier palier ; perdre le combat contre le chef des tricheurs te prend 15 pièces et la quête reste ouverte (c’est moi qui l’ai décidé).' },
+    { id: 'E14', tag: '14', title: 'Les rivaux et les sabotages',
+      how: ['Premier raccourci : le jour de la demi-finale, quelqu’un a touché à ton équipement. La fiche de match le dit (touche A, « Entrer dans l’arène… »).', 'Pour saboter toi-même, dans ta partie à partir du soir du jour 4 : repère les casiers sur le parvis de jour, achète une lame fine à l’inconnu à capuche sur le quai la nuit, puis agis sur le parvis le soir.'],
       links: [['La sangle coupée, jour 6', play('v2-strap-day6')]],
       look: ['Comprends-tu ce qui t’arrive et pourquoi ?', 'Les rivaux : se souviennent-ils de toi d’une façon crédible ?', 'Saboter : assez difficile, assez payant ?'],
-      info: 'Le risque d’être vu quand on sabote seul : 8 % le soir du jour 5, 32 % au jour 7, 52 % au jour 9.' },
-    { id: 'E14', tag: '14', title: 'Le festival du jour 9',
-      how: ['Le raccourci t’amène sur la grand-place le matin de la parade des lanternes. Fais les services, puis attends le soir.'],
-      links: [['Le matin du festival', play('v2-festival-day9')]],
-      look: ['Comprends-tu qui mène la parade et pourquoi ?', 'La scène du soir.'] },
+      info: 'Le risque d’être vu quand on sabote seul : environ 8 % le soir du jour 5, 32 % au jour 7, 52 % au jour 9.' },
   ] },
 
-  { id: 'confort', title: 'Manette, images et son', sub: '', fam: 'var(--astre)', items: [
-    { id: 'E15', tag: '15', title: 'Tout jouer à la manette PlayStation',
+  { id: 'confort', title: 'Style, manette, réglages et son', sub: '', fam: 'var(--astre)', items: [
+    { id: 'E15', tag: '15', title: 'Le nouveau style',
+      how: ['Ouvre le menu (Échap), l’équipement (G), les compétences (K), la liste « ici », une discussion, la pause d’un combat et une page de fin de combat.'],
+      links: [['Le premier combat', play('v2-day2-afternoon')]],
+      look: ['Les plaques, les icônes, les couleurs : plus beau, et toujours lisible ?', 'La pause, sans liste de compétences.', 'Les résumés courts après un combat, et « Détails » (C) pour tout lire.', 'Quelque chose qui cache la ville ou le combat ?'],
+      info: 'Tu l’as fait fusionner après un essai ; une partie entière dans ce style reste à jouer.' },
+    { id: 'E16', tag: '16', title: 'Tout jouer à la manette PlayStation',
       how: ['Refais un bout de ville et un combat sans toucher au clavier.'],
       links: [['Le premier combat', play('v2-day2-afternoon')]],
-      look: ['Rien ne doit se déclencher sans que tu confirmes.', 'En combat, Options ouvre la pause ; ✕ ne passe jamais le combat.', 'Aucun appui compté deux fois.', 'Le stick (zone morte, marche lente), la vibration, les symboles affichés.', 'Le son démarre-t-il au premier appui ?'] },
-    { id: 'E16', tag: '16', title: 'Le français et les réglages',
+      look: ['Rien de coûteux ne se déclenche sans que tu confirmes.', 'En combat, Options ouvre la pause ; ✕ esquive et ne passe jamais le combat.', 'La croix, R1 tenu, ○ et L2 : les compétences et les réponses tombent-elles bien sous les doigts ?', 'Aucun appui compté deux fois ; le stick, la vibration, les symboles affichés.', 'Le son démarre-t-il au premier appui ?'] },
+    { id: 'E17', tag: '17', title: 'Le français et les réglages',
       how: ['V ouvre les réglages : change la qualité, la langue, une touche.'],
-      look: ['Une phrase fausse, bizarre ou coupée (note-la telle quelle).', 'Changer une touche : simple ?', 'La qualité et le plein écran.'] },
-    { id: 'E17', tag: '17', title: 'Les places et l’ambiance',
-      how: ['Fais le tour des trois places à des heures différentes.'],
-      links: [['Le parvis à midi', play('v2-forecourt-midday')], ['Les lices à midi', play('v2-training-midday')], ['La grand-place le soir', play('v2-square-night')]],
-      look: ['Les décors : y a-t-il un endroit qui fait vide ou plat ?', 'La foule dans les gradins pendant un combat.', 'Le son au changement de page : une coupure gênante ?'] },
+      look: ['Une phrase fausse, bizarre ou coupée (note-la telle quelle).', 'Changer une touche : simple ?', 'La qualité et le plein écran.', 'Le son au changement de page : une coupure gênante ?'] },
     { id: 'E18', tag: '18', title: 'Le son sur un appareil Apple (facultatif)',
       how: ['Seulement si tu as un iPhone, un iPad ou un Mac : ouvre la page d’écoute dans Safari.'],
       links: [['La page d’écoute', 'https://claude.ai/artifact/Vz8D8hGPA8VfiVELmjBtrS']],
       look: ['La musique joue, et tourne en boucle sans trou.'] },
   ] },
 
-  { id: 'questions', title: 'Quatre questions restées sans réponse', sub: '', fam: 'var(--voile)', items: [
+  { id: 'questions', title: 'Six questions', sub: 'Restées sans réponse.', fam: 'var(--voile)', items: [
     { id: 'Q1', tag: 'effets', title: 'Les deux effets d’essai : « Couperet d’ambre » et « Rempart d’ivoire »',
       how: ['Deux effets faits en étude, qui ne sont pas dans le jeu.'],
       links: [['Couperet d’ambre', S + 'art-lab/vfx/lab.html?fx=couperet'], ['Rempart d’ivoire', S + 'art-lab/vfx/lab.html?fx=rempart']],
@@ -237,6 +244,12 @@ const GROUPS = [
     { id: 'Q4', tag: 'texte', title: 'Tu avais vu « héros » là où il fallait « hérauts ». Le vois-tu encore ?',
       rec: 'fermer la question si tu ne le revois pas pendant cet essai : le mot reste introuvable dans le jeu.',
       opts: ['Je ne le revois pas : on ferme', 'Je l’ai revu (je dis où en note)'], recIdx: 0 },
+    { id: 'Q5', tag: 'entraînement', title: 'Faut-il que l’entraînement t’apprenne aussi à parer ?',
+      rec: 'oui : donner à maître Corvin une compétence qui frappe. La parade est le geste le plus difficile à découvrir, et l’entraînement est fait pour cela. L’adversaire d’entraînement en sera un peu changé.',
+      opts: ['Oui, ajoute-la', 'Non, la leçon au premier vrai combat me va'], recIdx: 0 },
+    { id: 'Q6', tag: 'parade', title: 'Après avoir combattu : veux-tu une aide pour parer ?',
+      rec: 'à toi de juger à l’essai, comme tu l’avais choisi. Aujourd’hui il n’y a aucune aide : la bande sur la barre de l’adversaire, et 0,4 seconde.',
+      opts: ['Pas d’aide, la fenêtre me va', 'Une aide (en note ce qui coince)'], recIdx: -1 },
   ] },
 
   { id: 'fin', title: 'Au bout de l’essai', sub: 'À répondre en dernier.', fam: 'var(--cendre)', items: [
