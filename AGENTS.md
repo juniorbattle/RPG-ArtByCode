@@ -667,6 +667,10 @@ cost, reproducibility and operator approval — not procedural purity.
   Local application / tool files, agent wiring with machine paths, secrets and temp files are never committed (`.gitignore`).
 - The workspace is `art-lab/` (see `art-lab/README.md`, `art-lab/characters/README.md`). Whether Aseprite and its agent
   integration have been validated is recorded in `JOURNAL.md` (latest pass) and by `npm run art:doctor`, not here.
+- **Customising Ren** (the operator's sheet https://claude.ai/artifact/3jFrUdKQM8KTep5PqcxF3t, eight of eight at the recommendation, journal Passes PR5 /
+  PR6): **an appearance choice is purely visual** (V1 « Oui, purement visuel »: it changes no rule; the weapon seen follows the equipment). Decided and not built,
+  after the reception trial, one session each: the colours (PR3's leftovers cleaned first) with a short versioned appearance code, the ten blades drawn by code in the
+  duel only, then a bounded haircut trial. No second body in V1; online play stays a V1 non-goal (project contract § 15).
 
 ## Image generation (operator rule, 2026-10-19)
 The operator's decision, word for word: « Oui : fais créer l'outil de génération d'images par la séance du héros, avec un plafond de 5 $ par
