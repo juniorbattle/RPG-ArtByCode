@@ -1825,6 +1825,57 @@ fusionne ». Les Passes HD1 à HD3 entrent dans `main` par avance rapide ; la br
 
 **Non vérifié.** Il n'a pas dit avoir joué un combat entier ni une partie dans cette version ; une vraie manette ; le tactile.
 
+## Passe PR5 — Personnaliser Ren : atelier de conception, ce qui a changé depuis le 8 novembre mesuré, une fiche de huit cartes ; rien de construit (2026-12-25)
+
+**Demande** (séance de coordination), sur la phrase de l'opérateur du 2026-12-24, mot pour mot : « Un autre chantier sera peut etre de
+personnaliser notre heros un peu comme le projet RPGCardsLocal ... sauf que la particularite avec notre projet est que notre heros est
+utilise et possede des mouvements/animations en combat mais je pense la personnalisation est essentiel surtout si par la suite je propose
+du online avec d'autres joueurs et etc/// ». Atelier seulement : aucun code du jeu, aucune image générée. Branche
+`claude/beautiful-lamarr-80ab1a`, **non fusionnée** : la relecture de la fiche par l'opérateur d'abord.
+
+### Mesures (script jetable du brouillon de séance, non commité)
+- **[OK] L'arme équipée peut se voir en duel sans aucune image.** Les lignes de lame épinglées (`BLADES`, `hero-x3-combat.rig.mjs`) portent
+  les trois couleurs de la lame sur **97 à 100 %** de leur longueur dans les **39 images**, images dérivées (souffle, encaissement) comprises ;
+  le corps ne la cache que sur 3 % au plus (`blade2` ne dessine que sur le vide ou le neutre : la main reste devant). Essai : retirer ces
+  couleurs dans un couloir de 5 texels le long de la ligne et dessiner une autre lame sur les seuls texels libres donne cinq variantes propres
+  sur six poses, sans remplissage du corps. **Corrige PR1** (« 39 images par arme ») pour les dix armes du catalogue, toutes des lames. Un
+  choix de **type** d'arme (hache, lance) reste un atelier de règles.
+- **[KO] La longueur** : allonger la lame de 10 % la sort de la case ou la passe sous le sol dans **18 images sur 39** (20 à 25 %, 22 à 40 %).
+  Les armes se distinguent par la largeur, la courbe et la couleur.
+- En ville, Ren ne porte pas d'arme (la figure de la page d'équipement vient de la feuille de ville). Une armure visible redessine le corps :
+  le coût d'une silhouette.
+- **[OK] Les couleurs** : masques approuvés de PR4 et rampes des habitants (`variants.json` : 4 peaux, 5 cheveux), cinq mélanges rendus
+  proprement, 0 image. La rampe hâlée de Ren est celle des habitants. Peau et cheveux foncés ensemble se lisent moins bien à petite taille.
+- **Une coupe** : 99 images (60 en ville, 39 en duel). Voie neuve **non essayée** : ne dessiner que des têtes et les poser sur le corps
+  existant (les rectangles de tête des 99 images sont notés depuis PR3).
+- **Le genre du joueur est tranché depuis le 11/11** (AU-14 « Ren au masculin, les tournures neutres de TF1 gardées », Passe AU2) : la
+  demande le disait encore à trancher. Seule une silhouette féminine le rouvrirait (« Vous êtes le champion », « votre champion », « Mara vous
+  a pris en amitié »).
+- **En ligne** : multijoueur non-objectif V1 (contrat projet § 15), donc A3. Rien de conçu. Pour voyager plus tard : un code court de choix
+  purement visuels (peau, cheveux, cape, puis yeux, coupe, silhouette), un nom, un numéro de version ; aucune image échangée ; l'arme vue
+  suit l'équipement.
+- **RPGCards** (lecture seule : `src/ville/apparence.ts` et ce qu'il cite ; aucun `.env*` lu ; rien copié), la méthode : l'apparence est un
+  code court porté par l'identifiant du personnage, une seule écriture par apparence, l'apparence d'origine ne repeint rien ; deux
+  silhouettes nommées « Silhouette » ; une coupe est une feuille à part, les visages redessinés sur chaque feuille ; des tons clés réservés,
+  peints à la génération, se recolorent sans masque ; leurs feuilles ont 15 cases contre 99 images pour Ren.
+
+### La fiche
+- https://claude.ai/artifact/3jFrUdKQM8KTep5PqcxF3t (`briefs/fiche-perso-heros.html`, ses deux images dans `briefs/fiche-perso-heros/`),
+  privée, huit cartes : R1 les dix réponses du 8 novembre, E1 les couleurs, E2 l'arme visible, E3 une coupe d'essai, E4 un deuxième corps,
+  V1 purement visuel, O1 le jeu en ligne, T1 quand. Collection `decisions` relue vide après la création.
+- Les dix réponses du 8 novembre, relues dans la base de l'ancienne fiche (https://claude.ai/artifact/JjQFRHBVUx6qg993hh9E8E), sont
+  celles de la Passe PR2.
+- Ses images sont des maquettes faites par code à partir des feuilles approuvées : rien n'entre dans le jeu.
+
+### Non vérifié
+- Aucune maquette vue dans l'arène ni à la lumière du jeu ; les formes d'armes sont des brouillons ; la voie « têtes seules » ; aucun test
+  lancé (aucun fichier de `src/`, `tests/` ni `tools/` touché).
+
+### Pensée
+- Un coût écrit à une date vaut pour le code de cette date : « 39 images par arme » tombait avec des lames redessinées et épinglées par le
+  rig, et des armes dessinées par code (PN1).
+- Une question transmise « à trancher » peut avoir été tranchée par une fiche plus tardive : la chercher au journal avant de la reposer.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1869,6 +1920,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
+- **La personnalisation de Ren** (PR5) : sa fiche https://claude.ai/artifact/3jFrUdKQM8KTep5PqcxF3t, huit cartes, à relire ; rien de construit, la
+  branche `claude/beautiful-lamarr-80ab1a` n'est pas fusionnée.
 - **Les habitants** (HB2, construit) : à juger à l'essai ; un joueur qui ne lance rien perd souvent contre eux (22 % de victoires au jour 1).
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
