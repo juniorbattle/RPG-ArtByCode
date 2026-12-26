@@ -133,7 +133,10 @@ export const AUTO_RULES = {
    *  (× 10 / End), a guard (× guardMul), a ward, a load, the striker's gear; `decay` per second; stunned 10 s, the damage taken × 1.4 (« x1,4 durant 10s
    *  pour chacun »). Since the operator's BL1-9 « Garde ×0,5, 0,3/s, rupture à 14 (décision A3 : change le nombre de RY-3) » (13/11/2026, journal Passe BL1):
    *  a guarded blow half a blow (DB9's ×2 made against the player who held the guard in the three-button duel), the decay 0.3 a second (0.16 before), 14 blows
-   *  by default (22.5 before) so that a fighter still takes about 30 blows before its first break, as before; guarding and dodging keep one from the break */
+   *  by default (22.5 before) so that a fighter still takes about 30 blows before its first break, as before; guarding and dodging keep one from the break.
+   *  `decay` is the loss at Endurance 10 and goes × 10 / the fighter's Endurance as a blow's fill does (`autoGaugeDecay`): the same share of a blow a second for everyone
+   *  (the operator's « Oui, les deux » of 26/12/2026, a decision A3 that changes BL1-9's « 0,3/s », journal Passe JR2). At 0.3 for all, the Endurance counted twice, a blow
+   *  filling less and the gauge emptying as fast: a finalist, at an Endurance of thirty, was broken in one bout in four */
   gauge: { max: 70, blows: 14, decay: 0.3, guardMul: 0.5 },
   /** the clash (the operator's BL1-8 « Oui, comme recommandé (au lot 1) », 13/11/2026, journal Passe BL1): two blows that leave within `w` s of each other.
    *  Two of the same weight (two base attacks, or two skills) clash: no damage, nothing to the gauges, both actions spent (a skill's use with
@@ -296,6 +299,10 @@ export function autoGaugeHit(a: Pick<AutoAction, 'kind' | 'gauge'>, share: numbe
   return (R.gauge.max / R.gauge.blows) * (a.gauge ?? 0) * (a.kind === 'light' ? 1 : share) * (10 / Math.max(1, end));
 }
 
+/** what a fighter's gauge loses a second: `decay` at Endurance 10, × 10 / its own Endurance, as a blow's fill (journal Passe JR2). Its own, not the one a Winding Blow lowers
+ *  for a time: that one makes the gauge fill faster, never empty faster */
+export function autoGaugeDecay(end: number, R: Pick<AutoRules, 'gauge'> = AUTO_RULES): number { return R.gauge.decay * (10 / Math.max(1, end)); }
+
 /** the winner by the K.O., or on the health shares past `maxT` (the first fighter on a tie) */
 export const autoWinner = (r: Pick<AutoResult, 'winner' | 'hp' | 'maxHp'>): 0 | 1 => r.winner ?? (r.hp[0] / r.maxHp[0] >= r.hp[1] / r.maxHp[1] ? 0 : 1);
 
@@ -393,7 +400,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   const speed = (f: AutoSide): number => autoPace(f.x, R);
   let t = 0, over = false, winner: 0 | 1 | null = null, finisher: AutoResult['finisher'] = null, leadChanges = 0, lastLead = 0;
   const T = (): number => +t.toFixed(2);
-  const gaugeNow = (f: AutoSide): number => (f.broken ? R.gauge.max : Math.max(0, f.g - R.gauge.decay * (t - f.gT)));
+  const gaugeNow = (f: AutoSide): number => (f.broken ? R.gauge.max : Math.max(0, f.g - autoGaugeDecay(f.x.end, R) * (t - f.gT)));
   const settle = (f: AutoSide): void => {
     if (f.broken && t >= f.stunEnd) { f.broken = false; f.g = 0; f.gT = f.stunEnd; }
     f.g = gaugeNow(f); f.gT = t;

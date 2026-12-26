@@ -378,7 +378,7 @@ comprises) »). Quatre états :
 | Normal | rien | garde et esquive possibles | — |
 | En charge | elle charge autre chose qu'une attaque simple | ni garde ni esquive ; punie ×1,7 par une frappe rapide | la charge |
 | Ouvert (faille) | esquive manquée de l'attaquant 2,5 s ; ouverture 4 s ; interruption 6 s ; parade 6 s | ni garde ni esquive ; coups ×1,25 ; l'ultime ×2 | 2,5 à 6 s |
-| Rompu | jauge de rupture à 70 (quatorze coups) | ni garde ni esquive ; coups ×1,4 ; l'ultime ×2 ; la cible est étourdie | 10 s |
+| Rompu | jauge de rupture à 70 (quatorze coups ; elle baisse de 0,3 × 10 / Endurance par seconde, § 17.19) | ni garde ni esquive ; coups ×1,4 ; l'ultime ×2 ; la cible est étourdie | 10 s |
 
 Règles d'empilement (fermées, U-17) : deux ouvertures ne s'additionnent pas, la plus longue l'emporte ; la rupture englobe une ouverture ; un état subi (figé, plus
 de garde, plus d'esquive, Défense −50 %) est indépendant et se cumule avec la faille ; au plus 40 % de la vie par action (CO-5).
@@ -1175,3 +1175,14 @@ RB-2 « A · Un joueur qui réagit tard » ; RB-3 « A · Baisser la vie de tous
 
 Construit : ET-1 à ET-3, PQ-12 avec BN-7 et L3-9 (§ 17.17), le retrait de la blessure (BL-1, BL-3), `hpScale` 2,5, la course calée une fois sur un planificateur à la main tardive
 (`src/combat/hands.ts`), la même main dans la répétition de maître Corvin, l'entraînement à × 1,27. Mesures sur les graines 101 à 200 : journal Passe CC26.
+
+### 17.19 La jauge de rupture égale pour tous et le Corvin de l'entraînement (26/12/2026, journal Passes JR1 et JR2)
+
+Son premier constat d'essai (JR1) : le héros rompt, l'adversaire presque jamais, et ses compétences sont arrêtées. Deux corrections proposées avec leurs mesures ; sa réponse, mot pour
+mot : « Oui, les deux ». La première est une **décision A3** : elle change le « 0,3/s » de BL1-9.
+
+- **La décrue** : 0,3 point par seconde à Endurance 10, × 10 / l'Endurance du combattant (`autoGaugeDecay`), comme le remplissage : chacun perd la même part d'un coup par seconde. L'Endurance ne
+  compte plus deux fois. Souffle coupé (Endurance abaissée) remplit plus vite la jauge et ne la vide pas plus vite.
+- **La course recalée** (PB-3 et RB-2 inchangés) : tableau ×1,313, finale ×1,639.
+- **L'entraînement** : `TRAIN_STRENGTH` et `TRAIN_REACT` (`src/ui/trainingBout.ts`) en place du facteur unique ×1,27.
+- Les mesures : journal Passe JR2.

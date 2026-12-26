@@ -1989,6 +1989,49 @@ français (`training-flow offer`, tout vert). Un combat en ville garde « son ch
 bon moment) alors que les PV et l'Attaque n'allongent que le combat. Et un taux de victoire juste (51 %) ne disait rien de la rupture : le banc doit
 compter les ruptures des deux côtés et la part des compétences arrêtées.
 
+## Passe JR2 — La jauge de rupture égale pour tous, le nouveau Corvin de l'entraînement, la course recalée (2026-12-26)
+
+Sa réponse aux deux corrections de la Passe JR1, mot pour mot : « Oui, les deux ». La première est une **décision A3** (elle change le « 0,3/s » de BL1-9,
+« Garde ×0,5, 0,3/s, rupture à 14 » ; le reste de BL1-9 ne bouge pas). Branche `rupture-egale`, fusionnée dans `main`.
+
+**Construit** [OK]
+
+- **La décrue** (`autoGaugeDecay`, `src/combat/auto.ts`) : 0,3 point par seconde à Endurance 10, × 10 / l'Endurance du combattant, comme le remplissage. C'est son Endurance propre : Souffle
+  coupé, qui l'abaisse un temps, remplit plus vite la jauge et ne la vide pas plus vite. Lue par le duel, la carte de l'arène, la marque « ×n » du Point de bascule et les leçons de
+  l'entraînement (`autoView.ts`, `trainingBout.ts`).
+- **Corvin à l'entraînement** : `TRAIN_STRENGTH` (PV ×2, Attaque ×2, Vivacité ×1,1, la Défense et l'Endurance de Ren) et `TRAIN_REACT` (garde 20 %, esquive 5 % des compétences, payées en PA comme un
+  rival) en place de `TRAIN_MIRROR` = 1,27 et de la garde automatique doublée. Les habitants en ville gardent la leur.
+- **Les textes**, dans les deux langues : la leçon de la jauge (« plus lentement aussi avec une Endurance élevée »), l'offre et la fiche de l'entraînement (« plus de PV et des coups plus forts que les
+  vôtres », au lieu de « un peu plus fort que vous » : la fiche montre des PV et une Attaque doublés).
+
+**La course recalée une fois** (PB-3 et RB-2 inchangés : le planificateur à la main tardive à 50 %) [OK] : `tools/auto-rivals.mjs fit --hands=late` ; poule vessa 0,892, tobin 1,86, cassius 1,171, orla 0,906, ilse 1,266,
+marek 1,098, rhosk 1,69 (0,906 / 1,886 / 1,184 / 0,906 / 1,266 / 1,093 / 1,662) ; tableau 1,293 → 1,313, finale 1,602 → 1,639. Un premier calage sur 200 parties donnait presque les mêmes nombres mais une finale à
+38 % sur 48 finales tenues à part : refait sur 500 parties (graines 1 à 100 et 301 à 700, 249 finales), même résultat ; c'étaient les graines 101 à 200 qui étaient dures.
+
+| Tenu à part, graines 101 à 300 | titres sans réagir / tard / à l'heure | demi et finale, main tardive | durées, main tardive |
+|---|---|---|---|
+| planificateur | 13 / 24 / 54 % | 52 et 47 % | 89 / 187 / 223 s |
+| référence | 15 / 33 / 65 % | 63 et 53 % | 89 / 189 / 216 s |
+| curieux | 16 / 21 / 47 % | 47 et 51 % | 96 / 184 / 231 s |
+
+(Passe CC26, graines 101 à 200 : 15 / 23 / 60, 22 / 36 / 53, 17 / 28 / 50 %.)
+
+**Les ruptures sur les combats du planificateur** (graines 101 à 180, quatre duels chacun, main tardive) [OK] : le rival est rompu dans 98 % des combats de poule, 98 % du tableau (74 avant), 98 % des finales (23 avant),
+97 % des combats contre Rhosk à partir du jour 6 (9 avant), environ une fois par combat (0,97 à 1,03) ; Ren 0,49 / 0,83 / 0,58. 28 à 30 % de ses coups de compétence sont arrêtés, partout.
+
+**L'entraînement** (`tools/training-lab.mjs`, qui compte maintenant les ruptures et les compétences arrêtées ; cinq parties de 120 duels) [OK] : Ren gagne 69 à 78 % (51 avant), 138 à 150 s, rompt 1,1 à 1,3 fois et
+Corvin 1,0 (1,8 et 0,01 avant) ; 21 à 22 % de ses coups de compétence arrêtés (68 avant) ; la graine choisie atteint les douze leçons dans les cinq parties.
+
+**Contrôlé sans changement** [OK] : la valeur d'un point de chaque statistique (`viv-lab iso`, +3 points, jours 4, 6 et 10) : l'Endurance rapporte +5,2 / +13,6 / +9,5 points de victoires (3,8 / 15,7 / 5,2 avant), dans le rang
+des autres, la Vivacité toujours devant ; les habitants (`npc-lab`) : 89 % de victoires au jour 1 à la main tardive, 41 % de vie restante (92 et 41 à la Passe HB2).
+
+**Preuves** : 1 221 tests sur 1 221 (deux nouveaux : la décrue contre un oracle écrit de la décision, les ruptures et les compétences arrêtées de l'entraînement ; trois tests épinglés relus sur les nouvelles
+graines) ; types, build et `art:validate` à 0 ; `gauge-proof` (Marek, Vessa, Orla et les cas au sabre : la barre de l'écran suit le script à chaque image, écart d'un point au plus) ; dans le navigateur en français, muet :
+`training-flow offer` (l'offre, la fiche, le combat, le retour ; les deux textes vus sur les captures), `play-flow win` et `react-proof`, tout vert. Son dossier de jeu n'est pas touché. Non jugé : le ressenti à la manette, à son essai.
+
+**Pensée.** Une règle « égale pour tous » en points ne l'est pas en effet dès qu'une statistique change l'échelle : 0,3 point par seconde valait 6 % d'un coup pour Ren et 18 % pour un finaliste. Écrire ces
+règles en parts de coup. Et cinquante finales ne suffisent pas pour juger un calage (± 7 points) : compter les finales, pas les parties.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2033,8 +2076,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
-- **La jauge de rupture** (Passe JR1, son premier constat d'essai) : à lui de dire oui à la décrue en coups (A3, change le « 0,3/s » de BL1-9 ; course à
-  recaler) et au nouveau Corvin de l'entraînement (même Endurance et même Défense que Ren, la réponse d'un rival en place de la garde automatique).
+- **La jauge de rupture et le Corvin de l'entraînement** (Passes JR1 et JR2, « Oui, les deux ») : construits ; à son essai de dire si les ruptures et les gardes lui vont, à
+  l'entraînement puis à partir du jour 6.
 - **Les habitants** (HB2, construit) : à juger à l'essai ; un joueur qui ne lance rien perd souvent contre eux (22 % de victoires au jour 1).
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).

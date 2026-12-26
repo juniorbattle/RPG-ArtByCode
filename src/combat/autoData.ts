@@ -649,11 +649,13 @@ export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; br
  *  cassius 1.027, orla 0.78, ilse 0.818, marek 0.74, rhosk 1.188, the bracket's 1.535 and the final's 1.836 (1.31 and 1.717 before); held out, seeds 101 to 200: the planner 22 % of titles, 54 % in
  *  the semi-final, 41 % in the final, 90 / 192 / 226 s; the reference 22 % (89 / 192 / 213 s); the curious player 48 %. Then once more with the rivals' reactions (PQ-12, BN-7), the states'
  *  lengths and chances, the weapons and the health × 2.5 (the catch-up lot, journal Passe CC26), and for the first time against a player who reacts: the operator's RB-2 « A · Un joueur qui réagit tard » (the
- *  modelled hand `late`, src/combat/hands.ts; PB-3 unchanged, `tools/auto-rivals.mjs fit --hands=late`): the planner's semi-final 51 %, final 48 %, titles 25 %, 92 / 188 / 242 s on the games of the fit */
+ *  modelled hand `late`, src/combat/hands.ts; PB-3 unchanged, `tools/auto-rivals.mjs fit --hands=late`): the planner's semi-final 51 %, final 48 %, titles 25 %, 92 / 188 / 242 s on the games of the fit. Then once more with the gauge that
+ *  empties × 10 / its fighter's Endurance (the operator's « Oui, les deux », journal Passe JR2: the rivals of the bracket and the final broken once a bout like the pool's, 98 bouts in 100 against 74 and 23),
+ *  same player, on 500 games (seeds 1 to 100 and 301 to 700): the bracket 1.293 to 1.313, the final 1.602 to 1.639; held out, seeds 101 to 300: the planner's semi-final 52 %, final 47 %, titles 24 %, 89 / 187 / 223 s */
 export const AUTO_RACE = {
-  norm: { vessa: 0.906, tobin: 1.886, cassius: 1.184, orla: 0.906, ilse: 1.266, marek: 1.093, rhosk: 1.662 } as Record<string, number>,
+  norm: { vessa: 0.892, tobin: 1.86, cassius: 1.171, orla: 0.906, ilse: 1.266, marek: 1.098, rhosk: 1.69 } as Record<string, number>,
   pool: [1, 1.075, 1.15] as readonly number[],
-  stage: { 1: 1.293, 2: 1.602 } as Record<1 | 2, number>,
+  stage: { 1: 1.313, 2: 1.639 } as Record<1 | 2, number>,
   prepFrom: 20, prepPer: 25,
 };
 /** a bout's round of the pool by its day: day 2 the first, day 4 the second, day 5 the third (a challenge of the pool by its day) */

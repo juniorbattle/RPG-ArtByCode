@@ -19,7 +19,7 @@ const SECS = +opt('secs', 240), BASE = process.env.BASE_URL || 'http://127.0.0.1
 const CASES = args.filter((a) => !a.startsWith('--'));
 if (!CASES.length) CASES.push('marek', 'vessa', 'orla', 'rhosk', ...['marek', 'vessa', 'orla', 'rhosk'].map((f) => `${f}|weapon=duelist-sabre&kit=t3,k_cry,k_iron,t1`));
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
-const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--no-sandbox', '--window-size=1280,720'], defaultViewport: { width: 1280, height: 720 }, protocolTimeout: 600000 });
+const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--mute-audio', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--no-sandbox', '--window-size=1280,720'], defaultViewport: { width: 1280, height: 720 }, protocolTimeout: 600000 });
 let failed = 0, errors = 0;
 const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (!ok) failed++; };
 const cineRuns = [];
@@ -37,7 +37,7 @@ try {
     const script = await page.evaluate(() => {
       const a = window.__arena.auto, f = a.fighters;
       const acts = (x) => Object.fromEntries([x.light, x.heavy, ...x.skills].filter(Boolean).map((y) => [y.id, { hits: (y.hits ?? [1]).length, ward: y.ward?.dur ?? 0, boost: y.boost?.dur ?? 0 }]));
-      return { log: a.result.log, ids: { ren: f.ren.id, marek: f.marek.id }, acts: { ren: acts(f.ren), marek: acts(f.marek) }, end: a.end, rules: { max: a.rules.gauge.max, decay: a.rules.gauge.decay, stun: a.rules.brk.stun } };
+      return { log: a.result.log, ids: { ren: f.ren.id, marek: f.marek.id }, ends: [f.ren.end, f.marek.end], acts: { ren: acts(f.ren), marek: acts(f.marek) }, end: a.end, rules: { max: a.rules.gauge.max, decay: a.rules.gauge.decay, stun: a.rules.brk.stun } };
     });
     // the frames: the blows each tells, both bars as laid out
     const frames = await page.evaluate((secs) => {
@@ -49,7 +49,7 @@ try {
       return { out, cines, list: (A.cineList ?? []).filter((m) => m.t <= A.auto.t + 1e-6).map((m) => ({ tier: m.tier, action: m.action, t: m.t })) };
     }, SECS).then((r) => { cineRuns.push({ c, played: r.cines, list: r.list }); return r.out; });
     // the script's gauge after each line, for each seat (index 0 Ren, 1 the opponent in the trace: both gauges since the model « La Brute », journal Passe BL1), and its value at a time
-    const L = script.log, seatOf = (who) => (who === script.ids.ren ? 'ren' : 'marek'), K = { ren: 0, marek: 1 }, MAX = script.rules.max, DECAY = script.rules.decay, STUN = script.rules.stun; // the page's own rules (journal Passe SL3: the decay of RY-3)
+    const L = script.log, seatOf = (who) => (who === script.ids.ren ? 'ren' : 'marek'), K = { ren: 0, marek: 1 }, MAX = script.rules.max, DECAY = script.ends.map((end) => script.rules.decay * (10 / Math.max(1, end))), STUN = script.rules.stun; // the page's own rules (journal Passe SL3: the decay of RY-3; × 10 / each fighter's Endurance since journal Passe JR2)
     // a line's trace is written before its blow fills the target's gauge (src/combat/auto.ts): after a blow on that seat, the next line's trace with its decay undone (full
     // at its break); after any other line, its own trace
     const after = (i, k) => {
@@ -58,7 +58,7 @@ try {
       const onSeat = (e.ev === 'hit' || e.ev === 'guarded') && (k === 0) !== (e.who === script.ids.ren);
       if (!onSeat || !n) return e.s[k];
       if (n.ev === 'break' && n.s[k] >= MAX) return MAX;
-      return n.s[k] > 0 ? Math.min(MAX, n.s[k] + DECAY * (n.t - e.t)) : e.s[k];
+      return n.s[k] > 0 ? Math.min(MAX, n.s[k] + DECAY[k] * (n.t - e.t)) : e.s[k];
     };
     /** the script's gauge of a seat at time t, in percent of DB5-4's 70: full while it is stunned (10 s after its break), empty from its stun's end until the next line,
      *  else the gauge after the last line, decaying */
@@ -68,7 +68,7 @@ try {
       let stunEnd = -1; for (let j = 0; j <= i; j++) if (L[j].ev === 'break' && seatOf(L[j].who) === seat) stunEnd = L[j].t + (L[j].dur ?? STUN);
       if (t < stunEnd - 1e-9) return 100;
       if (stunEnd > L[i].t) return 0;
-      return (Math.max(0, after(i, K[seat]) - DECAY * (t - L[i].t)) / MAX) * 100;
+      return (Math.max(0, after(i, K[seat]) - DECAY[K[seat]] * (t - L[i].t)) / MAX) * 100;
     };
     // the wards and boosts under way, from the script
     const eff = []; for (const e of L) if (e.ev === 'ward' || e.ev === 'boost') { const s = seatOf(e.who), a = script.acts[s][e.act]; eff.push({ s, kind: e.ev, from: e.t, to: e.t + (a.ward || a.boost) }); }

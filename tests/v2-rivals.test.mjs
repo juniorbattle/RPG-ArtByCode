@@ -341,7 +341,8 @@ test('the curious player tells Hale of Rhosk\'s plan before the sand day, and ta
   // (the sign on seeds 9, 16, 21, 30, 37, 38 and 40 among the first 60 with the critical hit in the heavy blow's place and the race fitted again, journal Passe CC11; 7, 20, 31, 34, 37, 40, 43, 44, 50 and 53 before)
   // (the sign on seeds 26 and 49 among the first 60 with the Speed's rule of the operator's VIV-1 and the race fitted at lot L4, journal Passe CC23; 9, 16, 21, 30, 37, 38 and 40 before)
   // (the sign on seeds 24, 27, 59, 92 and 123 among the first 130 with the rivals' reactions and the race fitted again, journal Passe CC26; 26 and 49 among the first 60 before)
-  for (const seed of [24, 27]) {
+  // (the sign on seeds 5, 43, 55, 66, 83, 116, 132, 135, 137 and 138 among the first 140 with the gauge's decay × 10 / the Endurance and the race fitted again, journal Passe JR2; 24, 27, 59, 92 and 123 before)
+  for (const seed of [5, 43]) {
     const st = LAB.autoplay(seed, LAB.POLICIES.curious, 'Ren', 400, 'v2').state;
     const sign = st.log.find((e) => e.id === 'v2-rhosk-offer');
     if (!sign) continue;

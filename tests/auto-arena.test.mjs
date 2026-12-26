@@ -27,14 +27,15 @@ const duelOf = (foe, stage, seed, loadout = ['t1', 't4', 'd1', 's1'], order, wea
 const blows = (r) => r.log.filter((e) => e.ev === 'hit' || e.ev === 'guarded' || e.ev === 'dodged');
 /** a fighter's gauge just after line i of the script, from the script alone (lot 4, journal Passe LC6): a line's trace is written before its blow fills the gauge
  *  (src/combat/auto.ts), so the gauge after it is the next line's trace with its decay undone, full when the next line is that fighter's break or when it is broken;
- *  undefined when the next line finds it empty (a stun ended between them, or a decay to nothing) or there is no next line. k: 0 the first fighter, 1 the second
+ *  undefined when the next line finds it empty (a stun ended between them, or a decay to nothing) or there is no next line. k: 0 the first fighter, 1 the second; `end` its
+ *  Endurance (the decay × 10 / it, journal Passe JR2)
  *  (the trace's `s` is both gauges since the model « La Brute »: no AP, PB-1) */
-function gaugeAfter(log, i, k) {
+function gaugeAfter(log, i, k, end) {
   const R = AU.AUTO_RULES, e = log[i], n = log[i + 1];
   if (e.s[k] >= R.gauge.max) return R.gauge.max;
   if (!n) return undefined;
   if (n.ev === 'break' && n.s[k] >= R.gauge.max) return R.gauge.max;
-  return n.s[k] > 0 ? Math.min(R.gauge.max, n.s[k] + R.gauge.decay * (n.t - e.t)) : undefined;
+  return n.s[k] > 0 ? Math.min(R.gauge.max, n.s[k] + R.gauge.decay * (10 / end) * (n.t - e.t)) : undefined;
 }
 
 test('the trace changes nothing of the duel: the same script, each line with both fighters\' gauges, a blow with its target\'s gauge after it, a break with its stun', () => {
@@ -166,7 +167,7 @@ test('the replay\'s HUD: both charges on the timeline, the gauges as the script 
     rp.step(rp.D.dt / 4); rp.drain();
     const h = rp.hud(), last = !r.log[i + 1] || r.log[i + 1].t > e.t + 1e-9;
     // the gauge as the last line of that instant left it (several lines can share one instant), the line's blow in it (lot 4: no longer one line late)
-    const ga = gaugeAfter(r.log, i, 0);
+    const ga = gaugeAfter(r.log, i, 0, d.ren.end);
     if (e.s && last && Math.abs(rp.t - e.t) < 0.01 && !h.over && ga !== undefined) {
       const g = ga / AU.AUTO_RULES.gauge.max * 100, gr = h.ren.broken ? 100 : h.ren.gaugePct;
       assert.ok(Math.abs(gr - g) < 0.5 || h.ren.broken, `the gauge at ${e.t}: ${gr} for ${g}`);
@@ -204,7 +205,7 @@ test('the gauge at the blow that fills it (journal Passe LC5\'s note, fixed on t
     bl.forEach(({ e, i }, k) => byLine.set(i, imps[k]));
     for (const [i, imp] of byLine) {
       const e = r.log[i]; if (!imp || e.ev === 'dodged' || (e.hp ?? 1) <= 0) continue;
-      const kt = seat(e.who) === 'ren' ? 1 : 0, want = gaugeAfter(r.log, i, kt);
+      const kt = seat(e.who) === 'ren' ? 1 : 0, want = gaugeAfter(r.log, i, kt, (kt ? d.foe : d.ren).end);
       if (want === undefined) continue;
       // the blow's own line says it (`g`, the duel's gauge right after it), within its rounding
       assert.ok(Math.abs(e.g - want) < 0.02, `${foe} ${seed} line ${i}: the script's g ${e.g} for ${want}`);
@@ -221,7 +222,7 @@ test('the gauge at the blow that fills it (journal Passe LC5\'s note, fixed on t
     const h = new AV.AutoReplay(r, { ren: d.ren, marek: d.foe });
     for (const [i] of byLine) {
       const e = r.log[i]; if (e.ev === 'dodged' || (e.hp ?? 1) <= 0 || r.log[i + 1]?.t === e.t && r.log[i + 1]?.ev !== 'charge' && r.log[i + 1]?.ev !== 'break') continue;
-      const kt = seat(e.who) === 'ren' ? 1 : 0, want = gaugeAfter(r.log, i, kt); if (want === undefined) continue;
+      const kt = seat(e.who) === 'ren' ? 1 : 0, want = gaugeAfter(r.log, i, kt, (kt ? d.foe : d.ren).end); if (want === undefined) continue;
       h.seek(e.t);
       const g = h.hud()[seat(e.who) === 'ren' ? 'marek' : 'ren'];
       if (h.hud().over) continue;

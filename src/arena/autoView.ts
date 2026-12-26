@@ -1,4 +1,4 @@
-import { AUTO_RULES, autoDuel, autoPace, autoWhen, isBlow, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoGaugeDecay, autoPace, autoWhen, isBlow, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
 import { autoFoe, autoRaceSheet, autoRen, kitPlaceOf } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
@@ -564,7 +564,7 @@ export class AutoReplay {
   hud(): AutoHudModel {
     const g = (seat: Seat): AutoGauge => {
       const s = this.s[seat], f = s.side, c = s.charge, max = AUTO_RULES.gauge.max;
-      const gauge = s.broken && this.t < s.stunEnd ? max : Math.max(0, s.g - AUTO_RULES.gauge.decay * (this.t - s.gT));
+      const gauge = s.broken && this.t < s.stunEnd ? max : Math.max(0, s.g - autoGaugeDecay(this.fighters[seat].end) * (this.t - s.gT));
       return {
         hp: Math.max(0, Math.ceil(f.hp)), maxHp: f.maxHp, hpPct: pct(f.hp, f.maxHp), ap: f.ap, pa: s.pa, paCap: AUTO_RULES.pa.cap,
         gaugePct: pct(gauge, max), broken: s.broken && this.t < s.stunEnd, stunLeft: s.broken ? Math.max(0, s.stunEnd - this.t) : 0, stunDur: s.stunDur,
@@ -606,7 +606,7 @@ export class AutoReplay {
       at, id: a.id, defAt: s.defAt, skillAt: s.skillAt, skillRole: s.skillRole, skillPrice: s.skillPrice, wardUntil: s.ward?.until ?? 0, hp,
       // (« Tout pour le tout »: this blow takes the last point, U-53)
       dry: s.pa - (s.free ? 0 : a.price ?? 0) <= 0,
-      foe: { hp: foeHp, gauge: broken ? R.gauge.max : Math.max(0, o.g - R.gauge.decay * (now - o.gT)), broken, statesUntil: Math.max(0, ...Object.values(o.sts).map((v) => v?.until ?? 0)), slowUntil: o.slowUntil, disarmedUntil: o.disarmedUntil ?? 0 },
+      foe: { hp: foeHp, gauge: broken ? R.gauge.max : Math.max(0, o.g - autoGaugeDecay(this.fighters.marek.end) * (now - o.gT)), broken, statesUntil: Math.max(0, ...Object.values(o.sts).map((v) => v?.until ?? 0)), slowUntil: o.slowUntil, disarmedUntil: o.disarmedUntil ?? 0 },
     });
     if (!yes) return 0;
     return a.role === 'reprieve' ? R.reprieve.hi / R.reprieve.lo : (R.when as Partial<Record<string, { mul: number }>>)[a.role ?? '']?.mul ?? 0;

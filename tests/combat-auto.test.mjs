@@ -9,6 +9,7 @@
 // 3. the game: every version 2 game plays it, its bouts, challenges and off-screen bouts; today's game (`v2=0`) keeps its own duel.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import nodeFs from 'node:fs';
 import { load } from './load.mjs';
 
 const AU = await load('/src/combat/auto.ts');
@@ -296,6 +297,7 @@ test('DB5-4 (A3) with RY-3 (A3) and BL1-9 (A3): the break — a gauge of 70 brok
   const r2 = duel(fighter({ light: act({ charge: 1.25, gauge: W(70) }) }), C, 1, rules({ maxT: 20 }));
   const b2 = r2.log.find((e) => e.ev === 'break' && e.who === 'b');
   assert.equal(r2.log.filter((e) => e.who === 'b' && e.ev === 'hit' && e.t > b2.t && e.t < b2.t + 10).length, 0, 'no hit of its chain during its stun');
+  // BL1-9's 0.3 a second is the one of Endurance 10 since journal Passe JR2 (the test below)
   assert.equal(AU.AUTO_RULES.gauge.decay, 0.3);
   assert.deepEqual([AU.AUTO_RULES.gauge.max, AU.AUTO_RULES.gauge.blows, AU.AUTO_RULES.gauge.guardMul, AU.AUTO_RULES.brk.stun, AU.AUTO_RULES.brk.dmg], [70, 14, 0.5, 10, 1.4]);
   const plain = (end) => { const x = duel(fighter({ light: act({ charge: 1, gauge: 1 }) }), dummy({ end }), 1, rules({ gauge: { decay: 0 }, maxT: 400 })); const k = x.log.find((e) => e.ev === 'break'); return blows(x).filter((e) => e.t <= k.t).length; };
@@ -304,6 +306,22 @@ test('DB5-4 (A3) with RY-3 (A3) and BL1-9 (A3): the break — a gauge of 70 brok
   // a traced blow carries its target's gauge right after it (the arena reads it)
   const tr = duel(fighter({ light: act({ gauge: 1 }) }), dummy(), 1, rules({ maxT: 5 }), { trace: true }), h = tr.log.find((e) => e.ev === 'hit');
   assert.ok(near(h.g, (70 / 14), 0.006) && h.s.length === 2);
+});
+
+test('JR2 (A3, the operator\'s « Oui, les deux » of 26/12/2026): the gauge empties × 10 / its fighter\'s Endurance, as it fills — a blow a second takes the same time to wear off whatever the Endurance; a Winding Blow never empties a gauge faster', () => {
+  assert.deepEqual([5, 10, 20, 30].map((e) => +AU.autoGaugeDecay(e).toFixed(4)), [0.6, 0.3, 0.15, 0.1]);
+  // a blow worth two (10 points at Endurance 10) every 4 s and more: what each leaves on the gauge, against the rule written out
+  for (const end of [10, 20, 30]) {
+    const r = duel(fighter({ light: act({ charge: 4, gauge: 2 }) }), dummy({ end }), 1, rules({ gauge: { decay: 0.3 }, start: 0, maxT: 30 }), { trace: true });
+    const hits = r.log.filter((e) => e.ev === 'hit' && e.who === 'a'); let g = 0, last = null;
+    assert.ok(hits.length > 4, `${hits.length} blows`);
+    for (const h of hits) { if (last) g = Math.max(0, g - 0.3 * (10 / end) * (h.t - last.t)); g += 2 * (70 / 14) * (10 / end); assert.ok(near(h.g, g, 0.03), `Endurance ${end}, at ${h.t}: ${h.g} for ${g}`); last = h; }
+    // the share of a blow that wears off between two is the same for all: 0.3 × 4 s of 10 points
+    const share = 1 - (hits[1].g - hits[0].g) / hits[0].g;
+    assert.ok(near(share, 0.12, 0.01), `Endurance ${end}: ${share} of a blow worn off in 4 s`);
+  }
+  // its own Endurance, never the one a mark lowers for a time (read in the source: `f.x.end`)
+  assert.match(nodeFs.readFileSync(new URL('../src/combat/auto.ts', import.meta.url), 'utf8'), /f\.g - autoGaugeDecay\(f\.x\.end, R\) \* \(t - f\.gT\)/);
 });
 
 test('BL1-8: the clash — two blows leaving within 0.3 s of each other: two of the same weight meet (no damage, nothing to the gauges, both spent, each back after 0.4 s + 0.6 s × its own draw); a skill or a heavy blow against a light attack goes through, the light attack lost', () => {

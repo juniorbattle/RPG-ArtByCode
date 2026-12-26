@@ -1,7 +1,7 @@
 import type { GameState } from '../simulation/state';
 import { trained } from '../simulation/v2';
 import { autoFightersFor } from '../combat/autoMatch';
-import { AUTO_RULES, autoDuel, isBlow, type AutoCommand, type AutoFighter, type AutoResult } from '../combat/auto';
+import { AUTO_RULES, autoDuel, autoGaugeDecay, isBlow, type AutoCommand, type AutoFighter, type AutoResult } from '../combat/auto';
 import { GAUGE_SHARE, SPEED_AT, type LessonId } from './duelTutorial';
 import { hashString, mix32 } from '../core/rng';
 
@@ -14,12 +14,15 @@ import { hashString, mix32 } from '../core/rng';
 
 /** the fighter the player trains against (EN-1) */
 export const TRAIN_FOE = 'corvin';
-/** a pupil's strength, whatever the player's own: Master Corvin's five numbers are Ren's own × this (his kit and weapon are his), so the bout is the same sort of bout for a
- *  game at its start and for one late (measured by tools/training-lab.mjs: Ren by the plan wins about half of them at the start, 92 % and more with a 1.5 times stronger sheet; about
- *  two minutes), never a mannequin and never a bout the plan cannot lose. 1.2 under the former rules (46 to 58 %); 1.1 since the action points (journal Passe CC10: at 1.2 the plan won
- *  8 to 14 %, at 1.1 38 to 53 %, 145 s); 1.24 since the critical hit took the heavy blow's place (journal Passe CC11: at 1.1 the plan won 98 %, at 1.2 58 to 68 %, at 1.24 33 to 63 %, 165 to 178 s, at 1.3 15 to 25 %); 1.27 since the rivals react (journal Passe CC26: at 1.24 the plan won 58 to 76 %, at 1.27 44 to 55 %,
- *  at 1.29 38 to 48 %, 170 to 182 s) */
-export const TRAIN_MIRROR = 1.27;
+/** Master Corvin's strength, whatever the player's own: his numbers are Ren's own × these (his kit and weapon are his), so the bout is the same sort of bout for a game at its start and
+ *  for one late, never a mannequin and never a bout the plan cannot lose (tools/training-lab.mjs). The operator's « Oui, les deux » of 26/12/2026, after his first remark of his trial
+ *  (« le heros tombe trop facilement en rupture ou le contraire il est plus dur pour le rival/adversaire de tomber en rupture [...] les super et competences offesnsive se font souvent
+ *  garder/esquiver »), journal Passes JR1 / JR2: Ren's Endurance and Defence, so that both break as easily and his guard is no better than Ren's; what makes him strong is his health and
+ *  his arm. It replaces one factor on the five (1.27 at the last), under which Ren was broken 1.8 times a bout and Corvin once in a hundred, 68 % of Ren's skill blows guarded or dodged */
+export const TRAIN_STRENGTH = { hp: 2, atk: 2, def: 1, end: 1, viv: 1.1 } as const;
+/** what he answers of Ren's skills, paid in action points like a rival's (PQ-12's rule, src/combat/auto.ts `AutoStyle.react`), in place of the guard by chance, twice as likely against
+ *  a skill, that the townsfolk's templates keep: enough for the lesson of the guard and the dodge, few enough for the player to see what his skills do */
+export const TRAIN_REACT = { guard: 0.2, dodge: 0.05 } as const;
 
 /** Ren and Master Corvin as the training builds them from a game's state, now (the kit, the order, the gear and the stats the player has; what is set on the training's sheet is
  *  never kept: the state given is the page's copy). The training is played by hand whatever the kit's mode says; `hand: false` is the plan's duel, the measure of Corvin's
@@ -28,7 +31,7 @@ export function trainingFighters(s: GameState, o: { hand?: boolean } = {}): { re
   const f = autoFightersFor(s, TRAIN_FOE, 0, 0, {});
   // on the lists Master Corvin keeps to his protection: the blow of his weapon is for a fight in town (journal Passe HB2)
   const keep = f.foe.skills.map((a) => !!a.ward);
-  const k = TRAIN_MIRROR, foe: AutoFighter = { ...f.foe, skills: f.foe.skills.filter((_, i) => keep[i]), ...(f.foe.tactic ? { tactic: f.foe.tactic.filter((_, i) => keep[i]) } : {}), hp: f.ren.hp * k, atk: f.ren.atk * k, def: f.ren.def * k, end: f.ren.end * k, viv: f.ren.viv * k };
+  const k = TRAIN_STRENGTH, foe: AutoFighter = { ...f.foe, skills: f.foe.skills.filter((_, i) => keep[i]), ...(f.foe.tactic ? { tactic: f.foe.tactic.filter((_, i) => keep[i]) } : {}), hp: f.ren.hp * k.hp, atk: f.ren.atk * k.atk, def: f.ren.def * k.def, end: f.ren.end * k.end, viv: f.ren.viv * k.viv, style: { ...(f.foe.style ?? { dodge: 1, guard: 1 }), react: { ...TRAIN_REACT } } };
   const ren: AutoFighter = { ...f.ren, hand: o.hand ?? true };
   return { ren, foe };
 }
@@ -47,7 +50,7 @@ export function lessonsInScript(r: AutoResult, ren: AutoFighter, foe: AutoFighte
     if (es[k] >= G.max) return G.max;
     if (!n) return 0;
     if (n.ev === 'break' && ns[k] >= G.max) return G.max;
-    return ns[k] > 0 ? ns[k] + G.decay * (n.t - e.t) : 0;
+    return ns[k] > 0 ? ns[k] + autoGaugeDecay((k ? foe : ren).end) * (n.t - e.t) : 0;
   };
   const put = (id: LessonId, t: number): void => { if (!(id in first)) first[id] = t; };
   const koAt = log.find((e) => e.hp !== undefined && e.hp <= 0)?.t ?? Infinity;
