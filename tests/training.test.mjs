@@ -187,6 +187,20 @@ test('the texts: every training key in both languages with the same slots, the n
   assert.match(FR['train.reminder'], /\{corvin\|cap\} vous attend/);
 });
 
+test('the training\'s advice names Master Corvin himself, never his champion, in both languages (journal Passe JR1); a fight with him in town keeps his champion', async () => {
+  const NB = await load('/src/ui/notebook.ts'), T = await load('/src/narrative/text/index.ts');
+  const inFrench = (f) => { T.useLanguage('fr', FR); try { return f(); } finally { T.useLanguage('en'); } };
+  const a = { k: 'dodged', n: 4 };
+  assert.match(NB.adviceText(a, 'corvin', 'Master Corvin'), /^Master Corvin dodged 4 of your big blows/);
+  assert.match(inFrench(() => NB.adviceText(a, 'corvin', 'maître Corvin')), /^maître Corvin a esquivé 4 de vos gros coups/);
+  assert.match(NB.adviceText(a, 'corvin'), /champion dodged 4/);
+  // the note's own lines pass the name on to its advice, and the training's result gives it to both and begins the sentence with a capital
+  assert.match(src('src/ui/notebook.ts'), /adviceText\(n\.advice, n\.foe, as\)/);
+  const pa = src('src/ui/playArena.ts');
+  assert.match(pa, /adviceHtml\(note, raw\)/);
+  assert.match(pa, /cap\(adviceText\(note\.advice, note\.foe, as\)\)/);
+});
+
 test('the guide and the documents say the training; AGENTS.md says it is built', () => {
   assert.match(EN['tut.ch.prepare.train'], /training bout/);
   const agents = src('AGENTS.md');

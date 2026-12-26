@@ -1949,6 +1949,46 @@ d'après ne touchent que des documents) ; son `.gitignore` modifié y est, non t
 **Pensée** : un raccourci « à regarder » vaut par sa graine ; toute refonte du combat le périme sans rien casser. Les vérifier contre le
 script du duel avant de redonner la page.
 
+## Passe JR1 — Son premier constat d'essai : la jauge de rupture et les compétences arrêtées, mesurées ; le nom de Corvin corrigé (2026-12-26)
+
+L'opérateur, après un combat d'entraînement perdu, mot pour mot : « fiche pas encore mais regarde un premier constat ... le heros tombe trop
+facilement en rupture ou le contraire il est plus dur pour le rival/adversaire de tomber en rupture, sa jauge baisse vite et je remarque qu'il
+parvient a faire beaucoup de garde  les super et competences offesnsive se font souvent garder/esquiver ». **Rien des règles ni des nombres du
+duel n'est changé** : le constat est mesuré, les corrections attendent sa réponse.
+
+**Mesuré (le duel du jeu, dans Node ; scripts jetables, non gardés).** [OK]
+
+- **L'entraînement contre maître Corvin : il a raison sur tout** (500 duels, Ren par le plan / par une main qui lance dès que possible) : Ren
+  rompt 1,8 / 1,7 fois par combat, Corvin 0,01 / 0,04 fois ; **68 % des coups de compétence de Ren sont arrêtés** (59 % gardés, 9 % esquivés) ; la
+  jauge de Corvin gagne 34 points par minute et en perd 17, celle de Ren en gagne 68 et en perd 15. Deux causes :
+  1. `TRAIN_MIRROR` = 1,27 sur les CINQ stats : l'Endurance, la Défense et la Vivacité s'ajoutent (moins de jauge par coup, plus de gardes, plus de
+     coups rendus). L'Endurance seule remise à celle de Ren : Corvin rompu dans 70 % des combats au lieu de 1 %.
+  2. depuis la Passe CC26 un rival répond à une compétence par la part de son style (`react`) et n'a plus la garde automatique contre elle ;
+     **les gabarits des habitants l'ont gardée** (« no rate decided »), doublée contre une compétence (`skillGuard` 2), et Corvin s'entraîne sur un tel gabarit.
+- **Les habitants en ville** : pas ce défaut (leurs stats sont basses) : 9 à 10 % des compétences arrêtées, Ren 0,02 à 0,07 rupture, eux 0,66 à 0,81.
+- **Les rivaux, sur les combats du planificateur** (main tardive ; graines 101 à 180, trois duels chacun) : la poule est en faveur de Ren (0,48 rupture
+  pour lui, 1,00 pour le rival ; 73 % de ses coups de compétence passent) ; **à partir du jour 6 l'écart s'inverse** : rival rompu dans 74 % des
+  combats du tableau, **23 % des finales, 9 % des combats contre Rhosk**. Cause : la course multiplie aussi leur Endurance (10 en poule, 20 au tableau, 31 en
+  finale, contre 10 à 13 pour Ren), et elle compte deux fois : le coup remplit moins, et la décrue (0,3 point par seconde pour tous) emporte alors la moitié
+  de ce qui entre.
+
+**Corrections essayées** (aucune dans le jeu). [?] à lui de décider :
+
+- *La décrue en coups et non en points* (0,3 × 10 / Endurance par seconde : la jauge perd la même part d'un coup pour chacun) : rival rompu dans 98 % des
+  combats du tableau et 100 % des finales, une fois par combat ; la poule et les ruptures de Ren presque inchangées (0,87 au tableau) ; la finale passe de
+  50 à 63 % de victoires, donc la course à recaler (PB-3). C'est un nombre de BL1-9 (« 0,3/s »), **une décision A3**.
+- *L'Endurance des rivaux à la racine de la course* : rompus aussi, mais 71 et 73 % de victoires : un recalage plus fort, une fiche des rivaux changée.
+- *Corvin à l'entraînement* : l'Endurance et la Défense de Ren, PV ×2, Attaque ×2, Vivacité ×1,1, et la réponse d'un rival (garde 20 %, esquive 5 %) en place
+  de la garde automatique : 67 à 69 % de victoires (51 à 55 % aujourd'hui), 149 à 162 s, 1,1 à 1,2 rupture pour Ren et 1,0 pour Corvin, **21 % des coups de compétence arrêtés**.
+
+**Corrigé** [OK] : l'écran de fin de l'entraînement nommait « le champion de maître Corvin » dans le conseil et commençait par une minuscule ; l'entraînement est
+contre maître Corvin lui-même (EN-1). `adviceText(a, foe, as?)` et `noteLines` portent le nom de l'entraînement, le résumé prend sa capitale. Vu dans le navigateur en
+français (`training-flow offer`, tout vert). Un combat en ville garde « son champion ».
+
+**Pensée.** Un adversaire « miroir × k » n'est pas neutre : l'Endurance et la Défense y retirent au joueur ses mécaniques (la rupture, la faille, l'ultime au
+bon moment) alors que les PV et l'Attaque n'allongent que le combat. Et un taux de victoire juste (51 %) ne disait rien de la rupture : le banc doit
+compter les ruptures des deux côtés et la part des compétences arrêtées.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -1993,6 +2033,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
+- **La jauge de rupture** (Passe JR1, son premier constat d'essai) : à lui de dire oui à la décrue en coups (A3, change le « 0,3/s » de BL1-9 ; course à
+  recaler) et au nouveau Corvin de l'entraînement (même Endurance et même Défense que Ren, la réponse d'un rival en place de la garde automatique).
 - **Les habitants** (HB2, construit) : à juger à l'essai ; un joueur qui ne lance rien perd souvent contre eux (22 % de victoires au jour 1).
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).

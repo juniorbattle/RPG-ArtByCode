@@ -56,7 +56,7 @@ function withDetails<O extends { root: HTMLElement }>(o: O): O {
   return o;
 }
 /** Master Corvin's one piece of advice (the note's numbers are in the details and in his notebook) */
-const adviceHtml = (note: ReturnType<typeof boutNote>): string => `<p class="pm-sub pm-lab">${esc(tx('ui.result.advice'))}</p><p class="pm-advice">${esc(adviceText(note.advice, note.foe))}</p>`;
+const adviceHtml = (note: ReturnType<typeof boutNote>, as?: string): string => `<p class="pm-sub pm-lab">${esc(tx('ui.result.advice'))}</p><p class="pm-advice">${esc(cap(adviceText(note.advice, note.foe, as)))}</p>`;
 const chip = (sign: IconName, tone: 'good' | 'bad' | '', text: string): string => `<span class="pm-chip ${tone}">${icon(sign)}${esc(text)}</span>`;
 const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
 /** the actions' names in the page's language (journal Passe RG4: the English through the table's `word`) */
@@ -295,7 +295,7 @@ async function startTraining(b: Boot, real: GameState): Promise<void> {
     const note = boutNote(app.auto?.result ?? result, ren, foe, { day: st.day, foe: TRAIN_FOE, kind: 'rehearsal' });
     (window as any).__trainingOutcome = { winner: r.winner === 'ren' ? 'player' : 'opponent' };
     const lines = noteLines(note, raw).slice(1).map((l) => `<p>${esc(l)}</p>`).join('');
-    await ready(withDetails(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p>${adviceHtml(note)}<div class="pm-more" hidden><p class="pm-sub">${tx('note.title')}</p>${lines}</div>`,
+    await ready(withDetails(overlay(`<p class="pm-big ${r.winner === 'ren' ? 'won' : 'lost'}">${tx(r.winner === 'ren' ? 'train.result.won' : 'train.result.lost')}</p><p class="pm-sub">${esc(tx('train.result.nothing', { corvin: name }))}</p>${adviceHtml(note, raw)}<div class="pm-more" hidden><p class="pm-sub">${tx('note.title')}</p>${lines}</div>`,
       [{ id: 'back', label: tx('train.result.back'), primary: true }])));
     go(b.params);
   }

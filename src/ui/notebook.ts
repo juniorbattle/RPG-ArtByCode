@@ -20,9 +20,9 @@ import { portraitUrl } from './portraits';
 /** a fighter's name, a rival's, a generic fighter's or, since journal Passe PN1, a townsperson's who fights themselves (« Openings: 1 yours, 0 for garrick » said the raw id) */
 export const fighterName = (id: string): string => RIVALS[id]?.name ?? (masterOf(id) ? championName(id) : GENERICS[id] ? word(GENERICS[id].name) : PEOPLE[id] ? word(PEOPLE[id].name) : NPC_FIGHTERS[id]?.name ?? id);
 
-/** an advice in words */
-export function adviceText(a: Advice, foe: string): string {
-  const name = fighterName(foe), skill = a.skill ? anySkillName(a.skill) : '', foeSkill = a.foeSkill ? anySkillName(a.foeSkill) : '';
+/** an advice in words (`as`: the name the opponent goes by here, as in noteLines: the training bout is against Master Corvin himself, not his champion) */
+export function adviceText(a: Advice, foe: string, as?: string): string {
+  const name = as ?? fighterName(foe), skill = a.skill ? anySkillName(a.skill) : '', foeSkill = a.foeSkill ? anySkillName(a.foeSkill) : '';
   switch (a.k) {
     case 'feint': return foeSkill ? tx('advice.feint', { skill, foe: name, foeSkill, n: a.n ?? 0, of: a.of ?? 0 }) : tx('advice.feintAny', { skill, n: a.n ?? 0, of: a.of ?? 0 });
     case 'exploit': return tx('advice.exploit', { skill, n: a.n ?? 0, of: a.of ?? 0 });
@@ -58,7 +58,7 @@ export function noteLines(n: BoutNote, as?: string): string[] {
     wasted ? tx('note.usesVoid', { used, n: wasted }) : tx('note.uses', { used }),
     // the harmful states (GE-8): what the opponent's took from Ren's health, his from theirs
     ...(n.states ? [tx('note.states', { name, a: sum(n.states.taken), b: sum(n.states.dealt) })] : []),
-    tx('note.advice', { advice: adviceText(n.advice, n.foe) }),
+    tx('note.advice', { advice: adviceText(n.advice, n.foe, as) }),
   ];
 }
 
