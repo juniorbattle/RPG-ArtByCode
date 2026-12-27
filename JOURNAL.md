@@ -2083,6 +2083,10 @@ tableau 1,313 → 1,279, finale 1,639 → 1,535.
 `v2-sand-training` : graine 4. À l'écran, en français, muet : `gauge-proof` (huit cas, 64 787 images, 0 écart de plus d'un point), `training-flow offer`, `play-flow win`, `rivals-flow sand`, `react-proof` (64 contrôles, sur deux duels où Vessa esquive et où Orla pare, le duel d’avant ne les montrant plus).
 Son dossier de jeu n'est pas touché. Non jugé : le ressenti à la manette.
 
+**Son avis, avant son essai** (27/12/2026, mot pour mot) : « en partant du principe que les rivaux ont souvent plus de pv que le joueur cela semble bon ». Le principe vérifié [OK] sur les combats du tournoi réellement joués (planificateur et
+curieux du laboratoire, graines 101 à 140, PV affichés, médianes) : le rival a **toujours** plus de PV. Vessa, jour 2 : 1 100 contre 750 (×1,5) ; Orla, jour 4 : 1 461 contre 860 à 950 (×1,5 à 1,7) ; Cassius, jour 5 : 2 112 contre 920 à 1 010
+(×2,1 à 2,3) ; à partir du jour 6 l'écart dépend surtout du rival, ×1,3 à ×4,6 ; en finale 3 145 à 5 053 contre 1 120 à 1 130 (×2,7 à ×4,9).
+
 **Pensée.** Pour qu'un événement dépende « de nos actions », ce sont les poids qu'il faut écarter, pas la jauge qu'il faut raccourcir : à deux coups contre un, une compétence ne se distinguait pas du tempo automatique. Et une graine
 épinglée qui casse se lit avant d'être remplacée : sur dix-neuf, une disait vrai.
 
