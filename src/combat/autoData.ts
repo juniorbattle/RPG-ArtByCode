@@ -67,8 +67,10 @@ export interface AutoSkillDef {
   /** its charge times by level when they are not the catalogue's */
   charge?: readonly number[];
 }
-/** a skill's weight on the gauge, in blows of the default count (RY-3): two light hits (the skills fill it more, DB-5), × its gaugeK (a breaker) */
-const GAUGE_SKILL = 2, BREAKER = 1.5;
+/** a skill's weight on the gauge, in blows of the default count (RY-3; the skills fill it more, DB-5), × its gaugeK (a breaker, a super). Eight of the twelve since the operator's « on devra avoir 2-3 ruptures par combat selon nos
+ *  actions » (27/12/2026, A3, journal Passe JR3; two of fourteen before: a rival broke once a bout whatever the player did). `BREAKER` the most a skill weighs more (×1.5, and ×1.6 and ×2 for the Wild blow and the Northern
+ *  Cleave, before): 11.2 blows, so that one blow never breaks an empty gauge at Endurance 10 by itself */
+const GAUGE_SKILL = 8, BREAKER = 1.4;
 /** the catalogue's skills (src/combat/skillbook.ts): today's six and the six of the version 2, and the heavy attack (a base attack of every fighter from SY-02 to journal Passe CC11, which replaced it by
  *  the critical hit: kept here for the pages that read the catalogue, never fought, never one of the four). Balanced to the test of AC-12 (the operator's « Équilibrer avec ce test : chaque adversaire a ses réponses, rien ne
  *  domine », journal Passes AC4 / LC1) */
@@ -96,7 +98,7 @@ export const AUTO_SKILLS: Record<string, AutoSkillDef> = {
   // SIGNATURE_CHARGE, and its weight on the gauge), the two ultimates ×1.2 and ×1.4 for the Thrust's parity at AC-12's test (88 / 66 / 51 and 88 / 69 / 48 % against
   // its 86 / 66 / 51); Orla's shoulder and Marek's Iron Fall at an ordinary weight on the gauge (SK-10: only a breaker weighs more)
   m_ironfall: { family: 'offensive', powerK: 1.2 }, m_smite: { family: 'offensive', powerK: 1.4 },
-  m_wild: { family: 'offensive', gaugeK: 1.6 }, m_cleave: { family: 'offensive', gaugeK: 2 },
+  m_wild: { family: 'offensive', gaugeK: BREAKER }, m_cleave: { family: 'offensive', gaugeK: BREAKER },
   m_riposte: { family: 'offensive' }, m_shoulder: { family: 'offensive' }, m_lunge: { family: 'offensive' },
   // the new skills taught by the town fighters (the operator's NC-1 « Adopter ces cinq, enseignées par les combattants de la ville », NC-3 to NC-7 « Ces nombres »,
   // the sheet https://claude.ai/artifact/FJdfCEs4igBxqgtVeQj5pV, journal Passe SK4): the Finishing Blow the Thrust's power by its charge (×0.8); Disarm ×1.5 (at ×0.7 the curious player who brought it lost a third of his titles,
@@ -556,7 +558,7 @@ export function autoCondsFor(id: string): readonly AutoCond[] {
 // --------------------------------------------------------------------------------------------------------------------------------- the rivals
 
 /** a rival's skill of its own (C3's, as the workshop read them): an offensive one's charge from its wind-up (its power by that charge, DB5-1), a ward's or a
- *  boost's effect; `gaugeK` its weight on the gauge against a skill's two blows (a breaker: the brawlers' big blows, journal Passe LC1) */
+ *  boost's effect; `gaugeK` its weight on the gauge against an ordinary skill's (GAUGE_SKILL; a breaker: the brawlers' big blows, journal Passe LC1) */
 export interface AutoFoeSkill { id: string; family: AutoFamily; charge: number; ward?: AutoEffect; boost?: AutoEffect; gaugeK?: number }
 /** a rival's kit (SY-01): its weapon (its combo of before made its light attack's enchaînement, its blows at the training sword's total, 2 × 0.55) and its skills */
 export interface AutoFoeDef { weapon: { hits: readonly number[]; gap: number }; skills: AutoFoeSkill[] }
@@ -566,26 +568,28 @@ const boostS = (id: string, dur: number): AutoFoeSkill => ({ id, family: 'suppor
 const weaponOf = (n: number, gap: number) => ({ hits: Array(n).fill(+(1.1 / n).toFixed(4)) as readonly number[], gap });
 export const AUTO_FOES: Record<string, AutoFoeDef> = {
   vessa: { weapon: weaponOf(4, 0.26), skills: [offS('m_lunge', 3), boostS('m_tempo', 7), wardS('m_brace', 6)] },
-  tobin: { weapon: weaponOf(3, 0.38), skills: [offS('m_wild', 3.9, 1.6), boostS('m_grit', 6)] },
+  tobin: { weapon: weaponOf(3, 0.38), skills: [offS('m_wild', 3.9, BREAKER), boostS('m_grit', 6)] },
   cassius: { weapon: weaponOf(3, 0.36), skills: [offS('m_riposte', 3.4), boostS('m_gild', 8), wardS('m_brace', 6)] },
   // her shoulder, an opener, at an ordinary weight on the gauge (the operator's SK-10 « Reçu », journal Passe SK2; ×2 before)
   orla: { weapon: weaponOf(3, 0.33), skills: [offS('m_shoulder', 3.7), wardS('m_brace', 6)] },
   ilse: { weapon: weaponOf(3, 0.33), skills: [offS('m_smite', 3.8), wardS('m_aegis', 7), boostS('m_prayer', 6)] },
   // his Iron Fall, an exploit, at an ordinary weight on the gauge (the operator's SK-10 « Reçu », journal Passe SK2: only a breaker weighs more; ×1.6 before)
   marek: { weapon: weaponOf(3, 0.33), skills: [offS('m_ironfall', 4.3), wardS('m_bulwark', 7), boostS('m_resolve', 8)] },
-  rhosk: { weapon: weaponOf(3, 0.38), skills: [offS('m_cleave', 4.4, 2), boostS('m_roar', 8), wardS('m_hide', 7)] },
+  rhosk: { weapon: weaponOf(3, 0.38), skills: [offS('m_cleave', 4.4, BREAKER), boostS('m_roar', 8), wardS('m_hide', 7)] },
 };
 
+/** a townsperson's blow weighs half a fighter's skill on the gauge (journal Passe JR3): at a fighter's weight Ren fell from 89 to 74 % of wins on day 1 with late reactions, out of the band of PN-3 below (tools/npc-lab.mjs) */
+const TOWN_GAUGE = 0.5;
 /** the townsfolk's kits (journal Passe PN1: the keepers, the watch and the passers-by who fight themselves, the operator's GP-04 note; src/narrative/npcFighters.ts), one
  *  per weapon: its light attack's enchaînement (the training sword's total, as every kit's), the brace and one blow of the weapon's (the operator's « Une technique
  *  par arme », journal Passe HB2: without it Ren beat every townsperson every time; no super, no ultimate: a townsperson has no cinematic; the blows' charges « proposé », set by tools/npc-lab.mjs on the
  *  band the operator approved, PN-3: day 1, 85 to 100 % of wins and a quarter to half of Ren's health left), with a style of its own (a dagger dodges, a hammer guards and spends its points as soon as it can); every number « proposé » */
 export const AUTO_TOWN_KITS: Record<string, AutoFoeDef & { style: AutoStyle & { tactic: Record<string, AutoCond> } }> = {
-  sword: { weapon: weaponOf(3, 0.36), skills: [wardS('m_brace', 6), offS('v_sword', 3.7)], style: { dodge: 0.8, guard: 1, tactic: { m_brace: 'incoming', v_sword: 'auto' } } },
-  dagger: { weapon: weaponOf(4, 0.28), skills: [wardS('m_brace', 5), offS('v_dagger', 4)], style: { dodge: 1.4, guard: 0.6, tactic: { m_brace: 'incoming', v_dagger: 'auto' } } },
-  axe: { weapon: weaponOf(2, 0.42), skills: [wardS('m_brace', 6), offS('v_axe', 3.4)], style: { dodge: 0.5, guard: 0.8, greedy: true, tactic: { m_brace: 'incoming', v_axe: 'auto' } } },
-  hammer: { weapon: weaponOf(2, 0.45), skills: [wardS('m_brace', 7), offS('v_hammer', 3.1)], style: { dodge: 0.3, guard: 1.2, greedy: true, tactic: { m_brace: 'incoming', v_hammer: 'auto' } } },
-  mace: { weapon: weaponOf(3, 0.4), skills: [wardS('m_brace', 6), offS('v_mace', 3.2)], style: { dodge: 0.5, guard: 1.1, tactic: { m_brace: 'incoming', v_mace: 'auto' } } },
+  sword: { weapon: weaponOf(3, 0.36), skills: [wardS('m_brace', 6), offS('v_sword', 3.7, TOWN_GAUGE)], style: { dodge: 0.8, guard: 1, tactic: { m_brace: 'incoming', v_sword: 'auto' } } },
+  dagger: { weapon: weaponOf(4, 0.28), skills: [wardS('m_brace', 5), offS('v_dagger', 4, TOWN_GAUGE)], style: { dodge: 1.4, guard: 0.6, tactic: { m_brace: 'incoming', v_dagger: 'auto' } } },
+  axe: { weapon: weaponOf(2, 0.42), skills: [wardS('m_brace', 6), offS('v_axe', 3.4, TOWN_GAUGE)], style: { dodge: 0.5, guard: 0.8, greedy: true, tactic: { m_brace: 'incoming', v_axe: 'auto' } } },
+  hammer: { weapon: weaponOf(2, 0.45), skills: [wardS('m_brace', 7), offS('v_hammer', 3.1, TOWN_GAUGE)], style: { dodge: 0.3, guard: 1.2, greedy: true, tactic: { m_brace: 'incoming', v_hammer: 'auto' } } },
+  mace: { weapon: weaponOf(3, 0.4), skills: [wardS('m_brace', 6), offS('v_mace', 3.2, TOWN_GAUGE)], style: { dodge: 0.5, guard: 1.1, tactic: { m_brace: 'incoming', v_mace: 'auto' } } },
 };
 /** a kit's table and its style, a rival's or the townsfolk's (Marek's by default) */
 const kitOfId = (k: string): AutoFoeDef => AUTO_FOES[k] ?? AUTO_TOWN_KITS[k] ?? AUTO_FOES.marek;
@@ -651,11 +655,13 @@ export function autoFoe(id: string, sheet: FighterStats, o: { kitOf?: string; br
  *  lengths and chances, the weapons and the health × 2.5 (the catch-up lot, journal Passe CC26), and for the first time against a player who reacts: the operator's RB-2 « A · Un joueur qui réagit tard » (the
  *  modelled hand `late`, src/combat/hands.ts; PB-3 unchanged, `tools/auto-rivals.mjs fit --hands=late`): the planner's semi-final 51 %, final 48 %, titles 25 %, 92 / 188 / 242 s on the games of the fit. Then once more with the gauge that
  *  empties × 10 / its fighter's Endurance (the operator's « Oui, les deux », journal Passe JR2: the rivals of the bracket and the final broken once a bout like the pool's, 98 bouts in 100 against 74 and 23),
- *  same player, on 500 games (seeds 1 to 100 and 301 to 700): the bracket 1.293 to 1.313, the final 1.602 to 1.639; held out, seeds 101 to 300: the planner's semi-final 52 %, final 47 %, titles 24 %, 89 / 187 / 223 s */
+ *  same player, on 500 games (seeds 1 to 100 and 301 to 700): the bracket 1.293 to 1.313, the final 1.602 to 1.639; held out, seeds 101 to 300: the planner's semi-final 52 %, final 47 %, titles 24 %, 89 / 187 / 223 s. Then once more with the skills' weight on
+ *  the gauge (the operator's « Oui voila on devra avoir 2-3 ruptures par combat selon nos actions et etc... », 27/12/2026, journal Passe JR3), same player, same 500 games: the bracket 1.313 to 1.279, the
+ *  final 1.639 to 1.535; held out, seeds 101 to 300: the planner's semi-final 47 %, final 48 %, titles 22 %, 88 / 179 / 208 s */
 export const AUTO_RACE = {
-  norm: { vessa: 0.892, tobin: 1.86, cassius: 1.171, orla: 0.906, ilse: 1.266, marek: 1.098, rhosk: 1.69 } as Record<string, number>,
+  norm: { vessa: 0.88, tobin: 2.166, cassius: 1.312, orla: 0.906, ilse: 1.322, marek: 1.325, rhosk: 1.881 } as Record<string, number>,
   pool: [1, 1.075, 1.15] as readonly number[],
-  stage: { 1: 1.313, 2: 1.639 } as Record<1 | 2, number>,
+  stage: { 1: 1.279, 2: 1.535 } as Record<1 | 2, number>,
   prepFrom: 20, prepPer: 25,
 };
 /** a bout's round of the pool by its day: day 2 the first, day 4 the second, day 5 the third (a challenge of the pool by its day) */

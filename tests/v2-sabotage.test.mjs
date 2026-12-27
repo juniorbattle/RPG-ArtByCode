@@ -512,7 +512,7 @@ test('a single gesture with two blades in hand leaves one; both gestures seen: n
   const seed = bothSeedWith('seen'), st = eve5Two(seed, BOTH), foe = result(st).foe, control = run(eve5Two(seed), [W]);   // (the same moment as the night's end: the rivals train meanwhile)
   assert.equal(result(st).result, 'seen'); assert.equal(result(st).gesture, 'both', 'the record says what was tried');
   assert.equal(S.foeCut(st, 6, foe), false); assert.equal(S.foeBlunted(st, 6, foe), false);
-  assert.equal(AM.autoNextBout(st).foe.taken ?? 1, 1); assert.equal(AM.autoNextBout(st).foe.atk - AM.autoNextBout(control).foe.atk, 2, 'the grudge: two points of Attack, as for each gesture');
+  assert.equal(AM.autoNextBout(st).foe.taken ?? 1, 1); assert.ok(Math.abs(AM.autoNextBout(st).foe.atk - AM.autoNextBout(control).foe.atk - 2) < 1e-9, 'the grudge: two points of Attack, as for each gesture');
   assert.equal(S.purseHalved(st, 6), true); assert.ok(st.competitors[foe].knownFacts.includes('sabotaged-by:player:5'));
   assert.equal(st.competitors[foe].relationships.player - (control.competitors[foe].relationships.player ?? 0), -30);
   assert.equal(st.v2.sabotage.tool, undefined, 'both blades are used up, seen or not');

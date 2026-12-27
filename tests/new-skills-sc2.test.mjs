@@ -110,18 +110,18 @@ test('CS-2 Counterstroke: ×4 within 7 s of a blow dodged, guarded or parried, �
 });
 
 test('CS-3 Tipping Point: ×5 on the damage and on the gauge once the opponent\'s gauge is at half or more and they are not broken', () => {
-  // the light attack fills the gauge (5 a blow at 10 Endurance), the decay off: half of 70 after seven blows
+  // the light attack fills the gauge (70 / 12 a blow at 10 Endurance), the decay off: half of 70 after six blows
   const mk = (skills) => fighter({ skills, tactic: skills.map(() => 'ready'), light: A({ charge: 1, power: 1, gauge: 1 }) });
   const r = duel(mk([quick('c_topple', { gauge: 0.2 })]), dummy(), 3, rules({ maxT: 25 }));
   const mine = hitsOf(r, 'a', 'c_topple'); assert.ok(mine.length >= 5);
   let seen = [0, 0];
   for (const e of mine) {
     const i = r.log.indexOf(e), before = r.log.slice(0, i).reverse().find((x) => x.s)?.s[1] ?? 0, broken = r.log.slice(0, i).filter((x) => x.ev === 'break' && x.who === 'b').some((x) => x.t + x.dur > e.t);
-    const on = !broken && before >= 35;
+    const on = !broken && before >= 35 - 0.01;
     assert.equal(e.dmg, on ? 500 : e.dmg, `at a gauge of ${before}`);
     if (on) seen[1]++; else if (!broken) { assert.equal(e.dmg, 100, `at a gauge of ${before}`); seen[0]++; }
-    // and on the gauge: ×5 of its own gauge (0.2 × 5 a blow = 1, ×5 = 5)
-    if (!broken && e.g !== undefined && e.g < 70) assert.ok(Math.abs(e.g - before - (on ? 5 : 1)) < 1e-6, `the gauge from ${before} to ${e.g}`);
+    // and on the gauge: ×5 of its own gauge (0.2 × 70 / 12 a blow, ×5)
+    if (!broken && e.g !== undefined && e.g < 70) assert.ok(Math.abs(e.g - before - (on ? 5 : 1) * 0.2 * (70 / 12)) < 0.011, `the gauge from ${before} to ${e.g}`);
   }
   assert.ok(seen[0] >= 1 && seen[1] >= 1, `${seen[0]} below half, ${seen[1]} above`);
 });
@@ -171,7 +171,7 @@ test('CS-7 / CS-8 Shield Bash: ×3.5 on the damage and ×1.5 on the gauge while 
   for (const e of mine) {
     const on = e.t > up.t && e.t < up.t + 9;
     assert.equal(e.dmg, on ? 350 : 100, `at ${e.t}`);
-    if (e.g < 70) assert.ok(Math.abs(e.g - g - (on ? 1.5 : 1)) < 1e-6, `the gauge from ${g} to ${e.g}`);
+    if (e.g < 70) assert.ok(Math.abs(e.g - g - (on ? 1.5 : 1) * 0.2 * (70 / 12)) < 0.011, `the gauge from ${g} to ${e.g}`);
     g = e.g;
   }
   assert.ok(mine.some((e) => e.dmg === 350));

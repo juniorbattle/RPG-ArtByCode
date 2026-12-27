@@ -136,8 +136,10 @@ export const AUTO_RULES = {
    *  by default (22.5 before) so that a fighter still takes about 30 blows before its first break, as before; guarding and dodging keep one from the break.
    *  `decay` is the loss at Endurance 10 and goes × 10 / the fighter's Endurance as a blow's fill does (`autoGaugeDecay`): the same share of a blow a second for everyone
    *  (the operator's « Oui, les deux » of 26/12/2026, a decision A3 that changes BL1-9's « 0,3/s », journal Passe JR2). At 0.3 for all, the Endurance counted twice, a blow
-   *  filling less and the gauge emptying as fast: a finalist, at an Endurance of thirty, was broken in one bout in four */
-  gauge: { max: 70, blows: 14, decay: 0.3, guardMul: 0.5 },
+   *  filling less and the gauge emptying as fast: a finalist, at an Endurance of thirty, was broken in one bout in four.
+   *  12 blows by default since the operator's « Oui voila on devra avoir 2-3 ruptures par combat selon nos actions et etc... » (27/12/2026, a decision A3 that changes BL1-9's « rupture à 14 », journal Passe JR3), with
+   *  a skill weighing eight of them (GAUGE_SKILL, autoData.ts; two before): the skills a fighter lands, and the ones it guards or dodges, decide the breaks; the light attack alone breaks an opponent once or twice */
+  gauge: { max: 70, blows: 12, decay: 0.3, guardMul: 0.5 },
   /** the clash (the operator's BL1-8 « Oui, comme recommandé (au lot 1) », 13/11/2026, journal Passe BL1): two blows that leave within `w` s of each other.
    *  Two of the same weight (two base attacks, or two skills) clash: no damage, nothing to the gauges, both actions spent (a skill's use with
    *  it), each fighter free again after `recoil` + `spread` × its own keyed draw (one recoil for both put them back in step, clashing again and again);
@@ -636,7 +638,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     let res: 'hit' | 'guarded' | 'dodged' = 'hit';
     // (an evade stance, Sidestep, dodges every blow that can be dodged, even while its fighter charges: NC-5)
     const evading = !!g.ward?.evade && g.ward.until > t;
-    if (c.rx) res = c.rx.how === 'dodge' ? 'dodged' : 'guarded';
+    // (a reaction covers every hit of the action, U-20, as long as its fighter stands: a guard whose first hit breaks him guards the next ones no more)
+    if (c.rx && !g.broken) res = c.rx.how === 'dodge' ? 'dodged' : 'guarded';
     else if (!g.broken && (!exposed || evading) && !open && (evading || a.kind !== 'skill' || !st?.react)) {
       if (!a.undodge && (g.hobbleUntil ?? 0) <= t && (evading || autoDraw(s0, f.i, c.k, c.i, DRAW.dodge) < R.react.dodge * ratio(g.x.viv, f.x.viv) * (g.gfx.dodge ?? 1) * (st?.dodge ?? 1))) res = 'dodged';
       else if (!exposed && !a.pierce && !lastPierce && (g.crackUntil ?? 0) <= t && autoDraw(s0, f.i, c.k, c.i, DRAW.guard) < Math.min(R.react.cap, R.react.guard * ratio(defOf(g), atkOf(f)) * (a.kind === 'light' ? 1 : R.react.skillGuard) * (g.gfx.guardChance ?? 1) * (st?.guard ?? 1))) res = 'guarded';
@@ -734,7 +737,8 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
   }
   function addGauge(g: AutoSide, add: number): void {
     g.g = Math.min(R.gauge.max, gaugeNow(g) + add); g.gT = t;
-    if (g.g >= R.gauge.max) {
+    // (a hair under the maximum is the maximum: twelve blows of 70 / 12 break it, whatever the rounding)
+    if (g.g >= R.gauge.max - 1e-6) {
       const stun = R.brk.stun * (g.gfx.stun ?? 1);
       g.broken = true; g.stunEnd = t + stun; g.n.breaks++;
       // the break pauses the charge under way (nothing cuts it, V2-2): it leaves the stun's length later; it ends an enchaînement under way

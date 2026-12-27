@@ -378,7 +378,7 @@ comprises) »). Quatre états :
 | Normal | rien | garde et esquive possibles | — |
 | En charge | elle charge autre chose qu'une attaque simple | ni garde ni esquive ; punie ×1,7 par une frappe rapide | la charge |
 | Ouvert (faille) | esquive manquée de l'attaquant 2,5 s ; ouverture 4 s ; interruption 6 s ; parade 6 s | ni garde ni esquive ; coups ×1,25 ; l'ultime ×2 | 2,5 à 6 s |
-| Rompu | jauge de rupture à 70 (quatorze coups ; elle baisse de 0,3 × 10 / Endurance par seconde, § 17.19) | ni garde ni esquive ; coups ×1,4 ; l'ultime ×2 ; la cible est étourdie | 10 s |
+| Rompu | jauge de rupture à 70 (douze attaques simples, une compétence en vaut huit, § 17.20 ; elle baisse de 0,3 × 10 / Endurance par seconde, § 17.19) | ni garde ni esquive ; coups ×1,4 ; l'ultime ×2 ; la cible est étourdie | 10 s |
 
 Règles d'empilement (fermées, U-17) : deux ouvertures ne s'additionnent pas, la plus longue l'emporte ; la rupture englobe une ouverture ; un état subi (figé, plus
 de garde, plus d'esquive, Défense −50 %) est indépendant et se cumule avec la faille ; au plus 40 % de la vie par action (CO-5).
@@ -1186,3 +1186,13 @@ mot : « Oui, les deux ». La première est une **décision A3** : elle change l
 - **La course recalée** (PB-3 et RB-2 inchangés) : tableau ×1,313, finale ×1,639.
 - **L'entraînement** : `TRAIN_STRENGTH` et `TRAIN_REACT` (`src/ui/trainingBout.ts`) en place du facteur unique ×1,27.
 - Les mesures : journal Passe JR2.
+
+### 17.20 Deux à trois ruptures par combat, selon ce que fait le joueur (27/12/2026, journal Passe JR3)
+
+Son message, mot pour mot : « Oui voila on devra avoir 2-3 ruptures par combat selon nos actions et etc... ». **Décision A3** : elle change le « rupture à 14 » de BL1-9 et le poids d'une compétence (deux coups, RY-3).
+
+- **Les poids** : la jauge se remplit en 12 coups (`AUTO_RULES.gauge.blows`), une compétence en vaut 8 (`GAUGE_SKILL`), un casseur ×1,4 (`BREAKER`), une technique d'habitant la moitié (`TOWN_GAUGE`). Gardé ×0,5, 10 s
+  et ×1,4 inchangés ; mêmes nombres pour tous.
+- **Une garde rompue ne garde plus** : une réaction couvre tous les coups de l'action (U-20) tant que son combattant est debout.
+- **La course recalée** (PB-3 et RB-2 inchangés) : tableau ×1,279, finale ×1,535. **L'entraînement** : Corvin PV ×2,7, Attaque ×2,2.
+- Les mesures et les deux écarts (Ren rompt un peu plus s'il ne répond pas ; les soutiens valent moins) : journal Passe JR3.

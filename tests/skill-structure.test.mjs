@@ -102,7 +102,7 @@ test('SK-7: before day 6 a challenge teaches the first day\'s three their suppor
 
 test('SK-6 / SK-10: an ultimate at full strength at least; Breach, Orla\'s shoulder and Marek\'s Iron Fall at an ordinary weight on the gauge, only a breaker heavier', () => {
   assert.deepEqual(AU.AUTO_RULES.exploit, { hi: 2, lo: 1 });
-  const plain = 2;
+  const plain = 8; // eight of the twelve blows of a gauge (journal Passe JR3, « on devra avoir 2-3 ruptures par combat selon nos actions »)
   for (const id of Object.keys(SB.SKILL_BOOK).filter((x) => x !== 'heavy')) {
     const a = AD.autoSkill(id, 1); if (!a.gauge) continue;
     // (the four supers that put a rider on the target weigh 1.3 on the gauge, the operator's SU-1 note of 13/12/2026: « des points de cassage pour preparer l'ultime »; the Concussion freezes instead and weighs what a skill does)

@@ -204,8 +204,8 @@ try {
     check(fl.some((f) => f.includes(w.why.none)) && h.pa === pa0, `nothing to answer: « ${w.why.none} » over Ren, the points as they were (${pa0} → ${h.pa}; ${fl.join(' | ')})`);
   }
 
-  // ---- F: the rival answers Ren's skills (PQ-12, journal Passe CC26), each answer watched at its moment: Vessa's dodge in the bout by hand (skills launched until she answers one), Orla's parry on the
-  // arena's own page (her habit; Ren's skills by the plan there)
+  // ---- F: the rival answers Ren's skills (PQ-12, journal Passe CC26), each answer watched at its moment on the arena's own page (Ren's skills by the plan there): Vessa's dodge and Orla's parry, their habits,
+  // on two duels where they come (`duelseed`; journal Passe JR3: the bout by hand and the page's own duel no longer held one for sure)
   {
     const rivalAt = async (p2, how, parry) => {
       const r = await p2.evaluate(([how, parry]) => {
@@ -234,11 +234,14 @@ try {
       check(evs.some((e) => e.ev === (how === 'dodge' ? 'dodged' : parry ? 'parry' : 'guarded')), `the opponent's ${name}: at the blow, ${evs.map((e) => e.who + ' ' + e.ev).join(', ')}`);
       await p2.screenshot({ path: path.join(outDir, `6-rival-${name}-after.png`) });
     };
-    let p2 = await openBout(false);
+    let p2 = await newPage(false);
+    await p2.goto(`${BASE}?scene=arena&foe=vessa&duelseed=1&${q}`, { waitUntil: 'load', timeout: 600000 });
+    await p2.waitForFunction('window.__ready === true && window.__arena?.auto', { timeout: 600000 });
+    await sleep(600);
     await rivalAt(p2, 'dodge', false);
     await p2.close();
     p2 = await newPage(false);
-    await p2.goto(`${BASE}?scene=arena&foe=orla&${q}`, { waitUntil: 'load', timeout: 600000 });
+    await p2.goto(`${BASE}?scene=arena&foe=orla&duelseed=16&${q}`, { waitUntil: 'load', timeout: 600000 });
     await p2.waitForFunction('window.__ready === true && window.__arena?.auto', { timeout: 600000 });
     await sleep(600);
     await rivalAt(p2, 'guard', true);

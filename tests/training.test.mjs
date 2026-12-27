@@ -31,7 +31,7 @@ test('EN-1, EN-3 and AU-2: Master Corvin on his approved townsfolk template, a p
   assert.equal(TB.TRAIN_FOE, 'corvin');
   assert.equal(a.foe.id, 'corvin');
   // his health and his arm make him strong; his Endurance and his Defence are Ren's (the operator's « Oui, les deux », journal Passe JR2; the numbers written out)
-  const K = { hp: 2, atk: 2, def: 1, end: 1, viv: 1.1 };
+  const K = { hp: 2.7, atk: 2.2, def: 1, end: 1, viv: 1.1 };
   assert.deepEqual({ ...TB.TRAIN_STRENGTH }, K);
   for (const k of ['hp', 'atk', 'def', 'end', 'viv']) assert.ok(Math.abs(a.foe[k] - a.ren[k] * K[k]) < 1e-9, `Corvin's ${k} is Ren's × ${K[k]}`);
   assert.deepEqual(a.foe.style.react, { guard: 0.2, dodge: 0.05 }, 'he answers a skill as a rival does, with his points, and never by chance');
@@ -39,7 +39,7 @@ test('EN-1, EN-3 and AU-2: Master Corvin on his approved townsfolk template, a p
   // a stronger Ren meets a stronger Corvin: the same sort of bout for a game at its start and a game late
   const late = game(); late.v2.gear.weapon = 'duelist-sabre';
   const l = TB.trainingFighters(late);
-  assert.ok(l.ren.atk > a.ren.atk && Math.abs(l.foe.atk - l.ren.atk * 2) < 1e-9, 'Corvin\'s numbers follow Ren\'s');
+  assert.ok(l.ren.atk > a.ren.atk && Math.abs(l.foe.atk - l.ren.atk * 2.2) < 1e-9, 'Corvin\'s numbers follow Ren\'s');
   assert.equal(a.ren.hand, true, 'AU-2: the training is played by hand');
   assert.equal(plan.ren.hand, false, 'the plan\'s duel, the measure of his strength');
   // an older save's mode does not decide the training: the hand alone (journal Passe CC11)
@@ -95,7 +95,7 @@ test('EN-2: a bout that can be lost and won: Ren by the plan wins some of them a
   assert.ok(w > N * 0.25 && w < N * 0.9, `Ren wins ${w} of ${N}`);
 });
 
-test('JR2: at the training both fighters are broken about as often, and most of Ren\'s skills land (the operator\'s first remark of his trial: « il est plus dur pour le rival/adversaire de tomber en rupture [...] les super et competences offesnsive se font souvent garder/esquiver »)', () => {
+test('JR2 / JR3: at the training a player who launches his skills breaks Corvin two or three times or more, both fighters fall, and most of Ren\'s skills land (the operator\'s first remark of his trial: « il est plus dur pour le rival/adversaire de tomber en rupture [...] les super et competences offesnsive se font souvent garder/esquiver »)', () => {
   let n = 0, blows = 0, stopped = 0; const brk = [0, 0];
   for (const seed of [1842, 7, 9]) {
     const { ren, foe } = TB.trainingFighters(game(seed)), big = new Set(ren.skills.filter((a) => a.power).map((a) => a.id));
@@ -105,8 +105,8 @@ test('JR2: at the training both fighters are broken about as often, and most of 
       for (const e of r.log) if (big.has(e.act)) { if (e.who === ren.id && e.ev === 'hit') blows++; else if (e.who === ren.id ? e.ev === 'guarded' || e.ev === 'dodged' : e.ev === 'parry') { blows++; stopped++; } }
     }
   }
-  assert.ok(brk[1] / n > 0.7, `Corvin is broken ${(brk[1] / n).toFixed(2)} times a bout (0.04 before)`);
-  assert.ok(brk[1] / brk[0] > 0.6 && brk[1] / brk[0] < 1.6, `Ren ${(brk[0] / n).toFixed(2)}, Corvin ${(brk[1] / n).toFixed(2)}: nobody alone`);
+  assert.ok(brk[1] / n > 2 && brk[1] / n < 4, `Corvin is broken ${(brk[1] / n).toFixed(2)} times a bout (0.04 before JR2, once after it)`);
+  assert.ok(brk[0] / n > 0.5 && brk[0] / n < 2, `Ren ${(brk[0] / n).toFixed(2)} without a reaction: his own answers are what keeps him up`);
   assert.ok(stopped / blows > 0.08 && stopped / blows < 0.35, `${Math.round(100 * stopped / blows)} % of Ren's skill blows stopped (68 % before)`);
 });
 

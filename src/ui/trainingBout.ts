@@ -18,8 +18,9 @@ export const TRAIN_FOE = 'corvin';
  *  for one late, never a mannequin and never a bout the plan cannot lose (tools/training-lab.mjs). The operator's « Oui, les deux » of 26/12/2026, after his first remark of his trial
  *  (« le heros tombe trop facilement en rupture ou le contraire il est plus dur pour le rival/adversaire de tomber en rupture [...] les super et competences offesnsive se font souvent
  *  garder/esquiver »), journal Passes JR1 / JR2: Ren's Endurance and Defence, so that both break as easily and his guard is no better than Ren's; what makes him strong is his health and
- *  his arm. It replaces one factor on the five (1.27 at the last), under which Ren was broken 1.8 times a bout and Corvin once in a hundred, 68 % of Ren's skill blows guarded or dodged */
-export const TRAIN_STRENGTH = { hp: 2, atk: 2, def: 1, end: 1, viv: 1.1 } as const;
+ *  his arm. It replaces one factor on the five (1.27 at the last), under which Ren was broken 1.8 times a bout and Corvin once in a hundred, 68 % of Ren's skill blows guarded or dodged. The health and the arm 2 and 2 before the skills broke a fighter two or three
+ *  times a bout (journal Passe JR3): Ren by the plan then won 96 % of them; about three in four again */
+export const TRAIN_STRENGTH = { hp: 2.7, atk: 2.2, def: 1, end: 1, viv: 1.1 } as const;
 /** what he answers of Ren's skills, paid in action points like a rival's (PQ-12's rule, src/combat/auto.ts `AutoStyle.react`), in place of the guard by chance, twice as likely against
  *  a skill, that the townsfolk's templates keep: enough for the lesson of the guard and the dodge, few enough for the player to see what his skills do */
 export const TRAIN_REACT = { guard: 0.2, dodge: 0.05 } as const;

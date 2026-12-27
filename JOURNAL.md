@@ -2032,6 +2032,60 @@ graines) ; types, build et `art:validate` à 0 ; `gauge-proof` (Marek, Vessa, Or
 **Pensée.** Une règle « égale pour tous » en points ne l'est pas en effet dès qu'une statistique change l'échelle : 0,3 point par seconde valait 6 % d'un coup pour Ren et 18 % pour un finaliste. Écrire ces
 règles en parts de coup. Et cinquante finales ne suffisent pas pour juger un calage (± 7 points) : compter les finales, pas les parties.
 
+## Passe JR3 — Deux à trois ruptures par combat, selon ce que fait le joueur (2026-12-27)
+
+Son message après la Passe JR2, mot pour mot : « Oui voila on devra avoir 2-3 ruptures par combat selon nos actions et etc... ». Lu comme une **décision A3** : elle change le « rupture à 14 » de BL1-9
+et le poids des compétences sur la jauge (deux coups, RY-3). Lue pour les ruptures **du rival**, causées par le joueur : son constat de la veille disait que le héros, lui, tombait trop facilement. La
+durée (10 s) et le ×1,4 ne bougent pas. Branche `ruptures-2-3`, fusionnée dans `main`.
+
+**Construit** [OK]
+
+- **La jauge** : 12 coups par défaut (14) ; **une compétence en vaut 8** (2), un casseur ×1,4 de plus (×1,5, et ×1,6 / ×2 pour les supers de Tobin et de Rhosk : à ces poids un seul coup aurait
+  rompu) ; les cinq techniques des habitants moitié (`TOWN_GAUGE`). Mêmes nombres pour Ren et les rivaux. Aucun coup ne remplit seul une jauge vide à Endurance 10.
+- **Un défaut trouvé en route** : une garde dont le premier coup rompait son combattant continuait de garder les coups suivants, au sol. Elle s'arrête maintenant avec la rupture. Et douze coups de
+  70 / 12 faisaient 69,999… : la jauge se rompait au treizième.
+- **Corvin à l'entraînement** : PV ×2,7, Attaque ×2,2 (2 et 2) ; sans cela Ren gagnait 96 % des entraînements.
+- **Les textes**, dans les deux langues : la leçon de la jauge et le chapitre « Le duel » disent qu'une compétence remplit la jauge bien plus qu'une attaque simple, et que placer les siennes et répondre à
+  celles de l'adversaire décide qui rompt.
+
+**Les ruptures par combat** (combats du planificateur, graines 101 à 200, trois duels chacun ; le joueur modélisé qui lance lui-même ses compétences toutes les 3 s est le plus proche d'un vrai) [OK] :
+
+| | rival, poule / tableau / finale | Ren, poule / tableau / finale |
+|---|---|---|
+| lance ses compétences, répond tard | 2,0 / 2,7 à 2,9 / 2,4 à 2,8 | 1,2 / 1,35 / 1,45 |
+| lance ses compétences, répond à l'heure | dans la même fourchette | 0,85 / 1,26 / 1,24 |
+| le plan de l'ordinateur, répond tard | 1,77 / 2,37 / 2,45 | 0,97 / 1,46 / 1,44 |
+| attaques simples seules, sans réponse | 1,64 / 1,8 / 0,5, le plus souvent perdu | non relevé |
+| avant (JR2), le plan, répond tard | environ 1 partout | 0,49 / 0,83 / 0,58 |
+
+Le rival est au sol environ 19 % d'un combat de poule, 13 % du tableau, 11 % de la finale. **En poule c'est le bas de la fourchette** : 1 min 30 laissent peu de place à une troisième rupture de 10 s.
+
+**La course recalée une fois** (PB-3 et RB-2 inchangés, 500 parties, graines 1 à 100 et 301 à 700) [OK] : poule vessa 0,88, tobin 2,166, cassius 1,312, orla 0,906, ilse 1,322, marek 1,325, rhosk 1,881 ;
+tableau 1,313 → 1,279, finale 1,639 → 1,535.
+
+| Tenu à part, graines 101 à 300 | titres sans réagir / tard / à l'heure | demi et finale, main tardive | durées, main tardive |
+|---|---|---|---|
+| planificateur | 15 / 22 / 52 % | 47 et 48 % (91 finales) | 88 / 179 / 208 s |
+| référence | 26 / 33 / 58 % | 63 et 53 % | 87 / 192 / 210 s |
+| curieux | 24 / 26 / 48 % | 49 et 61 % | 86 / 173 / 206 s |
+
+**L'entraînement** (cinq parties de 120 duels, le plan) [OK] : Ren gagne 74 à 78 %, 141 à 151 s, rompt 1,2 à 1,3 fois et Corvin 2,5 à 2,6 ; 18 à 19 % de ses coups de compétence arrêtés ; les douze leçons atteintes.
+**Les habitants** (`npc-lab`, jour 1, main tardive) [OK] : 92 % de victoires, 53 % de vie restante (89 et 41 %), dans la bande de PN-3.
+
+**Écarts à lui dire** [?]
+
+- **Ren rompt un peu plus souvent** s'il ne répond pas (environ une fois à une fois et demie, contre une demie) : la règle est la même pour les deux. Ses gardes et ses esquives l'en protègent.
+- **Les soutiens valent moins** face aux attaques (banc du catalogue, 30 graines : Remède de +11 à −14, Maléfice de +13 à −9 points de victoires ; Second souffle et Fureur baissent aussi) ; les supers, faibles jusqu'ici dans la
+  place d'une attaque (−20 à +9), deviennent de vrais casseurs (+12 à +44). Rien ne domine parmi les attaques. Non corrigé : à son essai, puis à sa décision.
+
+**Preuves** : 1 224 tests sur 1 224 ; types, build et `art:validate` à 0. Dix-neuf tests relus un par un : ils
+écrivaient les anciens poids, ou des graines dont les duels ont changé ; un seul cachait un vrai défaut, la garde au sol ci-dessus. Trois tests nouveaux (les poids ; ce que font les joueurs décide des ruptures ; la garde rompue). États nommés `v2-sand-day9` et
+`v2-sand-training` : graine 4. À l'écran, en français, muet : `gauge-proof` (huit cas, 64 787 images, 0 écart de plus d'un point), `training-flow offer`, `play-flow win`, `rivals-flow sand`, `react-proof` (64 contrôles, sur deux duels où Vessa esquive et où Orla pare, le duel d’avant ne les montrant plus).
+Son dossier de jeu n'est pas touché. Non jugé : le ressenti à la manette.
+
+**Pensée.** Pour qu'un événement dépende « de nos actions », ce sont les poids qu'il faut écarter, pas la jauge qu'il faut raccourcir : à deux coups contre un, une compétence ne se distinguait pas du tempo automatique. Et une graine
+épinglée qui casse se lit avant d'être remplacée : sur dix-neuf, une disait vrai.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2076,8 +2130,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 2. Questions sans réponse
 
-- **La jauge de rupture et le Corvin de l'entraînement** (Passes JR1 et JR2, « Oui, les deux ») : construits ; à son essai de dire si les ruptures et les gardes lui vont, à
-  l'entraînement puis à partir du jour 6.
+- **La jauge de rupture et le Corvin de l'entraînement** (Passes JR1 à JR3, « Oui, les deux » puis « on devra avoir 2-3 ruptures par combat selon nos actions ») : construits ; à son essai de dire si les
+  ruptures (les siennes et celles du rival) et les gardes lui vont, à l'entraînement puis à partir du jour 6. À lui aussi : les soutiens, devenus moins intéressants face aux attaques (Passe JR3), à relever ou non.
 - **Les habitants** (HB2, construit) : à juger à l'essai ; un joueur qui ne lance rien perd souvent contre eux (22 % de victoires au jour 1).
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).

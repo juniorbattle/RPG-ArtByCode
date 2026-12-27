@@ -249,8 +249,9 @@ test('the race refitted at lot L4 (PB-3: the planner at 50 % in the semi-final a
   assert.deepEqual([...AD.AUTO_RACE.pool], [1, 1.075, 1.15]);
   // (fitted again with the rivals' reactions, against a player who reacts a little late: the operator's RB-2, journal Passe CC26)
   // (and with the gauge's decay × 10 / each fighter's Endurance, on the same player: the operator's « Oui, les deux », journal Passe JR2)
-  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.313, 2: 1.639 });
-  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.892, tobin: 1.86, cassius: 1.171, orla: 0.906, ilse: 1.266, marek: 1.098, rhosk: 1.69 });
+  // (and with the skills weighing eight blows of twelve on the gauge, on the same player: the operator's « on devra avoir 2-3 ruptures par combat selon nos actions », journal Passe JR3)
+  assert.deepEqual(AD.AUTO_RACE.stage, { 1: 1.279, 2: 1.535 });
+  assert.deepEqual(AD.AUTO_RACE.norm, { vessa: 0.88, tobin: 2.166, cassius: 1.312, orla: 0.906, ilse: 1.322, marek: 1.325, rhosk: 1.881 });
   assert.equal(AD.AUTO_BRUTE.usePower, 0.66);
 });
 

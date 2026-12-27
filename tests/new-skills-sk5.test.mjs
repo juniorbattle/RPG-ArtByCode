@@ -172,9 +172,9 @@ test('NK-6 Thorn Guard: the blows through the ward take 60 % of their damage and
   const refl = r.log.filter((e) => e.ev === 'reflect'); assert.equal(refl.length, inside.length);
   for (const e of inside) { const i = r.log.indexOf(e), n = r.log[i + 1]; assert.deepEqual([n.ev, n.who, n.dmg], ['reflect', 'b', 60], 'the striker takes 60 back'); }
   assert.equal(refl[refl.length - 1].hp, 1e6 - 60 * refl.length, 'the striker\'s health is the sum of what came back');
-  // it takes its share off the gauge too (a ward of 0.6): the gauge after a blow through it is 0.6 of a light blow's, the light attacks here having a gauge of 10 against 10 endurance
-  const gauged = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2 })], tactic: ['ready'] }), dummy({ light: A({ charge: 1, power: 1, gauge: 10 }) }), 32, rules({ maxT: 3, gauge: { decay: 0 } }), { trace: true });
-  const bare = duel(fighter(), dummy({ light: A({ charge: 1, power: 1, gauge: 10 }) }), 32, rules({ maxT: 3, gauge: { decay: 0 } }), { trace: true });
+  // it takes its share off the gauge too (a ward of 0.6): the gauge after a blow through it is 0.6 of a light blow's, the light attacks here weighing three blows of twelve (journal Passe JR3: ten of them break in two)
+  const gauged = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2 })], tactic: ['ready'] }), dummy({ light: A({ charge: 1, power: 1, gauge: 3 }) }), 32, rules({ maxT: 3, gauge: { decay: 0 } }), { trace: true });
+  const bare = duel(fighter(), dummy({ light: A({ charge: 1, power: 1, gauge: 3 }) }), 32, rules({ maxT: 3, gauge: { decay: 0 } }), { trace: true });
   const g = (r2) => r2.log.filter((e) => e.s && e.who === 'b').pop().s[0]; assert.ok(g(gauged) > 0 && g(gauged) < g(bare), 'a lower gauge under the ward');
   // a blow that finishes the striker: the duel ends on the striker's side being down (a striker of 100 health, the blow through the ward 60: two blows)
   const dead = duel(fighter({ skills: [quick('q_thorns', { charge: 0.2 })], tactic: ['ready'] }), dummy({ hp: 100, light: foeHit }), 33, rules({ maxT: 40 }));

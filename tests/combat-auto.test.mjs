@@ -13,6 +13,7 @@ import nodeFs from 'node:fs';
 import { load } from './load.mjs';
 
 const AU = await load('/src/combat/auto.ts');
+const HANDS = await load('/src/combat/hands.ts');
 const AD = await load('/src/combat/autoData.ts');
 const AM = await load('/src/combat/autoMatch.ts');
 const ST = await load('/src/combat/stats.ts');
@@ -280,7 +281,7 @@ test('PB-1: the roles in the blow — the exploit ×2 in an opening, a break or 
   assert.deepEqual([hits[0].dmg, hits[1].dmg], [200, 100], 'the load on the next offensive action only');
 });
 
-test('DB5-4 (A3) with RY-3 (A3) and BL1-9 (A3): the break — a gauge of 70 broken by 14 blows by default, stunned 10 s (the iron ring 7), ×1.4 taken, its charge paused, its enchaînement cut; the decay', () => {
+test('DB5-4 (A3) with RY-3 (A3) and BL1-9 (A3): the break — a gauge of 70 broken by 12 blows by default (journal Passe JR3; 14 before), stunned 10 s (the iron ring 7), ×1.4 taken, its charge paused, its enchaînement cut; the decay', () => {
   // (the clash left out: the striker's light attacks land every second, the stunned one's would meet one of them)
   const B = dummy({ light: act({ charge: 30, power: 1 }) }), r = duel(fighter({ light: act({ gauge: W(10) }) }), B, 8, rules({ maxT: 200, clash: undefined }));
   const brk = r.log.find((e) => e.ev === 'break' && e.who === 'b'), b = blows(r), i = b.findIndex((e) => e.t > brk.t);
@@ -299,29 +300,63 @@ test('DB5-4 (A3) with RY-3 (A3) and BL1-9 (A3): the break — a gauge of 70 brok
   assert.equal(r2.log.filter((e) => e.who === 'b' && e.ev === 'hit' && e.t > b2.t && e.t < b2.t + 10).length, 0, 'no hit of its chain during its stun');
   // BL1-9's 0.3 a second is the one of Endurance 10 since journal Passe JR2 (the test below)
   assert.equal(AU.AUTO_RULES.gauge.decay, 0.3);
-  assert.deepEqual([AU.AUTO_RULES.gauge.max, AU.AUTO_RULES.gauge.blows, AU.AUTO_RULES.gauge.guardMul, AU.AUTO_RULES.brk.stun, AU.AUTO_RULES.brk.dmg], [70, 14, 0.5, 10, 1.4]);
+  assert.deepEqual([AU.AUTO_RULES.gauge.max, AU.AUTO_RULES.gauge.blows, AU.AUTO_RULES.gauge.guardMul, AU.AUTO_RULES.brk.stun, AU.AUTO_RULES.brk.dmg], [70, 12, 0.5, 10, 1.4]);
   const plain = (end) => { const x = duel(fighter({ light: act({ charge: 1, gauge: 1 }) }), dummy({ end }), 1, rules({ gauge: { decay: 0 }, maxT: 400 })); const k = x.log.find((e) => e.ev === 'break'); return blows(x).filter((e) => e.t <= k.t).length; };
-  assert.deepEqual([plain(10), plain(20)], [14, 28]);
-  assert.ok(near(AD.autoLight('imported-blade').gauge, 0.6030, 1e-3), 'the light attack\'s gauge, rescaled to the cycle it takes since RC-1 (tests/combat-pa.test.mjs)'); assert.equal(AD.autoSkill('t4', 1).gauge, 2); assert.equal(AD.autoSkill('t3', 1).gauge, 3); assert.equal(AD.autoSkill('k_sunder', 1).gauge, 2, 'Breach, an opener, at an ordinary weight (SK-10, journal Passe SK2)');
+  assert.deepEqual([plain(10), plain(20)], [12, 24]);
+  assert.ok(near(AD.autoLight('imported-blade').gauge, 0.6030, 1e-3), 'the light attack\'s gauge, rescaled to the cycle it takes since RC-1 (tests/combat-pa.test.mjs)'); assert.equal(AD.autoSkill('t4', 1).gauge, 8); assert.ok(near(AD.autoSkill('t3', 1).gauge, 11.2)); assert.equal(AD.autoSkill('k_sunder', 1).gauge, 8, 'Breach, an opener, at an ordinary weight (SK-10, journal Passe SK2)');
   // a traced blow carries its target's gauge right after it (the arena reads it)
   const tr = duel(fighter({ light: act({ gauge: 1 }) }), dummy(), 1, rules({ maxT: 5 }), { trace: true }), h = tr.log.find((e) => e.ev === 'hit');
-  assert.ok(near(h.g, (70 / 14), 0.006) && h.s.length === 2);
+  assert.ok(near(h.g, (70 / 12), 0.006) && h.s.length === 2);
 });
 
 test('JR2 (A3, the operator\'s « Oui, les deux » of 26/12/2026): the gauge empties × 10 / its fighter\'s Endurance, as it fills — a blow a second takes the same time to wear off whatever the Endurance; a Winding Blow never empties a gauge faster', () => {
   assert.deepEqual([5, 10, 20, 30].map((e) => +AU.autoGaugeDecay(e).toFixed(4)), [0.6, 0.3, 0.15, 0.1]);
-  // a blow worth two (10 points at Endurance 10) every 4 s and more: what each leaves on the gauge, against the rule written out
+  // a blow worth two (2 × 70 / 12 points at Endurance 10) every 4 s and more: what each leaves on the gauge, against the rule written out
   for (const end of [10, 20, 30]) {
     const r = duel(fighter({ light: act({ charge: 4, gauge: 2 }) }), dummy({ end }), 1, rules({ gauge: { decay: 0.3 }, start: 0, maxT: 30 }), { trace: true });
     const hits = r.log.filter((e) => e.ev === 'hit' && e.who === 'a'); let g = 0, last = null;
     assert.ok(hits.length > 4, `${hits.length} blows`);
-    for (const h of hits) { if (last) g = Math.max(0, g - 0.3 * (10 / end) * (h.t - last.t)); g += 2 * (70 / 14) * (10 / end); assert.ok(near(h.g, g, 0.03), `Endurance ${end}, at ${h.t}: ${h.g} for ${g}`); last = h; }
-    // the share of a blow that wears off between two is the same for all: 0.3 × 4 s of 10 points
+    for (const h of hits) { if (g > 60) break; /* the next one breaks */ if (last) g = Math.max(0, g - 0.3 * (10 / end) * (h.t - last.t)); g += 2 * (70 / 12) * (10 / end); assert.ok(near(h.g, g, 0.03), `Endurance ${end}, at ${h.t}: ${h.g} for ${g}`); last = h; }
+    // the share of a blow that wears off between two is the same for all: 0.3 × 4 s of 2 × 70 / 12 points
     const share = 1 - (hits[1].g - hits[0].g) / hits[0].g;
-    assert.ok(near(share, 0.12, 0.01), `Endurance ${end}: ${share} of a blow worn off in 4 s`);
+    assert.ok(near(share, 1.2 / (140 / 12), 0.01), `Endurance ${end}: ${share} of a blow worn off in 4 s`);
   }
   // its own Endurance, never the one a mark lowers for a time (read in the source: `f.x.end`)
   assert.match(nodeFs.readFileSync(new URL('../src/combat/auto.ts', import.meta.url), 'utf8'), /f\.g - autoGaugeDecay\(f\.x\.end, R\) \* \(t - f\.gT\)/);
+});
+
+test('JR3 (A3, the operator\'s « Oui voila on devra avoir 2-3 ruptures par combat selon nos actions et etc... » of 27/12/2026): a skill weighs eight of the gauge\'s twelve blows, a breaker at most 1.4 of it, a townsperson\'s blow half; no blow alone breaks an empty gauge at Endurance 10', () => {
+  assert.equal(AU.AUTO_RULES.gauge.blows, 12);
+  const weights = {};
+  for (const id of Object.keys(AD.AUTO_SKILLS).filter((x) => x !== 'heavy')) {
+    const a = AD.autoSkill(id, 1); if (!a.gauge) continue;
+    weights[id] = a.gauge;
+    assert.ok(a.gauge >= 8 && a.gauge <= 8 * 1.4 + 1e-9, `${id}: ${a.gauge} blows`);
+    assert.ok(a.gauge < AU.AUTO_RULES.gauge.blows, `${id}: never the whole gauge at once`);
+  }
+  assert.ok(weights.t1 === 8 && near(weights.t3, 11.2) && near(weights.m_wild, 11.2) && near(weights.m_cleave, 11.2) && near(weights.b_rend, 10.4));
+  // a rival's own skill weighs what it weighs in Ren's hands (the same rules for every fighter); the townsfolk's half
+  for (const foe of ['vessa', 'tobin', 'cassius', 'orla', 'ilse', 'marek', 'rhosk']) for (const a of AD.autoFoeActions(foe, 0).skills) if (a.gauge) assert.ok(near(a.gauge, weights[a.id]), `${foe}'s ${a.id}`);
+  for (const kit of Object.keys(AD.AUTO_TOWN_KITS)) for (const a of AD.autoFoeActions(kit, 0).skills) if (a.gauge) assert.equal(a.gauge, 4, `${kit}: ${a.id}`);
+});
+
+test('JR3: who breaks is decided by what the fighters do — Ren\'s skills break a rival two or three times where his light attack alone does it less often, and his answers keep him up', () => {
+  const ren = AD.autoRen({ ...ST.REN_BASE, hp: 324, atk: 17, def: 15 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: { t1: 2, t2: 1, t3: 1, t4: 1, d1: 1, s1: 1 } }, {}); ren.hand = true;
+  const quick = Array.from({ length: 160 }, (_, i) => ({ t: 2 + i * 3, skill: ren.skills[i % ren.skills.length].id }));
+  const run = (o) => { let n = 0, me = 0, foe = 0; for (const id of ['vessa', 'tobin', 'cassius', 'orla', 'ilse', 'marek', 'rhosk']) for (let seed = 1; seed <= 16; seed++) { const r = AU.autoDuel(ren, AD.autoFoe(id, AD.autoRaceSheet(id, 1, 1)), seed, o); n++; me += r.n[0].breaks; foe += r.n[1].breaks; } return { me: me / n, foe: foe / n }; };
+  const idle = run({ commands: [] }), skills = run({ commands: quick }), answers = run({ commands: quick, reactPolicy: HANDS.labReactPolicy('ontime') });
+  const say = JSON.stringify({ idle, skills, answers });
+  assert.ok(skills.foe >= 2 && skills.foe <= 3 && answers.foe >= 2 && answers.foe <= 3, `two or three with his skills: ${say}`);
+  assert.ok(idle.foe < skills.foe - 0.7, `fewer without them: ${say}`);
+  assert.ok(answers.me < skills.me - 0.2 && skills.me < idle.me - 0.4 && answers.me < 1.3, `his own breaks fall as he strikes and answers: ${say}`);
+});
+
+test('JR3: a guard whose first hit breaks its fighter guards the next ones no more', () => {
+  const two = act({ id: 'two', kind: 'skill', charge: 3, power: 100, gauge: 60, hits: [0.5, 0.5], price: 1 });
+  const striker = fighter({ id: 'b', side: 'foe', light: act({ charge: 60 }), skills: [two], tactic: ['ready'] });
+  const r = AU.autoDuel(fighter({ light: act({ charge: 60 }) }), striker, 5, { rules: rules({ start: 0, maxT: 5, pa: { start: 4 } }), log: true, trace: true, reactions: [{ t: 1, how: 'guard' }] });
+  const seq = r.log.filter((e) => (e.who === 'b' && e.act === 'two' && ['hit', 'guarded'].includes(e.ev)) || (e.who === 'a' && e.ev === 'break')).map((e) => e.ev);
+  assert.deepEqual(seq, ['guarded', 'break', 'hit']);
 });
 
 test('BL1-8: the clash — two blows leaving within 0.3 s of each other: two of the same weight meet (no damage, nothing to the gauges, both spent, each back after 0.4 s + 0.6 s × its own draw); a skill or a heavy blow against a light attack goes through, the light attack lost', () => {
