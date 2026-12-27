@@ -2090,6 +2090,41 @@ curieux du laboratoire, graines 101 à 140, PV affichés, médianes) : le rival 
 **Pensée.** Pour qu'un événement dépende « de nos actions », ce sont les poids qu'il faut écarter, pas la jauge qu'il faut raccourcir : à deux coups contre un, une compétence ne se distinguait pas du tempo automatique. Et une graine
 épinglée qui casse se lit avant d'être remplacée : sur dix-neuf, une disait vrai.
 
+## Passe JR4 — L'écart de PV entre Ren et les rivaux : ce que pèsent ses actions, et un écart plus petit à l'essai (2026-12-27)
+
+**Sa question**, mot pour mot, sur les lignes du jour 5, des jours 6 et 8 et de la finale du relevé de la Passe JR3 : « oulha ce la peut sembler enormissime non ? x2.5 ou plus ? sauf si nos actions en combat sont suffisamment impactant pour
+prendre le dessus ». Mesure seule : **rien du jeu ne change**.
+
+**Méthode.** Les combats de tournoi du planificateur du laboratoire (200 parties, graines 101 à 300, course de la Passe JR3) rejoués deux fois chacun avec d'autres tirages : 1 200 duels de poule, 616 de tableau, 182 de finale. Script jeté.
+
+**1. Ses actions décident, moins en finale** [OK]. Part de combats gagnés :
+
+| Ce que fait le joueur | Poule | Tableau | Finale |
+|---|---|---|---|
+| Aucune compétence, aucune parade | 34 % | 33 % | 1 % |
+| Une compétence dès qu'elle est payable, aucune parade | 88 % | 64 % | 23 % |
+| Les mêmes, parades et esquives à temps | 96 % | 72 % | 50 % |
+| Les mêmes, réactions parfaites | 100 % | 92 % | 77 % |
+
+**2. Mais chaque coup se voit peu en finale** [OK]. Part de la barre du rival prise par une action (médiane, joueur du plan, réactions tardives) : une technique 8,9 % en poule, 3,0 % au tableau, 2,6 % en finale ; un ultime 19,6 / 5,9 / 5,1 %,
+et dans une rupture 40 (le plafond) / 16,3 / 15,2 %. Un ultime du rival prend 12 % de la barre de Ren en finale quand il y répond tard, 28 % quand il n'y répond pas. La cause : le facteur d'étape (×1,279, ×1,535) multiplie **ensemble** les PV,
+l'Attaque, la Défense et l'Endurance du rival ; l'écart réel dépasse donc celui des PV.
+
+**3. Un écart plafonné** [?], à l'essai au laboratoire seulement : les PV du rival coupés à N fois ceux de Ren, ses coups renforcés pour garder la difficulté (joueur du plan, réactions tardives) :
+
+| | Finale : gagnés | durée | ruptures du rival | barre du rival prise par minute | Tableau : gagnés | durée |
+|---|---|---|---|---|---|---|
+| Aujourd'hui (×3,7 en moyenne en finale) | 48 % | 215 s | 2,4 | 25,6 % | 67 % | 178 s |
+| ×3 au plus, coups du rival +50 % en finale, +25 % au tableau | 48 % | 173 s | 1,9 | 31,9 % | 69 % | 160 s |
+| ×2,5 au plus, coups du rival +50 % (+80 %) | 60 % (42 %) | 151 s (143 s) | 1,6 (1,5) | 37,6 % | 69 % (62 %) | 143 s |
+
+Monter seulement l'Attaque du rival ne suffit pas (la formule 2·A / (A + D) sature : +85 % d'Attaque, +16 % de dégâts) ; monter sa Défense rend la durée, mais annule le gain : chaque coup reprend la même part de barre.
+Le prix d'un écart réduit est donc la **durée** : ×3 reste près des 3 minutes et des deux ruptures, ×2,5 descend à 2 min 30, sous SL1-2 (finale de 3 à 4 minutes, A3), et sous ses « 2-3 ruptures ».
+
+**Proposé, non décidé** : ×3 au plus. Le construire demande sa réponse écrite (il touche la course de PB-3 et RB-3, et la durée de SL1-2, décisions A3), puis de recaler la course sur des parties entières : ces chiffres viennent de combats isolés.
+
+**Pensée.** Le rapport des PV ne dit pas la difficulté ; la part de barre qu'une action prend dit ce que le joueur ressent. À durée et nombre d'actions égaux, elle ne bouge pas, quels que soient les PV affichés.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2136,6 +2171,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 - **La jauge de rupture et le Corvin de l'entraînement** (Passes JR1 à JR3, « Oui, les deux » puis « on devra avoir 2-3 ruptures par combat selon nos actions ») : construits ; à son essai de dire si les
   ruptures (les siennes et celles du rival) et les gardes lui vont, à l'entraînement puis à partir du jour 6. À lui aussi : les soutiens, devenus moins intéressants face aux attaques (Passe JR3), à relever ou non.
+- **L'écart de PV avec les rivaux** (Passe JR4, « x2.5 ou plus ? ») : mesuré, rien construit ; à lui de choisir un plafond (×3 proposé, ×2,5 plus court) ou de garder ; puis recaler la course sur des parties entières.
 - **Les habitants** (HB2, construit) : à juger à l'essai ; un joueur qui ne lance rien perd souvent contre eux (22 % de victoires au jour 1).
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).
