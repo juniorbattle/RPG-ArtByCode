@@ -1,5 +1,5 @@
 import { AUTO_RULES, autoDuel, autoGaugeDecay, autoPace, autoWhen, isBlow, type AutoAction, type AutoEvent, type AutoFighter, type AutoResult, type AutoRole, type AutoStateId } from '../combat/auto';
-import { autoFoe, autoRaceSheet, autoRen, kitPlaceOf } from '../combat/autoData';
+import { autoFoe, autoGap, autoRaceSheet, autoRen, kitPlaceOf } from '../combat/autoData';
 import { REN_BASE } from '../combat/stats';
 import { V2_START_KIT } from '../combat/v2duel';
 import { GENERICS } from '../narrative/generics';
@@ -735,6 +735,6 @@ export function sceneAutoDuel(foe = 'marek', seed = 1337, o: { weapon?: string |
   // (`gear`: the pieces' effects, only the DEV trial of the harmful states passes it: journal Passe GP4-1)
   const ren = autoRen({ ...REN_BASE }, { loadout, levels: o.loadout?.length ? Object.fromEntries(loadout.map((id) => [id, 1])) : V2_START_KIT.levels }, { ...(o.weapon ? { weapon: o.weapon } : {}), ...(o.gear ? { gear: o.gear } : {}) });
   const g = GENERICS[foe], npc = NPC_FIGHTERS[foe];
-  const f = npc ? autoFoe(foe, autoGenericSheet(NPC_BASE, npc, 0, 0), { kitOf: npc.look.weapon }) : g ? autoFoe(foe, autoGenericSheet(g.profile, g, 0, 0), { kitOf: g.profile }) : autoFoe(foe, autoRaceSheet(foe, 0, 0));
+  const f = autoGap(npc ? autoFoe(foe, autoGenericSheet(NPC_BASE, npc, 0, 0), { kitOf: npc.look.weapon }) : g ? autoFoe(foe, autoGenericSheet(g.profile, g, 0, 0), { kitOf: g.profile }) : autoFoe(foe, autoRaceSheet(foe, 0, 0)), ren.hp);
   return { result: autoDuel(ren, f, seed, { log: true, trace: true }), ren, foe: f, seed };
 }

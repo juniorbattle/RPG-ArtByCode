@@ -110,6 +110,8 @@ export interface AutoFighter {
   tempo: number;
   /** the damage it takes × (the night's tampering) */
   taken?: number;
+  /** the damage its blows deal × (a rival whose health the gap's ceiling cut hits harder: autoGap, src/combat/autoData.ts) */
+  dealt?: number;
   light: AutoAction;
   /** its skills in its order of priority (AC-09: Ren's four in the player's order; a rival's own) */
   skills: AutoAction[];
@@ -660,6 +662,7 @@ export function autoDuel(A: AutoFighter, B: AutoFighter, seed: number, o: { rule
     }
     const red = Math.min(R.guard.hi, Math.max(R.guard.lo, R.guard.base * ratio(defOf(g), atkOf(f))));
     let k = hitFactor(atkOf(f), defOf(g)) * (res === 'guarded' ? 1 - red : 1) * (g.x.taken ?? 1) * f.form;
+    if (f.x.dealt) k *= f.x.dealt;
     if (c.load) k *= c.load.dmg;
     if (wardOn) k *= g.ward!.dmg;
     if (g.broken) k *= R.brk.dmg;

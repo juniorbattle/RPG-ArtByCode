@@ -391,6 +391,8 @@ export function captureBank(seeds, pn = 'planner') {
   return out;
 }
 const POOL = await load('/src/tournament/pool.ts');
+/** the opponent of a bank's bout as the game builds it (autoFightersFor): the gap's ceiling, then an injury's share of its health */
+export const bankFoe = (e, id = e.foeId, stage = e.stage, round = e.round, plan = e.plan) => { const f = AD.autoGap(AD.autoFoe(id, AD.autoRaceSheet(id, stage, round, { preparation: e.prep }), { stage, plan }), e.ren.hp); return { ...f, hp: f.hp * e.foeHp }; };
 /** each rival's pool factor: the bank's day-2 Rens beat it `t0` of the time (each rival against every day-2 Ren, the opponent's preparation kept) */
 export function fitPool(bank2, t0 = 0.95) {
   const norm = {};
@@ -398,7 +400,7 @@ export function fitPool(bank2, t0 = 0.95) {
     let lo = 0.3, hi = 8;
     for (let i = 0; i < 13; i++) {
       const m = (lo + hi) / 2; AD.AUTO_RACE.norm[id] = m; let w = 0;
-      for (const e of bank2) { const r = AU.autoDuel(e.ren, AD.autoFoe(id, AD.autoRaceSheet(id, 0, 0, { preparation: e.prep, hp: e.foeHp }), { stage: 0, plan: id === e.foeId ? e.plan : 0 }), e.seed, handOpt()); if (AU.autoWinner(r) === 0) w++; }
+      for (const e of bank2) { const r = AU.autoDuel(e.ren, bankFoe(e, id, 0, 0, id === e.foeId ? e.plan : 0), e.seed, handOpt()); if (AU.autoWinner(r) === 0) w++; }
       if (w / bank2.length > t0) lo = m; else hi = m;
     }
     norm[id] = AD.AUTO_RACE.norm[id] = +((lo + hi) / 2).toFixed(3);
@@ -585,7 +587,7 @@ function rehearsal() {
  *  rival of the race in force; `--swaps=<from>:<to>:<level>;...` */
 function price() {
   const bank = captureBank(seedList(arg('seeds', '101..300')), arg('policy', 'planner'));
-  const foeOf = (e) => AD.autoFoe(e.foeId, AD.autoRaceSheet(e.foeId, e.stage, e.round, { preparation: e.prep, hp: e.foeHp }), { stage: e.stage, plan: e.plan });
+  const foeOf = (e) => bankFoe(e);
   const swaps = [['tel quel', null], ...(arg('swaps', 'd1:k_iron:1;d1:k_iron:3;d1:d1:3;s1:k_sunder:1;s1:k_sunder:3;d1:k_feint:1;d1:k_parry:1;t4:t4:3').split(';').map((x) => [x, x.split(':')]))];
   console.log(`${arg('policy', 'planner')}, poule / tableau / finale (% gagnés), une compétence échangée (de:pour:niveau)`);
   for (const [name, sw] of swaps) {

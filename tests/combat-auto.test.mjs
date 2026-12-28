@@ -351,6 +351,36 @@ test('JR3: who breaks is decided by what the fighters do — Ren\'s skills break
   assert.ok(answers.me < skills.me - 0.2 && skills.me < idle.me - 0.4 && answers.me < 1.3, `his own breaks fall as he strikes and answers: ${say}`);
 });
 
+test('JR5 (A3, the operator\'s « ×3 au plus » of 27/12/2026): no opponent of Ren\'s has more than three times his health in the bout, and its blows give back what the ceiling took', () => {
+  assert.deepEqual([AD.AUTO_RACE.gap, AD.AUTO_RACE.blow], [3, 1]);
+  // the rule on hand-made numbers: under the ceiling the very same fighter; over it the health at three times, the blows × what was over
+  const foe = AD.autoFoe('rhosk', { hp: 1200, atk: 12, def: 10, end: 13, viv: 5 });
+  assert.equal(AD.autoGap(foe, 400), foe); assert.equal(foe.dealt, undefined);
+  const cut = AD.autoGap(foe, 300);
+  assert.ok(near(cut.hp, 900) && near(cut.dealt, 4 / 3)); assert.deepEqual([cut.atk, cut.def, cut.end, cut.viv, cut.skills], [foe.atk, foe.def, foe.end, foe.viv, foe.skills], 'nothing else of its sheet moves');
+  assert.ok(near(AD.autoGap(foe, 360).dealt * AD.autoGap(foe, 360).hp, 1200), 'health Ren adds raises its bar with his and softens its blows by as much');
+  // `dealt` in the duel: every blow of that fighter × it, the other's untouched, up to the cap of an action
+  const ren = AD.autoRen({ ...ST.REN_BASE, hp: 9000 }, { loadout: ['t1', 't4', 'd1', 's1'], levels: {} }), first = (f) => { const l = AU.autoDuel(ren, f, 11, { log: true }).log, h = (who) => l.find((e) => e.who === who && e.ev === 'hit' && !e.crit)?.dmg; return [h('ren'), h('rhosk')]; };
+  const [a, b] = first(foe), [a2, b2] = first({ ...foe, dealt: 2 });
+  assert.equal(a, a2); assert.ok(Math.abs(b2 - 2 * b) <= 1 && b > 3, `${b} then ${b2}`);
+  // the game's bouts (whole games of two players): the ceiling holds in each, some are cut and hit harder, an injured rival still weaker
+  let n = 0, over = 0;
+  for (const pn of ['planner', 'curious']) for (const seed of [3, 7, 12, 19]) L.autoplay(seed, { name: 'w', skill: 0.6, choose: (s) => {
+    const act = L.POLICIES[pn].choose(s), kind = act.type === 'fight' ? 'bout' : act.type === 'challengeResult' ? 'challenge' : null;
+    if (kind) {
+      const o = AM.autoBoutOf(s, kind), c = s.competitors[o.foeId], share = c ? PO.rivalMods(c).hp ?? 1 : 1; n++;
+      assert.ok(o.foe.hp <= 3 * o.ren.hp * share + 1e-6, `${pn} ${seed} day ${s.day} ${o.foeId}: ${o.foe.hp} for ${o.ren.hp}`);
+      const sheet = GENERICS[o.foeId] || !c ? null : AD.autoRaceSheet(o.foeId, o.stage, o.round, { preparation: c.preparation });
+      if (o.foe.dealt) { over++; assert.ok(o.foe.dealt > 1 && near(o.foe.hp, 3 * o.ren.hp * share, 1e-6)); if (sheet) assert.ok(near(o.foe.dealt, sheet.hp / (3 * o.ren.hp), 1e-6)); }
+      else if (sheet) assert.ok(near(o.foe.hp, sheet.hp * share, 1e-6), 'under the ceiling, its own sheet');
+    }
+    return act;
+  } }, 'Ren', 260, 'v2');
+  assert.ok(n > 40 && over >= 5 && over < n / 2, `${over} of ${n}`);
+  // two rivals off screen keep their sheets
+  const x = AD.autoOffscreen('rhosk', 'vessa', { stage: 2, seed: 5 }); assert.equal(x.maxHp[0], Math.round(AD.autoRaceSheet('rhosk', 2).hp * AU.AUTO_RULES.hpScale));
+});
+
 test('JR3: a guard whose first hit breaks its fighter guards the next ones no more', () => {
   const two = act({ id: 'two', kind: 'skill', charge: 3, power: 100, gauge: 60, hits: [0.5, 0.5], price: 1 });
   const striker = fighter({ id: 'b', side: 'foe', light: act({ charge: 60 }), skills: [two], tactic: ['ready'] });

@@ -5,6 +5,8 @@
 //       another run's figures (T8 of briefs/combat-atb-pa.md § 14.5: the game before the action points, ±15 %)
 //   node tools/auto-rivals.mjs games [--hands=none,late,ontime] [--policies=planner,reference,curious] [--seeds=101..200] [--set=...] [--race=f.json]
 //       the titles, the stages won and the lengths of the policies' whole games, a table per hand
+//   node tools/auto-rivals.mjs blow [--list=0.8,1,1.2] [--gap=3] [--hand=late] [--cal=1..100,301..600]
+//       the health gap's ceiling (journal Passe JR5): the planner's semi-final and final for each exponent of the blows given back, the race's factors kept
 //   node tools/auto-rivals.mjs fit --hands=<none|late|ontime|a+b+c> [--cal=1..100,301..400] [--set=...] [--out=f.json]
 //       the race fitted as PB-3 asks (day 2 at 95 %, the planner's semi-final and final at 50 %) for a player with this hand (several: their games shared out evenly)
 import fs from 'node:fs';
@@ -20,7 +22,7 @@ if (cmd === 'worker') {
   const L = await import('./auto-lab.mjs'), { AU, AD, LAB } = L;
   const ADV = await L.server.ssrLoadModule('/src/simulation/advance.ts').catch(() => null), V2 = await L.server.ssrLoadModule('/src/simulation/v2.ts').catch(() => null);
   const RIVALS = Object.keys(AD.AUTO_RACE.norm);
-  const setRace = (r) => { if (!r) return; Object.assign(AD.AUTO_RACE.norm, r.norm); if (r.pool) AD.AUTO_RACE.pool = r.pool; Object.assign(AD.AUTO_RACE.stage, r.stage ?? {}); };
+  const setRace = (r) => { if (!r) return; Object.assign(AD.AUTO_RACE.norm, r.norm); if (r.pool) AD.AUTO_RACE.pool = r.pool; Object.assign(AD.AUTO_RACE.stage, r.stage ?? {}); for (const k of ['gap', 'blow']) if (r[k] !== undefined) AD.AUTO_RACE[k] = r[k]; };
   const JOBS = {
     games: ({ pn, seeds, hand, race }) => { LAB.LAB_REACT.hand = hand; setRace(race); const G = L.gamesOf(pn, seeds); return { n: G.n, crowns: G.crowns, finals: G.finals, stageWins: G.stageWins, bouts: G.bouts.map((b) => ({ k: b.kind, day: b.day, s: b.stage, f: b.foe, w: b.won, t: b.t })) }; },
     // a stretch of a policy's games for the fit's steps: from a seed or a state kept, to the morning of `day` (its state given back) or to the end of the player's match `key` (won, lost or never reached:
@@ -45,7 +47,7 @@ if (cmd === 'worker') {
       let lo = 0.3, hi = 8;
       for (let i = 0; i < 13; i++) {
         const m = (lo + hi) / 2; AD.AUTO_RACE.norm[id] = m; let w = 0;
-        for (const e of bank) { LAB.LAB_REACT.hand = e.hand; const r = AU.autoDuel(e.ren, AD.autoFoe(id, AD.autoRaceSheet(id, 0, 0, { preparation: e.prep, hp: e.foeHp }), { stage: 0, plan: id === e.foeId ? e.plan : 0 }), e.seed, L.handOpt?.() ?? {}); if (AU.autoWinner(r) === 0) w++; }
+        for (const e of bank) { LAB.LAB_REACT.hand = e.hand; const r = AU.autoDuel(e.ren, L.bankFoe(e, id, 0, 0, id === e.foeId ? e.plan : 0), e.seed, L.handOpt?.() ?? {}); if (AU.autoWinner(r) === 0) w++; }
         if (w / bank.length > t0) lo = m; else hi = m;
       }
       return +((lo + hi) / 2).toFixed(3);
@@ -98,6 +100,15 @@ if (cmd === 'worker') {
     } else if (cmd === 'games') {
       const seeds = seedsOf(arg('seeds', '101..200')), race = arg('race') ? JSON.parse(fs.readFileSync(arg('race'), 'utf8')) : null;
       for (const h of arg('hands', 'none,late,ontime').split(',')) for (const pn of arg('policies', 'planner,reference,curious').split(',')) show(`${h} ${pn}`, await games(pn, seeds, h.split('+'), race));
+    } else if (cmd === 'blow') {
+      // the gap's ceiling (journal Passe JR5): the semi-final and the final the planner wins for each exponent of the blows given back, the race's factors kept; the days before day 6 played once
+      const cal = seedsOf(arg('cal', '1..100,301..600')), hand = arg('hand', 'late'), k = (l) => Math.ceil(l.length / (2 * jobs));
+      const on = async (G, race, o) => (await Promise.all(chunk(G, Math.ceil(G.length / k(G))).map((from) => run('stretch', { pn: 'planner', from, hand, race, ...o })))).flat().filter((x) => x !== null);
+      const base = await on(cal, null, { day: 6 }), rate = (R) => `${pc(R.filter((x) => x).length / R.length)} % (${R.length})`;
+      await Promise.all(arg('list', '1,1.5,2,2.5').split(',').map(async (x) => {
+        const race = { blow: +x, ...(arg('gap') ? { gap: +arg('gap') } : {}) }, [S, D] = await Promise.all([on(base, race, { key: 'semi' }), on(base, race, { day: 9 })]), F = await on(D, race, { key: 'final' });
+        console.log(`coups rendus ^${x} : demi ${rate(S)}, finale ${rate(F)}`);
+      }));
     } else if (cmd === 'fit') {
       const cal = seedsOf(arg('cal', '1..100,301..400')), hands = arg('hands', 'none').split('+'), t = arg('targets', '50,50').split(',').map((x) => +x / 100);
       const first = cal.slice(0, 120), bank = (await Promise.all(chunk(first, jobs).map((s) => Promise.all(hands.map((h) => run('bank', { seeds: s.filter((x) => first.indexOf(x) % hands.length === hands.indexOf(h)), hand: h })))))).flat(2);
@@ -114,6 +125,6 @@ if (cmd === 'worker') {
       if (argv.includes('--check')) show('contrôle ' + hands.join('+'), await games('planner', cal, hands, race));
       console.log(`course (${hands.join('+')}) : ${JSON.stringify(race)}`);
       if (arg('out')) fs.writeFileSync(arg('out'), JSON.stringify(race, null, 1));
-    } else console.log('commands: t8 | games | fit (see the header)');
+    } else console.log('commands: t8 | games | blow | fit (see the header)');
   } finally { done = true; for (const p of procs) p.disconnect(), p.kill(); }
 }

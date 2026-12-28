@@ -135,7 +135,7 @@ function price() {
       const w = [0, 0, 0], n = [0, 0, 0], t = [[], [], []];
       for (const e of bank) {
         const extra = AD.autoGearFx([BLADE]), ren = { ...e.ren, gfx: { ...(e.ren.gfx ?? {}), ...(extra.inflict ? { inflict: extra.inflict } : {}), ...(extra.resist ? { resist: extra.resist } : {}) } };
-        const foe = AD.autoFoe(e.foeId, AD.autoRaceSheet(e.foeId, e.stage, e.round, { preparation: e.prep, hp: e.foeHp }), { stage: e.stage, ...(e.plan !== undefined ? { plan: e.plan } : {}) });
+        const foe = LAB.bankFoe(e);
         const r = AU.autoDuel(ren, foe, e.seed); n[e.stage]++; if (AU.autoWinner(r) === 0) w[e.stage]++; t[e.stage].push(r.t);
       }
       console.log(`  ${name.padEnd(22)} ${[0, 1, 2].map((s) => String(pct(w[s], n[s])).padStart(4)).join(' /')}   ${[0, 1, 2].map((s) => med(t[s]).toFixed(0)).join(' / ')} s`);

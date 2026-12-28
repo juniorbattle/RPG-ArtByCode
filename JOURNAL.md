@@ -2125,6 +2125,47 @@ Le prix d'un écart réduit est donc la **durée** : ×3 reste près des 3 minut
 
 **Pensée.** Le rapport des PV ne dit pas la difficulté ; la part de barre qu'une action prend dit ce que le joueur ressent. À durée et nombre d'actions égaux, elle ne bouge pas, quels que soient les PV affichés.
 
+## Passe JR5 — Jamais plus de trois fois les PV de Ren (2026-12-27 / 28)
+
+**Sa décision** (A3), mot pour mot, le 27/12/2026, à « Quel écart de PV maximum entre vous et les rivaux ? » (×3 au plus, conseillé, ou ×2,5 au plus) : « ×3 au plus ». Elle change la course de PB-3 et RB-3 pour les combats de Ren, et accepte une
+finale un peu sous les 3 minutes de SL1-2 (2 min 53 et 1,9 rupture annoncées dans la question).
+
+**Construit** [OK], dans le jeu par défaut, en français et en anglais (`autoGap`, `AUTO_RACE.gap` 3 et `.blow` 1, `src/combat/autoData.ts` ; `AutoFighter.dealt`, `src/combat/auto.ts`) :
+- aucun adversaire de Ren n'a plus de trois fois **ses PV du combat** (équipement, entraînement et vigueur compris) : combats du tournoi, défis, habitants, répétition de maître Corvin, page seule de l'arène ;
+- ce que la limite retire à sa barre, ses coups le rendent en entier : un rival ramené aux 3/5 de ses PV frappe 5/3 plus fort. Attaque, Défense, Endurance et Vivacité ne bougent pas ; sous la limite, rien ne change ;
+- la part de PV d'une blessure de rival se compte après la limite (sinon elle n'aurait plus d'effet) ; deux rivaux hors écran gardent leurs fiches, donc leurs résultats ;
+- la fiche de match et le guide (« Préparer un combat ») disent la règle ; la ligne « Une attaque simple prend » compte ces coups plus forts.
+
+**Un premier essai écarté** [KO] : la limite comptée sur les seuls PV de départ et de vigueur. L'écart réel tombait à ×2,6 et la finale à 2 min 25 avec 1,6 rupture, la ligne « ×2,5 » qu'il n'a pas choisie. Comptée sur les PV du combat, elle
+donne ce qu'il a lu. Contrepartie à connaître : contre un rival limité, des PV ajoutés à Ren montent aussi ceux du rival, dont les coups faiblissent d'autant ; ils valent ce qu'ils valaient.
+
+**La difficulté réglée sur des parties entières** [OK] (`node tools/auto-rivals.mjs blow`, 400 parties, graines 1 à 100 et 301 à 600, main tardive) : l'exposant 1 donne 53 % en demi et 50 % en finale (0,8 : 53 / 58 ; 1,2 : 51 / 46 ; avant la limite :
+51 / 47). Les facteurs de la Passe JR3 restent. Parties tenues à l'écart (graines 101 à 300) :
+
+| Titres (jamais / tard / à temps) | Avant (JR3) | Après |
+|---|---|---|
+| Planificateur | 15 / 22 / 52 % | 20 / 24 / 51 % |
+| Référence | 26 / 33 / 58 % | 27 / 37 / 59 % |
+| Curieux | 24 / 26 / 48 % | 24 / 26 / 51 % |
+
+| Planificateur, main tardive | Tableau avant | après | Finale avant | après |
+|---|---|---|---|---|
+| Écart de PV, moyenne (le plus grand) | ×2,96 (4,2) | ×2,58 (3,0) | ×3,66 (5,0) | ×2,93 (3,0) |
+| Durée, médiane | 179 s | 160 s | 210 s | 167 s |
+| Ruptures du rival (en pressant ses compétences) | 2,4 (2,7) | 2,1 (2,4) | 2,4 (2,6) | 1,9 (2,2) |
+| Une compétence de Ren, part de la barre du rival | 3,6 % | 4,2 % | 2,9 % | 3,9 % |
+| Une compétence du rival, part de la barre de Ren | 8,6 % | 10,7 % | 7,5 % | 9,8 % |
+
+En poule, les trois combats de Ren ne changent pas (×1,5 à ×2,6) ; Tobin et Rhosk, qu'on n'y croise qu'en défi, sont ramenés de ×3,8 et ×4,4 à ×3 (Ren les bat 96 et 94 fois sur cent au jour 2, 95 et 96 avant).
+
+**Preuves** : `npm test` 1225 sur 1225 (un test neuf, JR5, sur des nombres faits main, huit parties entières et le hors écran ; une épingle de graine relue, Rhosk 24 au lieu de 10) ; `tsc`, build et `art:validate` à zéro ; navigateur, en
+français, son coupé : `gauge-proof` ses huit cas, `auto-arena-proof rhosk tobin`, `catalogue-sizes` (fiches de match et de défi, sept fenêtres), la fiche de la finale lue contre Node (990 et 2 970 PV, une attaque simple 0,8 % et 7,3 %).
+
+**Écarts consignés** : la finale est à 2 min 47 (2 min 53 annoncées), sous les 3 minutes de SL1-2 ; le grand écart d'Attaque et de Défense reste (Rhosk en finale 36,9 / 28,9 contre 10 / 10 pour un Ren sans rien) ;
+`tools/auto-sabotage.mjs` (la rancune du laboratoire) reconstruit un rival sans la limite, à reprendre s'il resert.
+
+**Pensée.** Une règle réglée au laboratoire doit être bâtie sur la grandeur que l'opérateur a lue : trois fois « ses PV » voulait dire les PV affichés, pas une base cachée. Et quand le réglage tombe sur un nombre rond, la règle se dit en une phrase.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2171,7 +2212,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 - **La jauge de rupture et le Corvin de l'entraînement** (Passes JR1 à JR3, « Oui, les deux » puis « on devra avoir 2-3 ruptures par combat selon nos actions ») : construits ; à son essai de dire si les
   ruptures (les siennes et celles du rival) et les gardes lui vont, à l'entraînement puis à partir du jour 6. À lui aussi : les soutiens, devenus moins intéressants face aux attaques (Passe JR3), à relever ou non.
-- **L'écart de PV avec les rivaux** (Passe JR4, « x2.5 ou plus ? ») : mesuré, rien construit ; à lui de choisir un plafond (×3 proposé, ×2,5 plus court) ou de garder ; puis recaler la course sur des parties entières.
+- **L'écart de PV avec les rivaux** (Passes JR4 et JR5, « ×3 au plus ») : construit ; à son essai de dire si la finale (environ 2 min 50, deux ruptures) et les coups plus forts des grands rivaux lui vont.
 - **Les habitants** (HB2, construit) : à juger à l'essai ; un joueur qui ne lance rien perd souvent contre eux (22 % de victoires au jour 1).
 - **Le rattrapage du combat** (Passe CC26) est construit : son essai juge les rivaux qui réagissent, les combats raccourcis, les états longs et l'absence de blessure (lot L6).
 - **La fiche de simplification** (Passes CC15 et CC16) : huit cartes répondues à la recommandation (BL-1 à BL-3, ET-1 à ET-3, QT-1, QT-2), la blessure confirmée et retirée, les deux contrats amendés (RB-1, Passe CC26) ; trois cartes reprises sur la fiche révisée https://claude.ai/artifact/XRy3c5RSDRYiwvqnrFezAi (`briefs/fiche-simplification-revisee.html`), **lues trois sur trois à la recommandation (Passe CC17)** : KT-1 six places (4 + 2, R1 tenu ouvre les grosses), NV-1 trois niveaux aux marches élargies (×1,0 / 1,15 / 1,3, un seul plafond ; la récompense du traité à rechoisir), QT-3 l'entraînement permanent plafonné par statistique ; **KT-1 est construit (Passe CC18, kit de six places)** ; **NV-1 est construit (Passe CC19, trois niveaux ; la récompense du traité, « A : niveau 3 d'un coup », construite à la Passe CC20)** ; **QT-3 est construit (Passe CC21, l'entraînement permanent, plafond 3 et 60) ; la Vivacité (VIV-1, VIV-2) et la tisane (QT-2, QT2-1, QT2-2) sont construites et la course recalée une fois à L4 (Passe CC23)** ; la course recalée à L4 (avec le kit de six places et les trois niveaux : les rivaux et les joueurs du laboratoire gardent des kits de quatre).

@@ -663,12 +663,21 @@ export const AUTO_RACE = {
   pool: [1, 1.075, 1.15] as readonly number[],
   stage: { 1: 1.279, 2: 1.535 } as Record<1 | 2, number>,
   prepFrom: 20, prepPer: 25,
+  /** the health gap's ceiling (the operator's « ×3 au plus », decision A3 of 27/12/2026, journal Passe JR5): no opponent has more than `gap` times Ren's health in the bout, and what
+   *  the ceiling takes from its bar comes back in its blows, their damage × (what is left)^-`blow` (autoGap) */
+  gap: 3, blow: 1,
 };
 /** a bout's round of the pool by its day: day 2 the first, day 4 the second, day 5 the third (a challenge of the pool by its day) */
 export const autoRound = (day: number): 0 | 1 | 2 => (day <= 2 ? 0 : day <= 4 ? 1 : 2);
 /** the factor of a rival's sheet at a stage (and a round of the pool) */
 export function autoRaceFactor(id: string, stage: Stage, round = 0): number {
   return (AUTO_RACE.norm[id] ?? 1) * (stage === 0 ? AUTO_RACE.pool[round] ?? 1 : AUTO_RACE.stage[stage]);
+}
+/** An opponent of Ren's under the gap's ceiling: `hp` Ren's health in the bout, his gear, his training and his vigour in it; an opponent under the ceiling is left as it is. Health Ren adds against one the
+ *  ceiling cuts raises its bar with his and softens its blows (the exponent over 1: it is worth no less than without the ceiling). Ren's bouts alone: two rivals off screen keep their sheets */
+export function autoGap(foe: AutoFighter, hp: number): AutoFighter {
+  const left = (AUTO_RACE.gap * hp) / foe.hp;
+  return left >= 1 ? foe : { ...foe, hp: AUTO_RACE.gap * hp, dealt: (foe.dealt ?? 1) * left ** -AUTO_RACE.blow };
 }
 /** a rival's preparation as Attack points (AC-17, shown on the match sheet) */
 export const autoPrepPoints = (preparation: number): number => Math.max(0, (preparation - AUTO_RACE.prepFrom) / AUTO_RACE.prepPer);

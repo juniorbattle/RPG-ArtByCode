@@ -43,7 +43,7 @@ import { CAUGHT_LOST, SEIZE, STAKE, STEAL_REP, forced } from '../simulation/v2to
 import { PASSERS } from '../simulation/v2barter';
 import { challengeSkill, lastSkill, levelOf } from '../simulation/v2skills';
 import { AUTO_RULES, type AutoAction, type AutoFighter } from '../combat/auto';
-import { AUTO_STYLES, autoResistsOf, autoStatesOf } from '../combat/autoData';
+import { AUTO_RACE, AUTO_STYLES, autoResistsOf, autoStatesOf } from '../combat/autoData';
 import { roleName } from './skills';
 import { bare, costTag, isGoods, isWare, shortLabel, waresPage } from './wares';
 import { gearPage } from './gearPage';
@@ -866,7 +866,7 @@ export class TownUi {
       hp.train ? tx('v2.sheet.hp.train', { n: hp.train }) : '', hp.draught ? tx('v2.sheet.hp.draught', { n: hp.draught }) : ''].filter(Boolean).join(', ') + '.';
     const gear = !g ? '' : g.armour ? tx('v2.sheet.gear', { weapon: itemName(g.weapon), tier: weaponTier(s), armour: itemName(g.armour) }) : tx('v2.sheet.gearBare', { weapon: itemName(g.weapon), tier: weaponTier(s) });
     return `<p class="pm-sub">${esc(stage)} · ${esc(tx('ui.dayN', { day: nb.day }))}</p>${ahead ? `<p class="pm-sub">${esc(ahead)}</p>` : ''}${this.trainReminder(s)}<div class="pm-foe">${url ? `<span class="pm-port"><img src="${url}" alt="" width="64" height="64"></span>` : ''}<div><h2 class="pm-h">${esc(r.name)}</h2><p class="pm-sub">${esc(r.epithet)}</p></div></div><p>${esc(r.bio)}</p>`
-      + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + (mineLine ? `<p class="pm-sub pm-fstats">${esc(mineLine)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy'))}</p><p class="pm-sub">${esc(from)}</p>`
+      + vs + (prep ? `<p class="pm-sub pm-fstats">${esc(prep)}</p>` : '') + (mineLine ? `<p class="pm-sub pm-fstats">${esc(mineLine)}</p>` : '') + known.map((l) => `<p class="pm-sub">${esc(l)}</p>`).join('') + (rehLine ? `<p class="pm-sub">${esc(rehLine)}</p>` : '') + (noteLine ? `<p class="pm-sub">${esc(noteLine)}</p>` : '') + `<p class="pm-sub">${esc(tx('auto.sheet.note', { k: num(AUTO_RULES.hpScale) }))}</p><p class="pm-sub">${esc(tx('auto.sheet.hpWhy', { gap: num(AUTO_RACE.gap) }))}</p><p class="pm-sub">${esc(from)}</p>`
       + `${heard ? `<p class="pm-sub">${esc(heard)}</p>` : ''}<p class="pm-sub">${esc(gear)}</p>${strap ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.strap'))}</p>` : ''}${(b.foe.taken ?? 1) > 1 ? `<p class="pm-sub">${esc(tx('v2.sheet.foeStrap', { name: r.name, n: forcePct() }))}</p>` : ''}${foeBlunted(s, nb.day, id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBlade', { name: r.name, n: bladePct() }))}</p>${weaponState(id) ? `<p class="pm-sub">${esc(tx('v2.sheet.foeBladeState', { state: tx(STATE_NAME[weaponState(id)!]!) }))}</p>` : ''}` : ''}${foeGrudge(s, nb.day, id) > 0 ? `<p class="pm-sub pm-warn">${esc(tx('v2.sheet.foeGrudge', { name: r.name, n: num(grudgeAttack()) }))}</p>` : ''}`;
   }
 
@@ -881,7 +881,7 @@ export class TownUi {
     // a blow's share of the other's bar as the duel strikes it (src/combat/auto.ts hitOnce: each hit its share of the power, at least 1; the Attack against the Defence,
     // the target's share taken, the striker's form), clean: no guard, no break, no opening
     const bar = (a: AutoAction, att: AutoFighter, def: AutoFighter, f: number): string => {
-      const k = hitFactor(att.atk, def.def) * (def.taken ?? 1) * f, dmg = (a.hits ?? [1]).reduce((n, sh) => n + Math.max(1, Math.round((a.power ?? 0) * sh * k)), 0);
+      const k = hitFactor(att.atk, def.def) * (def.taken ?? 1) * (att.dealt ?? 1) * f, dmg = (a.hits ?? [1]).reduce((n, sh) => n + Math.max(1, Math.round((a.power ?? 0) * sh * k)), 0);
       return tx('auto.sheet.pct', { n: +((100 * dmg) / Math.max(1, def.hp * AUTO_RULES.hpScale)).toFixed(1) });
     };
     const rows: Array<[string, string, string]> = [

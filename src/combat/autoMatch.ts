@@ -9,7 +9,7 @@ import { GENERICS } from '../narrative/generics';
 import { NPC_BASE, NPC_FIGHTERS } from '../narrative/npcFighters';
 import { SAB, foeBlunted, foeCut, foeGrudge } from '../simulation/v2sabotage';
 import { AUTO_RULES, autoDuel, autoFormsOf, autoWinner, type AutoFighter, type AutoReactPolicy, type AutoResult } from './auto';
-import { autoFoe, autoGenericSheet, autoKitFor, autoPrepPoints, autoRaceSheet, autoRen, autoRound } from './autoData';
+import { autoFoe, autoGap, autoGenericSheet, autoKitFor, autoPrepPoints, autoRaceSheet, autoRen, autoRound } from './autoData';
 import { challengeSheetFor, matchSheetFor, type MatchSheet } from './match';
 import { boutNote } from './autoNotes';
 import type { FighterStats, Stage } from './stats';
@@ -52,9 +52,11 @@ export function autoFightersFor(st: GameState, foeId: string, stage: Stage, roun
   const c = st.competitors[o.id], grudge = o2.day !== undefined ? foeGrudge(st, o2.day, o.id) : 0;
     // a townsperson who fights themselves (journal Passe PN1, src/narrative/npcFighters.ts): NPC_BASE's sheet at the stage, their shares, their weapon's kit
     const npc = NPC_FIGHTERS[o.id];
-    const foe = npc ? autoFoe(o.id, autoGenericSheet(NPC_BASE, npc, stage, round), { kitOf: npc.look.weapon, stage })
+    // the gap's ceiling (the operator's « ×3 au plus », journal Passe JR5) before an injury's share of the health, so that an injured rival is still weaker
+    const foe = autoGap(npc ? autoFoe(o.id, autoGenericSheet(NPC_BASE, npc, stage, round), { kitOf: npc.look.weapon, stage })
       : g ? autoFoe(o.id, autoGenericSheet(g.profile, g, stage, round), { kitOf: g.profile, stage })
-      : autoFoe(o.id, autoRaceSheet(o.id, stage, round, { preparation: c ? c.preparation + grudge : undefined, hp: c ? rivalMods(c).hp : 1 }), { stage, plan: c?.plan });
+      : autoFoe(o.id, autoRaceSheet(o.id, stage, round, { preparation: c ? c.preparation + grudge : undefined }), { stage, plan: c?.plan }), ren.hp);
+    if (c && !npc && !g) foe.hp *= rivalMods(c).hp ?? 1;
     // the strap cut on the eve (the operator's SF-1 « A · ×1,15, comme la sangle de Cassius »): the rival takes more damage, as the player does when Cassius cuts his
     if (o2.day !== undefined && foeCut(st, o2.day, o.id)) foe.taken = (foe.taken ?? 1) * SAB.force;
     // the blunted blade (the operator's SG-1 « A · L’Attaque du rival −20 %, l’état de son arme retiré »): the rival hits less hard and their weapon poses no state

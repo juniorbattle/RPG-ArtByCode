@@ -118,9 +118,10 @@ test('the arena’s own page: Ren’s Thrust in Marek’s break and outside an o
   // Rhosk 30 two cleaves, the Thrust in his break, the Thrust and a cleave that ends it (Rhosk 29 before); Orla's two unchanged)
   // (the skills weighing eight blows of twelve on the gauge and the race fitted again, journal Passe JR3: every duel changes, a fighter falls two or three times, so the Thrust finds a break more often:
   // Marek 10 shows it in two breaks of his, then outside an opening, then his Iron Fall that ends it; Rhosk 10 three cleaves, the Thrust in his break and twice outside; Orla 6 the Thrust that ends the bout, Orla 4 the Thrust in her break then the one that ends it)
+  // (the health gap's ceiling, journal Passe JR5: Rhosk alone changes here, his health cut to three times Ren's and his blows harder; Rhosk 24 a cleave, the Thrust in his break, the Thrust and a cleave that ends it)
   assert.deepEqual(one('marek', 10), ['42.10 ultra ren t4×1 break', '76.19 ultra ren t4×1 break', '110.13 ultra ren t4×1', '139.27 ultra marek m_ironfall×1 ko']);
   // (the race fitted once more on the quests, journal Passe GP4-2: Rhosk's duel back to two moments, 15.21 / 96.39 as before the states; 156.42 gone)
-  assert.deepEqual(one('rhosk', 10), ['26.36 super marek m_cleave×1', '61.30 ultra ren t4×1 break', '88.20 super marek m_cleave×1', '121.13 ultra ren t4×1', '146.39 ultra ren t4×1', '154.14 super marek m_cleave×1 ko']);
+  assert.deepEqual(one('rhosk', 24), ['34.28 super marek m_cleave×1', '67.97 ultra ren t4×1 break', '93.07 ultra ren t4×1', '99.02 super marek m_cleave×1 ko']);
   // (the Thrust that ends the bout: Orla 6, 12 before the breath)
   assert.deepEqual(one('orla', 6), ['127.33 ultra ren t4×1 ko']);
   assert.deepEqual(one('orla', 4), ['28.00 ultra ren t4×1 break', '89.40 ultra ren t4×1 ko']);

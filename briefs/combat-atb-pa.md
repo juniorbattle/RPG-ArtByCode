@@ -1196,3 +1196,11 @@ Son message, mot pour mot : « Oui voila on devra avoir 2-3 ruptures par combat 
 - **Une garde rompue ne garde plus** : une réaction couvre tous les coups de l'action (U-20) tant que son combattant est debout.
 - **La course recalée** (PB-3 et RB-2 inchangés) : tableau ×1,279, finale ×1,535. **L'entraînement** : Corvin PV ×2,7, Attaque ×2,2.
 - Les mesures et les deux écarts (Ren rompt un peu plus s'il ne répond pas ; les soutiens valent moins) : journal Passe JR3.
+
+### 17.21 Jamais plus de trois fois les PV de Ren (27/12/2026, journal Passes JR4 et JR5)
+
+- **Sa décision** (A3), mot pour mot : « ×3 au plus » (à « Quel écart de PV maximum entre vous et les rivaux ? »).
+- **La règle** (`autoGap`) : un adversaire de Ren a au plus `AUTO_RACE.gap` = 3 fois ses PV du combat ; ce que la limite retire à sa barre, ses coups le rendent en entier (`AUTO_RACE.blow` = 1 : dégâts × PV de sa fiche / PV gardés, `dealt`).
+  Rien d'autre de sa fiche ne bouge ; une blessure de rival se compte après ; deux rivaux hors écran gardent leurs fiches.
+- **La course** : les facteurs du § 17.20 restent (demi 53 %, finale 50 % sur 400 parties) ; finale 167 s, 1,9 à 2,2 ruptures du rival.
+- Les mesures et les écarts : journal Passe JR5.
