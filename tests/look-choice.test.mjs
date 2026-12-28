@@ -89,6 +89,38 @@ test('the mouth and the ear: a tone surrounded by skin follows it, never in the 
   assert.equal(at(m, 16, 12), 4, 'the ear, grown from the cheek'); assert.equal(at(m, 16, 16), 0, 'the same tone outside the ear');
 });
 
+// the last pass (`tidy`, journal Passe PR8, the operator's C4 « un travail de nettoyage plus en precis concernant Les mélanges et le visage »), on a frame of the sheets' 2:3 shape
+const TW = 32, TH = 48, tall = (blocks) => { const rgba = new Uint8Array(TW * TH * 4); for (const [x0, y0, x1, y1, h] of blocks) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) rgba.set([...hex(h), 255], (y * TW + x) * 4); return { name: 'idle.0', rgba }; };
+const lin = (u) => { const c = u / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, lumAt = (p, i) => 0.2126 * lin(p[i]) + 0.7152 * lin(p[i + 1]) + 0.0722 * lin(p[i + 2]);
+const tidy = { brow: ['ce7637'], edge: ['f4dbc2'], tint: ['604c49'], tip: ['7d5e57'] };
+const face = { window: { 'idle.0': [2, 10, 26, 34] } }, hair = { colours: [HAIR, 'ce7637'], head: { 'idle.0': [2, 2, 28, 20] }, eyeBox: { 'idle.0': [[10, 16, 14, 20]] } };
+
+test('the last pass by the eyes: a hair brown inside the eye is its iris, a light brown on the lid is skin where it touches the face and the lock beside it where it does not', () => {
+  const f = tall([[4, 4, 26, 15, HAIR], [6, 16, 24, 30, SKIN], [10, 16, 14, 20, '0c090e'], [12, 18, 12, 18, HAIR], [9, 15, 9, 15, 'ce7637'], [12, 13, 12, 13, 'ce7637']]), s = { ...base, hair, face };
+  const t = (m, x, y) => m[y * TW + x], before = L.frameMaterials(f, TW, TH, s), m = L.frameMaterials(f, TW, TH, { ...s, tidy });
+  assert.deepEqual([t(before, 12, 18), t(before, 9, 15), t(before, 12, 13)], [2, 2, 2], 'without the pass, all three are hair');
+  assert.deepEqual([t(m, 12, 18), t(m, 9, 15), t(m, 12, 13)], [0, 4, 6]);
+  const file = { ramps: { skin: {}, hair: { green: FILE.ramps.hair.green }, cloak: {} }, ranges: FILE.ranges }, out = L.recolorLook(f.rgba, m, file, { hair: 'green' }), px = (x, y) => [...out.slice((y * TW + x) * 4, (y * TW + x) * 4 + 3)];
+  assert.deepEqual(px(12, 13), px(20, 8), 'the light over the lash is its lock\'s colour'); assert.deepEqual(px(12, 18), hex(HAIR), 'the iris keeps its own');
+});
+
+test('the last pass by hand: a white point is skin, a strap keeps its colour, a lock behind the blade is hair, an ear takes its browns alone, a mouth darkens with the skin and never lightens', () => {
+  const f = tall([[4, 4, 26, 15, HAIR], [6, 16, 24, 30, SKIN], [18, 24, 18, 24, 'f8e9d8'], [8, 27, 10, 28, '80402a'], [22, 17, 22, 18, HAIR], [24, 17, 24, 18, '9a9a9a'], [28, 22, 29, 24, HAIR], [5, 5, 6, 6, HAIR]]);
+  const put = { 'idle.0': [[18, 24, 18, 24, 1], [8, 27, 10, 28, 8], [22, 17, 24, 18, 4], [28, 22, 29, 24, 2], [5, 5, 6, 6, 0]] }, s = { ...base, hair: { ...hair, eyeBox: {} }, face, tidy: { ...tidy, edge: [], put } };
+  const m = L.frameMaterials(f, TW, TH, s), t = (x, y) => m[y * TW + x];
+  assert.equal(t(18, 24), 4, 'the white point'); assert.equal(t(9, 27), 8, 'the mouth'); assert.equal(t(22, 17), 4, 'the ear\'s brown'); assert.equal(t(24, 17), 0, 'a grey beside it'); assert.equal(t(28, 23), 2, 'the lock'); assert.equal(t(5, 5), 0, 'the strap');
+  const file = { ramps: { skin: FILE.ramps.skin, hair: {}, cloak: {} }, ranges: FILE.ranges }, i = (27 * TW + 9) * 4;
+  const mouths = ['light', 'tan', 'ebony'].map((skin) => lumAt(L.recolorLook(f.rgba, m, file, { skin }), i));
+  assert.ok(Math.abs(mouths[0] - lumAt(f.rgba, i)) < 1e-6 && mouths[1] < mouths[0] && mouths[2] < mouths[1], mouths.join());
+});
+
+test('the hair\'s edge: its reddish greys take the hair\'s hue at their own luminance, never beside the skin', () => {
+  const f = tall([[4, 4, 20, 15, HAIR], [21, 6, 21, 9, '604c49'], [6, 16, 18, 30, SKIN], [19, 16, 19, 18, '604c49']]), m = L.frameMaterials(f, TW, TH, { ...base, hair: { ...hair, eyeBox: {} }, face, tidy });
+  assert.equal(m[7 * TW + 21], 7); assert.equal(m[17 * TW + 19], 0);
+  const out = L.recolorLook(f.rgba, m, { ramps: { skin: {}, hair: { green: FILE.ramps.hair.green }, cloak: {} }, ranges: FILE.ranges }, { hair: 'green' }), i = (7 * TW + 21) * 4;
+  assert.ok(out[i + 1] > out[i], 'green, no red left'); assert.ok(Math.abs(lumAt(out, i) - lumAt(f.rgba, i)) < 0.004, 'as dark as it was');
+});
+
 test('the cloak\'s contour takes the cloak\'s hue at its own luminance; the indigo keeps its own', () => {
   const f = frame([[8, 20, 20, 28, BLUE], [21, 20, 21, 28, EDGE], [28, 4, 28, 6, EDGE]]), s = { ...base, cloakRim: [EDGE] }, m = L.frameMaterials(f, W, H, s);
   assert.equal(at(m, 21, 24), 5); assert.equal(at(m, 28, 5), 0, 'the same colour away from the cloak');
@@ -107,7 +139,9 @@ test('the two real sheets: a window and eyes for every face, no skin outside it,
       assert.ok(w || back, `${id} ${f.name}: a face window`);
       for (let j = 0; j < m.length; j++) {
         const x = j % fw, y = (j - x) / fw, neck = S.neck?.[f.name]?.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]);
-        if (m[j] === 1 || m[j] === 4) assert.ok(neck || (w && x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3]), `${id} ${f.name}: skin at ${x},${y} outside its window`);
+        // the neck followed down to the collar and the texels read by eye (`tidy`)
+        const throat = S.neck?.[f.name]?.some((r) => x >= r[0] - 2 && x <= r[2] + 2 && y >= r[1] && y <= r[3] + 6), hand = S.tidy.put[f.name]?.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]);
+        if (m[j] === 1 || m[j] === 4) assert.ok(neck || throat || hand || (w && x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3]), `${id} ${f.name}: skin at ${x},${y} outside its window`);
         const eye = S.hair.eyeBox[f.name]?.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) && eyes.has((f.rgba[j * 4] << 16) | (f.rgba[j * 4 + 1] << 8) | f.rgba[j * 4 + 2]);
         if (eye) assert.notEqual(m[j], 2, `${id} ${f.name}: an eye taken for hair at ${x},${y}`);
       }

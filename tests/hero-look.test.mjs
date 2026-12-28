@@ -142,18 +142,21 @@ test('the file: the NPCs\' tan, the look\'s ramps, a head on every frame, the ra
   assert.equal(FILE.approval?.by, 'operator');
   assert.match(FILE.approval?.note ?? '', /PR3-CHEVEUX « Acier \(gris moyen\) »/);
   assert.match(FILE.approval?.note ?? '', /PR3-PROD « En production »/);
+  assert.match(FILE.approval?.note ?? '', /C6 « Oui, dans le jeu »/, 'the colours to choose from and the cleaned maps (journal Passe PR8)');
+  assert.equal(FILE.pending, undefined);
   for (const s of real) assert.equal(FILE.sheets[s.id].fingerprint, L.lookFingerprint(s.maps), `${s.id}: the approved fingerprint is its maps'`);
   for (const s of real) assert.ok(L.sheetLook(FILE, s.id, s.frames, s.fw, s.fh), `${s.id}: production applies the look`);
   for (const s of real) for (const f of s.frames) assert.ok(FILE.sheets[s.id].hair.head[f.name], `${s.id} ${f.name}: a head rectangle`);
   const r = L.materialRanges(real);
-  for (const m of ['skin', 'hair', 'cloak']) for (const k of [0, 1]) assert.ok(Math.abs(r[m][k] - FILE.ranges[m][k]) < 1e-6, `${m}: the pinned range is the maps' (${r[m]} vs ${FILE.ranges[m]})`);
+  // the hair's upper bound stays the approved look's (Passe PR4): the light brown that set it over the eyes is a lid now (Passe PR8), and a bound moved with it would lighten every hair
+  for (const m of ['skin', 'hair', 'cloak']) for (const k of [0, 1]) if (m === 'hair' && k === 1) assert.ok(r.hair[1] < FILE.ranges.hair[1] && FILE.ranges.hair[1] === 0.548989, `hair: ${r.hair[1]} under the approved bound`); else assert.ok(Math.abs(r[m][k] - FILE.ranges[m][k]) < 1e-6, `${m}: the pinned range is the maps' (${r[m]} vs ${FILE.ranges[m]})`);
 });
 
 test('the real sheets: skin, hair and cloak on every frame; outlines changed only where listed (the hair\'s contour, the cloak\'s fold)', () => {
   for (const s of real) {
     const own = FILE.sheets[s.id], allowed = new Set([...(own.hair.rim ?? []), ...(own.cloak.outline ? own.cloak.colours : []), ...(own.cloakRim ?? [])].map((c) => parseInt(c, 16)));
     s.frames.forEach((f, n) => {
-      const m = s.maps[n], count = [0, 0, 0, 0, 0, 0];
+      const m = s.maps[n], count = [0, 0, 0, 0, 0, 0, 0, 0, 0];
       for (let j = 0; j < m.length; j++) {
         count[m[j]]++;
         if (!m[j]) continue;

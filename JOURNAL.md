@@ -2217,6 +2217,49 @@ mélanges, l'avant et l'après, cinq captures du jeu, la page, la mise en jeu. P
 **Pensée.** Une pastille de couleur doit être mesurée sur le personnage, pas dans la rampe : la répartition des tons décide de ce que l'œil voit.
 Une règle ajoutée à un moteur partagé se rend facultative : les habitants n'ont pas eu à être relus.
 
+## Passe PR8 — La fiche des couleurs lue : le visage nettoyé au pixel, l'ébène éclaircie, les couleurs dans le jeu (2026-12-28)
+
+**La fiche** (https://claude.ai/artifact/QTFxURws5PK5YnAjEhPvvP), lue le 28/12 sur « Fiche remplie », mot pour mot :
+- C1 « Les sept », C2 « Les quatorze », C3 « Les sept » ;
+- C4 « À retoucher (en note) » : « c'est bien mais je pense que nous devons encore faire un travail de nettoyage plus en precis concernant Les
+  mélanges et le visage » ;
+- C5 « Bien ainsi » : « mais partons du principe que nous aurrons aussi une silhouette plus feminine » ;
+- C6 « Oui, dans le jeu ».
+
+Puis, sur une image de Ren en ébène et cheveux verts : « correction necessaire au niveau pour la peau ebene ».
+
+**Le nettoyage.** [OK] Une dernière passe sur chaque carte (`tidy`, `src/characters/HeroLook.ts`, facultative : les habitants ne l'emploient pas),
+qui lit la place du pixel et non sa seule couleur : l'iris à l'intérieur de l'œil, la paupière, l'intérieur de l'oreille, le bord clair du nez et
+du menton, le cou suivi jusqu'au col, les éclats de front pris dans les cheveux, la pointe des mèches et leur bord. Trois matières de plus : 6 un
+éclat qui prend la couleur de la mèche voisine, 7 le bord du cheveu dans sa teinte à sa propre luminance, 8 une bouche ouverte, assombrie avec la
+peau et jamais éclaircie. Ce qu'aucune règle ne tranchait est lu à l'œil, image par image (`tidy.put` : les 39 images du duel et les 8 pas de face).
+La peau ébène monte d'un cran (de `#1e1210 … #6e4a3d` à `#2c1a15 … #7c5848`) : l'oreille et le cou étaient presque noirs et l'œil se perdait.
+Relu sur les 99 images en ébène / vert / carmin, le mélange le plus sévère, puis en ébène / blanc / ivoire, et en pied dans quatre allures.
+- Un texel ou deux par image restent discutables : à deux ou trois pixels d'écran par texel, l'œil d'un visage qui court tient en quatre texels.
+- La borne haute de clarté des cheveux reste celle de l'acier approuvé (PR4) : le brun clair qui la fixait est une paupière maintenant, et la
+  recaler aurait éclairci tous les cheveux, l'acier compris.
+- [KO] en chemin : les bruns des paupières ajoutés d'un bloc verdissaient l'oreille de face ; d'où un rectangle par oreille et les seuls orangés.
+
+**Le coût.** Mesuré dans Node, l'ancienne et la nouvelle carte dans la même séance (médiane de cinq) : la ville 88 → 102 ms, le duel 510 → 515 ms.
+
+**L'accord.** `hero.json` porte ses mots, la date et la fiche ; empreintes `9166615d` (ville) et `b8035327` (duel). Il n'a pas encore vu la retouche
+en jeu : elle répond à C4 et à son message, C6 disait oui à la mise en jeu.
+
+**La silhouette plus féminine (C5).** Une direction nouvelle, qui va contre E4 « Pas en V1 » (Passe PR6) : consignée, rien n'est construit. Une
+seconde silhouette, c'est une planche de ville et une planche de duel de plus (99 images), pas un réglage de couleur : une tâche à part, à cadrer
+d'abord sur une courte fiche. Le code d'allure est prêt à la recevoir (un nouveau numéro de version lit encore les anciens).
+
+**Preuves.** [OK] 1236 tests sur 1236 (trois neufs : les règles de la dernière passe et chaque sorte de retouche à la main, sur de petites images),
+types, build, contrôle des images (75 manifestes, 0 erreur) ; `look-proof` entier en français avec le mouvement réduit du jeu et en anglais :
+l'allure choisie relue à 100 % des pixels en ville, sur une place et après un rechargement, à 99 % sur le visage du duel. L'avant et l'après :
+`briefs/fiche-couleurs-ren/retouche-pr8.png` ; les planches de la fiche restent celles qu'il a lues.
+- [?] `default-proof` : tout passe seul ; lancé à côté d'un autre navigateur, « no sound before the first gesture » a échoué une fois. Pas
+  reproduit, cause non établie (sa fenêtre est réelle, hors de l'écran : une touche tapée ailleurs a pu y tomber).
+- La suite de tests a pris six minutes : `cost-tags.test.mjs` en dépasse une à lui seul et retient l'affichage du reste.
+
+**Pensée.** Un nettoyage se juge sur le mélange le plus sévère, pas sur l'allure de départ : peau sombre et cheveux vifs montrent tout ce que
+l'acier et le hâlé cachaient.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2274,9 +2317,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 3. Décidé, pas fait
 
-- **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont construites sur `claude/ren-couleurs` (PR7) et attendent sa
-  fiche https://claude.ai/artifact/QTFxURws5PK5YnAjEhPvvP ; ensuite, **après l'essai de réception**, chacune dans sa séance : les dix lames
-  visibles dans le duel, puis l'essai de coupe borné. Pas de deuxième corps ni de jeu en ligne en V1.
+- **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8), à juger à son essai. **À cadrer sur
+  une courte fiche** : la « silhouette plus feminine » qu'il demande (C5, Passe PR8 ; elle remplacerait E4 « Pas en V1 »). Ensuite, **après
+  l'essai de réception**, chacune dans sa séance : les dix lames visibles dans le duel, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).

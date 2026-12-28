@@ -75,6 +75,23 @@ export interface HeroSheetLook {
   /** the cloak's contour colours (a night blue under the outline value): one of them touching the cloak takes the cloak's hue at its own luminance, so an ivory
    *  cloak has no blue edge and its silhouette stays as dark (journal Passe PR7) */
   cloakRim?: string[];
+  tidy?: Tidy;
+}
+/** the last pass over a frame's map (journal Passe PR8, the operator's C4 « nous devons encore faire un travail de nettoyage plus en precis concernant Les mélanges et le
+ *  visage »): what a colour rule cannot tell, told by where the texel stands (inside the ear, over the eye, on the cheek's edge, at the tip of a lock) */
+export interface Tidy {
+  /** the lit browns that are the eyelid's or the brow's skin right over an eye, where they touch the face */
+  brow: string[];
+  /** the creams and the greys of the face's own edge (the chin, the nose, the ear's rim), never under the chin (the collar) */
+  edge: string[];
+  /** the neck's oranges, followed from the neck's rectangle down to the collar, six texels at most */
+  neck?: string[];
+  /** the reddish greys of the hair's edge, which take the hair's hue at their own luminance; `tip` only on the silhouette */
+  tint: string[]; tip: string[];
+  /** per frame name, the texels read by eye, applied last: a rectangle and what it holds, 0 as drawn (a strap against the hair), 1 skin whatever the colour (a white point on
+   *  a cheek), 2 hair (a lock behind the blade or the arm), 4 the browns and the oranges alone are skin (an ear, a neck), 5 the oranges alone (an ear between two locks), 6 the lock beside it (a light over the eye), 8 an
+   *  open mouth */
+  put?: Record<string, [number, number, number, number, number][]>;
 }
 export interface HeroLookFile {
   approved: boolean;
@@ -241,7 +258,81 @@ export function frameMaterials(f: NamedFrame, fw: number, fh: number, s: HeroShe
       }
     }
   }
+  if (s.tidy) tidyMap(f, fw, fh, s, s.tidy, out);
   return out;
+}
+
+const AROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
+/** the last pass (`Tidy`), on the map itself: 6 a glint of forehead alone in the hair (it takes a neighbouring lock's colour), 7 the hair's edge (the hair's hue at its own
+ *  luminance), 8 an open mouth (its own colours, darkened with the skin) */
+function tidyMap(f: NamedFrame, fw: number, fh: number, s: HeroSheetLook, t: Tidy, out: Uint8Array): void {
+  const col = (j: number) => key(f.rgba, j * 4), solid = (j: number) => f.rgba[j * 4 + 3] >= 128, lit = (j: number) => solid(j) && hsv(f.rgba[j * 4], f.rgba[j * 4 + 1], f.rgba[j * 4 + 2])[2] >= OUTLINE;
+  const set = (l: readonly string[] | undefined) => new Set((l ?? []).map((c) => parseInt(c, 16)));
+  const isSkin = (m: number) => m === 1 || m === 4, count = (m: Uint8Array, j: number, is: (v: number) => boolean) => AROUND.reduce((n, [dx, dy]) => n + (is(m[j + dy * fw + dx]) ? 1 : 0), 0);
+  /** `at` over a rectangle, `times` passes, each reading the map as the last one left it */
+  const pass = (r: Rect, times: number, at: (prev: Uint8Array, j: number, x: number, y: number) => number | undefined) => {
+    for (let k = 0; k < times; k++) {
+      const prev = out.slice(); let some = false;
+      for (let y = Math.max(1, r[1]); y <= Math.min(fh - 2, r[3]); y++) for (let x = Math.max(1, r[0]); x <= Math.min(fw - 2, r[2]); x++) {
+        const j = y * fw + x;
+        if (!solid(j)) continue;
+        const v = at(prev, j, x, y);
+        if (v !== undefined && v !== prev[j]) { out[j] = v; some = true; }
+      }
+      if (!some) break;
+    }
+  };
+  const boxes = s.hair.eyeBox?.[f.name] ?? [], win = s.face?.window[f.name], head = s.hair.head?.[f.name], edge = set(t.edge), brow = set(t.brow), hairC = set(s.hair.colours), rim = set(s.hair.rim);
+  const throat = set(t.neck);
+  /** on the silhouette */
+  const bare = (j: number) => !solid(j - 1) || !solid(j + 1) || !solid(j - fw) || !solid(j + fw);
+  const near = (x: number, y: number, by: number) => boxes.some(([x0, y0, x1, y1]) => x >= x0 - by && x <= x1 + by && y >= y0 - by && y <= y1 + by);
+  if (win) {
+    // the iris: a hair brown inside the eye (its box less its lash of one texel), or under the lash, the white or the iris already found
+    for (const [x0, y0, x1, y1] of boxes) pass([x0 + 1, y0 + 1, x1 - 1, y1 - 1], 1, (m, j) => (m[j] === 2 ? 0 : undefined));
+    for (const r of boxes) for (let y = Math.max(1, r[1]); y <= Math.min(fh - 1, r[3]); y++) for (let x = Math.max(0, r[0]); x <= Math.min(fw - 1, r[2]); x++) {
+      const j = y * fw + x, up = j - fw;
+      if (out[j] === 2 && solid(up) && out[up] === 0 && (!lit(up) || edge.has(col(up)) || inAny(boxes, x, y - 1))) out[j] = 0;
+    }
+    for (const [x0, y0, x1, y1] of boxes) pass([x0 - 2, y0 - 4, x1 + 2, y1 + 1], 3, (m, j) => (m[j] === 2 && brow.has(col(j)) && count(m, j, isSkin) > 0 ? 4 : undefined));
+    // the light left over the lash without touching the face: the lock beside it
+    for (const [x0, y0, x1] of boxes) pass([x0 - 2, y0 - 4, x1 + 2, y0], 1, (m, j) => (m[j] === 2 && brow.has(col(j)) ? 6 : undefined));
+    // inside the ear, between two texels of skin
+    for (const r of s.face?.ear?.[f.name] ?? []) pass(r, 3, (m, j) => ((m[j] === 2 || m[j] === 0 && hairC.has(col(j))) && lit(j) && (count(m, j, isSkin) >= (m[j] ? 5 : 2) || isSkin(m[j - 1]) && isSkin(m[j + 1]) || isSkin(m[j - fw]) && isSkin(m[j + fw])) ? 4 : undefined));
+    // the chin: the lowest of the face's two lightest skins; the collar is under it
+    const face = set((s.skin.skin ?? []).slice(0, 2));
+    let chin = -1;
+    for (let j = 0; j < out.length; j++) if (out[j] === 1 && face.has(col(j)) && count(out, j, isSkin) >= 3) chin = Math.max(chin, Math.floor(j / fw));
+    pass([win[0], win[1], win[2], Math.min(win[3], chin + 1)], 2, (m, j, x, y) => (m[j] === 0 && lit(j) && edge.has(col(j)) && !inAny(boxes, x, y) && count(m, j, isSkin) >= (y > chin ? 3 : bare(j) ? 1 : 2) ? 4 : undefined));
+    // the neck under the jaw, down to the collar, in its own oranges
+    if (throat.size && s.neck?.[f.name]) for (const [x0, y0, x1, y1] of s.neck[f.name]) pass([x0 - 2, y0, x1 + 2, y1 + 6], 6, (m, j) => (m[j] !== 1 && m[j] !== 3 && m[j] !== 4 && lit(j) && throat.has(col(j)) && (m[j - 1] === 4 || m[j + 1] === 4 || m[j - fw] === 4) ? 4 : undefined));
+    // a glint of forehead alone over the eyes, in the hair
+    const top = boxes.length ? Math.min(...boxes.map((b) => b[1])) : Math.round((win[1] + win[3]) / 2), seen = new Uint8Array(out.length), groups: number[][] = [];
+    for (let j0 = 0; j0 < out.length; j0++) {
+      if (!isSkin(out[j0]) || seen[j0]) continue;
+      const part = [j0]; seen[j0] = 1;
+      for (let k = 0; k < part.length; k++) for (const [dx, dy] of AROUND) { const q = part[k] + dy * fw + dx; if (q >= 0 && q < out.length && isSkin(out[q]) && !seen[q]) { seen[q] = 1; part.push(q); } }
+      groups.push(part);
+    }
+    const main = groups.reduce((a, b) => (b.length > a.length ? b : a), [] as number[]);
+    for (const g of groups) if (g !== main && g.length <= 10 && g.every((j) => Math.floor(j / fw) <= top) && g.some((j) => count(out, j, (v) => v === 2) >= 3)) for (const j of g) out[j] = 6;
+  }
+  if (head) {
+    const round: Rect = [head[0] - 1, head[1] - 1, head[2] + 1, head[3] + 1], clear = s.hair.clear?.[f.name], hair = (v: number) => v === 2, tint = set(t.tint), tip = set(t.tip);
+    // the locks' tips and the browns between the hair and the skin (never by an eye: the lashes)
+    pass(round, 3, (m, j, x, y) => (m[j] === 0 && (rim.has(col(j)) || hairC.has(col(j)) && count(m, j, isSkin) === 0) && !inAny(clear, x, y) && !near(x, y, 1) && count(m, j, hair) >= (count(m, j, isSkin) ? 2 : 1) ? 2 : undefined));
+    pass(round, 1, (m, j, x, y) => {
+      if (m[j] !== 0 || near(x, y, 1) || !count(m, j, hair) || count(m, j, isSkin)) return undefined;
+      return tint.has(col(j)) || bare(j) && tip.has(col(j)) ? 7 : undefined;
+    });
+  }
+  for (const [x0, y0, x1, y1, m] of t.put?.[f.name] ?? []) pass([x0, y0, x1, y1], 1, (prev, j) => {
+    const v = prev[j];
+    if (v === 1 && m !== 6 || v === 3 || v === 5) return undefined;
+    if (m === 2) return hairC.has(col(j)) || rim.has(col(j)) ? 2 : undefined;
+    if (m === 0) return 0;
+    return lit(j) && (m !== 4 || hairC.has(col(j)) || throat.has(col(j))) && (m !== 5 || throat.has(col(j)) || brow.has(col(j))) ? (m === 1 || m === 5 ? 4 : m) : undefined;
+  });
 }
 /** the material maps of a sheet's frames, in sheet order */
 export const sheetMaterials = (frames: readonly NamedFrame[], fw: number, fh: number, s: HeroSheetLook): Uint8Array[] => frames.map((f) => frameMaterials(f, fw, fh, s));
@@ -259,26 +350,51 @@ export function materialRanges(sheets: ReadonlyArray<{ frames: readonly NamedFra
 
 /** a frame recoloured to a look (a new array; the frame untouched): each material at its pinned range on its ramp */
 export function recolorLook(rgba: Uint8Array, map: Uint8Array, file: Pick<HeroLookFile, 'ramps' | 'ranges'>, look: Partial<Record<HeroMaterial, string>>): Uint8Array {
-  let out: Uint8Array = rgba;
+  let out: Uint8Array = look.hair || look.skin ? lockGlints(rgba, map) : rgba;
   MATERIALS.forEach((m, k) => {
     const name = look[m];
     if (!name) return;
     const ramp = file.ramps[m][name];
     if (!ramp) throw new Error(`hero look: no ${m} ramp "${name}"`);
     const mask = new Uint8Array(map.length);
-    for (let j = 0; j < map.length; j++) mask[j] = map[j] === k + 1 || (k === 0 && map[j] === 4) ? 1 : 0;
+    for (let j = 0; j < map.length; j++) mask[j] = map[j] === k + 1 || (k === 0 && map[j] === 4) || (k === 1 && map[j] === 6) ? 1 : 0;
     out = recolor(out, mask, file.ranges[m], ramp);
-    if (m === 'cloak') out = hueRim(out, map, ramp);
+    if (m === 'cloak') out = hueRim(out, map, ramp, 5);
+    if (m === 'hair') out = hueRim(out, map, ramp, 7);
+    if (m === 'skin') out = darkMouth(out, map, file.ramps.skin, ramp);
   });
   return out;
 }
 
-/** the cloak's contour (material 5) in the hue of the ramp's darkest stop, each texel at its own luminance */
-function hueRim(rgba: Uint8Array, map: Uint8Array, ramp: Ramp): Uint8Array {
-  if (!map.includes(5)) return rgba;
+/** a glint of forehead alone in the hair (material 6): the lock beside it, the middle one of its hair neighbours by luminance */
+function lockGlints(rgba: Uint8Array, map: Uint8Array): Uint8Array {
+  if (!map.includes(6)) return rgba;
+  const out = rgba.slice(), fw = Math.round(Math.sqrt(map.length * 2 / 3)), L = (j: number) => linLum(rgba[j * 4], rgba[j * 4 + 1], rgba[j * 4 + 2]);
+  for (let j = 0; j < map.length; j++) {
+    if (map[j] !== 6) continue;
+    let by: number[] = [];
+    for (let r = 1; r <= 3 && by.length < 3; r++) { by = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (map[j + dy * fw + dx] === 2) by.push(j + dy * fw + dx); }
+    if (!by.length) continue;
+    const q = by.sort((a, b) => L(a) - L(b))[by.length >> 1];
+    out.set(rgba.subarray(q * 4, q * 4 + 3), j * 4);
+  }
+  return out;
+}
+
+/** an open mouth (material 8): its own colours, darkened as the skin is against the lightest skin of the file, never lightened */
+function darkMouth(rgba: Uint8Array, map: Uint8Array, skins: Record<string, Ramp>, ramp: Ramp): Uint8Array {
+  if (!map.includes(8)) return rgba;
+  const mid = (r: Ramp) => linLum(...([1, 3, 5].map((o) => parseInt(r[2].slice(o, o + 2), 16)) as [number, number, number])), k = Math.min(1, Math.sqrt(mid(ramp) / Math.max(...Object.values(skins).map(mid)))), out = rgba.slice();
+  for (let j = 0; j < map.length; j++) if (map[j] === 8) for (let c = 0; c < 3; c++) out[j * 4 + c] = toSrgb(toLin(rgba[j * 4 + c]) * k);
+  return out;
+}
+
+/** a contour (the cloak's, material 5; the hair's edge, 7) in the hue of the ramp's darkest stop, each texel at its own luminance */
+function hueRim(rgba: Uint8Array, map: Uint8Array, ramp: Ramp, of: number): Uint8Array {
+  if (!map.includes(of)) return rgba;
   const out = rgba.slice(), [r, g, b] = [1, 3, 5].map((o) => toLin(parseInt(ramp[0].slice(o, o + 2), 16))), L0 = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   for (let j = 0; j < map.length; j++) {
-    if (map[j] !== 5) continue;
+    if (map[j] !== of) continue;
     const i = j * 4, k = linLum(rgba[i], rgba[i + 1], rgba[i + 2]) / L0;
     out[i] = toSrgb(r * k); out[i + 1] = toSrgb(g * k); out[i + 2] = toSrgb(b * k);
   }
