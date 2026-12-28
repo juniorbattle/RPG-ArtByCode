@@ -91,13 +91,17 @@ try {
     await press(page, 0); await sleep(500); // the pad wakes: A on the first line (« New game » with no save) opens the form
     if (!(await page.$('#title-name'))) { await page.evaluate(() => document.querySelector('#title-menu [data-id="new"]')?.click()); await sleep(400); }
     const btn = () => page.evaluate(() => [...document.querySelectorAll('#title-menu .pm-btn.primary')].map((x) => x.textContent.trim())[0] ?? '');
-    check((await btn()) === say('ui.title.enter', { name: 'Ren' }), `the field empty, the button says whose game it starts: « ${await btn()} »`);
+    check((await btn()) === say('look.next', { name: 'Ren' }), `the field empty, the button says whose look comes next: « ${await btn()} »`);
     await page.type('#title-name', 'Rowan'); await sleep(150);
-    check((await btn()) === say('ui.title.enter', { name: 'Rowan' }), `the name typed, the button follows: « ${await btn()} »`);
+    check((await btn()) === say('look.next', { name: 'Rowan' }), `the name typed, the button follows: « ${await btn()} »`);
     await page.$eval('#title-name', (i) => { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(150);
-    check((await btn()) === say('ui.title.enter', { name: 'Ren' }), `the field emptied, « Ren » again: « ${await btn()} »`);
+    check((await btn()) === say('look.next', { name: 'Ren' }), `the field emptied, « Ren » again: « ${await btn()} »`);
     await shot(page, 'title-name');
     // at the pad: A in the field starts the game as Ren
+    await press(page, 0);
+    // (Ren's colours come between since journal Passe PR7: A again begins, as they are)
+    await page.waitForSelector('.lk-root[data-painted]', { timeout: 30000 }); await sleep(600);
+    check(await page.evaluate(() => document.querySelector('.lk .pm-foot .primary > span')?.textContent) === say('ui.title.enter', { name: 'Ren' }), 'the look\'s page says whose game begins');
     await press(page, 0);
     await page.waitForFunction(() => /name=Ren/.test(location.search), { timeout: 60000 }).catch(() => {});
     const search = await page.evaluate(() => location.search).catch(() => '?');

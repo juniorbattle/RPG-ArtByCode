@@ -2166,6 +2166,57 @@ français, son coupé : `gauge-proof` ses huit cas, `auto-arena-proof rhosk tobi
 
 **Pensée.** Une règle réglée au laboratoire doit être bâtie sur la grandeur que l'opérateur a lue : trois fois « ses PV » voulait dire les PV affichés, pas une base cachée. Et quand le réglage tombe sur un nombre rond, la règle se dit en une phrase.
 
+## Passe PR7 — Les couleurs de Ren : le visage nettoyé, la page après le nom, le code gardé dans la partie ; sa fiche publiée (2026-12-28)
+
+**Demande.** À la question « Quand commencer les couleurs de Ren ? », l'opérateur répond, mot pour mot : « Maintenant » (28/12/2026). Pour les
+couleurs seules, cela remplace son T1 « Après l'essai de réception » (Passe PR6). Pendant le travail, mot pour mot : « On devrait avoir des
+couleurs supplementaire comme plus fonce ou autres » : la liste de R1 (cinq peaux, sept cheveux, deux capes) s'élargit. Branche
+`claude/ren-couleurs`, partie de `cf26d5b`.
+
+**Le nettoyage (E1 « défauts nettoyés d'abord », PR3-RESTES).** [OK] Règles nouvelles et facultatives de `src/characters/HeroLook.ts` (le fichier
+des habitants, `npc.json`, ne les emploie pas : ses empreintes n'ont pas bougé) : une fenêtre de visage par image (`face` : la peau n'existe que
+là, ses tons clairs y sont de la peau, un groupe loin du visage tombe), les tons de l'oreille, du cou et de la bouche rattachés à la peau, un
+rectangle par œil (`hair.eyeBox`) à la place de la bande qui protégeait aussi les mèches, le contour du cheveu suivi plus loin (`rimSteps`), et le
+bord bleu nuit de la cape dans la teinte de la cape, à sa propre luminance (`cloakRim`, matière 5). Relu à l'œil sur les 99 images agrandies.
+Reste dans le dessin d'origine : un éclat de front entre deux mèches, qui prend la peau choisie.
+- [KO] en chemin : la bouche ouverte de `hit.0` devenue grise (la main la touche : un rectangle), le bras levé de `skillDef.1` gris (la croissance
+  du cheveu passait par lui : rectangle élargi), des points isolés dans les cheveux (règle `join` : 4 texels en ville, 7 en duel ; à 5 en duel, le
+  front redevenait blanc).
+
+**Les teintes.** Sept peaux (origine, claire, moyenne, hâlée, brune, foncée, ébène), quatorze cheveux (origine, châtains, auburn, cuivrés,
+cendrés, blonds, blancs, acier, anthracite, noirs, bleu nuit, carmin, violets, verts), sept capes (ivoire, indigo, noire, carmin, forêt, brune,
+ocre) : 686 allures. Les quatre peaux claire, moyenne, hâlée et foncée sont celles des passants, déjà approuvées ; brune et ébène sont neuves.
+Les rampes de cheveux sont ajustées à la répartition des tons de Ren, comme l'acier l'avait été.
+
+**Le choix.** `src/characters/appearance.ts` (pur) : la liste offerte, l'allure de départ (hâlée, acier, ivoire : le Ren d'aujourd'hui) et le code
+court sous un numéro de version, `1.tan.steel.ivory` (O1 « préparer seulement le code d'apparence »). La partie le garde dans `V2State.$look`,
+hors de l'empreinte (V1 « Oui, purement visuel » : deux parties qui ne diffèrent que par l'allure ont la même empreinte, action après action) ;
+une sauvegarde sans code porte le Ren d'aujourd'hui ; un code illisible aussi. `src/ui/lookPage.ts`, la page après le nom : trois rangées, Ren
+debout en ville et en duel, repeint à chaque flèche ; Entrée commence, Échap revient au nom, choix gardé ; clavier et manette. Le bouton du nom dit
+désormais « Choisir l'allure de Ren », et c'est la page qui dit « Entrer dans la Cité en tant que Ren ». Les pastilles montrent les tons que l'on
+voit sur lui, pas les bouts de la rampe (la première version faisait paraître l'acier presque blanc).
+Le look porté est celui de la page (`wearLook`, posé avant que rien ne dessine Ren) : ville, places, portraits, équipement, duel et son
+visage ; l'écran titre et « Explorer le quartier » gardent le Ren d'aujourd'hui.
+
+**Preuves.** `tests/look-choice.test.mjs` (neuf : le code, les choix contre les rampes, la sauvegarde et l'empreinte, chaque règle du nettoyage
+sur une petite image et sur les deux vraies planches) ; `tools/look-proof.mjs` (neuf, trois navigateurs côte à côte, 45 s) : la page au clavier et
+à la manette, huit tailles d'écran, puis l'allure relue dans les pixels de l'équipement en ville, sur une place, après un rechargement et dans le
+visage du duel, en français ; la page aussi en anglais. Adaptés au nouveau parcours : `default-proof`, `interfaces-proof`, `interfaces5-proof`,
+`small-screen` (page `title-look`). Textes : 16 px au moins sur ordinateur, 14 sur téléphone, contraste 7,15:1 au plus bas.
+Tests, build et contrôle des images : voir la fin de la passe.
+Coût : les cartes de matières prennent environ 70 ms de plus au chargement d'un duel et 20 ms à celui de la ville (mesurés dans Node, trois tours).
+
+**À savoir.**
+- [?] Deux preuves portaient déjà des lignes périmées, sans lien avec ce travail : `interfaces5-proof` attend quatre noms de la croix dans l'ordre
+  d'avant les six places (CC18), `interfaces-proof` attend « Se reposer » dans la liste Q, parti avec les blessures (CC26). Laissées telles quelles.
+- [?] La cape noire paraît un peu bleutée la nuit : c'est la lumière de la lune sur tous les personnages.
+
+**La fiche.** https://claude.ai/artifact/QTFxURws5PK5YnAjEhPvvP (`briefs/fiche-couleurs-ren.html`, C1 à C6, privée) : les trois planches, les
+mélanges, l'avant et l'après, cinq captures du jeu, la page, la mise en jeu. Publiée le 28/12, en attente de sa lecture ; rien n’est fusionné avant.
+
+**Pensée.** Une pastille de couleur doit être mesurée sur le personnage, pas dans la rampe : la répartition des tons décide de ce que l'œil voit.
+Une règle ajoutée à un moteur partagé se rend facultative : les habitants n'ont pas eu à être relus.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2223,9 +2274,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 3. Décidé, pas fait
 
-- **Personnaliser Ren** (PR6, huit sur huit à la recommandation), **après l'essai de réception**, chaque étape dans sa séance : les couleurs
-  (PR3-RESTES d'abord, la page après le nom, le code d'apparence), puis les dix lames visibles dans le duel, puis l'essai de coupe borné.
-  Pas de deuxième corps ni de jeu en ligne en V1.
+- **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont construites sur `claude/ren-couleurs` (PR7) et attendent sa
+  fiche https://claude.ai/artifact/QTFxURws5PK5YnAjEhPvvP ; ensuite, **après l'essai de réception**, chacune dans sa séance : les dix lames
+  visibles dans le duel, puis l'essai de coupe borné. Pas de deuxième corps ni de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).

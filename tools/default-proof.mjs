@@ -98,6 +98,11 @@ try {
   let h = await heard();
   check(h.s.ctx === 'running' && h.s.now?.key === 'band:titre' && h.db > -60, `the title plays « titre » from its first key: ${h.s.now?.key} at ${h.s.now?.pos?.toFixed(2)} s, ${h.db.toFixed(1)} dB at the output`);
   await page.screenshot({ path: path.join(outDir, '1b-title-name.png') });
+  // Ren's colours after the name (journal Passe PR7), kept as they come; Enter there begins the game
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.lk-root[data-painted]', { timeout: 30000 });
+  await sleep(600);
+  await page.screenshot({ path: path.join(outDir, '1c-title-look.png') });
   const onTitle = (await sound()).now?.pos ?? 0;
   const nav = page.waitForNavigation({ waitUntil: 'load', timeout: READY });
   await page.keyboard.press('Enter');
@@ -107,7 +112,7 @@ try {
   check(!err, `the new game's page is ready${err ? `: ${err}` : ''}`);
   const q = await page.evaluate(() => location.search);
   // the address loses `new` once the game is made and saved (journal Passe IA3, IA-01: a reload reads the save); no v2 in it either
-  check(/^\?play=1&name=Aster&seed=\d+$/.test(q), `the address « New game » opened, new consumed: ${q} (no v2 in it)`);
+  check(/^\?play=1&name=Aster&seed=\d+&look=1\.tan\.steel\.ivory$/.test(q), `the address « New game » opened, new consumed: ${q} (no v2 in it)`);
   const st = await page.evaluate(() => { const s = window.__game.state(); return { v2: s.flags.v2 ?? null, combat: s.flags.combat ?? null, day: s.day, slot: s.slot, place: s.place, name: s.player.name, kit: !!s.v2?.kit, foe: s.tournament.matches.find((m) => m.a === 'player' || m.b === 'player')?.day ?? null }; });
   check(st.v2 === true && st.combat === 'dynamic' && st.kit, `a version 2 game: ${JSON.stringify(st)}`);
   check(st.day === 1 && st.slot === 'morning' && st.place === 'district' && st.name === 'Aster' && st.foe === 2, `the first morning on the quay, the first bout on day 2 (the pool of the ten days): day ${st.day}, ${st.slot}, ${st.place}, bout on day ${st.foe}`);

@@ -76,21 +76,22 @@ try {
     let v = await shown();
     check(v.chosen === 'tan.steel.ivory' && v.focus === 'tan', `today's Ren to begin with, the keyboard on his skin (${v.chosen}, ${v.focus})`);
     check(v.title.includes('Ada') && v.go.includes('Ada'), `the page and its button say the name (« ${v.title} », « ${v.go} »)`);
-    check((await page.$$eval('.lk-opt span', (x) => x.map((y) => y.textContent))).join() === [['skin', 'own light medium tan dark'], ['hair', 'own chestnut auburn ash steel grey dark'], ['cloak', 'ivory own']].flatMap(([m, cs]) => cs.split(' ').map((c) => say(`look.${m}.${c}`))).join(), 'the choices offered, in the page\'s language');
+    check((await page.$$eval('.lk-opt span', (x) => x.map((y) => y.textContent))).join() === [['skin', 'own light medium tan brown dark ebony'], ['hair', 'own chestnut auburn copper ash blond silver steel grey dark blue crimson violet green'], ['cloak', 'ivory own black crimson forest brown ochre']].flatMap(([m, cs]) => cs.split(' ').map((c) => say(`look.${m}.${c}`))).join(), 'the choices offered, in the page\'s language');
     const before = v.figs;
     await page.keyboard.press('ArrowRight'); v = await shown();
-    check(v.chosen === 'dark.steel.ivory' && v.focus === 'dark' && v.figs.every((f, i) => f !== before[i]), '→ takes the next skin and repaints both figures');
-    await page.keyboard.press('ArrowRight'); v = await shown(); check(v.chosen === 'own.steel.ivory', '→ at the end goes round');
-    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); v = await shown(); check(v.focus === 'steel' && v.chosen === 'dark.steel.ivory', '↓ goes to the hair\'s own choice and changes nothing');
+    check(v.chosen === 'brown.steel.ivory' && v.focus === 'brown' && v.figs.every((f, i) => f !== before[i]), '→ takes the next skin and repaints both figures');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    v = await shown(); check(v.chosen === 'own.steel.ivory', '→ at the end goes round');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); v = await shown(); check(v.focus === 'steel' && v.chosen === 'ebony.steel.ivory', '↓ goes to the hair\'s own choice and changes nothing');
     await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown'); v = await shown();
-    check(v.chosen === 'dark.ash.own' && v.focus === 'own', `the three rows chosen (${v.chosen})`);
+    check(v.chosen === 'ebony.silver.own' && v.focus === 'own', `the three rows chosen (${v.chosen})`);
     await page.screenshot({ path: path.join(outDir, `look-${LANG}-chosen.png`) });
     await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }))); await sleep(200);
     check(await page.$('.lk-root') !== null && (await save()) === null, 'a held Enter begins nothing');
     await page.keyboard.press('Escape'); await page.waitForSelector('#title-name');
     check(await page.$eval('#title-name', (i) => i.value) === 'Ada' && !(await page.$('.lk-root')), 'Esc goes back to the name, kept');
     await page.keyboard.press('Enter'); await opened(); v = await shown();
-    check(v.chosen === 'dark.ash.own', 'and the colours are kept too');
+    check(v.chosen === 'ebony.silver.own', 'and the colours are kept too');
     for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [1024, 600], [844, 390], [568, 320], [390, 700]]) {
       await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 }); await sleep(250);
       const out = await page.evaluate(() => [...document.querySelectorAll('.lk-root .lk-opt, .lk-root .pm-foot button, .lk-root .lk-fig .pm-hero, .lk-root .pm-h, .lk-root .lk-row .pm-sub')].filter((e) => e.offsetWidth || e.getClientRects().length).filter((e) => {
@@ -103,10 +104,10 @@ try {
     }
   }
   if (part === 'game') {
-    const code = '1.dark.auburn.own', nav = () => page.waitForNavigation({ waitUntil: 'load', timeout: 120000 });
+    const code = '1.ebony.blond.own', nav = () => page.waitForNavigation({ waitUntil: 'load', timeout: 120000 });
     await title();
     await page.click('#title-menu [data-id="new"]'); await page.waitForSelector('#title-name'); await page.keyboard.press('Enter'); await opened();
-    for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(k);
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(k);
     await Promise.all([nav(), page.keyboard.press('Enter')]);
     await ready();
     let s = await save();
@@ -114,7 +115,9 @@ try {
     check(await page.evaluate(async (seed) => { const { hash, newGame } = await import('/src/simulation/index.ts'), { withRules } = await import('/src/ui/play.ts'); return hash(withRules(newGame(seed, 'Ren'), new URLSearchParams(''), true)) === window.__game.hash(); }, s.seed), 'its fingerprint is the same game\'s without a look');
     const figure = async (what, want, not) => {
       await page.evaluate(() => { document.querySelectorAll('.pm-overlay').forEach((x) => x.querySelector('.pm-btn.primary, .pm-btn')?.click()); window.__ui.openGear?.(); });
-      const src = await page.evaluate(async () => (await import('/src/ui/portraits.ts')).heroFigure()?.url ?? null);
+      // read off the gear page (a module asked again after a file changed on the dev server is another copy of it)
+      await page.waitForSelector('.pm-gear .pm-hero', { timeout: 10000 });
+      const src = await page.$eval('.pm-gear .pm-hero', (x) => x.style.backgroundImage.slice(5, -2));
       const a = await wears(src, want), n = await wears(src, not);
       check(a > 0.97 && n < 0.8, `${what}: Ren's figure in the look chosen (${(a * 100).toFixed(1)} % of its texels, ${(n * 100).toFixed(1)} % for another look)`);
     };
@@ -146,14 +149,14 @@ try {
     await page.evaluate(() => document.querySelector('#title-menu [data-id="new"]').focus()); await press(A); await page.waitForSelector('#title-name');
     await press(A); await opened();
     await press(RIGHT); await press(DOWN); await press(LEFT); let v = await shown();
-    check(v.chosen === 'dark.ash.ivory', `the D-pad walks the rows and takes the colours (${v.chosen})`);
+    check(v.chosen === 'brown.silver.ivory', `the D-pad walks the rows and takes the colours (${v.chosen})`);
     await press(B_); await page.waitForSelector('#title-name', { timeout: 5000 }).catch(() => {});
     check(!(await page.$('.lk-root')) && !!(await page.$('#title-name')), 'the pad\'s B goes back to the name');
     await page.evaluate(() => document.querySelector('#title-name').focus()); await press(A); await opened(); v = await shown();
-    check(v.chosen === 'dark.ash.ivory', 'the colours kept');
+    check(v.chosen === 'brown.silver.ivory', 'the colours kept');
     await page.screenshot({ path: path.join(outDir, `pad-${LANG}.png`) });
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), press(A)]); await ready();
-    check((await save())?.v2?.$look === '1.dark.ash.ivory', 'A begins the game in them');
+    check((await save())?.v2?.$look === '1.brown.silver.ivory', 'A begins the game in them');
   }
 } catch (e) { fails++; console.log(`KO  ${part}:`, e.message); }
 await b.close();

@@ -7,11 +7,11 @@ import type { HeroMaterial } from './HeroLook';
 export type Appearance = Record<HeroMaterial, string>;
 
 export const OWN = 'own';
-/** what the page offers, in its order; the first of each is not the starting one */
+/** what the page offers, in its order, seven a line; more than R1's list at the operator's word of 28/12/2026: « On devrait avoir des couleurs supplementaire comme plus fonce ou autres » */
 export const CHOICES: Readonly<Record<HeroMaterial, readonly string[]>> = {
-  skin: [OWN, 'light', 'medium', 'tan', 'dark'],
-  hair: [OWN, 'chestnut', 'auburn', 'ash', 'steel', 'grey', 'dark'],
-  cloak: ['ivory', OWN],
+  skin: [OWN, 'light', 'medium', 'tan', 'brown', 'dark', 'ebony'],
+  hair: [OWN, 'chestnut', 'auburn', 'copper', 'ash', 'blond', 'silver', 'steel', 'grey', 'dark', 'blue', 'crimson', 'violet', 'green'],
+  cloak: ['ivory', OWN, 'black', 'crimson', 'forest', 'brown', 'ochre'],
 };
 /** the look of the game since journal Passe PR4 (tan skin, steel hair, ivory cloak): the starting choice, and what a game that says nothing wears */
 export const DEFAULT_LOOK: Readonly<Appearance> = { skin: 'tan', hair: 'steel', cloak: 'ivory' };

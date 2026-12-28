@@ -126,6 +126,9 @@ try {
     check(await page.evaluate(() => !!document.querySelector('#title-menu [data-id="new"]') && !document.querySelector('#title-name')) && (await save(page)) === saved, 'Enter without moving keeps the save and goes back to the menu');
     // the answer: yes, an arrow up then Enter
     await askName(); await page.keyboard.press('Enter'); await sleep(650); await page.keyboard.press('ArrowUp'); await sleep(100);
+    // (the look's page stands between the answer and the game since journal Passe PR7: the save is still there until its Enter)
+    await page.keyboard.press('Enter'); await page.waitForSelector('.lk-root[data-painted]', { timeout: 30000 }); await sleep(600);
+    check((await save(page)) === saved, 'the save is untouched until the look\'s page begins the game');
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), page.keyboard.press('Enter')]);
     await ready(page); await sleep(1000);
     const made = await page.evaluate(() => ({ name: __game.state().player.name, search: location.search, day: __game.state().day }));
@@ -133,6 +136,7 @@ try {
     // without a save: straight in
     await page.evaluate(() => localStorage.clear());
     await title(); await askName();
+    await page.keyboard.press('Enter'); await page.waitForSelector('.lk-root[data-painted]', { timeout: 30000 }); await sleep(600);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), page.keyboard.press('Enter')]);
     await ready(page);
     check(await page.evaluate(() => __game.state().player.name) === 'Ada', 'with no save, Enter goes straight in (no question)');

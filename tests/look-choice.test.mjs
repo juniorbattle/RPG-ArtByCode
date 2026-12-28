@@ -22,8 +22,10 @@ test('the code: a version, then the skin, the hair and the cloak; every choice o
   assert.equal(A.lookCode(A.DEFAULT_LOOK), '1.tan.steel.ivory');
   let n = 0;
   for (const skin of A.CHOICES.skin) for (const hair of A.CHOICES.hair) for (const cloak of A.CHOICES.cloak) { const a = { skin, hair, cloak }; assert.deepEqual(A.readLook(A.lookCode(a)), a); n++; }
-  assert.equal(n, 5 * 7 * 2, 'seventy looks');
-  for (const bad of ['', null, undefined, 'tan.steel.ivory', '2.tan.steel.ivory', '1.tan.steel', '1.tan.steel.ivory.x', '1.blue.steel.ivory', '1.steel.tan.ivory', '1.tan.silver.ivory', '1.tan.steel.', '01.tan.steel.ivory']) assert.equal(A.readLook(bad), null, String(bad));
+  // the operator's word of 28/12/2026 on R1's list: « On devrait avoir des couleurs supplementaire comme plus fonce ou autres »
+  assert.deepEqual(A.CHOICES.skin, ['own', 'light', 'medium', 'tan', 'brown', 'dark', 'ebony']);
+  assert.equal(n, 7 * 14 * 7, 'seven skins, fourteen heads of hair, seven cloaks');
+  for (const bad of ['', null, undefined, 'tan.steel.ivory', '2.tan.steel.ivory', '1.tan.steel', '1.tan.steel.ivory.x', '1.blue.steel.ivory', '1.steel.tan.ivory', '1.tan.pink.ivory', '1.tan.steel.', '01.tan.steel.ivory']) assert.equal(A.readLook(bad), null, String(bad));
   assert.deepEqual(A.rampsOf({ skin: 'own', hair: 'ash', cloak: 'own' }), { hair: 'ash' }, 'the sheet\'s own colours ask for no ramp');
 });
 
@@ -44,6 +46,8 @@ test('what is offered: today\'s Ren is the file\'s look and the starting choice;
     for (let i = 1; i < 5; i++) assert.ok(lum(r[i]) > lum(r[i - 1]), `${m} ${c}: dark to light`);
   }
   for (const s of ['light', 'medium', 'tan', 'dark']) assert.deepEqual(FILE.ramps.skin[s], NPC.ramps.skin[s], `${s}: the townsfolk's`);
+  // the skins from the palest to the darkest, tone by tone: the ebony under the townsfolk's dark one
+  for (let i = 0; i < 5; i++) { const row = ['light', 'medium', 'tan', 'brown', 'dark', 'ebony'].map((s) => lum(FILE.ramps.skin[s][i])); for (let k = 1; k < row.length; k++) assert.ok(row[k] < row[k - 1], `tone ${i}: ${row.map((x) => x.toFixed(0))}`); }
 });
 
 test('the save: the look of the address in a new version 2 game, outside the fingerprint, kept by the save; none written without one, nor an unreadable one, nor in today\'s game', () => {

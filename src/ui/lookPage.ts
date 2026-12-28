@@ -12,9 +12,12 @@ import { el, esc, fillFoot, footBtn, injectStyle } from './style';
 const ROWS: readonly HeroMaterial[] = ['skin', 'hair', 'cloak'];
 const ROW_KEY: Record<HeroMaterial, TextKey> = { skin: 'look.skin', hair: 'look.hair', cloak: 'look.cloak' };
 const NAMES: Record<HeroMaterial, Record<string, TextKey>> = {
-  skin: { own: 'look.skin.own', light: 'look.skin.light', medium: 'look.skin.medium', tan: 'look.skin.tan', dark: 'look.skin.dark' },
-  hair: { own: 'look.hair.own', chestnut: 'look.hair.chestnut', auburn: 'look.hair.auburn', ash: 'look.hair.ash', steel: 'look.hair.steel', grey: 'look.hair.grey', dark: 'look.hair.dark' },
-  cloak: { ivory: 'look.cloak.ivory', own: 'look.cloak.own' },
+  skin: { own: 'look.skin.own', light: 'look.skin.light', medium: 'look.skin.medium', tan: 'look.skin.tan', brown: 'look.skin.brown', dark: 'look.skin.dark', ebony: 'look.skin.ebony' },
+  hair: {
+    own: 'look.hair.own', chestnut: 'look.hair.chestnut', auburn: 'look.hair.auburn', copper: 'look.hair.copper', ash: 'look.hair.ash', blond: 'look.hair.blond', silver: 'look.hair.silver',
+    steel: 'look.hair.steel', grey: 'look.hair.grey', dark: 'look.hair.dark', blue: 'look.hair.blue', crimson: 'look.hair.crimson', violet: 'look.hair.violet', green: 'look.hair.green',
+  },
+  cloak: { ivory: 'look.cloak.ivory', own: 'look.cloak.own', black: 'look.cloak.black', crimson: 'look.cloak.crimson', forest: 'look.cloak.forest', brown: 'look.cloak.brown', ochre: 'look.cloak.ochre' },
 };
 const nameOf = (m: HeroMaterial, c: string): string => tx(NAMES[m][c]);
 
@@ -29,7 +32,7 @@ const CSS = `
 .lk .lk-fig figcaption{font-size:var(--ds-fs-small);color:var(--ds-ivory)}
 .lk .pm-hero{--hs:3}
 .lk .lk-fig[data-fig=duel] .pm-hero{--hs:2}
-.lk .lk-row{margin:0 0 18px}
+.lk .lk-row{margin:0 0 14px}
 .lk .lk-row .pm-sub{display:flex;gap:10px;align-items:baseline;margin:0 0 6px;color:var(--ds-accent)}
 .lk .lk-row .pm-sub b{font-weight:600;color:var(--ds-ivory)}
 .lk .lk-opts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
@@ -42,8 +45,8 @@ const CSS = `
 @media (max-width:1199px),(max-height:640px){.lk .lk-opt span{display:none}.lk .lk-row{margin-bottom:10px}}
 @media (max-width:1000px){.lk .lk-fig[data-fig=duel]{display:none}}
 @media (max-height:640px){.lk .pm-hero{--hs:2}.lk .lk-fig[data-fig=duel] .pm-hero{--hs:1}.lk .lk-stage{padding:12px 8px 8px}}
-@media (max-width:700px) and (min-height:481px){.pm-overlay .pm-card.pm-two.lk{height:calc(100vh - 26px)}.lk .pm-hero{--hs:2}}
-@media (max-height:480px){.pm-overlay .pm-card.pm-two.lk{grid-template-columns:minmax(0,150px) minmax(0,1fr);grid-template-rows:auto;column-gap:18px;height:auto;max-height:calc(100vh - 20px)}.lk .lk-fig[data-fig=duel]{display:none}.lk .pm-head p{display:none}.lk .lk-row{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;margin-bottom:6px}.lk .lk-row .pm-sub{flex-direction:column;gap:0;margin:0;line-height:1.2}.lk .lk-opts{gap:4px}.lk .lk-opt{min-height:44px;padding:3px}.lk .lk-opt i{height:36px}}
+@media (max-width:700px) and (min-height:481px){.pm-overlay .pm-card.pm-two.lk{height:calc(100vh - 26px);max-height:none}.lk .pm-hero{--hs:2}.lk .lk-stage{padding:6px}.lk .lk-row{margin-bottom:6px}.lk .lk-row .pm-sub{margin-bottom:3px}.lk .lk-opts{gap:5px}.lk .lk-opt{min-height:36px;padding:4px}.lk .lk-opt i{height:26px}}
+@media (max-height:480px){.pm-overlay .pm-card.pm-two.lk{grid-template-columns:minmax(0,150px) minmax(0,1fr);grid-template-rows:auto;column-gap:18px;height:auto;max-height:calc(100vh - 20px)}.lk .lk-fig[data-fig=duel]{display:none}.lk .pm-head p{display:none}.lk .lk-row{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;margin-bottom:6px}.lk .lk-row .pm-sub{flex-direction:column;gap:0;margin:0;line-height:1.2}.lk .lk-opts{gap:4px}.lk .lk-opt{min-height:34px;padding:3px}.lk .lk-opt i{height:26px}}
 `;
 
 export interface LookOptions {

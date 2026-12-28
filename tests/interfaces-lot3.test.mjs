@@ -98,7 +98,7 @@ test('IA-03: the line « Page ↓ for more » is never drawn over a list of butt
 
 test('IA-03: the proof draws every page of the player\'s path', () => {
   const tool = src('tools/small-screen.mjs');
-  for (const page of ['title', 'title-name', 'settings-graphics', 'settings-sound', 'settings-controls', 'settings-language', 'guide', 'guide-duel', 'guide-keys', 'tour', 'tour-6',
+  for (const page of ['title', 'title-name', 'title-look', 'settings-graphics', 'settings-sound', 'settings-controls', 'settings-language', 'guide', 'guide-duel', 'guide-keys', 'tour', 'tour-6',
     'dialogue-mara', 'dialogue-corvin', 'list-q', 'list-q-sand', 'tournament', 'skills', 'sheet', 'gear', 'shop-mara', 'menu', 'journal', 'map', 'news', 'notebook', 'encounter', 'caught', 'town'])
     assert.ok(tool.includes(`name: '${page}'`), `small-screen.mjs draws ${page}`);
   assert.ok(tool.includes("arg('sizes', '568x320')"), 'the phone held sideways by default');
