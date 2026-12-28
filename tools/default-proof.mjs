@@ -112,7 +112,7 @@ try {
   check(!err, `the new game's page is ready${err ? `: ${err}` : ''}`);
   const q = await page.evaluate(() => location.search);
   // the address loses `new` once the game is made and saved (journal Passe IA3, IA-01: a reload reads the save); no v2 in it either
-  check(/^\?play=1&name=Aster&seed=\d+&look=1\.tan\.steel\.ivory$/.test(q), `the address « New game » opened, new consumed: ${q} (no v2 in it)`);
+  check(/^\?play=1&name=Aster&seed=\d+&look=2\.tan\.steel\.ivory\.own$/.test(q), `the address « New game » opened, new consumed: ${q} (no v2 in it)`);
   const st = await page.evaluate(() => { const s = window.__game.state(); return { v2: s.flags.v2 ?? null, combat: s.flags.combat ?? null, day: s.day, slot: s.slot, place: s.place, name: s.player.name, kit: !!s.v2?.kit, foe: s.tournament.matches.find((m) => m.a === 'player' || m.b === 'player')?.day ?? null }; });
   check(st.v2 === true && st.combat === 'dynamic' && st.kit, `a version 2 game: ${JSON.stringify(st)}`);
   check(st.day === 1 && st.slot === 'morning' && st.place === 'district' && st.name === 'Aster' && st.foe === 2, `the first morning on the quay, the first bout on day 2 (the pool of the ten days): day ${st.day}, ${st.slot}, ${st.place}, bout on day ${st.foe}`);

@@ -15,6 +15,8 @@ import { frameSkin, recolor, type NamedFrame, type PaletteMask } from './Fighter
 
 export type HeroMaterial = 'skin' | 'hair' | 'cloak';
 export const MATERIALS: readonly HeroMaterial[] = ['skin', 'hair', 'cloak'];
+/** what a look chooses: a ramp per material, and the eyes, two tones laid as they are on the irises placed by eye (`HeroSheetLook.iris`) */
+export type LookPart = HeroMaterial | 'eyes';
 
 export interface HairMask {
   /** the material's colours (6 hex digits): the hair's only inside the frame's head rectangle */
@@ -76,6 +78,9 @@ export interface HeroSheetLook {
    *  cloak has no blue edge and its silhouette stays as dark (journal Passe PR7) */
   cloakRim?: string[];
   tidy?: Tidy;
+  /** per frame name, the irises (journal Passe PR9, the operator's « il faudra aussi gerer la couleur des yeux »): x, y and 1 for the lit tone, 0 for the shaded one. The sheets draw
+   *  most eyes in the pupil's black, with a brown texel or two: no colour rule finds an iris there, each is read by eye. A frame whose eyes are shut or hidden has none */
+  iris?: Record<string, [number, number, number][]>;
 }
 /** the last pass over a frame's map (journal Passe PR8, the operator's C4 « nous devons encore faire un travail de nettoyage plus en precis concernant Les mélanges et le
  *  visage »): what a colour rule cannot tell, told by where the texel stands (inside the ear, over the eye, on the cheek's edge, at the tip of a lock) */
@@ -98,7 +103,9 @@ export interface HeroLookFile {
   approval?: { by: string; date: string; note?: string } | null;
   ramps: Record<HeroMaterial, Record<string, Ramp>>;
   /** the look Ren shows: a ramp name per material (absent = that material keeps its texels) */
-  look: Partial<Record<HeroMaterial, string>>;
+  look: Partial<Record<LookPart, string>>;
+  /** the eyes' colours: the shaded tone, the lit tone */
+  eyes?: Record<string, [string, string]>;
   /** each material's luminance range over both sheets (linear light), pinned */
   ranges: Record<HeroMaterial, [number, number]>;
   sheets: Record<string, HeroSheetLook>;
@@ -107,6 +114,8 @@ export interface HeroLookFile {
 const toLin = (u: number): number => { const c = u / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const toSrgb = (l: number): number => Math.round(255 * Math.min(1, Math.max(0, l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055)));
 const OUTLINE = 0.25;
+/** the irises in a map: their lit tone, their shaded one */
+const IRIS = 9, IRIS_SHADE = 10;
 const key = (px: Uint8Array, i: number) => (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
 const inAny = (rs: Rect[] | undefined, x: number, y: number) => !!rs?.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
 
@@ -259,6 +268,7 @@ export function frameMaterials(f: NamedFrame, fw: number, fh: number, s: HeroShe
     }
   }
   if (s.tidy) tidyMap(f, fw, fh, s, s.tidy, out);
+  for (const [x, y, lit] of s.iris?.[f.name] ?? []) out[y * fw + x] = lit ? IRIS : IRIS_SHADE;
   return out;
 }
 
@@ -349,7 +359,7 @@ export function materialRanges(sheets: ReadonlyArray<{ frames: readonly NamedFra
 }
 
 /** a frame recoloured to a look (a new array; the frame untouched): each material at its pinned range on its ramp */
-export function recolorLook(rgba: Uint8Array, map: Uint8Array, file: Pick<HeroLookFile, 'ramps' | 'ranges'>, look: Partial<Record<HeroMaterial, string>>): Uint8Array {
+export function recolorLook(rgba: Uint8Array, map: Uint8Array, file: Pick<HeroLookFile, 'ramps' | 'ranges' | 'eyes'>, look: Partial<Record<LookPart, string>>): Uint8Array {
   let out: Uint8Array = look.hair || look.skin ? lockGlints(rgba, map) : rgba;
   MATERIALS.forEach((m, k) => {
     const name = look[m];
@@ -363,6 +373,15 @@ export function recolorLook(rgba: Uint8Array, map: Uint8Array, file: Pick<HeroLo
     if (m === 'hair') out = hueRim(out, map, ramp, 7);
     if (m === 'skin') out = darkMouth(out, map, file.ramps.skin, ramp);
   });
+  if (look.eyes) {
+    const tones = file.eyes?.[look.eyes];
+    if (!tones) throw new Error(`hero look: no eyes "${look.eyes}"`);
+    if (map.includes(IRIS) || map.includes(IRIS_SHADE)) {
+      const [shade, lit] = tones.map((h) => [1, 3, 5].map((o) => parseInt(h.slice(o, o + 2), 16)));
+      if (out === rgba) out = rgba.slice();
+      for (let j = 0; j < map.length; j++) if (map[j] === IRIS || map[j] === IRIS_SHADE) out.set(map[j] === IRIS ? lit : shade, j * 4);
+    }
+  }
   return out;
 }
 
@@ -403,12 +422,12 @@ function hueRim(rgba: Uint8Array, map: Uint8Array, ramp: Ramp, of: number): Uint
 
 /** the gate: a function giving frame n of the sheet under Ren's look, or null when the sheet keeps its texels. `approved` (production) applies an approved file's
  *  look only to maps of the approved fingerprint (a mismatch throws); `candidate` (the DEV review) applies the file whatever its approval, `look` overriding it */
-export function sheetLook(file: HeroLookFile, sheetId: string, frames: readonly NamedFrame[], fw: number, fh: number, mode: 'approved' | 'candidate' = 'approved', look?: Partial<Record<HeroMaterial, string>>): ((n: number, rgba: Uint8Array) => Uint8Array) | null {
+export function sheetLook(file: HeroLookFile, sheetId: string, frames: readonly NamedFrame[], fw: number, fh: number, mode: 'approved' | 'candidate' = 'approved', look?: Partial<Record<LookPart, string>>): ((n: number, rgba: Uint8Array) => Uint8Array) | null {
   if (mode === 'approved' && !(file.approved === true && !!file.approval?.by && !!file.approval?.date)) return null;
   const s = file.sheets[sheetId];
   if (!s) return null;
   const want = look ?? file.look;
-  if (!MATERIALS.some((m) => want[m])) return null;
+  if (!want.eyes && !MATERIALS.some((m) => want[m])) return null;
   const maps = sheetMaterials(frames, fw, fh, s), fp = lookFingerprint(maps);
   if (mode === 'approved' && s.fingerprint !== fp) throw new Error(`${sheetId}: hero look maps ${fp} are not the approved maps ${s.fingerprint}`);
   return (n, rgba) => recolorLook(rgba, maps[n], file, want);

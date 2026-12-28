@@ -1,5 +1,5 @@
 import heroFile from '../../art-lab/characters/variants/hero.json';
-import { frameMaterials, MATERIALS, recolorLook, sheetLook, type HeroLookFile, type HeroMaterial } from './HeroLook';
+import { frameMaterials, MATERIALS, recolorLook, sheetLook, type HeroLookFile, type HeroMaterial, type LookPart } from './HeroLook';
 import { OWN, rampsOf, wornLook, type Appearance } from './appearance';
 import type { NamedFrame } from './FighterSkins';
 import type { BakedFrame } from './BakedSprites';
@@ -9,20 +9,20 @@ import { decodePng, sha256, sheetFrames } from './BakedDecode';
 /** Ren's look in the game (journal Passe PR3; the rules: HeroLook.ts). Loaded by the version 2's pages only: the squares (PlazaApp), the duel (CombatCast and its
  *  HUD face), the portraits of a version 2 game, and the town page of a version 2 game, which asks for it by `herolook=1` (set by playTown.ts) and imports it on
  *  demand: today's game never reaches this module. In production only an approved file is applied, each sheet's maps at their approved fingerprint; while it
- *  waits for the operator nothing changes. The look worn is the game's own (journal Passe PR7: the page after the name, appearance.ts), the file's where the player chose nothing. DEV only: `herolook=candidate` shows the file's look whatever its approval, `herolook=<skin>.<hair>.<cloak>` another
+ *  waits for the operator nothing changes. The look worn is the game's own (journal Passe PR7: the page after the name, appearance.ts), the file's where the player chose nothing. DEV only: `herolook=candidate` shows the file's look whatever its approval, `herolook=<skin>.<hair>.<cloak>[.<eyes>]` another
  *  look of its ramps (`-` keeps a material), for the review. */
 const FILE = heroFile as unknown as HeroLookFile;
 /** Ren's town sheet; his combat sheet is named by CombatCast alone (tests/combat-sheet.test.mjs), which hands its frames to `heroSheetLook` */
 export const HERO_TOWN = 'hero-x2-v4';
 
 /** the DEV review's look, or null (production: always null) */
-function review(): Partial<Record<HeroMaterial, string>> | null {
+function review(): Partial<Record<LookPart, string>> | null {
   if (!import.meta.env.DEV || typeof location === 'undefined') return null;
   const p = new URLSearchParams(location.search).get('herolook');
   if (!p || p === '1') return null;
   if (p === 'candidate') return { ...FILE.look };
-  const [skin, hair, cloak] = p.split('.').map((s) => (s && s !== '-' ? s : undefined));
-  return { skin, hair, cloak };
+  const [skin, hair, cloak, eyes] = p.split('.').map((s) => (s && s !== '-' ? s : undefined));
+  return { skin, hair, cloak, eyes };
 }
 
 /** a sheet's frames under Ren's look: a function giving frame n recoloured, or null when the sheet keeps its texels */
@@ -39,8 +39,14 @@ export function heroPainter(sheetId: string, frames: readonly NamedFrame[], fw: 
 
 /** four of each material's own texels, dark to light (the approved combat sheet's, at the 28th, 50th, 75th and 95th percentile of its luminance) */
 const OWN_TONES: Record<HeroMaterial, readonly string[]> = { skin: ['e28a5a', 'f6ad7a', 'f8ba8f', 'fcc89f'], hair: ['573229', '733e2c', '84482f', '9b5333'], cloak: ['2b304f', '32395d', '434d78', '4c5683'] };
+/** the browns his eyes have on the sheets, the shaded one and the lit one */
+const OWN_EYES: readonly [string, string] = ['#5f352b', '#9b5333'];
 /** a choice's swatch: those four texels as the choice paints them, so that it shows what one sees on him and not the ramp's ends */
-export function lookTones(m: HeroMaterial, choice: string): string[] {
+export function lookTones(m: LookPart, choice: string): string[] {
+  if (m === 'eyes') {
+    const [a, b] = (choice === OWN ? OWN_EYES : FILE.eyes?.[choice] ?? OWN_EYES).map((h) => [1, 3, 5].map((o) => parseInt(h.slice(o, o + 2), 16)));
+    return [0, 1, 2, 3].map((i) => `rgb(${a.map((v, c) => Math.round(v + ((b[c] - v) * i) / 3)).join()})`);
+  }
   const rgba = new Uint8Array(OWN_TONES[m].flatMap((h) => [0, 2, 4].map((o) => parseInt(h.slice(o, o + 2), 16)).concat(255)));
   const out = choice === OWN ? rgba : recolorLook(rgba, new Uint8Array(OWN_TONES[m].length).fill(MATERIALS.indexOf(m) + 1), FILE, { [m]: choice });
   return OWN_TONES[m].map((_, i) => `rgb(${out[i * 4]},${out[i * 4 + 1]},${out[i * 4 + 2]})`);

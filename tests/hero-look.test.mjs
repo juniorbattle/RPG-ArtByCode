@@ -156,10 +156,10 @@ test('the real sheets: skin, hair and cloak on every frame; outlines changed onl
   for (const s of real) {
     const own = FILE.sheets[s.id], allowed = new Set([...(own.hair.rim ?? []), ...(own.cloak.outline ? own.cloak.colours : []), ...(own.cloakRim ?? [])].map((c) => parseInt(c, 16)));
     s.frames.forEach((f, n) => {
-      const m = s.maps[n], count = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      const m = s.maps[n], count = Array(11).fill(0);
       for (let j = 0; j < m.length; j++) {
         count[m[j]]++;
-        if (!m[j]) continue;
+        if (!m[j] || m[j] > 8) continue; // the irises are placed by eye, most in the pupil's black (tests/look-choice.test.mjs)
         const i = j * 4, k = (f.rgba[i] << 16) | (f.rgba[i + 1] << 8) | f.rgba[i + 2];
         if (hsv(f.rgba[i], f.rgba[i + 1], f.rgba[i + 2])[2] < 0.25) assert.ok(allowed.has(k), `${s.id} ${f.name}: an outline ${k.toString(16)} recoloured`);
       }

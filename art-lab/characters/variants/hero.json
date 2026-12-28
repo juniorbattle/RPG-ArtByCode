@@ -4,7 +4,7 @@
   "approval": {
     "by": "operator",
     "date": "2026-12-28",
-    "note": "Decision sheet of journal Passe PR3 (https://claude.ai/artifact/5AaWY6E5fut3Ye3UTvnGXv), read back in journal Passe PR4, word for word: PR3-CHEVEUX « Acier (gris moyen) », PR3-PEAU « Hâlée, comme montrée », PR3-CAPE « Ivoire, comme montrée », PR3-MAREK « Bien ainsi », PR3-RESTES « En production maintenant, les corriger ensuite », PR3-PROD « En production ». In production in a version 2 game only (PR-PORTEE « Derrière flags.v2 », journal Passe PR1); the grey and silver hair ramps kept for the record. The colours to choose from and the cleaned maps: decision sheet of journal Passe PR7, read back in journal Passe PR8 (https://claude.ai/artifact/QTFxURws5PK5YnAjEhPvvP), read back on 2026-12-28, word for word: C1 « Les sept », C2 « Les quatorze », C3 « Les sept », C4 « À retoucher (en note) » with « c'est bien mais je pense que nous devons encore faire un travail de nettoyage plus en precis concernant Les mélanges et le visage », C5 « Bien ainsi », C6 « Oui, dans le jeu »; then, on a picture of the ebony skin, « correction necessaire au niveau pour la peau ebene »: the last pass of the maps (`tidy`) and the lighter ebony ramp are that retouch."
+    "note": "Decision sheet of journal Passe PR3 (https://claude.ai/artifact/5AaWY6E5fut3Ye3UTvnGXv), read back in journal Passe PR4, word for word: PR3-CHEVEUX « Acier (gris moyen) », PR3-PEAU « Hâlée, comme montrée », PR3-CAPE « Ivoire, comme montrée », PR3-MAREK « Bien ainsi », PR3-RESTES « En production maintenant, les corriger ensuite », PR3-PROD « En production ». In production in a version 2 game only (PR-PORTEE « Derrière flags.v2 », journal Passe PR1); the grey and silver hair ramps kept for the record. The colours to choose from and the cleaned maps: decision sheet of journal Passe PR7, read back in journal Passe PR8 (https://claude.ai/artifact/QTFxURws5PK5YnAjEhPvvP), read back on 2026-12-28, word for word: C1 « Les sept », C2 « Les quatorze », C3 « Les sept », C4 « À retoucher (en note) » with « c'est bien mais je pense que nous devons encore faire un travail de nettoyage plus en precis concernant Les mélanges et le visage », C5 « Bien ainsi », C6 « Oui, dans le jeu »; then, on a picture of the ebony skin, « correction necessaire au niveau pour la peau ebene »: the last pass of the maps (`tidy`) and the lighter ebony ramp are that retouch. The eyes (journal Passe PR9, his request « il faudra aussi gerer la couleur des yeux qui n'y est pas »): asked on 2026-12-28 « Ces sept couleurs d'yeux vous conviennent-elles pour le jeu ? », with the plate briefs/fiche-couleurs-ren/yeux-pr9.png and the page, word for word: « Oui, dans le jeu »."
   },
   "ramps": {
     "skin": {
@@ -368,7 +368,7 @@
           [25, 27, 29, 35]
         ]
       },
-      "fingerprint": "9166615d",
+      "fingerprint": "30d3533f",
       "face": {
         "window": {
           "down/idle.0": [21, 19, 44, 38],
@@ -648,6 +648,194 @@
             [27, 26, 36, 28, 5]
           ]
         }
+      },
+      "iris": {
+        "down/idle.0": [
+          [27, 26, 1],
+          [28, 25, 0],
+          [36, 26, 1],
+          [35, 25, 0]
+        ],
+        "down/idle.1": [
+          [27, 26, 1],
+          [28, 25, 0],
+          [36, 26, 1],
+          [35, 25, 0]
+        ],
+        "down/idle.2": [
+          [27, 25, 1],
+          [28, 24, 0],
+          [36, 25, 1],
+          [35, 24, 0]
+        ],
+        "down/idle.3": [
+          [27, 25, 1],
+          [28, 24, 0],
+          [36, 25, 1],
+          [35, 24, 0]
+        ],
+        "side/idle.0": [
+          [26, 26, 1],
+          [26, 25, 0]
+        ],
+        "side/idle.1": [
+          [26, 26, 1],
+          [26, 25, 0]
+        ],
+        "side/idle.2": [
+          [26, 25, 1],
+          [26, 24, 0]
+        ],
+        "side/idle.3": [
+          [26, 25, 1],
+          [26, 24, 0]
+        ],
+        "downSide/idle.0": [
+          [26, 26, 1],
+          [26, 25, 0],
+          [33, 26, 1],
+          [33, 25, 0]
+        ],
+        "downSide/idle.1": [
+          [26, 26, 1],
+          [26, 25, 0],
+          [33, 26, 1],
+          [33, 25, 0]
+        ],
+        "downSide/idle.2": [
+          [26, 25, 1],
+          [26, 24, 0],
+          [33, 25, 1],
+          [33, 24, 0]
+        ],
+        "downSide/idle.3": [
+          [26, 25, 1],
+          [26, 24, 0],
+          [33, 25, 1],
+          [33, 24, 0]
+        ],
+        "down/walk.0": [
+          [27, 27, 1],
+          [26, 27, 0],
+          [34, 27, 1],
+          [33, 27, 0]
+        ],
+        "down/walk.1": [
+          [28, 27, 1],
+          [29, 27, 0],
+          [35, 27, 1],
+          [36, 27, 0]
+        ],
+        "down/walk.2": [
+          [29, 28, 1],
+          [30, 28, 0],
+          [36, 28, 1],
+          [36, 27, 0]
+        ],
+        "down/walk.3": [
+          [27, 28, 1],
+          [28, 28, 0],
+          [35, 28, 1],
+          [34, 28, 0]
+        ],
+        "down/walk.4": [
+          [29, 28, 1],
+          [29, 27, 0],
+          [35, 28, 1],
+          [36, 28, 0]
+        ],
+        "down/walk.5": [
+          [29, 28, 1],
+          [30, 27, 0],
+          [35, 28, 1],
+          [35, 27, 0]
+        ],
+        "down/walk.6": [
+          [28, 27, 1],
+          [29, 27, 0],
+          [35, 27, 1],
+          [36, 27, 0]
+        ],
+        "down/walk.7": [
+          [28, 28, 1],
+          [29, 28, 0],
+          [35, 28, 1],
+          [36, 28, 0]
+        ],
+        "side/walk.0": [
+          [18, 33, 1],
+          [18, 32, 0]
+        ],
+        "side/walk.1": [
+          [18, 33, 1]
+        ],
+        "side/walk.2": [
+          [17, 33, 1],
+          [17, 32, 0]
+        ],
+        "side/walk.3": [
+          [17, 31, 1],
+          [17, 30, 0]
+        ],
+        "side/walk.4": [
+          [17, 33, 1],
+          [16, 32, 0]
+        ],
+        "side/walk.5": [
+          [16, 33, 1],
+          [16, 32, 0]
+        ],
+        "side/walk.6": [
+          [17, 31, 1],
+          [17, 30, 0]
+        ],
+        "side/walk.7": [
+          [18, 29, 1]
+        ],
+        "downSide/walk.0": [
+          [16, 27, 1],
+          [23, 27, 1],
+          [22, 27, 0]
+        ],
+        "downSide/walk.1": [
+          [16, 27, 1],
+          [23, 27, 1],
+          [22, 27, 0]
+        ],
+        "downSide/walk.2": [
+          [15, 27, 1],
+          [22, 27, 1],
+          [21, 27, 0]
+        ],
+        "downSide/walk.3": [
+          [16, 25, 1],
+          [15, 25, 0],
+          [23, 26, 1],
+          [22, 26, 0]
+        ],
+        "downSide/walk.4": [
+          [16, 26, 1],
+          [23, 26, 1],
+          [22, 26, 0]
+        ],
+        "downSide/walk.5": [
+          [16, 24, 1],
+          [23, 25, 1],
+          [22, 25, 0]
+        ],
+        "downSide/walk.6": [
+          [16, 26, 1],
+          [16, 25, 0],
+          [22, 25, 1],
+          [23, 25, 0]
+        ],
+        "downSide/walk.7": [
+          [16, 28, 1],
+          [16, 27, 0],
+          [22, 28, 1],
+          [23, 28, 1],
+          [23, 27, 0]
+        ]
       }
     },
     "hero-x3-combat": {
@@ -941,7 +1129,7 @@
           [82, 201, 90, 206]
         ]
       },
-      "fingerprint": "b8035327",
+      "fingerprint": "6839c066",
       "face": {
         "window": {
           "idle.0": [78, 164, 112, 191],
@@ -1304,7 +1492,143 @@
             [89, 161, 90, 168, 2]
           ]
         }
+      },
+      "iris": {
+        "idle.0": [
+          [90, 174, 1],
+          [90, 173, 0]
+        ],
+        "idle.1": [
+          [90, 172, 1],
+          [90, 171, 0]
+        ],
+        "ready.0": [
+          [89, 185, 1],
+          [89, 184, 0]
+        ],
+        "ready.1": [
+          [89, 183, 1],
+          [89, 182, 0]
+        ],
+        "strike.0": [
+          [89, 179, 1],
+          [90, 179, 0]
+        ],
+        "strike.1": [
+          [81, 175, 1],
+          [81, 174, 0]
+        ],
+        "strike.2": [
+          [64, 200, 1],
+          [64, 199, 0]
+        ],
+        "heavy.0": [
+          [61, 198, 1],
+          [60, 198, 0],
+          [60, 199, 0]
+        ],
+        "heavy.1": [
+          [86, 172, 1],
+          [85, 172, 0]
+        ],
+        "heavy.2": [
+          [72, 186, 1],
+          [72, 187, 0],
+          [71, 187, 0]
+        ],
+        "heavy.3": [
+          [62, 192, 1],
+          [62, 193, 0],
+          [61, 193, 0]
+        ],
+        "skillOff.0": [
+          [63, 196, 1],
+          [64, 196, 0]
+        ],
+        "skillOff.1": [
+          [85, 193, 1],
+          [85, 192, 0]
+        ],
+        "skillOff.2": [
+          [110, 188, 1],
+          [111, 187, 0]
+        ],
+        "skillOff.3": [
+          [86, 182, 1],
+          [85, 182, 0]
+        ],
+        "skillDef.0": [
+          [85, 190, 1],
+          [86, 190, 0]
+        ],
+        "skillDef.1": [
+          [84, 189, 1]
+        ],
+        "skillDef.2": [
+          [87, 175, 1],
+          [87, 174, 0]
+        ],
+        "skillSup.2": [
+          [76, 177, 1],
+          [76, 176, 0]
+        ],
+        "block.0": [
+          [95, 183, 1],
+          [95, 182, 0]
+        ],
+        "block.1": [
+          [96, 183, 1],
+          [96, 182, 0]
+        ],
+        "dodge.0": [
+          [115, 170, 1],
+          [115, 169, 0]
+        ],
+        "dodge.1": [
+          [96, 187, 1],
+          [97, 186, 0]
+        ],
+        "hit.1": [
+          [102, 182, 1],
+          [103, 182, 0]
+        ],
+        "victory.0": [
+          [92, 165, 1],
+          [92, 164, 0]
+        ],
+        "victory.1": [
+          [92, 165, 1],
+          [92, 164, 0]
+        ],
+        "charge.0": [
+          [76, 203, 1],
+          [76, 202, 0]
+        ],
+        "charge.1": [
+          [76, 201, 1],
+          [76, 200, 0]
+        ],
+        "chargeHi.0": [
+          [98, 181, 1],
+          [97, 181, 0]
+        ],
+        "chargeHi.1": [
+          [98, 179, 1],
+          [97, 179, 0]
+        ],
+        "chargeGuard.0": [
+          [81, 199, 1],
+          [81, 198, 0]
+        ]
       }
     }
+  },
+  "eyes": {
+    "amber": ["#8a4a12", "#e09a2e"],
+    "green": ["#1f5a34", "#4fae5e"],
+    "blue": ["#234a86", "#5a9be0"],
+    "grey": ["#4e5a66", "#a3b0bb"],
+    "violet": ["#4c2f80", "#9a6ad6"],
+    "red": ["#7a1a1c", "#d0443c"]
   }
 }

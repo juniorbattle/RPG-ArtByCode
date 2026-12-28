@@ -1,5 +1,5 @@
 // Ren's look (journal Passe PR3, src/characters/HeroLook.ts): the review of the material maps of hero-x2-v4 and hero-x3-combat under art-lab/characters/variants/hero.json.
-//   node tools/art-lab/hero-look.mjs <outDir> [--suggest] [--ranges] [--fingerprints] [--look=skin,hair,cloak] [--per=<n>] [--only=<frame,...>]
+//   node tools/art-lab/hero-look.mjs <outDir> [--suggest] [--ranges] [--fingerprints] [--look=skin,hair,cloak,eyes] [--per=<n>] [--only=<frame,...>]
 // Writes, per sheet, pages of frames: the original, the maps (skin cyan, hair magenta, cloak yellow) over a dimmed copy, the look; prints each sheet's
 // fingerprint, its texel counts and the ranges over both sheets.
 // --suggest   fills the head rectangle (--resuggest=<sheet>: forgets that sheet's rectangles first) (and, on the combat sheet, the eyes' rectangle in `clear`) of every frame that has none, from the figure: the town
@@ -19,7 +19,7 @@ const flag = (n) => args.includes(`--${n}`), opt = (n) => args.find((a) => a.sta
 // --file=<variants file>: another file of the same shape (the townsfolk templates' looks, art-lab/characters/variants/npc.json, journal Passe PN1); default Ren's
 const FILE = path.join(ROOT, opt('file') ?? 'art-lab/characters/variants/hero.json');
 const file = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-const lookArg = opt('look')?.split(','), look = lookArg ? { skin: lookArg[0] || undefined, hair: lookArg[1] || undefined, cloak: lookArg[2] || undefined } : file.look;
+const lookArg = opt('look')?.split(','), look = lookArg ? { skin: lookArg[0] || undefined, hair: lookArg[1] || undefined, cloak: lookArg[2] || undefined, eyes: lookArg[3] || undefined } : file.look;
 const PER = Number(opt('per') ?? 8), only = opt('only')?.split(',');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -105,11 +105,11 @@ try {
   const ranges = materialRanges(sheets);
   console.log('ranges over both sheets', JSON.stringify(ranges));
   if (flag('ranges')) for (const m of ['skin', 'hair', 'cloak']) if (ranges[m]) file.ranges[m] = ranges[m].map((v) => Number(v.toFixed(6)));
-  // --lineup=<look>;<look>...: one PNG per sheet, a row per look (`skin,hair,cloak` of the file's ramps, `original` = the sheet), the frames of --only across
+  // --lineup=<look>;<look>...: one PNG per sheet, a row per look (`skin,hair,cloak,eyes` of the file's ramps, `original` = the sheet), the frames of --only across
   // (the decision sheet's comparison; a combat frame cropped to its figure)
   const lineup = opt('lineup');
   if (lineup) {
-    const looks = lineup.split(';').map((l) => (l === 'original' ? null : (([skin, hair, cloak]) => ({ skin: skin || undefined, hair: hair || undefined, cloak: cloak || undefined }))(l.split(','))));
+    const looks = lineup.split(';').map((l) => (l === 'original' ? null : (([skin, hair, cloak, eyes]) => ({ skin: skin || undefined, hair: hair || undefined, cloak: cloak || undefined, eyes: eyes || undefined }))(l.split(','))));
     const pinned = file;
     const scale = Number(opt('scale') ?? 3), gap = 8;
     for (const s of sheets) {

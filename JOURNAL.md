@@ -2260,6 +2260,21 @@ l'allure choisie relue à 100 % des pixels en ville, sur une place et après un 
 **Pensée.** Un nettoyage se juge sur le mélange le plus sévère, pas sur l'allure de départ : peau sombre et cheveux vifs montrent tout ce que
 l'acier et le hâlé cachaient.
 
+## Passe PR9 — La couleur des yeux de Ren : sept yeux, une rangée et un gros plan sur la page de l'allure, le code en version 2 (2026-12-28)
+
+Demande de l'opérateur, mot pour mot : « il faudra aussi gerer la couleur des yeux qui n'y est pas ».
+
+- **Fait** : sept yeux (`own` = les bruns des feuilles, ambre, verts, bleus, gris, violets, rouges), une rangée « Yeux » et un visage en gros plan sur la page après le nom ; le code d'allure passe en version 2 (`2.<peau>.<cheveux>.<cape>.<yeux>`), la version 1 se lit toujours, yeux d'origine. L'iris de chaque pose est placé à l'oeil dans `hero.json` (`iris` : 36 images de ville, 31 de duel ; sans iris : le dos, `skillSup.0/1`, `hit.0`, `recover.0/1`, `ko.0/1/2`), deux tons à plat (`eyes`), posés en dernier ; sans choix, les texels de la feuille restent. Empreintes : ville `30d3533f`, duel `6839c066`.
+- **[OK]** typecheck ; `art:validate` 0 erreur ; tests du look, des langues, des textes, de la graine et du petit écran (50 / 50) ; `look-proof` en français, et en anglais avec `REDUCED=1` ; la page à dix tailles de fenêtre, de 1920 × 1080 à 390 × 844 et 568 × 320 : rien hors de la carte (elle débordait à 1280 × 720 et en dessous avec quatre rangées, resserrée).
+- **[OK]** la suite complète : 1 238 tests, 0 échec ; `npm run build` ; `default-proof`, seul navigateur ouvert, tout bon. Neuf images de course revues à côté de l'original : aucune retouche.
+- **Limite** : un oeil fait un à trois texels ; de profil en duel la couleur se devine plus qu'elle ne se lit. Planche : `briefs/fiche-couleurs-ren/yeux-pr9.png`.
+- **Séance de la silhouette** prévenue : la version 2 du code et la Passe PR9 sont prises (une silhouette serait une version 3, sa passe la PR10), toute feuille neuve demande ses iris, une cinquième rangée ne tient pas telle quelle à 568 × 320.
+- **Accord de l'opérateur** (28/12/2026), à la question « Ces sept couleurs d'yeux vous conviennent-elles pour le jeu ? », mot pour mot : « Oui, dans le jeu ». Consigné dans `hero.json`.
+- **Fusion** : la passe PR10 est entrée dans `main` avant celle-ci ; les yeux ont été reposés dessus (AGENTS.md et ce journal accordés à la main), puis tout rejoué sur l'ensemble : 1 238 tests sur 1 238, build, `art:validate` 0 erreur, `look-proof` en français, `default-proof`.
+- **Piège revu** : `sed -i` sur ce journal en change toutes les fins de ligne (réparé avant la fusion) ; passer par un script qui les garde.
+
+**Pensée.** Quand une matière tient en un ou deux texels, une règle de couleur ne la trouve pas : la poser à l'oeil, image par image, et la montrer de près au joueur.
+
 ## Passe PR10 — Une seconde silhouette pour Ren : atelier de cadrage, une fiche de sept cartes ; rien de construit (2026-12-28)
 
 Sa note sur la carte C5 de la fiche des couleurs, mot pour mot : « mais partons du principe que nous aurrons aussi une silhouette plus feminine ».
@@ -2364,7 +2379,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 3. Décidé, pas fait
 
-- **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8), à juger à son essai. **La seconde
+- **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8 ; les yeux, PR9), à juger à son essai. **La seconde
   silhouette, plus féminine** (C5) : cadrée, sa fiche https://claude.ai/artifact/TsNGRwfVJjdC1B6sjLHbsH (S1 à S7) attend sa lecture (Passe PR10 ;
   S1 remplacerait E4 « Pas en V1 »). Ensuite, **après
   l'essai de réception**, chacune dans sa séance : les dix lames visibles dans le duel, puis l'essai de coupe borné. Pas de jeu en ligne en V1.

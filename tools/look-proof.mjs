@@ -74,24 +74,26 @@ try {
     check((await page.$eval('#title-menu .pm-btn.primary', (x) => x.textContent)).includes('Ada'), `the name's button says what comes next: « ${await page.$eval('#title-menu .pm-btn.primary', (x) => x.textContent)} »`);
     await page.keyboard.press('Enter'); await opened();
     let v = await shown();
-    check(v.chosen === 'tan.steel.ivory' && v.focus === 'tan', `today's Ren to begin with, the keyboard on his skin (${v.chosen}, ${v.focus})`);
+    check(v.chosen === 'tan.steel.own.ivory' && v.focus === 'tan', `today's Ren to begin with, the keyboard on his skin (${v.chosen}, ${v.focus})`);
     check(v.title.includes('Ada') && v.go.includes('Ada'), `the page and its button say the name (« ${v.title} », « ${v.go} »)`);
-    check((await page.$$eval('.lk-opt span', (x) => x.map((y) => y.textContent))).join() === [['skin', 'own light medium tan brown dark ebony'], ['hair', 'own chestnut auburn copper ash blond silver steel grey dark blue crimson violet green'], ['cloak', 'ivory own black crimson forest brown ochre']].flatMap(([m, cs]) => cs.split(' ').map((c) => say(`look.${m}.${c}`))).join(), 'the choices offered, in the page\'s language');
+    check((await page.$$eval('.lk-opt span', (x) => x.map((y) => y.textContent))).join() === [['skin', 'own light medium tan brown dark ebony'], ['hair', 'own chestnut auburn copper ash blond silver steel grey dark blue crimson violet green'], ['eyes', 'own amber green blue grey violet red'], ['cloak', 'ivory own black crimson forest brown ochre']].flatMap(([m, cs]) => cs.split(' ').map((c) => say(`look.${m}.${c}`))).join(), 'the choices offered, in the page\'s language');
     const before = v.figs;
     await page.keyboard.press('ArrowRight'); v = await shown();
-    check(v.chosen === 'brown.steel.ivory' && v.focus === 'brown' && v.figs.every((f, i) => f !== before[i]), '→ takes the next skin and repaints both figures');
+    check(v.chosen === 'brown.steel.own.ivory' && v.focus === 'brown' && v.figs.length === 3 && v.figs.every((f, i) => f !== before[i]), '→ takes the next skin and repaints the face and both figures');
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-    v = await shown(); check(v.chosen === 'own.steel.ivory', '→ at the end goes round');
-    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); v = await shown(); check(v.focus === 'steel' && v.chosen === 'ebony.steel.ivory', '↓ goes to the hair\'s own choice and changes nothing');
-    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown'); v = await shown();
-    check(v.chosen === 'ebony.silver.own' && v.focus === 'own', `the three rows chosen (${v.chosen})`);
+    v = await shown(); check(v.chosen === 'own.steel.own.ivory', '→ at the end goes round');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); v = await shown(); check(v.focus === 'steel' && v.chosen === 'ebony.steel.own.ivory', '↓ goes to the hair\'s own choice and changes nothing');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); const eyes = (await shown()).figs; for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    v = await shown(); check(v.chosen === 'ebony.silver.blue.ivory' && v.focus === 'blue' && v.figs.every((f, i) => f !== eyes[i]), 'the eyes, seen on the face and on both figures');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown'); v = await shown();
+    check(v.chosen === 'ebony.silver.blue.own' && v.focus === 'own', `the four rows chosen (${v.chosen})`);
     await page.screenshot({ path: path.join(outDir, `look-${LANG}-chosen.png`) });
     await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }))); await sleep(200);
     check(await page.$('.lk-root') !== null && (await save()) === null, 'a held Enter begins nothing');
     await page.keyboard.press('Escape'); await page.waitForSelector('#title-name');
     check(await page.$eval('#title-name', (i) => i.value) === 'Ada' && !(await page.$('.lk-root')), 'Esc goes back to the name, kept');
     await page.keyboard.press('Enter'); await opened(); v = await shown();
-    check(v.chosen === 'ebony.silver.own', 'and the colours are kept too');
+    check(v.chosen === 'ebony.silver.blue.own', 'and the colours are kept too');
     for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [1024, 600], [844, 390], [568, 320], [390, 700]]) {
       await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 }); await sleep(250);
       const out = await page.evaluate(() => [...document.querySelectorAll('.lk-root .lk-opt, .lk-root .pm-foot button, .lk-root .lk-fig .pm-hero, .lk-root .pm-h, .lk-root .lk-row .pm-sub')].filter((e) => e.offsetWidth || e.getClientRects().length).filter((e) => {
@@ -104,15 +106,17 @@ try {
     }
   }
   if (part === 'game') {
-    const code = '1.ebony.blond.own', nav = () => page.waitForNavigation({ waitUntil: 'load', timeout: 120000 });
+    const code = '2.ebony.blond.own.blue', nav = () => page.waitForNavigation({ waitUntil: 'load', timeout: 120000 });
     await title();
     await page.click('#title-menu [data-id="new"]'); await page.waitForSelector('#title-name'); await page.keyboard.press('Enter'); await opened();
-    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(k);
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(k);
     await Promise.all([nav(), page.keyboard.press('Enter')]);
     await ready();
     let s = await save();
     check(s?.v2?.$look === code && s.player.name === 'Ren', `the game keeps the look in its save (${s?.v2?.$look})`);
     check(await page.evaluate(async (seed) => { const { hash, newGame } = await import('/src/simulation/index.ts'), { withRules } = await import('/src/ui/play.ts'); return hash(withRules(newGame(seed, 'Ren'), new URLSearchParams(''), true)) === window.__game.hash(); }, s.seed), 'its fingerprint is the same game\'s without a look');
+    /** the lit tone of the eyes chosen, in the image */
+    const blue = (src) => page.evaluate(async (x) => { const img = new Image(); img.src = x; await img.decode(); const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, img.width, img.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 0x5a && d[i + 1] === 0x9b && d[i + 2] === 0xe0) n++; return n; }, src);
     const figure = async (what, want, not) => {
       await page.evaluate(() => { document.querySelectorAll('.pm-overlay').forEach((x) => x.querySelector('.pm-btn.primary, .pm-btn')?.click()); window.__ui.openGear?.(); });
       // read off the gear page (a module asked again after a file changed on the dev server is another copy of it)
@@ -120,12 +124,13 @@ try {
       const src = await page.$eval('.pm-gear .pm-hero', (x) => x.style.backgroundImage.slice(5, -2));
       const a = await wears(src, want), n = await wears(src, not);
       check(a > 0.97 && n < 0.8, `${what}: Ren's figure in the look chosen (${(a * 100).toFixed(1)} % of its texels, ${(n * 100).toFixed(1)} % for another look)`);
+      const n9 = await blue(src); check((n9 > 0) === want.endsWith('.blue'), `${what}: ${want.endsWith('.blue') ? 'his eyes are the blue chosen' : 'no blue in his eyes'} (${n9})`);
     };
-    await figure('the town', code, '1.tan.steel.ivory');
+    await figure('the town', code, '2.tan.steel.ivory.own');
     await page.screenshot({ path: path.join(outDir, `game-${LANG}-town.png`) });
     await Promise.all([nav(), page.evaluate((x) => { location.href = `?play=1&look=1.light.dark.ivory&${x}`; }, q)]); await ready();
     s = await save(); check(s.v2.$look === code, 'another code in the address does not change a game begun');
-    await figure('after a reload', code, '1.light.dark.ivory');
+    await figure('after a reload', code, '2.light.dark.ivory.own');
     // the squares and the duel, from named states with the look their address gives
     for (const [name, state, extra] of [['square', 'v2-training-morning', ''], ['duel', 'v2-day2-afternoon', '&scene=arena']]) {
       await page.goto(`${BASE}?play=1&state=${state}&look=${code}${extra}&${q}`, { waitUntil: 'load' });
@@ -134,12 +139,14 @@ try {
         await ready().catch(() => {});
         const src = await page.evaluate(() => { const p = window.__arena?.set?.portraits?.ren; return p?.toDataURL ? p.toDataURL() : typeof p === 'string' ? p : null; });
         check(!!src, 'the duel has Ren\'s face');
-        if (src) { const a = await wears(src, code), n = await wears(src, '1.tan.steel.ivory'); console.log(`    the duel's face: ${(a * 100).toFixed(1)} % / ${(n * 100).toFixed(1)} %`); check(a > n, 'the duel: Ren\'s face is nearer the look chosen'); }
-      } else { await ready(); await figure('a square', code, '1.tan.steel.ivory'); }
+        if (src) { const a = await wears(src, code), n = await wears(src, '2.tan.steel.ivory.own'); check(await blue(src) > 0, 'the duel: his eyes are the blue chosen'); console.log(`    the duel's face: ${(a * 100).toFixed(1)} % / ${(n * 100).toFixed(1)} %`); check(a > n, 'the duel: Ren\'s face is nearer the look chosen'); }
+      } else { await ready(); await figure('a square', code, '2.tan.steel.ivory.own'); }
       await sleep(600); await page.screenshot({ path: path.join(outDir, `game-${LANG}-${name}.png`) });
     }
     await page.goto(`${BASE}?play=1&state=v2-training-morning&${q}`, { waitUntil: 'load' }); await ready();
-    await figure('a game with no look', '1.tan.steel.ivory', code);
+    await figure('a game with no look', '2.tan.steel.ivory.own', code);
+    await page.goto(`${BASE}?play=1&state=v2-training-morning&look=1.light.dark.ivory&${q}`, { waitUntil: 'load' }); await ready();
+    await figure('a game of before the eyes', '2.light.dark.ivory.own', code);
   }
   if (part === 'pad') {
     const press = async (i) => { await page.evaluate((n) => window.__padSet(n, true), i); await sleep(90); await page.evaluate((n) => window.__padSet(n, false), i); await sleep(160); };
@@ -148,15 +155,15 @@ try {
     await press(DOWN); await press(UP);
     await page.evaluate(() => document.querySelector('#title-menu [data-id="new"]').focus()); await press(A); await page.waitForSelector('#title-name');
     await press(A); await opened();
-    await press(RIGHT); await press(DOWN); await press(LEFT); let v = await shown();
-    check(v.chosen === 'brown.silver.ivory', `the D-pad walks the rows and takes the colours (${v.chosen})`);
+    await press(RIGHT); await press(DOWN); await press(LEFT); await press(DOWN); await press(RIGHT); let v = await shown();
+    check(v.chosen === 'brown.silver.amber.ivory', `the D-pad walks the rows and takes the colours (${v.chosen})`);
     await press(B_); await page.waitForSelector('#title-name', { timeout: 5000 }).catch(() => {});
     check(!(await page.$('.lk-root')) && !!(await page.$('#title-name')), 'the pad\'s B goes back to the name');
     await page.evaluate(() => document.querySelector('#title-name').focus()); await press(A); await opened(); v = await shown();
-    check(v.chosen === 'brown.silver.ivory', 'the colours kept');
+    check(v.chosen === 'brown.silver.amber.ivory', 'the colours kept');
     await page.screenshot({ path: path.join(outDir, `pad-${LANG}.png`) });
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), press(A)]); await ready();
-    check((await save())?.v2?.$look === '1.brown.silver.ivory', 'A begins the game in them');
+    check((await save())?.v2?.$look === '2.brown.silver.ivory.amber', 'A begins the game in them');
   }
 } catch (e) { fails++; console.log(`KO  ${part}:`, e.message); }
 await b.close();

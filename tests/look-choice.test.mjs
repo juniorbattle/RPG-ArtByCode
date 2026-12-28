@@ -19,25 +19,30 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const FILE = JSON.parse(read('art-lab/characters/variants/hero.json')), NPC = JSON.parse(read('art-lab/characters/variants/variants.json'));
 
 test('the code: a version, then the skin, the hair and the cloak; every choice offered goes there and back, anything else is refused', () => {
-  assert.equal(A.lookCode(A.DEFAULT_LOOK), '1.tan.steel.ivory');
+  assert.equal(A.lookCode(A.DEFAULT_LOOK), '2.tan.steel.ivory.own');
   let n = 0;
-  for (const skin of A.CHOICES.skin) for (const hair of A.CHOICES.hair) for (const cloak of A.CHOICES.cloak) { const a = { skin, hair, cloak }; assert.deepEqual(A.readLook(A.lookCode(a)), a); n++; }
+  for (const skin of A.CHOICES.skin) for (const hair of A.CHOICES.hair) for (const cloak of A.CHOICES.cloak) for (const eyes of A.CHOICES.eyes) {
+    const a = { skin, hair, cloak, eyes }; assert.deepEqual(A.readLook(A.lookCode(a)), a); n++;
+    // a code of before the eyes (journal Passe PR9) still reads, his eyes the sheets' own
+    if (eyes === A.OWN) assert.deepEqual(A.readLook(`1.${skin}.${hair}.${cloak}`), a);
+  }
   // the operator's word of 28/12/2026 on R1's list: « On devrait avoir des couleurs supplementaire comme plus fonce ou autres »
   assert.deepEqual(A.CHOICES.skin, ['own', 'light', 'medium', 'tan', 'brown', 'dark', 'ebony']);
-  assert.equal(n, 7 * 14 * 7, 'seven skins, fourteen heads of hair, seven cloaks');
-  for (const bad of ['', null, undefined, 'tan.steel.ivory', '2.tan.steel.ivory', '1.tan.steel', '1.tan.steel.ivory.x', '1.blue.steel.ivory', '1.steel.tan.ivory', '1.tan.pink.ivory', '1.tan.steel.', '01.tan.steel.ivory']) assert.equal(A.readLook(bad), null, String(bad));
-  assert.deepEqual(A.rampsOf({ skin: 'own', hair: 'ash', cloak: 'own' }), { hair: 'ash' }, 'the sheet\'s own colours ask for no ramp');
+  assert.equal(n, 7 * 14 * 7 * 7, 'seven skins, fourteen heads of hair, seven cloaks, seven pairs of eyes');
+  for (const bad of ['', null, undefined, 'tan.steel.ivory', '2.tan.steel.ivory', '2.tan.steel.ivory.pink', '2.tan.steel.ivory.own.x', '1.tan.steel.ivory.own', '3.tan.steel.ivory.own', 'toString.tan', '1.tan.steel', '1.tan.steel.ivory.x', '1.blue.steel.ivory', '1.steel.tan.ivory', '1.tan.pink.ivory', '1.tan.steel.', '01.tan.steel.ivory']) assert.equal(A.readLook(bad), null, String(bad));
+  assert.deepEqual(A.rampsOf({ skin: 'own', hair: 'ash', cloak: 'own', eyes: 'own' }), { hair: 'ash' }, 'the sheet\'s own colours ask for no ramp');
 });
 
 test('the page\'s look: the game\'s code, today\'s Ren without one or with one it cannot read', () => {
   assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
-  A.wearLook('1.dark.auburn.own'); assert.deepEqual(A.wornLook(), { skin: 'dark', hair: 'auburn', cloak: 'own' });
+  A.wearLook('1.dark.auburn.own'); assert.deepEqual(A.wornLook(), { skin: 'dark', hair: 'auburn', cloak: 'own', eyes: 'own' });
+  A.wearLook('2.dark.auburn.own.grey'); assert.equal(A.wornLook().eyes, 'grey');
   A.wearLook('9.dark.auburn.own'); assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
   A.wearLook('1.own.own.own'); A.wearLook(undefined); assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
 });
 
 test('what is offered: today\'s Ren is the file\'s look and the starting choice; a ramp of five tones, dark to light, for each; the skins are the townsfolk\'s approved ones', () => {
-  assert.deepEqual(FILE.look, { ...A.DEFAULT_LOOK });
+  assert.deepEqual(FILE.look, A.rampsOf(A.DEFAULT_LOOK));
   const lum = (h) => [1, 3, 5].reduce((s, o, i) => s + parseInt(h.slice(o, o + 2), 16) * [0.2126, 0.7152, 0.0722][i], 0);
   for (const m of ['skin', 'hair', 'cloak']) for (const c of A.CHOICES[m]) {
     assert.ok(EN[`look.${m}.${c}`], `${m} ${c}: a name`);
@@ -45,6 +50,9 @@ test('what is offered: today\'s Ren is the file\'s look and the starting choice;
     const r = FILE.ramps[m][c]; assert.equal(r?.length, 5, `${m} ${c}`);
     for (let i = 1; i < 5; i++) assert.ok(lum(r[i]) > lum(r[i - 1]), `${m} ${c}: dark to light`);
   }
+  assert.deepEqual(Object.keys(FILE.eyes).sort(), A.CHOICES.eyes.filter((c) => c !== A.OWN).sort());
+  for (const c of A.CHOICES.eyes) assert.ok(EN[`look.eyes.${c}`], `eyes ${c}: a name`);
+  for (const [c, [shade, lit]] of Object.entries(FILE.eyes)) assert.ok(lum(lit) > 1.6 * lum(shade), `eyes ${c}: a shaded tone and a lit one`);
   for (const s of ['light', 'medium', 'tan', 'dark']) assert.deepEqual(FILE.ramps.skin[s], NPC.ramps.skin[s], `${s}: the townsfolk's`);
   // the skins from the palest to the darkest, tone by tone: the ebony under the townsfolk's dark one
   for (let i = 0; i < 5; i++) { const row = ['light', 'medium', 'tan', 'brown', 'dark', 'ebony'].map((s) => lum(FILE.ramps.skin[s][i])); for (let k = 1; k < row.length; k++) assert.ok(row[k] < row[k - 1], `tone ${i}: ${row.map((x) => x.toFixed(0))}`); }
@@ -128,6 +136,37 @@ test('the cloak\'s contour takes the cloak\'s hue at its own luminance; the indi
   const out = L.recolorLook(f.rgba, m, file, { cloak: 'ivory' }), lin = (u) => { const c = u / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, lum = (p) => 0.2126 * lin(p[i]) + 0.7152 * lin(p[i + 1]) + 0.0722 * lin(p[i + 2]);
   assert.ok(out[i] >= out[i + 2], `no blue left (${[...out.slice(i, i + 3)]})`); assert.ok(Math.abs(lum(out) - lum(f.rgba)) < 0.004, 'as dark as it was');
   assert.deepEqual([...L.recolorLook(f.rgba, m, file, { hair: undefined }).slice(i, i + 3)], hex(EDGE));
+});
+
+test('the eyes: the irises placed by eye take the two tones chosen on top of the skin and the hair, and keep the sheet\'s own without a choice', () => {
+  const f = tall([[4, 4, 26, 15, HAIR], [6, 16, 24, 30, SKIN], [11, 18, 12, 18, '0c090e'], [11, 19, 11, 19, '0c090e'], [12, 19, 12, 19, HAIR]]), s = { ...base, hair, face, iris: { 'idle.0': [[12, 19, 1], [11, 19, 0]] } };
+  const m = L.frameMaterials(f, TW, TH, s), file = { ramps: FILE.ramps, ranges: FILE.ranges, eyes: FILE.eyes }, px = (out, x, y) => [...out.slice((y * TW + x) * 4, (y * TW + x) * 4 + 3)];
+  assert.deepEqual([m[19 * TW + 12], m[19 * TW + 11]], [9, 10]);
+  const out = L.recolorLook(f.rgba, m, file, { skin: 'ebony', hair: 'green', eyes: 'blue' });
+  assert.deepEqual(px(out, 12, 19), hex(FILE.eyes.blue[1].slice(1))); assert.deepEqual(px(out, 11, 19), hex(FILE.eyes.blue[0].slice(1))); assert.deepEqual(px(out, 11, 18), hex('0c090e'), 'the lash stays');
+  const own = L.recolorLook(f.rgba, m, file, { skin: 'ebony', hair: 'green' });
+  assert.deepEqual(px(own, 12, 19), hex(HAIR)); assert.deepEqual(px(own, 11, 19), hex('0c090e'));
+  const only = L.recolorLook(f.rgba, m, file, { eyes: 'red' }); assert.deepEqual(px(only, 12, 19), hex(FILE.eyes.red[1].slice(1))); assert.deepEqual(px(f.rgba, 12, 19), hex(HAIR), 'the source untouched');
+  assert.throws(() => L.recolorLook(f.rgba, m, file, { eyes: 'pink' }), /no eyes/);
+});
+
+test('the irises of the two real sheets: every frame that shows an eye has some, in the face, few, never the white; the frames without are his back, his eyes shut or hidden', async () => {
+  const without = { 'hero-x2-v4': /^up/, 'hero-x3-combat': /^(skillSup\.[01]|hit\.0|recover\.[01]|ko\.[012])$/ }, whites = new Set(['f8e9d8', 'f4dbc2']);
+  for (const id of ['hero-x2-v4', 'hero-x3-combat']) {
+    const img = await decodePng(new Uint8Array(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.png`)))), S = FILE.sheets[id];
+    const { fw, frames } = namedFrames(img, JSON.parse(read(`art-lab/characters/exports/${id}.json`)), id.endsWith('-combat'));
+    for (const f of frames) {
+      const l = S.iris[f.name] ?? [], w = S.face.window[f.name];
+      assert.equal(l.length === 0, without[id].test(f.name), `${id} ${f.name}: ${l.length}`);
+      assert.ok(l.length <= 5 && (!l.length || l.some((t) => t[2] === 1)), `${id} ${f.name}: a lit tone`);
+      for (const [x, y] of l) { const i = (y * fw + x) * 4; assert.ok(x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3] && f.rgba[i + 3] >= 128 && !whites.has([0, 1, 2].map((k) => f.rgba[i + k].toString(16).padStart(2, '0')).join('')), `${id} ${f.name} ${x},${y}`); }
+    }
+    // the frames that repeat a pose, a texel up or down, have the same eyes
+    for (const [a, b] of [['down/idle.0', 'down/idle.2'], ['side/idle.0', 'side/idle.3'], ['downSide/idle.0', 'downSide/idle.1'], ['idle.0', 'idle.1'], ['charge.0', 'charge.1']]) if (S.iris[a]) {
+      const A0 = frames.find((f) => f.name === a), B = frames.find((f) => f.name === b), at = (f, [x, y]) => f.rgba.slice((y * fw + x) * 4, (y * fw + x) * 4 + 3).join();
+      assert.deepEqual(S.iris[b].map((t) => at(B, t)), S.iris[a].map((t) => at(A0, t)), `${id} ${b}`);
+    }
+  }
 });
 
 test('the two real sheets: a window and eyes for every face, no skin outside it, and hair, skin and cloak that never overlap the eyes', async () => {
