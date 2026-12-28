@@ -2260,6 +2260,53 @@ l'allure choisie relue à 100 % des pixels en ville, sur une place et après un 
 **Pensée.** Un nettoyage se juge sur le mélange le plus sévère, pas sur l'allure de départ : peau sombre et cheveux vifs montrent tout ce que
 l'acier et le hâlé cachaient.
 
+## Passe PR10 — Une seconde silhouette pour Ren : atelier de cadrage, une fiche de sept cartes ; rien de construit (2026-12-28)
+
+Sa note sur la carte C5 de la fiche des couleurs, mot pour mot : « mais partons du principe que nous aurrons aussi une silhouette plus feminine ».
+Elle va contre son E4 « Pas en V1 » du 25/12 : une direction nouvelle, cadrée ici, décidée nulle part encore. Documents seulement : `src/` inchangé, aucune image
+générée, aucune image dans le jeu. (Le numéro PR9 est pris par la couleur des yeux, branche `claude/ren-yeux`, pas encore fusionnée.)
+
+**La fiche** : https://claude.ai/artifact/TsNGRwfVJjdC1B6sjLHbsH (`briefs/fiche-silhouette-ren.html`, sept cartes S1 à S7, base `decisions` vide à la création),
+en attente de sa lecture. Recommandations : S1 en V1 sans bloquer la sortie ; S2 la piste B ; S3 des poses générées puis nos rigs ; S4 une seule planche de design
+d'abord ; S5 une étape avant les couleurs ; S6 des phrases neutres ; S7 essai du jeu, armes, silhouette, puis coupe.
+
+**[OK] Ce qu'il faut, relevé dans le dépôt**
+- Deux planches : ville `hero-x2-v4` (60 images : `idle` 4 et `walk` 8 sur cinq vues, foulée de 14 texels à garder, `motion.ts` y est calé) et duel `hero-x3-combat`
+  (39 : les 34 de CB-2 et les 5 de charge). Portrait, page d'équipement et visage du HUD viennent de la planche de ville : rien de plus à dessiner.
+- Les cartes de couleurs : environ 620 rectangles posés à la main dans `hero.json` (tête sur les 99 images, yeux 36 + 39, cou 36 + 38, visage et oreille 48 + 39,
+  `tidy.put`), plus les iris de la branche des yeux (36 images de ville, 31 de duel) : tout est à refaire pour une nouvelle planche, avec ses empreintes. Les rampes
+  servent telles quelles (l'essai ci-dessous le montre).
+- Le code d'allure : la version 2 est celle des yeux (`2.<peau>.<cheveux>.<cape>.<yeux>`) ; une silhouette serait la **version 3**, les versions 1 et 2 toujours lues et
+  valant la silhouette d'aujourd'hui. Aucune règle ne le lit, il reste hors de l'empreinte.
+- Les endroits qui supposent un seul Ren : `HeroLookCast.ts` (`HERO_TOWN`), `BakedCast.ts` (imports), `CombatCast.ts` (`installCombatCast`, `heroDuelFrames`),
+  `CombatSheets.ts` (`bakedFaces`), `portraits.ts` (`player`), `lookPage.ts`, `playPlaza.ts`, `playTown.ts`, `PlazaApp.ts`, `App.ts`, `fighterDensity.ts`, et les tests qui
+  nomment les deux planches.
+- La page de l'allure a quatre rangées et un gros plan avec les yeux, au plus juste à 1280 × 720 : une cinquième rangée ne tient pas à 568 × 320, d'où l'étape à part de S5.
+- Les lames refaites de Ren sont épinglées par figure : une seconde planche de duel demandera les siennes, pour les dix armes d'E2 aussi.
+
+**[OK] Le coût, lu dans les `.source.json`** (planches gardées seulement) : poses de duel de Ren 4,65 $ ; gabarit des habitantes 1,62 ; Orla 1,65 ; Ilse 1,98 ; Vessa 2,37 ;
+tour complet de Ren 0,72 ; ses courses 1,53. Donc environ 2,3 à 3 $ pour la ville et 1,6 à 2,7 $ pour le duel (4,65 au pire) : deux tâches, chacune sous le plafond de 5 $.
+
+**[OK] Trois pistes, tirées des planches archivées** : A, Ren affiné, cheveux lâchés ; B, l'aventurière, d'après l'archère n° 12 de `tournament-roster-casting-2026-10-18`
+(jamais utilisée) ; C, la natte, d'après l'héritière noble n° 04 de la même planche. **Écarté** : la queue haute (celle de l'archère aussi, descendue dans le cou pour B), car avec
+des cheveux carmin ou violets Ren ressemblerait à Orla ou à Vessa, qu'il affronte.
+
+**[OK] L'essai visuel, borné à trois poses** (trois-quarts face et dos en ville, garde en duel) : une retouche par code des planches approuvées, montrée sous huit mélanges de
+couleurs et dans trois vraies scènes (les lices à midi, la place de la halle de nuit, le duel de jour). Les pages y chargent et contrôlent les planches approuvées ; l'essai est
+ensuite écrit sur la texture en mémoire du navigateur de test. À l'œil : B se reconnaît de face, de dos et en duel à couleurs égales ; A change peu de face ; la natte de C
+se perd dans le cuir.
+**[KO]** servir une planche modifiée à la page : la carte de couleurs la refuse à son empreinte, comme il faut ; ce contrôle n'a pas été contourné.
+
+**[OK] Les textes** : 35 phrases de `fr-texts.ts` parlent du joueur au masculin (« champion », « client », « ami », « combattant », « entraîné », « Pris »…) ; l'anglais n'a rien à changer.
+AU-14 « Ren au masculin » serait à revoir par S6.
+
+**[OK] Preuves** : typecheck, build, `art:validate` 0 erreur, 1236 tests sur 1236 ; la fiche ouverte à 900 et 375 px de large, sept cartes, aucune image manquante.
+**[?] Pas fait** : aucune planche générée (la clé n'est pas dans l'environnement et la consigne de la tâche interdit `.env.local`) : S4 demande son accord. L'essai ne dit rien des
+courses, des chutes ni du K.O., où une tunique et une longue queue bougent le plus.
+
+**Pensée.** Une silhouette est surtout une coiffure et une carrure : à cette taille, c'est la masse des cheveux qui la fait lire, pas le visage. Et une nouvelle planche coûte
+moins en dessin qu'en repères posés à la main.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2317,8 +2364,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 ### 3. Décidé, pas fait
 
-- **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8), à juger à son essai. **À cadrer sur
-  une courte fiche** : la « silhouette plus feminine » qu'il demande (C5, Passe PR8 ; elle remplacerait E4 « Pas en V1 »). Ensuite, **après
+- **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8), à juger à son essai. **La seconde
+  silhouette, plus féminine** (C5) : cadrée, sa fiche https://claude.ai/artifact/TsNGRwfVJjdC1B6sjLHbsH (S1 à S7) attend sa lecture (Passe PR10 ;
+  S1 remplacerait E4 « Pas en V1 »). Ensuite, **après
   l'essai de réception**, chacune dans sa séance : les dix lames visibles dans le duel, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
