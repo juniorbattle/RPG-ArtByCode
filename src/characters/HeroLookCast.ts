@@ -1,13 +1,15 @@
 import heroFile from '../../art-lab/characters/variants/hero.json';
-import { sheetLook, type HeroLookFile, type HeroMaterial } from './HeroLook';
+import { frameMaterials, MATERIALS, recolorLook, sheetLook, type HeroLookFile, type HeroMaterial } from './HeroLook';
+import { OWN, rampsOf, wornLook, type Appearance } from './appearance';
 import type { NamedFrame } from './FighterSkins';
 import type { BakedFrame } from './BakedSprites';
 import { castSource, type CastEntry } from './BakedCast';
+import { decodePng, sha256, sheetFrames } from './BakedDecode';
 
 /** Ren's look in the game (journal Passe PR3; the rules: HeroLook.ts). Loaded by the version 2's pages only: the squares (PlazaApp), the duel (CombatCast and its
  *  HUD face), the portraits of a version 2 game, and the town page of a version 2 game, which asks for it by `herolook=1` (set by playTown.ts) and imports it on
  *  demand: today's game never reaches this module. In production only an approved file is applied, each sheet's maps at their approved fingerprint; while it
- *  waits for the operator nothing changes. DEV only: `herolook=candidate` shows the file's look whatever its approval, `herolook=<skin>.<hair>.<cloak>` another
+ *  waits for the operator nothing changes. The look worn is the game's own (journal Passe PR7: the page after the name, appearance.ts), the file's where the player chose nothing. DEV only: `herolook=candidate` shows the file's look whatever its approval, `herolook=<skin>.<hair>.<cloak>` another
  *  look of its ramps (`-` keeps a material), for the review. */
 const FILE = heroFile as unknown as HeroLookFile;
 /** Ren's town sheet; his combat sheet is named by CombatCast alone (tests/combat-sheet.test.mjs), which hands its frames to `heroSheetLook` */
@@ -26,7 +28,22 @@ function review(): Partial<Record<HeroMaterial, string>> | null {
 /** a sheet's frames under Ren's look: a function giving frame n recoloured, or null when the sheet keeps its texels */
 export function heroSheetLook(sheetId: string, frames: readonly NamedFrame[], fw: number, fh: number): ((n: number, rgba: Uint8Array) => Uint8Array) | null {
   const look = review();
-  return look ? sheetLook(FILE, sheetId, frames, fw, fh, 'candidate', look) : sheetLook(FILE, sheetId, frames, fw, fh, 'approved');
+  return look ? sheetLook(FILE, sheetId, frames, fw, fh, 'candidate', look) : sheetLook(FILE, sheetId, frames, fw, fh, 'approved', rampsOf(wornLook()));
+}
+
+/** a few frames of one of Ren's sheets for the page where his colours are chosen (src/ui/lookPage.ts): their maps computed once, then painted under any look */
+export function heroPainter(sheetId: string, frames: readonly NamedFrame[], fw: number, fh: number): (look: Appearance) => Uint8Array[] {
+  const s = FILE.sheets[sheetId], maps = s ? frames.map((f) => frameMaterials(f, fw, fh, s)) : [];
+  return (look) => frames.map((f, n) => (FILE.approved && maps[n] ? recolorLook(f.rgba, maps[n], FILE, rampsOf(look)) : f.rgba));
+}
+
+/** four of each material's own texels, dark to light (the approved combat sheet's, at the 28th, 50th, 75th and 95th percentile of its luminance) */
+const OWN_TONES: Record<HeroMaterial, readonly string[]> = { skin: ['e28a5a', 'f6ad7a', 'f8ba8f', 'fcc89f'], hair: ['573229', '733e2c', '84482f', '9b5333'], cloak: ['2b304f', '32395d', '434d78', '4c5683'] };
+/** a choice's swatch: those four texels as the choice paints them, so that it shows what one sees on him and not the ramp's ends */
+export function lookTones(m: HeroMaterial, choice: string): string[] {
+  const rgba = new Uint8Array(OWN_TONES[m].flatMap((h) => [0, 2, 4].map((o) => parseInt(h.slice(o, o + 2), 16)).concat(255)));
+  const out = choice === OWN ? rgba : recolorLook(rgba, new Uint8Array(OWN_TONES[m].length).fill(MATERIALS.indexOf(m) + 1), FILE, { [m]: choice });
+  return OWN_TONES[m].map((_, i) => `rgb(${out[i * 4]},${out[i * 4 + 1]},${out[i * 4 + 2]})`);
 }
 
 /** the town sheet's frames (BakedDecode's order) named as FighterSkins.namedFrames names them */
@@ -48,6 +65,16 @@ export function heroPortrait(): { id: string; png: string; json: unknown; sha256
   const src = castSource(HERO_TOWN);
   if (!src) throw new Error(`${HERO_TOWN}: not in the production cast`);
   return { id: HERO_TOWN, ...src, tone: (frames, fw, fh) => { toneHeroTown(frames, fw, fh); } };
+}
+
+/** frames of his town sheet by name (the page where his colours are chosen), or null when it does not load or does not match its pack */
+export async function heroTownFrames(names: readonly string[]): Promise<{ id: string; fw: number; fh: number; frames: NamedFrame[] } | null> {
+  const src = castSource(HERO_TOWN);
+  if (!src) return null;
+  const bytes = new Uint8Array(await (await fetch(src.png)).arrayBuffer()), got = await sha256(bytes);
+  if (got !== null && got !== src.sha256) return null;
+  const { k, frames } = sheetFrames(HERO_TOWN, await decodePng(bytes), src.json), all = named(frames);
+  return { id: HERO_TOWN, fw: 32 * k, fh: 48 * k, frames: names.map((n) => all.find((f) => f.name === n)).filter((f): f is NamedFrame => !!f) };
 }
 
 /** Ren's front idle frame under his look (the duel's HUD face), or null */

@@ -10,6 +10,7 @@ import { chooseLanguage, pageLang } from '../settings/language';
 import { icon } from './design/icons';
 import { leavePage } from './curtain';
 import { drawSeed, newGameUrl } from './seed';
+import { DEFAULT_LOOK, lookCode, type Appearance } from '../characters/appearance';
 
 /** The title screen (choice P2, journal Passe L4; the operator's decisions UM-R4 « La vraie ville derrière » and UM2-4 « Le titre d'abord, la ville apparaît
  *  derrière », journal Passe UM3): « New game » (it asks the player's name, choice K2; a version 2 game, the default game since the operator's decision
@@ -128,11 +129,23 @@ export function showTitle(c: TitleChoice): { live(): void } {
     menu.appendChild(langs);
     ((first ?? menu.querySelector('.pm-btn')) as HTMLButtonElement).focus();
   };
+  // what the new game's two pages keep while the player goes from one to the other
+  let named = '', look: Appearance = { ...DEFAULT_LOOK };
+  /** Ren's colours after his name (journal Passe PR7, src/ui/lookPage.ts); Enter there begins the game, on a seed drawn for it and shown in its journal (AU-06, src/ui/seed.ts) */
+  const askLook = (name: string): void => {
+    void import('./lookPage').then((m) => {
+      if (root.classList.contains('under')) return;
+      root.classList.add('under');
+      const p = m.lookPage({ name, start: look, begin: (a) => leaveTo(newGameUrl(name, drawSeed(), lookCode(a))), back: (a) => { look = a; root.classList.remove('under'); askName(); } });
+      document.body.appendChild(p.root); p.focus();
+    });
+  };
   const askName = (): void => {
     menu.innerHTML = `<h2 class="pm-h">${tx('ui.title.new')}</h2><label for="title-name" class="pm-sub">${tx('ui.title.name')}</label>
       <input id="title-name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Ren">
       ${save ? `<p class="pm-sub warn">${tx('ui.title.replaces')}</p>` : ''}`;
     const input = menu.querySelector('input') as HTMLInputElement;
+    input.value = named;
     const go = el('button', 'pm-btn primary', ''), back = el('button', 'pm-btn', tx('ui.title.back'));
     // the gamepad's B goes back as this button does (journal Passe MN2: the keyboard's Esc answers in the field only)
     back.dataset.padBack = '';
@@ -140,8 +153,8 @@ export function showTitle(c: TitleChoice): { live(): void } {
     // warning being text only): the first press asks, naming the game, the button then says what it does; the keyboard goes to « Back » (the operator's « « Non » partout »
     // of 04/12/2026, journal Passe DA2), so a second press that has not moved keeps the saved game; replacing it is an arrow up, then a press
     let asked = 0;
-    // the button says whose game it starts (A-13, journal Passe IA1: at the pad nothing can be typed, and an empty field starts « Ren » without a word of it)
-    const sayGo = () => { if (!asked) go.textContent = tx('ui.title.enter', { name: cleanName(input.value) }); };
+    // the button says whose look comes next (A-13, journal Passe IA1: at the pad nothing can be typed, and an empty field starts « Ren » without a word of it), the next page's whose game it starts
+    const sayGo = () => { if (!asked) go.textContent = tx('look.next', { name: cleanName(input.value) }); };
     input.addEventListener('input', sayGo); sayGo();
     const breath = (): boolean => !!asked && performance.now() - asked < 400;
     const start = () => {
@@ -155,8 +168,8 @@ export function showTitle(c: TitleChoice): { live(): void } {
       }
       // the press that asked never answers, nor a second one within a breath
       if (breath()) return;
-      // a seed drawn for every new game, shown in its journal (AU-06, src/ui/seed.ts)
-      leaveTo(newGameUrl(cleanName(input.value), drawSeed()));
+      named = input.value;
+      askLook(cleanName(named));
     };
     go.addEventListener('click', start); back.addEventListener('click', () => { if (!breath()) menuButtons(); });
     // a key held down repeats Enter: it never answers the question the first one asked; the key is consumed, so the button the focus moves to is not pressed by it

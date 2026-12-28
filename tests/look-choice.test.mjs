@@ -1,0 +1,112 @@
+// Ren's colours chosen after the name (journal Passe PR7; the operator's sheet https://claude.ai/artifact/3jFrUdKQM8KTep5PqcxF3t: R1 « Elles tiennent telles quelles », E1 « La faire,
+// défauts nettoyés d’abord », V1 « Oui, purement visuel », O1 « Pas en V1 : préparer seulement le code d’apparence »): the code and its version (src/characters/appearance.ts), what the page
+// offers against the ramps of hero.json, the look in the save and outside the fingerprint, the address that carries it, and the rules that cleaned the maps (HeroLook.ts's face window,
+// the eyes' boxes, the cloak's contour), each on a small frame and on the two real sheets.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { load, ROOT } from './load.mjs';
+
+const A = await load('/src/characters/appearance.ts');
+const L = await load('/src/characters/HeroLook.ts');
+const G = await load('/src/simulation/index.ts');
+const P = await load('/src/ui/play.ts');
+const { namedFrames } = await load('/src/characters/FighterSkins.ts');
+const { decodePng } = await load('/src/characters/BakedDecode.ts');
+const { EN } = await load('/src/narrative/text/en.ts');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const FILE = JSON.parse(read('art-lab/characters/variants/hero.json')), NPC = JSON.parse(read('art-lab/characters/variants/variants.json'));
+
+test('the code: a version, then the skin, the hair and the cloak; every choice offered goes there and back, anything else is refused', () => {
+  assert.equal(A.lookCode(A.DEFAULT_LOOK), '1.tan.steel.ivory');
+  let n = 0;
+  for (const skin of A.CHOICES.skin) for (const hair of A.CHOICES.hair) for (const cloak of A.CHOICES.cloak) { const a = { skin, hair, cloak }; assert.deepEqual(A.readLook(A.lookCode(a)), a); n++; }
+  assert.equal(n, 5 * 7 * 2, 'seventy looks');
+  for (const bad of ['', null, undefined, 'tan.steel.ivory', '2.tan.steel.ivory', '1.tan.steel', '1.tan.steel.ivory.x', '1.blue.steel.ivory', '1.steel.tan.ivory', '1.tan.silver.ivory', '1.tan.steel.', '01.tan.steel.ivory']) assert.equal(A.readLook(bad), null, String(bad));
+  assert.deepEqual(A.rampsOf({ skin: 'own', hair: 'ash', cloak: 'own' }), { hair: 'ash' }, 'the sheet\'s own colours ask for no ramp');
+});
+
+test('the page\'s look: the game\'s code, today\'s Ren without one or with one it cannot read', () => {
+  assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
+  A.wearLook('1.dark.auburn.own'); assert.deepEqual(A.wornLook(), { skin: 'dark', hair: 'auburn', cloak: 'own' });
+  A.wearLook('9.dark.auburn.own'); assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
+  A.wearLook('1.own.own.own'); A.wearLook(undefined); assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
+});
+
+test('what is offered: today\'s Ren is the file\'s look and the starting choice; a ramp of five tones, dark to light, for each; the skins are the townsfolk\'s approved ones', () => {
+  assert.deepEqual(FILE.look, { ...A.DEFAULT_LOOK });
+  const lum = (h) => [1, 3, 5].reduce((s, o, i) => s + parseInt(h.slice(o, o + 2), 16) * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const m of ['skin', 'hair', 'cloak']) for (const c of A.CHOICES[m]) {
+    assert.ok(EN[`look.${m}.${c}`], `${m} ${c}: a name`);
+    if (c === A.OWN) { assert.equal(FILE.ramps[m][c], undefined); continue; }
+    const r = FILE.ramps[m][c]; assert.equal(r?.length, 5, `${m} ${c}`);
+    for (let i = 1; i < 5; i++) assert.ok(lum(r[i]) > lum(r[i - 1]), `${m} ${c}: dark to light`);
+  }
+  for (const s of ['light', 'medium', 'tan', 'dark']) assert.deepEqual(FILE.ramps.skin[s], NPC.ramps.skin[s], `${s}: the townsfolk's`);
+});
+
+test('the save: the look of the address in a new version 2 game, outside the fingerprint, kept by the save; none written without one, nor an unreadable one, nor in today\'s game', () => {
+  const start = (s) => P.startingState(new URLSearchParams(s)).state;
+  const plain = start('play=1&new=1&seed=7'), dressed = start('play=1&new=1&seed=7&look=1.dark.ash.own');
+  assert.equal(plain.v2.$look, undefined); assert.equal(dressed.v2.$look, '1.dark.ash.own');
+  assert.equal(G.hash(dressed), G.hash(plain), 'V1: no rule sees it');
+  assert.equal(G.deserialize(G.serialize(dressed)).v2.$look, '1.dark.ash.own');
+  const a = G.advance(dressed, { type: 'wait' }), b = G.advance(plain, { type: 'wait' });
+  assert.ok(a.ok && b.ok); assert.equal(a.state.v2.$look, '1.dark.ash.own', 'an action keeps it'); assert.equal(G.hash(a.state), G.hash(b.state));
+  assert.equal(start('play=1&new=1&seed=7&look=1.blue.ash.own').v2.$look, undefined);
+  assert.equal(start('play=1&new=1&seed=7&v2=0&look=1.dark.ash.own').v2, undefined);
+  assert.ok(P.playUrl(new URLSearchParams('play=1&new=1&seed=7&look=1.dark.ash.own')).includes('look=1.dark.ash.own'), 'carried like the seed and the name: a page without a readable save is the same game (AU-06)');
+  assert.match(read('src/ui/play.ts'), /wearLook\(state\.v2\?\.\$look\);/, 'worn by the page before anything draws him');
+  for (const f of ['src/simulation', 'src/tournament', 'src/combat', 'src/events']) for (const e of fs.readdirSync(path.join(ROOT, f)).filter((x) => x.endsWith('.ts') && x !== 'state.ts')) assert.ok(!read(`${f}/${e}`).includes('$look'), `${f}/${e}: no rule reads the look`);
+});
+
+// ------------------------------------------------------------------------------------------------------------------ the cleaned maps
+const W = 32, H = 32, hex = (h) => [0, 2, 4].map((o) => parseInt(h.slice(o, o + 2), 16));
+const frame = (blocks) => { const rgba = new Uint8Array(W * H * 4); for (const [x0, y0, x1, y1, h] of blocks) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) rgba.set([...hex(h), 255], (y * W + x) * 4); return { name: 'idle.0', rgba }; };
+const at = (m, x, y) => m[y * W + x];
+const SKIN = 'fcc89f', HAIR = '8c4b31', LIP = 'a37e71', WARM = 'c66a39', BLUE = '434d78', EDGE = '1a1b2d';
+const base = { skin: { skin: [SKIN] }, hair: { colours: [HAIR], head: { 'idle.0': [2, 2, 24, 20] } }, cloak: { colours: [BLUE] } };
+
+test('the face window: a skin tone outside it is no skin (a leather speck, a light lock), and a light group far from the face is dropped', () => {
+  const f = frame([[8, 10, 14, 16, SKIN], [26, 26, 27, 27, SKIN], [8, 4, 9, 4, SKIN]]), face = { window: { 'idle.0': [4, 2, 18, 18] } };
+  assert.equal(at(L.frameMaterials(f, W, H, base), 26, 26), 1, 'without a window, the speck is skin');
+  const m = L.frameMaterials(f, W, H, { ...base, face });
+  assert.equal(at(m, 26, 26), 0); assert.equal(at(m, 10, 12), 1); assert.equal(at(m, 8, 4), 1);
+  assert.equal(at(L.frameMaterials(f, W, H, { ...base, face: { ...face, join: 3 } }), 8, 4), 0, 'five rows above the face, `join` 3');
+  assert.equal(at(L.frameMaterials(frame([[8, 10, 14, 16, 'ed9964']]), W, H, { ...base, face: { ...face, light: ['ed9964'] } }), 10, 12), 1, 'a light tone listed is skin in the window');
+});
+
+test('the mouth and the ear: a tone surrounded by skin follows it, never in the eyes; a warm tone follows it in the ear\'s rectangle only', () => {
+  const f = frame([[8, 10, 14, 16, SKIN], [11, 14, 11, 14, LIP], [10, 11, 10, 11, LIP], [15, 12, 16, 13, WARM], [15, 16, 16, 16, WARM]]);
+  const s = { ...base, hair: { ...base.hair, eyes: [LIP], eyeBox: { 'idle.0': [[9, 10, 11, 12]] } }, face: { window: { 'idle.0': [4, 6, 20, 18] }, near: [LIP], warm: [WARM], ear: { 'idle.0': [[15, 11, 17, 14]] } } };
+  const m = L.frameMaterials(f, W, H, s);
+  assert.equal(at(m, 11, 14), 4, 'the mouth'); assert.equal(at(m, 10, 11), 0, 'the eye keeps its colour');
+  assert.equal(at(m, 16, 12), 4, 'the ear, grown from the cheek'); assert.equal(at(m, 16, 16), 0, 'the same tone outside the ear');
+});
+
+test('the cloak\'s contour takes the cloak\'s hue at its own luminance; the indigo keeps its own', () => {
+  const f = frame([[8, 20, 20, 28, BLUE], [21, 20, 21, 28, EDGE], [28, 4, 28, 6, EDGE]]), s = { ...base, cloakRim: [EDGE] }, m = L.frameMaterials(f, W, H, s);
+  assert.equal(at(m, 21, 24), 5); assert.equal(at(m, 28, 5), 0, 'the same colour away from the cloak');
+  const file = { ramps: { skin: {}, hair: {}, cloak: { ivory: FILE.ramps.cloak.ivory } }, ranges: FILE.ranges }, i = (24 * W + 21) * 4;
+  const out = L.recolorLook(f.rgba, m, file, { cloak: 'ivory' }), lin = (u) => { const c = u / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, lum = (p) => 0.2126 * lin(p[i]) + 0.7152 * lin(p[i + 1]) + 0.0722 * lin(p[i + 2]);
+  assert.ok(out[i] >= out[i + 2], `no blue left (${[...out.slice(i, i + 3)]})`); assert.ok(Math.abs(lum(out) - lum(f.rgba)) < 0.004, 'as dark as it was');
+  assert.deepEqual([...L.recolorLook(f.rgba, m, file, { hair: undefined }).slice(i, i + 3)], hex(EDGE));
+});
+
+test('the two real sheets: a window and eyes for every face, no skin outside it, and hair, skin and cloak that never overlap the eyes', async () => {
+  for (const id of ['hero-x2-v4', 'hero-x3-combat']) {
+    const img = await decodePng(new Uint8Array(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.png`)))), S = FILE.sheets[id];
+    const { fw, fh, frames } = namedFrames(img, JSON.parse(read(`art-lab/characters/exports/${id}.json`)), id.endsWith('-combat')), eyes = new Set(S.hair.eyes.map((c) => parseInt(c, 16)));
+    for (const f of frames) {
+      const w = S.face.window[f.name], m = L.frameMaterials(f, fw, fh, S), back = /^up\//.test(f.name);
+      assert.ok(w || back, `${id} ${f.name}: a face window`);
+      for (let j = 0; j < m.length; j++) {
+        const x = j % fw, y = (j - x) / fw, neck = S.neck?.[f.name]?.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]);
+        if (m[j] === 1 || m[j] === 4) assert.ok(neck || (w && x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3]), `${id} ${f.name}: skin at ${x},${y} outside its window`);
+        const eye = S.hair.eyeBox[f.name]?.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) && eyes.has((f.rgba[j * 4] << 16) | (f.rgba[j * 4 + 1] << 8) | f.rgba[j * 4 + 2]);
+        if (eye) assert.notEqual(m[j], 2, `${id} ${f.name}: an eye taken for hair at ${x},${y}`);
+      }
+    }
+  }
+});

@@ -66,7 +66,11 @@ test('IA-11, A-13: the new game\'s button says whose game it starts, in both lan
   const T = src('src/ui/title.ts');
   // the button's words follow the field, the name cleaned as the game cleans it (an empty field is « Ren »)
   assert.match(T, /input\.addEventListener\('input', sayGo\); sayGo\(\);/);
-  assert.match(T, /go\.textContent = tx\('ui\.title\.enter', \{ name: cleanName\(input\.value\) \}\)/);
+  // (since journal Passe PR7 the name's button says whose look comes next, and the look's page whose game it starts)
+  assert.match(T, /go\.textContent = tx\('look\.next', \{ name: cleanName\(input\.value\) \}\)/);
+  assert.match(EN['look.next'], /\{name\}/); assert.match(FR['look.next'], /\{name\}/);
+  assert.equal(inFrench(() => TX.tx('look.next', { name: 'Ada' })), 'Choisir l’allure d’Ada');
+  assert.match(src('src/ui/lookPage.ts'), /footBtn\('Enter', tx\('ui\.title\.enter', \{ name: o\.name \}\), begin, true\)/);
   // and the question over a save still replaces the button's words (the first press asks, then the button says what it does)
   assert.match(T, /go\.textContent = tx\('ui\.title\.replaceYes'\)/);
   assert.match(T, /if \(!asked\) go\.textContent/);

@@ -50,7 +50,10 @@ test('IA-01 / A-09: « New game » over a save asks before it replaces it, namin
   assert.match(s, /e\.key === 'Enter'\) \{ e\.preventDefault\(\); if \(!e\.repeat\) start\(\);/, 'a key held down does not press twice, and the Enter that asks is consumed (the button the focus moves to is not pressed by it)');
   assert.match(s, /performance\.now\(\) - asked < 400/, 'nor a second press within a breath');
   assert.match(s, /e\.key === 'Escape' && asked[\s\S]*?menuButtons\(\)/, 'Esc keeps the save');
-  assert.match(s, /leaveTo\(newGameUrl\(cleanName\(input\.value\), drawSeed\(\)\)\);/, 'a game without a save goes straight in, on its own seed (AU-06)');
+  // the look's page stands between the name and the game since journal Passe PR7: the question answered (or no save at all) leads to it, and only its Enter leaves the title
+  assert.match(s, /if \(breath\(\)\) return;\s*named = input\.value;\s*askLook\(cleanName\(named\)\);/, 'a game without a save goes straight on');
+  assert.equal((s.match(/leaveTo\(newGameUrl\(/g) ?? []).length, 1, 'one way into a new game');
+  assert.match(s, /begin: \(a\) => leaveTo\(newGameUrl\(name, drawSeed\(\), lookCode\(a\)\)\)/, 'on its own seed (AU-06), in the look chosen');
   for (const k of ['ui.title.replaceAsk', 'ui.title.replaceYes']) {
     assert.ok(EN[k] && FR_TEXTS[k], `${k} in both languages`);
     assert.equal(EN[k].match(/\{[a-z]+\}/g)?.sort().join() ?? '', FR_TEXTS[k].match(/\{[a-z]+\}/g)?.sort().join() ?? '', `${k}: the same slots`);

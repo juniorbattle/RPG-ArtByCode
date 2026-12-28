@@ -8,6 +8,7 @@ import { leaveCarried, leavePage } from './curtain';
 import { openingPlan } from './opening';
 import { drawSeed } from './seed';
 import { tx } from '../narrative/text';
+import { readLook, wearLook } from '../characters/appearance';
 
 /** The play mode's entry (journal Passe L3; `?play=1`, the tools' way in, and later the title screen's « New game » / « Continue »): the game
  *  state comes from the save (or a new game), and the page shows the scene of the state's place: the district (the town, App), or the
@@ -34,9 +35,9 @@ function keepOpening(): void {
   try { history.replaceState({ ...((history.state as Record<string, unknown> | null) ?? {}), [OPENING]: true }, '', `${location.pathname}${withoutNew(location.search)}${location.hash}`); } catch { /* the address stays: a reload makes the game anew, as before */ }
 }
 
-/** the tools' parameters carried from the address into every play-mode page (measurements, captures, culling checks); and the new game's seed and name, so that a
+/** the tools' parameters carried from the address into every play-mode page (measurements, captures, culling checks); and the new game's seed, name and look, so that a
  *  page without a readable save (AU-06) is the same game again, not another */
-const CARRY = ['fps', 'vis', 'viscache', 'painters', 'res', 'msaa', 'refl', 'camera', 'player', 'static', 'occ', 'freeze', 'gpuprof', 'noreload', 'spriteedge', 'npcfacing', 'dyn', 'input', 'cutscene', 'tutorial', 'opening', 'lang', 'fx', 'seed', 'name'];
+const CARRY = ['fps', 'vis', 'viscache', 'painters', 'res', 'msaa', 'refl', 'camera', 'player', 'static', 'occ', 'freeze', 'gpuprof', 'noreload', 'spriteedge', 'npcfacing', 'dyn', 'input', 'cutscene', 'tutorial', 'opening', 'lang', 'fx', 'seed', 'name', 'look'];
 
 /** the address of a play-mode page, the carried parameters kept */
 export function playUrl(params: URLSearchParams, extra: Record<string, string> = {}): string {
@@ -65,6 +66,8 @@ export function withRules(s: GameState, params: URLSearchParams, fresh = false):
   // decision of 2026-11-09, journal Passe VD1; `&v2=0` = the game of today); a named state keeps its own version unless `&v2=1` asks for it
   const get = (k: string) => params.get(k);
   if (!isV2(s) && (fresh ? newGameV2(get) : wantsV2(get))) makeV2(s);
+  // the look the address says (the page after the name, src/ui/lookPage.ts, journal Passe PR7): a game being made only, a code this version cannot read left out; a saved game keeps its own
+  if (s.v2 && readLook(get('look'))) s.v2.$look = get('look')!;
   return s;
 }
 
@@ -119,6 +122,8 @@ export async function startPlay(b: Boot): Promise<void> {
     const { state, unread } = startingState(b.params);
     // today's game (v2=0), kept to compare, speaks English (the operator's RG-14, journal Passe RG4)
     if (!isV2(state) && lang() !== 'en') { useLanguage('en'); pageInEnglish(); }
+    // Ren's colours, the game's (journal Passe PR7), before anything draws him
+    wearLook(state.v2?.$look);
     // the loading screen takes the tone of the page it opens (journal Passe UI4), before its first frame
     toneLoading(b.label, pageTone(b.params, state));
     const saved = writeSave(state), note = saveNote(saved, unread);

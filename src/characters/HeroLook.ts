@@ -28,6 +28,9 @@ export interface HairMask {
   /** the colours the first `clear` rectangle of a frame protects (the eyes' and lashes' browns): the fringe crossing it, in other browns, is hair; absent = every
    *  colour (the other rectangles always protect every colour) */
   eyes?: string[];
+  /** per frame name, each eye's own rectangle, protecting the `eyes` colours only; with it, every `clear` rectangle protects every colour (journal Passe PR7:
+   *  the band across the whole face left the side locks and the brows in the original's browns under any other hair) */
+  eyeBox?: Record<string, Rect[]>;
   /** per frame name, rectangles whose every non-outline, non-skin texel is hair, whatever its colour */
   paint?: Record<string, Rect[]>;
   /** the smallest group of touching hair texels kept (8-connected; default 1) */
@@ -41,6 +44,23 @@ export interface HairMask {
   /** the hair's contour colours (warm browns under the outline value): one of them in the head rectangle becomes hair when a hair texel touches it (4-connected)
    *  and no skin texel does (8-connected), two passes; a reddish contour round silver hair would read as a brown halo. The face's contour, next to the skin, stays */
   rim?: string[];
+  /** how many texels of contour the hair takes, one a pass (default 2): the nape, a mass of contour browns under the hair, needs more */
+  rimSteps?: number;
+}
+/** Ren's face in each frame (journal Passe PR7, the operator's « La faire, défauts nettoyés d'abord »): he wears gloves, his face and his neck are his only skin */
+export interface FaceZone {
+  /** per frame name, the window of the face, the ear and the neck: no texel outside it is skin (a highlight on the leather) */
+  window: Record<string, Rect>;
+  /** colours that are skin anywhere in the window, however few touch (the forehead between two locks, the ear) */
+  light?: string[];
+  /** a group of skin texels farther than this from the largest one (Chebyshev, no chaining) is a light on the hair, not the forehead seen through it */
+  join?: number;
+  /** colours that are skin in the window where at least 4 of the 8 neighbours are skin, outside the eyes: the chin's and the cheek's highlights, the mouth (it
+   *  takes the ramp's end nearest to it: a mouth keeps its shape on every skin) */
+  near?: string[];
+  /** per frame name, the ear's and the neck's rectangles, where the `warm` colours touching skin are skin in shadow (elsewhere they light the hair) */
+  ear?: Record<string, Rect[]>;
+  warm?: string[];
 }
 export interface HeroSheetLook {
   skin: PaletteMask;
@@ -51,6 +71,10 @@ export interface HeroSheetLook {
    *  (the combat sheet; written by tools/art-lab/hero-look.mjs from the face, read again on the grid) */
   neck?: Record<string, Rect[]>;
   hair: HairMask; cloak: HairMask; fingerprint?: string;
+  face?: FaceZone;
+  /** the cloak's contour colours (a night blue under the outline value): one of them touching the cloak takes the cloak's hue at its own luminance, so an ivory
+   *  cloak has no blue edge and its silhouette stays as dark (journal Passe PR7) */
+  cloakRim?: string[];
 }
 export interface HeroLookFile {
   approved: boolean;
@@ -63,6 +87,8 @@ export interface HeroLookFile {
   sheets: Record<string, HeroSheetLook>;
 }
 
+const toLin = (u: number): number => { const c = u / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const toSrgb = (l: number): number => Math.round(255 * Math.min(1, Math.max(0, l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055)));
 const OUTLINE = 0.25;
 const key = (px: Uint8Array, i: number) => (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
 const inAny = (rs: Rect[] | undefined, x: number, y: number) => !!rs?.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
@@ -73,7 +99,9 @@ export function frameHair(f: NamedFrame, fw: number, fh: number, h: HairMask, sk
   const head: Rect | undefined = h.head ? h.head[f.name] : [0, 0, fw - 1, fh - 1];
   const lit = (i: number) => hsv(f.rgba[i], f.rgba[i + 1], f.rgba[i + 2])[2] >= OUTLINE;
   const eyes = h.eyes ? new Set(h.eyes.map((c) => parseInt(c, 16))) : null;
-  const cleared = (x: number, y: number, i: number) => !!clear?.some(([x0, y0, x1, y1], n) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && (n > 0 || !eyes || eyes.has(key(f.rgba, i))));
+  const boxes = h.eyeBox ? h.eyeBox[f.name] ?? [] : null;
+  const cleared = (x: number, y: number, i: number) => (boxes && eyes ? eyes.has(key(f.rgba, i)) && inAny(boxes, x, y) || inAny(clear, x, y)
+    : !!clear?.some(([x0, y0, x1, y1], n) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && (n > 0 || !eyes || eyes.has(key(f.rgba, i)))));
   const usable = (x: number, y: number, i: number) => f.rgba[i + 3] >= 128 && !skin[y * fw + x] && !cleared(x, y, i);
   if (head) for (let y = Math.max(0, head[1]); y <= Math.min(fh - 1, head[3]); y++) for (let x = Math.max(0, head[0]); x <= Math.min(fw - 1, head[2]); x++) {
     const i = (y * fw + x) * 4;
@@ -106,7 +134,7 @@ export function frameHair(f: NamedFrame, fw: number, fh: number, h: HairMask, sk
   }
   if (h.rim?.length && head) {
     const rim = new Set(h.rim.map((c) => parseInt(c, 16)));
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < (h.rimSteps ?? 2); pass++) {
       const prev = out.slice();
       for (let y = Math.max(1, head[1]); y <= Math.min(fh - 2, head[3]); y++) for (let x = Math.max(1, head[0]); x <= Math.min(fw - 2, head[2]); x++) {
         const j = y * fw + x, i = j * 4;
@@ -145,10 +173,21 @@ function joinLargest(m: Uint8Array, fw: number, fh: number, join: number): void 
 }
 
 /** a frame's materials: 0 none, 1 skin, 2 hair, 3 cloak, 4 the neck's shadow (skin, outside the skin's range: a hair brown in shadow would stretch it and lighten
- *  the face; it takes the ramp's darkest stops) (the skin first; a cloak colour is never hair or skin) */
+ *  the face; it takes the ramp's darkest stops), 5 the cloak's contour (the skin first; a cloak colour is never hair or skin) */
 export function frameMaterials(f: NamedFrame, fw: number, fh: number, s: HeroSheetLook): Uint8Array {
   const skin = frameSkin(f, fw, fh, s.skin);
   const neck = s.neck?.[f.name], shadow = new Uint8Array(fw * fh);
+  const face = s.face, win = face?.window[f.name], inWin = (x: number, y: number) => !face || (!!win && x >= win[0] && x <= win[2] && y >= win[1] && y <= win[3]);
+  const lit = (i: number) => f.rgba[i + 3] >= 128 && hsv(f.rgba[i], f.rgba[i + 1], f.rgba[i + 2])[2] >= OUTLINE;
+  if (face) {
+    const light = new Set((face.light ?? []).map((c) => parseInt(c, 16)));
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+      const j = y * fw + x;
+      if (!inWin(x, y)) skin[j] = 0;
+      else if (light.has(key(f.rgba, j * 4)) && lit(j * 4) && !inAny(s.skin.clear?.[f.name], x, y)) skin[j] = 1;
+    }
+    if (face.join !== undefined) joinLargest(skin, fw, fh, face.join);
+  }
   if (neck) {
     const hairC = new Set(s.hair.colours.map((c) => parseInt(c, 16)));
     for (const [x0, y0, x1, y1] of neck) for (let y = Math.max(0, y0); y <= Math.min(fh - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(fw - 1, x1); x++) {
@@ -163,13 +202,45 @@ export function frameMaterials(f: NamedFrame, fw: number, fh: number, s: HeroShe
       const j = stack.pop()!, x = j % fw, y = (j - x) / fw;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const X = x + dx, Y = y + dy, q = Y * fw + X, i = q * 4;
-        if (X < 0 || Y < 0 || X >= fw || Y >= fh || skin[q] || f.rgba[i + 3] < 128 || !shade.has(key(f.rgba, i)) || hsv(f.rgba[i], f.rgba[i + 1], f.rgba[i + 2])[2] < OUTLINE || inAny(clear, X, Y)) continue;
+        if (X < 0 || Y < 0 || X >= fw || Y >= fh || skin[q] || f.rgba[i + 3] < 128 || !shade.has(key(f.rgba, i)) || hsv(f.rgba[i], f.rgba[i + 1], f.rgba[i + 2])[2] < OUTLINE || inAny(clear, X, Y) || !inWin(X, Y)) continue;
         skin[q] = 1; stack.push(q);
       }
     }
   }
+  if (face && win) {
+    // the ear and the neck in shadow, then the chin's highlight and the mouth: skin outside the skin's range
+    const warm = new Set((face.warm ?? []).map((c) => parseInt(c, 16))), near = new Set((face.near ?? []).map((c) => parseInt(c, 16))), boxes = s.hair.eyeBox?.[f.name];
+    for (let grown = true; grown;) {
+      grown = false;
+      const at = skin.slice();
+      for (let y = Math.max(1, win[1]); y <= Math.min(fh - 2, win[3]); y++) for (let x = Math.max(1, win[0]); x <= Math.min(fw - 2, win[2]); x++) {
+        const j = y * fw + x;
+        if (at[j] || !inAny(face.ear?.[f.name], x, y) || !warm.has(key(f.rgba, j * 4)) || !lit(j * 4)) continue;
+        for (let dy = -1; dy <= 1 && !skin[j]; dy++) for (let dx = -1; dx <= 1; dx++) if (at[j + dy * fw + dx]) { skin[j] = 1; shadow[j] = 1; grown = true; break; }
+      }
+    }
+    const prev = skin.slice();
+    for (let y = Math.max(1, win[1]); y <= Math.min(fh - 2, win[3]); y++) for (let x = Math.max(1, win[0]); x <= Math.min(fw - 2, win[2]); x++) {
+      const j = y * fw + x;
+      if (prev[j] || !near.has(key(f.rgba, j * 4)) || !lit(j * 4) || inAny(boxes, x, y)) continue;
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) n += prev[j + dy * fw + dx];
+      if (n >= 4) { skin[j] = 1; shadow[j] = 1; }
+    }
+  }
   const cloak = frameHair(f, fw, fh, s.cloak, skin), hair = frameHair(f, fw, fh, s.hair, skin), out = new Uint8Array(fw * fh);
   for (let j = 0; j < out.length; j++) out[j] = shadow[j] ? 4 : skin[j] ? 1 : cloak[j] ? 3 : hair[j] ? 2 : 0;
+  if (s.cloakRim?.length) {
+    const rim = new Set(s.cloakRim.map((c) => parseInt(c, 16)));
+    for (let pass = 0; pass < 2; pass++) {
+      const prev = out.slice();
+      for (let y = 1; y < fh - 1; y++) for (let x = 1; x < fw - 1; x++) {
+        const j = y * fw + x;
+        if (prev[j] || f.rgba[j * 4 + 3] < 128 || !rim.has(key(f.rgba, j * 4))) continue;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (prev[j + dy * fw + dx] === 3 || prev[j + dy * fw + dx] === 5) out[j] = 5;
+      }
+    }
+  }
   return out;
 }
 /** the material maps of a sheet's frames, in sheet order */
@@ -197,7 +268,20 @@ export function recolorLook(rgba: Uint8Array, map: Uint8Array, file: Pick<HeroLo
     const mask = new Uint8Array(map.length);
     for (let j = 0; j < map.length; j++) mask[j] = map[j] === k + 1 || (k === 0 && map[j] === 4) ? 1 : 0;
     out = recolor(out, mask, file.ranges[m], ramp);
+    if (m === 'cloak') out = hueRim(out, map, ramp);
   });
+  return out;
+}
+
+/** the cloak's contour (material 5) in the hue of the ramp's darkest stop, each texel at its own luminance */
+function hueRim(rgba: Uint8Array, map: Uint8Array, ramp: Ramp): Uint8Array {
+  if (!map.includes(5)) return rgba;
+  const out = rgba.slice(), [r, g, b] = [1, 3, 5].map((o) => toLin(parseInt(ramp[0].slice(o, o + 2), 16))), L0 = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  for (let j = 0; j < map.length; j++) {
+    if (map[j] !== 5) continue;
+    const i = j * 4, k = linLum(rgba[i], rgba[i + 1], rgba[i + 2]) / L0;
+    out[i] = toSrgb(r * k); out[i + 1] = toSrgb(g * k); out[i + 2] = toSrgb(b * k);
+  }
   return out;
 }
 
@@ -207,7 +291,7 @@ export function sheetLook(file: HeroLookFile, sheetId: string, frames: readonly 
   if (mode === 'approved' && !(file.approved === true && !!file.approval?.by && !!file.approval?.date)) return null;
   const s = file.sheets[sheetId];
   if (!s) return null;
-  const want = mode === 'candidate' && look ? look : file.look;
+  const want = look ?? file.look;
   if (!MATERIALS.some((m) => want[m])) return null;
   const maps = sheetMaterials(frames, fw, fh, s), fp = lookFingerprint(maps);
   if (mode === 'approved' && s.fingerprint !== fp) throw new Error(`${sheetId}: hero look maps ${fp} are not the approved maps ${s.fingerprint}`);

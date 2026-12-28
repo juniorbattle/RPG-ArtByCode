@@ -1,7 +1,7 @@
 import type { ArenaSpriteSet } from './FighterArt';
 import { bakedFaces, edgeFor, installSheets, shadeFor, type InstalledSheets, type Seat, type SheetSource } from './CombatSheets';
-import { decodePng } from '../characters/BakedDecode';
-import { namedFrames } from '../characters/FighterSkins';
+import { decodePng, sha256 } from '../characters/BakedDecode';
+import { namedFrames, type NamedFrame } from '../characters/FighterSkins';
 import { sheetSkin } from '../characters/FighterSkinCast';
 import { heroSheetLook } from '../characters/HeroLookCast';
 import { npcSheetId, npcSheetLook, type NpcLookSpec } from '../characters/NpcLook';
@@ -49,6 +49,16 @@ async function skinOf(id: string, bytes: Uint8Array, meta: unknown): Promise<Pic
   if (!skin) return {};
   const at = new Map(frames.map((f, n) => [f.name, n]));
   return { recolor: (frame, rgba) => { const n = at.get(frame); return n === undefined ? rgba : skin(n, rgba); } };
+}
+
+/** frames of Ren's own combat sheet, for the page where his colours are chosen (src/ui/lookPage.ts, journal Passe PR7) */
+export async function heroDuelFrames(names: readonly string[]): Promise<{ id: string; fw: number; fh: number; frames: NamedFrame[] } | null> {
+  const id = 'hero-x3-combat', url = pick(png, id), p = pick(pack, id), j = pick(json, id);
+  if (!url || !p || !j) return null;
+  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer()), got = await sha256(bytes);
+  if (got !== null && got !== (await p()).files[`art-lab/characters/exports/${id}.png`]) return null;
+  const all = namedFrames(await decodePng(bytes), await j(), true);
+  return { id, fw: all.fw, fh: all.fh, frames: names.map((n) => all.frames.find((f) => f.name === n)).filter((f): f is NamedFrame => !!f) };
 }
 
 /** the face the HUD shows for a townsperson's fighter (journal Passe CH-PNJ, the operator's « le portrait du combattant ne semble pas etre le bon pour les combattants representant des pnjs »):

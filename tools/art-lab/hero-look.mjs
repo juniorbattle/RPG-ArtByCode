@@ -5,6 +5,7 @@
 // --suggest   fills the head rectangle (--resuggest=<sheet>: forgets that sheet's rectangles first) (and, on the combat sheet, the eyes' rectangle in `clear`) of every frame that has none, from the figure: the town
 //             sheet's head is the top 27 rows of the figure; a combat frame's is a box round its face (the largest group of the three skin colours) and its
 //             eyes the band above that face; a frame already written (by hand) is never touched.
+// --face      fills the face's window, its ear and its eyes' boxes (journal Passe PR7) of every frame that has none; --reface=<sheet>[:<frame,...>] writes them anew.
 // --ranges    writes each material's range over both sheets into the file; --fingerprints writes each sheet's fingerprint (the approval step only).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,6 +50,37 @@ try {
         sv.neck[f.name] = rects;
       }
     }
+    // --face: the face's window, the ear's rectangle and each eye's box (journal Passe PR7) of the frames that have none, from the face's largest skin group; a frame already
+    // written (by hand) is never touched; --reface=<sheet>[:<frame,...>] forgets them first. The eyes' band of `clear` (its first rectangle) gives way to the boxes
+    const reface = opt('reface')?.split(':');
+    if (flag('face') || reface) {
+      const sv = file.sheets[sheetId], skinC = new Set(['fcc89f', 'f8ba8f', 'f6ad7a'].map((c) => parseInt(c, 16))), key = (rgba, i) => (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2];
+      sv.face ??= { window: {} }; sv.face.ear ??= {};
+      if (!sv.hair.eyeBox) { sv.hair.eyeBox = {}; for (const [n, rs] of Object.entries(sv.hair.clear ?? {})) { if (rs.length > 1) sv.hair.clear[n] = rs.slice(1); else delete sv.hair.clear[n]; } }
+      if (reface?.[0] === sheetId) for (const n of reface[1]?.split(',') ?? Object.keys(sv.face.window)) { delete sv.face.window[n]; delete sv.face.ear[n]; delete sv.hair.eyeBox[n]; }
+      for (const f of frames) {
+        if (sv.face.window[f.name] || /^up\//.test(f.name)) continue;
+        const h = sv.hair.head[f.name], g = largestSkin(f, fw, fh, skinC, key, [h[0], h[1], h[2], Math.min(fh - 1, h[3] + (combat ? 0 : 8))]);
+        // seen from behind in three-quarters: the ear and the edge of the cheek, a few texels
+        if (/^upSide\//.test(f.name)) { if (g) { sv.face.window[f.name] = [Math.max(0, g.x0 - 3), g.y0 - 5, g.x1 + 3, g.y1 + 4]; sv.face.ear[f.name] = [[...sv.face.window[f.name]]]; } else console.log(`  ${sheetId} ${f.name}: no ear`); continue; }
+        if (!g || g.n < 8) { console.log(`  ${sheetId} ${f.name}: no face`); continue; }
+        const u = combat ? 1.5 : 1, r = (v) => Math.round(v * u);
+        sv.face.window[f.name] = [Math.max(0, g.x0 - r(5)), Math.max(0, g.y0 - r(6)), Math.min(fw - 1, g.x1 + r(7)), Math.min(fh - 1, g.y1 + r(6))];
+        const side = combat || !/^down\//.test(f.name);
+        sv.face.ear[f.name] = side ? [[g.x1 - r(3), g.y0 - r(1), Math.min(fw - 1, g.x1 + r(7)), Math.min(fh - 1, g.y1 + r(6))]] : [[g.x0 - r(5), g.y0 - r(1), g.x0, g.y1 - 1], [g.x1, g.y0 - r(1), g.x1 + r(5), g.y1 - 1]];
+        // the eyes: the whites and the pupils over or beside the face's skin, grouped 3 texels apart, one texel of lash round them
+        const white = new Set(['f8e9d8', 'f4dbc2', 'd4b4a2', 'c3a192'].map((c) => parseInt(c, 16))), pupil = new Set(['0c090e', '151017'].map((c) => parseInt(c, 16))), pts = [];
+        for (let y = g.y0 - r(4); y <= g.y0 + r(3); y++) for (let x = g.x0 - 1; x <= g.x1 + 1; x++) {
+          const i = (y * fw + x) * 4, k = key(f.rgba, i);
+          if (f.rgba[i + 3] < 128) continue;
+          const under = [1, 2].some((d) => skinC.has(key(f.rgba, ((y + d) * fw + x) * 4)));
+          if (white.has(k) && under || pupil.has(k) && under) pts.push([x, y]);
+        }
+        const boxes = [];
+        for (const [x, y] of pts) { const b = boxes.find((q) => x >= q[0] - 3 && x <= q[2] + 3 && y >= q[1] - 3 && y <= q[3] + 3); if (b) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } else boxes.push([x, y, x, y]); }
+        sv.hair.eyeBox[f.name] = boxes.map((b) => [b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1]);
+      }
+    }
     if (flag('suggest') || re === sheetId) suggest(file.sheets[sheetId], frames, fw, fh, combat);
     sheets.push({ sheetId, combat, fw, fh, frames });
   }
@@ -78,7 +110,7 @@ try {
   const lineup = opt('lineup');
   if (lineup) {
     const looks = lineup.split(';').map((l) => (l === 'original' ? null : (([skin, hair, cloak]) => ({ skin: skin || undefined, hair: hair || undefined, cloak: cloak || undefined }))(l.split(','))));
-    const ranges = materialRanges(sheets), pinned = { ...file, ranges: Object.fromEntries(Object.entries(file.ranges).map(([m, r]) => [m, ranges[m] ?? r])) };
+    const pinned = file;
     const scale = Number(opt('scale') ?? 3), gap = 8;
     for (const s of sheets) {
       const list = s.frames.map((f, n) => ({ f, n })).filter(({ f }) => !only || only.includes(f.name));
@@ -93,19 +125,19 @@ try {
     }
   }
   for (const s of sheets) {
-    const fp = lookFingerprint(s.maps), count = [0, 0, 0, 0];
+    const fp = lookFingerprint(s.maps), count = [0, 0, 0, 0, 0];
     for (const m of s.maps) for (const v of m) if (v) count[v - 1]++;
     count[0] += count[3];
     console.log(`${s.sheetId.padEnd(16)} maps ${fp}${file.sheets[s.sheetId].fingerprint ? ` (file ${file.sheets[s.sheetId].fingerprint})` : ''}  skin ${count[0]} hair ${count[1]} cloak ${count[2]} over ${s.frames.length} frames`);
     if (flag('fingerprints')) file.sheets[s.sheetId].fingerprint = fp;
     pages(s, ranges);
   }
-  if (flag('suggest') || flag('neck') || opt('resuggest') || flag('ranges') || flag('fingerprints')) fs.writeFileSync(FILE, compact(file) + '\n');
+  if (flag('suggest') || flag('neck') || flag('face') || opt('reface') || opt('resuggest') || flag('ranges') || flag('fingerprints')) fs.writeFileSync(FILE, compact(file) + '\n');
 
   /** the review pages: per frame, the original, the maps, the look; a town texel at 3 px, a combat frame cropped to its figure at 2 px */
   function pages(s, ranges) {
     if (!PER) return;   // --per=0: no review pages (a lineup alone)
-    const pinned = { ...file, ranges: Object.fromEntries(Object.entries(file.ranges).map(([m, r]) => [m, ranges[m] ?? r])) };
+    const pinned = file;   // the ranges the game reads (--ranges writes them)
     const list = s.frames.map((f, n) => ({ f, n })).filter(({ f }) => !only || only.includes(f.name));
     const scale = Number(opt("scale") ?? 2), gap = 8, cols = Number(opt("cols") ?? 4);
     for (let p = 0; p * PER < list.length; p++) {
@@ -120,13 +152,15 @@ try {
         const bx = gap + (q % cols) * blockW, oy = gap + Math.floor(q / cols) * (bh + gap);
         const m = s.maps[n], lookRgba = recolorLook(f.rgba, m, pinned, look);
         const overlay = new Uint8Array(f.rgba.length);
-        for (let j = 0; j < m.length; j++) { const i = j * 4, c = [null, [0, 230, 230], [235, 0, 205], [245, 205, 0], [0, 140, 170]][m[j]]; overlay[i + 3] = f.rgba[i + 3]; for (let k = 0; k < 3; k++) overlay[i + k] = c ? c[k] : Math.round(f.rgba[i + k] * 0.45); }
+        for (let j = 0; j < m.length; j++) { const i = j * 4, c = [null, [0, 230, 230], [235, 0, 205], [245, 205, 0], [0, 140, 170], [150, 110, 0]][m[j]]; overlay[i + 3] = f.rgba[i + 3]; for (let k = 0; k < 3; k++) overlay[i + k] = c ? c[k] : Math.round(f.rgba[i + k] * 0.45); }
         [f.rgba, overlay, lookRgba].forEach((src, c) => blit(px, W, src, s.fw, box, bx + c * (bw + 2), oy, scale));
         const h = file.sheets[s.sheetId].hair, ox = bx + bw + 2;
         const rect = (r, col) => { if (!r) return; for (let x = r[0]; x <= r[2]; x++) for (const y of [r[1], r[3]]) dot(px, W, ox, oy, box, scale, x, y, col); for (let y = r[1]; y <= r[3]; y++) for (const x of [r[0], r[2]]) dot(px, W, ox, oy, box, scale, x, y, col); };
         rect(h.head?.[f.name], [255, 255, 255]);
         for (const r of h.clear?.[f.name] ?? []) rect(r, [255, 80, 60]);
         for (const r of h.paint?.[f.name] ?? []) rect(r, [80, 255, 80]);
+        for (const r of h.eyeBox?.[f.name] ?? []) rect(r, [255, 80, 60]);
+        rect(file.sheets[s.sheetId].face?.window[f.name], [255, 160, 60]);
         for (const r of file.sheets[s.sheetId].neck?.[f.name] ?? []) rect(r, [80, 200, 255]);
       });
       const name = `${s.sheetId}-${String(p + 1).padStart(2, '0')}.png`;

@@ -9,7 +9,7 @@ export function drawSeed(rand: () => number = () => crypto.getRandomValues(new U
   return 1 + ((rand() >>> 0) % SEED_MAX);
 }
 
-/** the address « New game » opens: the player's name and the seed drawn for this game */
-export function newGameUrl(name: string, seed: number): string {
-  return `?play=1&new=1&name=${encodeURIComponent(name)}&seed=${seed}`;
+/** the address « New game » opens: the player's name, the seed drawn for this game and Ren's look (its code, src/characters/appearance.ts) */
+export function newGameUrl(name: string, seed: number, look?: string): string {
+  return `?play=1&new=1&name=${encodeURIComponent(name)}&seed=${seed}${look ? `&look=${look}` : ''}`;
 }

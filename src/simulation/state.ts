@@ -171,6 +171,9 @@ export interface V2State {
    *  src/ui/opening.ts, playOpening.ts): nothing is at stake in it, so this mark is all it leaves, a « $ » key saved with the game and left out of its fingerprint (an older save
    *  has none and is never offered the opening on its own: only a new game's first page plays it, the menu and the guide replay it) */
   $opening?: boolean;
+  /** Ren's colours, chosen on the page after the name (the operator's sheet of journal Passe PR6, built in PR7; src/characters/appearance.ts): a short code under a version number, read by
+   *  the pages that draw him and by no rule (V1 « Oui, purement visuel »); a « $ » key, saved with the game and left out of its fingerprint; absent (an older save): today's Ren */
+  $look?: string;
   /** the gear carried (lot V3): the weapon and its tier, the armour, the two accessories, the bag of what is owned and not worn */
   gear?: V2Gear;
   /** the shops' day-long states (lot V4): a bargain or a grudge of the day, closed to the player for the day, a markup until a day */

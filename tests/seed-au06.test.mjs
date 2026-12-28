@@ -32,7 +32,8 @@ test('a seed drawn from 1 to SEED_MAX, never zero', () => {
 
 test('the title screen\'s « New game » opens an address with the seed it drew', () => {
   assert.equal(S.newGameUrl('Ada L', 42), '?play=1&new=1&name=Ada%20L&seed=42');
-  assert.match(source('src/ui/title.ts'), /newGameUrl\(cleanName\(input\.value\), drawSeed\(\)\)/);
+  assert.equal(S.newGameUrl('Ada L', 42, '1.tan.steel.ivory'), '?play=1&new=1&name=Ada%20L&seed=42&look=1.tan.steel.ivory', 'and the look chosen (journal Passe PR7)');
+  assert.match(source('src/ui/title.ts'), /newGameUrl\(name, drawSeed\(\), lookCode\(a\)\)/);
   assert.doesNotMatch(source('src/simulation/advance.ts'), /drawSeed|Math\.random|getRandomValues/, 'the simulation draws nothing');
 });
 
