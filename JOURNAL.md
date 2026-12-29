@@ -2721,6 +2721,35 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 **Pensée.** Un choix qui dépend d'une approbation se cache derrière le manifeste lui-même : la branche peut être complète et prouvée sans que le jeu change.
 
+## Passe TM1 — Le rythme du combat comparé à ce que recherche l'opérateur (2026-12-29)
+
+**Sa demande**, mot pour mot : « bon on est dans le bon je veux m'assurer que le timing du combat est bon et adapte a ce que l'on recherche ». Analyse seule : rien du jeu n'a changé.
+
+**Les cibles écrites** : DB5 « je veux qu'un combat basique dure en 2 et 5 min » ; SL1-2 (A3) poule environ 2 min, tableau 2 à 4, finale 3 à 4 au plus ; RY-1 environ 40 coups par minute ; JR3 « 2-3 ruptures par combat ». Acceptés ensuite, coût annoncé : poule à 1 min 21 (NK-24), finale à 2 min 53 (JR5).
+
+**Mesuré** [OK] sur `main` `fab8648` : le duel du jeu (`tools/auto-lab.mjs` en bibliothèque), 200 parties par configuration (graines 101 à 300, environ 1 000 combats), main tardive pour les réactions, compétences lancées dès que le plan le veut ; scripts de mesure hors dépôt.
+
+| Planificateur | Durée du duel, médiane (10 % / 90 %) | Cible |
+|---|---|---|
+| Poule | 1:28 (0:51 / 2:20) | environ 2 min |
+| dont le premier combat (jour 2) | 1:12 (0:36 / 2:10), 41 % sous 1 min | |
+| Tableau | 2:40 (1:33 / 3:43) | 2 à 4 min |
+| Finale | 2:46 (2:04 / 3:39) | 3 à 4 min |
+
+- Main à l'heure : 1:23 / 2:41 / 2:53. Référence : 1:27 / 2:56 / 2:51. Au-delà de 5 min : 1 % des finales à l'heure, ailleurs aucun. Les cinématiques ajoutent environ 5 à 15 s à l'écran (1,4 / 3,0 / 3,4 par combat).
+- 40 / 44 / 46 coups par minute ; ruptures du rival 1,8 / 2,1 / 1,9, de Ren 1,0 / 1,3 / 1,1.
+- Une compétence de Ren toutes les 9,5 / 8,6 / 8,5 s, la première à 14 / 12 / 11 s. Charge d'une compétence qui frappe, côté rival : médiane 5,0 s en poule, 9,5 s ensuite (minimum 2,3 ; Fente du Nord 9,5 s) ; la fenêtre de parade reste 0,4 s.
+- De l'appui au début de la charge : médiane 1,1 s (90 % sous 4,7 s) ; de l'appui au coup : médiane 5,4 s (90 % sous 14,7 s). Trente parties, appuis à instants fixes.
+- Entraînement (`tools/training-lab.mjs`, cinq parties) : 137 à 160 s. Habitants (`tools/npc-strength.mjs`, jours 1, 4, 7) : 0,9 à 1,5 min, sous les 2 min de DB5.
+
+**Un joueur qui hésite** [?] (la compétence voulue par le plan retardée de 3 s ; à 0 s le banc redonne les chiffres ci-dessus) : premier combat 1:47, poule 2:07, tableau 3:02, finale 2:38 ; victoires en poule de 95 à 69 %, en finale de 52 à 6 % (49 finales). Modèle grossier, mais la durée et surtout la difficulté dépendent beaucoup de la vitesse à laquelle le joueur lance ses compétences (déjà vu en CM1).
+
+**Pas vérifié** : aucun chronomètre à l'écran (l'arène suit le temps réel dès 20 images par seconde, `ArenaApp.ts`), aucune vraie main, les habitants avec un joueur qui hésite.
+
+**Proposé, non décidé** : ne rien changer avant son essai ; si le premier combat paraît trop court, allonger la poule seule, course à recaler, dans sa propre séance.
+
+**Pensée.** Une durée mesurée avec un joueur qui n'hésite jamais est un plancher, pas la durée d'une partie jouée à la main.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2729,6 +2758,7 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 ### 1. L'essai de l'opérateur
 
+- **Le rythme du combat** (Passe TM1, mesuré, rien changé) : à l'essai de juger le premier combat (1 min 12 en médiane, souvent sous la minute), les habitants (environ 1 min) et l'attente entre l'appui et le coup (environ 5 s) ; allonger la poule ou non.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
