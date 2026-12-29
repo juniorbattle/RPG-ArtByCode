@@ -2770,6 +2770,26 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 **L'intention annoncée, développée** [?] (proposition, chiffres à régler sur la maquette) : l'adversaire dit son action avant le tour du joueur ; trois PA par tour, un PA gardé sert au tour suivant ; l'aperçu avant de valider ; le repérage à paliers (jamais vu, observé une fois, deux fois) précise l'annonce ; au moins deux bonnes réponses à chaque annonce.
 
+## Passe TM4 — Le système de combat poussé plus loin, du duel à l'équipe : la proposition et sa fiche (2026-12-29)
+
+**Demande de l'opérateur**, mot pour mot : « Interessant mais je veux que tu pousses davantage la reflexion et l'idee du systeme combat que je veux integrer
+surtout si prend aussi en compte qu'il peut avoir plusieurs combattants comme prevu ». Rien du jeu n'a changé, rien n'est décidé.
+
+- [OK] **La proposition** : `briefs/combat-tactique.md`. Une ligne de temps commune, le temps arrêté à chaque choix du joueur, rien d'automatique, une question
+  (« ai-je le temps ? »), les PA d'aujourd'hui (ils remplacent les « 3 points par tour » de la Passe TM2), la garde qui remplit sa propre jauge, la parade calculée sans
+  réflexe. En équipe : un combattant au front, relais et appel, trois adversaires actifs au plus (ses mots d'octobre et de décembre repris).
+- [OK] **La fiche** : https://claude.ai/artifact/47GBWPv3tchVVNf4fFsgGL (`briefs/fiche-combat-tactique.html`, T1 à T5 ; T1 est une décision A3, § 6.1). Enregistrement lu, vide au départ ;
+  vérifiée à 1100, 960 et 390 px, clair et sombre, sans débordement ni erreur de page.
+- [OK] **Un petit modèle** (hors du dépôt, nombres inventés, joueurs simulés : il compare des règles) : contre trois types de rivaux, frapper sans arrêt, toujours garder,
+  vider ses compétences ou jouer au hasard 0 % ; répondre coup par coup 35 % ; réfléchir 89 % (63 % sans repérage). En 3 contre 3 : 100 % avec relais et
+  appel, 49 % sans. Les tables et les limites : `briefs/combat-tactique.md` § 4.
+- [KO] Première version du modèle : garde gratuite et parade facile, « frapper, garder » gagnait à 100 %. Corrigé par la garde payante qui remplit la jauge.
+- [KO] Premier exemple de la fiche, « élan puis attaque sans se défendre » présenté comme un bon plan : rejoué, il gagne 28 % contre 96 %. Remplacé par trois situations
+  où la bonne réponse change vraiment (2 PA, 1 PA, jauge adverse aux trois quarts).
+- [?] Le 3 contre 3 dépasse 5 minutes ; l'attaque et l'élan font encore 50 à 60 % des choix ; les 46 compétences, les états et les statistiques du jeu n'y sont pas.
+
+**Pensée** : rejouer chaque exemple avant de l'écrire. Une situation dessinée à la main semble équilibrée et ne l'est pas.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2778,7 +2798,8 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 et TM2) : la stratégie d'abord, la crainte d'un duel trop rapide et confus ; maquette tour par tour en face-à-face à intention annoncée (TM3), en attente de son feu vert.
+- **Le système de combat** (Passes TM1 à TM4) : proposition `briefs/combat-tactique.md`, sa fiche T1 à T5 attend l'opérateur (https://claude.ai/artifact/47GBWPv3tchVVNf4fFsgGL).
+  Ensuite la maquette dans sa propre séance, puis le § 6.1 du contrat sur sa décision A3 écrite.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
