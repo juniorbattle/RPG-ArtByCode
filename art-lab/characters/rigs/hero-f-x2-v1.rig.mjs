@@ -246,13 +246,15 @@ function lean(im, y0, y1, amp) {
 }
 
 /** where each facing's run stands: the chin's column, its row at each frame of a half cycle (the foot lands, the body's lowest point, the push,
- *  the flight), the rows the height is taken from (the trousers, or the cloak seen from behind), the rows added to the bust, the row the standing leg leans from, the planted foot's first column and its slide a frame */
+ *  the flight), the rows the height is taken from (the trousers, or the cloak seen from behind), the rows added to the bust, the row the standing leg leans from, and the
+ *  column where the planted foot touches the ground at each frame: 14 texels a frame in profile (the game's stride), 12 in a three-quarter view,
+ *  half a step given or taken where the drawn boot rolls from the heel to the toe */
 const PLACE = {
   down: { col: 31, chin: [35, 36, 35, 34], band: [62, 76], bust: 1 },
   up: { col: 32, chin: [32, 33, 32, 31], band: [50, 68] },
-  downSide: { col: 19, chin: [35, 36, 35, 34], band: [62, 76], hip: 62, foot: { from: 13, slide: 11 } },
-  upSide: { col: 17, chin: [33, 34, 33, 32], band: [50, 66], hip: 68, foot: { from: 13, slide: 12 } },
-  side: { col: 17, chin: [39, 40, 39, 38], band: [62, 76], hip: 62, bust: 1, foot: { from: 16, slide: 14 } },
+  downSide: { col: 19, chin: [35, 36, 35, 34], band: [62, 76], hip: 62, foot: [13, 24, 37, 37, 13, 26, 37, 37] },
+  upSide: { col: 17, chin: [33, 34, 33, 32], band: [50, 66], hip: 68, foot: [13, 24, 37, 37, 13, 26, 37, 37] },
+  side: { col: 17, chin: [39, 40, 39, 38], band: [62, 76], hip: 62, bust: 1, foot: [17, 29.5, 44.5, 44.5, 16.5, 31.5, 44.5, 44.5] },
 };
 const FLIGHT = 2;
 /** the middle of the planted foot where it touches the ground: the figure's lowest row, as the game measures a stride (src/characters/Stride.ts) */
@@ -266,14 +268,14 @@ export function runFrame(dir, i, V, raw = RAW, info = null) {
   const dx = P.col - Math.round(src.chin[0]), dy = R.FOOT - SOLE - lift, d = chinRow - (Math.round(src.chin[1]) + dy);
   if (info) info.push({ dir, i, d });
   body = bust(squeeze(body, P.band[0] - dy, P.band[1] - dy, d), 48 - dy, P.bust ?? 0, P.band[0] - dy, P.band[1] - dy);
-  if (P.foot) { const hip = P.hip - dy, want = P.foot.from + P.foot.slide * Math.min(t, 2) - dx, amp = Math.round(want - footX(body)); if (info) info[info.length - 1].amp = amp; body = lean(body, hip, SOLE - 8, amp); if (info) info[info.length - 1].foot = footX(body) + dx; }
+  if (P.foot) { const hip = P.hip - dy, want = P.foot[i] - dx, amp = Math.round(want - footX(body)); if (info) info[info.length - 1].amp = amp; body = lean(body, hip, SOLE - 8, amp); if (info) info[info.length - 1].foot = footX(body) + dx; }
   const head = R.shift(pick(V[dir], H.mask), P.col - H.chin[0], chinRow - H.chin[1]), ring = [H.ring[0] + P.col - H.chin[0], H.ring[1] + chinRow - H.chin[1]];
   let tail;
   if (TAIL[dir]) tail = wave(R.shift(pick(V[dir], TAIL[dir]), P.col - H.chin[0], chinRow - H.chin[1]), ring, 'y', dir === 'up' ? 2.4 : 1.3, i / 8, dir === 'up' ? 27 : 16);
   else { const T = raw[`tail-${dir}`], [rx, ry] = T.ring.map(Math.floor), im = dehalo(T.im), cutT = despeckle(flood(im, all(im, (x, y) => x >= rx + 2 && x <= rx + 8 && Math.abs(y - ry) < 5 && is(im, x, y, 'warm')), (x, y) => x > rx && y > ry - 8 && y < ry + 16 && !is(im, x, y, 'blue')), 6); tail = wave(toFrame(cutT, ring[0] - rx, ring[1] - ry, `${dir} ${i} tail`), ring, 'x', 2.2, i / 4, 22); }
   body = toFrame(body, dx, dy, `${dir} ${i}`);
   const im = dir === 'up' ? R.over(body, head, tail) : R.over(body, tail, head);
-  if (info) info[info.length - 1].span = span(im);
+  if (info) Object.assign(info[info.length - 1], { span: span(im), tail });
   return pockets(slits(slits(despeckle(im, 4), 44, 78), 44, 78));
 }
 export const DIRS5 = ['down', 'downSide', 'side', 'upSide', 'up'];

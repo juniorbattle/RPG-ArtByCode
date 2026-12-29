@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "hero-f-x2-v1",
+  "kind": "character",
+  "status": "candidate",
+  "source": "art-lab/characters/source/hero-f-x2-v1.aseprite",
+  "exports": {
+    "sheet": "art-lab/characters/exports/hero-f-x2-v1.png",
+    "metadata": "art-lab/characters/exports/hero-f-x2-v1.json"
+  },
+  "generator": {
+    "pipeline": "procedural",
+    "version": "tools/art-lab/build-character.mjs (reconstruct-grid + quantize-palette + rig-engine, rig art-lab/characters/rigs/hero-f-x2-v1.rig.mjs); Aseprite 1.3.18.6 (assembly and export)",
+    "model": "claude-opus-5-6"
+  },
+  "references": [
+    {
+      "category": "C",
+      "label": "Design sheet b2 (gpt-image-2) of the second silhouette: its five standing figures, the approved model of every pose",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-2026-12-28-b2.png",
+      "note": "approved by the operator as the design model, P1 « Bien ainsi », P2 « Garder, avec ces deux corrections », P3 « Oui, la première » (journal Passe PR11); reconstructed at pitch 3.4; third-party rights NOT verified; C2PA chunk not verified"
+    },
+    {
+      "category": "C",
+      "label": "Generated run sheet a2 (NON-CANONICAL): eight front and eight back running figures, bodies and tails alone",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-ville-2026-12-28-a2.png",
+      "note": "generated with tools/art-lab/gen-image.mjs on Ren's own running frames (journal Passe PR13), archived byte for byte with its automatic record; pitches 3.41 and 3.35"
+    },
+    {
+      "category": "C",
+      "label": "Generated run sheet b2 (NON-CANONICAL): eight three-quarter front and eight three-quarter back running figures",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-ville-2026-12-28-b2.png",
+      "note": "as a2; pitch 3.23; of the three-quarter front run the fourth and seventh figures are left out, badly drawn"
+    },
+    {
+      "category": "C",
+      "label": "Generated run sheet c2 (NON-CANONICAL): eight profile running figures",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-ville-2026-12-28-c2.png",
+      "note": "as a2; pitch 3.46"
+    },
+    {
+      "category": "B",
+      "label": "hero-x2-v4, Ren's first silhouette: his palette (pinned), his height, his stride and his breathing",
+      "path": "art-lab/characters/provenance/hero-x2-v4",
+      "note": "approved for production by the operator on 2026-10-20 (journal Passe H11); its sheet is not changed"
+    }
+  ],
+  "approved": false,
+  "approval": null,
+  "runtimeUse": "lab",
+  "notes": "CANDIDATE, waiting for the operator's sheet (journal Passe PR13): no page of the game loads it. The town sheet of Ren's second silhouette on the exact model of hero-x2-v4: 64x96, feet on row 90, idle 4 + run 8 frames in five facings, hero-x2-v4's palette pinned, walkSlide 14. The approved standing head is laid on every running frame. Never taller than Ren in any frame. Its colour maps: art-lab/characters/variants/hero-f.json (approved: false), written by tools/art-lab/hero-f-look.mjs. Rebuild: node tools/art-lab/build-character.mjs art-lab/characters/rigs/hero-f-x2-v1.rig.mjs --check"
+}

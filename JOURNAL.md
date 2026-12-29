@@ -2431,6 +2431,58 @@ arme, A10 les paliers de forge se voient-ils (recommandé : non), A11 la couleur
 **Pensée.** Une lame de pixel art se juge dans la lumière du jeu : le jour lui mange le bord, la nuit lui mange la teinte ; sur fond gris, les dix étaient bonnes. Et relire l'arme dans ce que le duel joue
 évite d'ajouter un champ qui pourrait un jour dire autre chose que le combat.
 
+## Passe PR13 — La seconde silhouette en ville : ses soixante images, ses cartes de couleurs, vue dans le jeu ; sa fiche attend l'opérateur (2026-12-28)
+
+Suite de S7 « Essai, armes, silhouette, puis coupe » : la feuille de VILLE seulement (la feuille de duel, le choix dans le jeu et les phrases neutres sont des tâches à part, non commencées). Branche
+`claude/ren-silhouette-ville`, **non fusionnée** : la feuille attend son accord. Le jeu ne change pas : aucun fichier de `src/` n'est touché, aucun n'en parle (un test le tient).
+
+**[OK] La feuille `hero-f-x2-v1`**, sur le modèle exact de `hero-x2-v4` : 60 images de 64 × 96, pieds à la rangée 90, attente 4 et course 8 dans cinq vues, sa palette épinglée, foulée de 14 texels.
+Manifeste `candidate`, `approved: false`, `runtimeUse: lab` ; rig, exports, source Aseprite, pack de provenance ; `build-character --check` : reconstruite à l'identique.
+- **Debout** : les cinq figures de la planche approuvée (PR11), au pas de 3,4 ; la ceinture descendue de 2 texels (P2) ; deux texels de bouche posés à l'œil.
+- **En course** : trois planches générées sur les foulées de Ren lui-même (`reference/sources/ren-silhouette-ville-2026-12-28-{a2,b2,c2}.png`, non canoniques) : **trois demandes, 1,1624 $** sur le plafond
+  de 5 $. De ces planches ne servent que les corps et les queues : **sa tête debout, approuvée, est posée sur chaque image**. Elle ne change donc ni de visage ni de taille en courant.
+- **La queue** part de l'anneau et porte une onde lente : pendante de face et de dos, au vent dans les trois autres vues.
+- La garde à la hauteur de Ren (l'autre correction de P2) appartient à la feuille de duel : pas faite ici.
+
+**[OK] Jamais plus grande que lui**, dans aucune vue ni aucune des 60 images (rangées, la plus haute de chaque série) :
+
+| Hauteur en texels | face | 3/4 face | profil | 3/4 dos | dos |
+|---|---|---|---|---|---|
+| Debout, Ren / elle | 88 / 85 | 87 / 84 | 86 / 85 | 87 / 85 | 87 / 85 |
+| Course, Ren / elle | 83 / 81 | 88 / 81 | 81 / 77 | 88 / 83 | 89 / 84 |
+
+Menton : à sa hauteur debout (de 0 à 2 rangées plus bas), plus bas ou égal en moyenne en course. Ceinture : à la sienne de face, 3 rangées plus bas de profil. Largeur debout : 49 contre 54 de face, 47 contre 52 de dos.
+
+**[OK] Les pieds plantés**, dans le vrai jeu (ses images écrites sur celles de Ren dans la mémoire d'un navigateur d'essai, après le contrôle de la page ; ni fichier du projet ni verrou touché) :
+- `foot-slip` (déterministe, quai, 5 s) : 0,01, contre −0,02 pour Ren. `stride` : 14 et 14.
+- `hero-slip` (à l'écran, en direct, elle et Ren dans la même prise ; la mesure varie d'une prise à l'autre, Ren lui-même 0,05 puis 0,27 de profil) : profil 0,14 contre 0,27 ; 3/4 dos 0,89 contre 1,21 ;
+  3/4 face 0,44 contre 1,05 ; face et dos au niveau du sien (premier état, inchangé depuis : 1,21 et 0,99 contre 1,07 et 1,22).
+- D'une image à l'autre, sa silhouette change autant ou moins que celle de Ren dans les cinq vues : aucune image ne saute.
+
+**[OK] Ses couleurs**, `art-lab/characters/variants/hero-f.json` (`approved: false`, lu par aucune page) : les règles, les rampes, les plages et les yeux de `hero.json` tels quels. Comme sa tête est la même partout,
+chaque vue se lit **une fois** à l'œil, sur l'image debout, et l'outil `tools/art-lab/hero-f-look.mjs` la reporte ailleurs en retrouvant la tête (97 % de ses texels au moins, sinon il s'arrête). Seule la queue
+change : elle est suivie depuis l'anneau et écrite texel par texel, comparée à celle du rig (0 à 3 texels de contour manquants par image). L'anneau reste en laiton. Jugée sur ébène, vert et
+cramoisi, puis hâlée, acier et ivoire, puis claire, argent et noir, et claire, cuivre et forêt.
+
+**[OK] Vue en jeu**, de jour et de nuit, au parvis, aux lices et sur la place de la halle, à côté de Ren, d'Orla et de Vessa : aucune confusion, la queue basse la sépare des deux rivales. Deux films de 7 s.
+
+**Ce qui a raté puis a été repris**
+- [KO] La tête dessinée par le modèle changeait de taille et de visage d'une image à l'autre : remplacée partout par la tête approuvée.
+- [KO] Le pied posé réglé sur la seule rangée du sol (la mesure de `walkSlide`) : foulée juste, mais 0,19 à l'écran de profil contre 0,05 pour Ren, car le talon et la pointe se relaient. La colonne du pied est
+  maintenant donnée image par image, un demi-pas rendu là où la botte roule.
+- [KO] Deux figures du trois-quarts face ratées (une jambe perdue, une cachée) : remplacées par leurs voisines. **Les images 3 et 7, et 4 et 8, de ce cycle ont donc le même corps** (la queue seule y change) ; dit sur la fiche.
+- [KO] Un film de nuit avait une image noire : le piège de capture déjà connu (`screenshot` après un `await`), pas le jeu ; l'image est retirée.
+
+**[OK] Contrôles** : la suite complète, 1 256 tests, 0 échec (dont `tests/hero-f.test.mjs`, sept : le contrat, la foulée, la taille, le même visage, les cartes et leur empreinte avec un témoin négatif, les mélanges, hors
+du jeu) ; typecheck ; build ; `art:validate` 0 erreur.
+
+**La fiche** : https://claude.ai/artifact/CuYYxHL9sL8GLgfvqVg4ys (`briefs/fiche-feuille-ville.html`), quatre cartes : V1 debout (taille, visage, coiffure), V2 en course (un film vivant des cinq vues, à son rythme, au ralenti,
+dans quatre jeux de couleurs, et les deux films du jeu), V3 ses couleurs, V4 approuver la feuille de ville. Base `decisions` vide à la publication. Les films du jeu ne sont que sur la page, pas dans le dépôt.
+**[?] Elle attend l'opérateur.** À « Fiche remplie » : relire la base, consigner mot pour mot, corriger s'il le demande, porter `approved` au manifeste et à `hero-f.json`, puis fusionner.
+
+**Pensée.** Un modèle d'images dessine bien un mouvement et mal une personne : lui prendre le corps et garder la tête approuvée donne les deux. Et une même tête partout rend les cartes de couleurs presque gratuites :
+cinq lectures à l'œil au lieu de soixante.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2491,8 +2543,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8 ; les yeux, PR9), à juger à son essai. **La seconde
   silhouette, plus féminine** (C5) : décidée en V1 sans bloquer la sortie (S1 à S7, Passe PR11 ; S1 remplace E4). La planche de design est
   faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). **Les dix armes en duel** sont
-  dans le jeu (Passe PR12, treize sur treize), à juger à son essai. Ensuite, chacune dans sa séance : la silhouette (poses de ville puis de duel, iris et cartes de couleurs, étape avant
-  les couleurs, code d'allure en version 3, les 35 phrases neutres), puis l'essai de coupe borné. Pas de jeu en ligne en V1.
+  dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée** (`hero-f-x2-v1`, Passe PR13, branche `claude/ren-silhouette-ville`, non approuvée) :
+  **sa fiche l'attend**, https://claude.ai/artifact/CuYYxHL9sL8GLgfvqVg4ys (V1 à V4) ; relire la base à « Fiche remplie », consigner, approuver, fusionner. Ensuite, chacune dans sa séance :
+  sa feuille de duel (la garde à la hauteur de Ren), l'étape avant les couleurs (code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).
