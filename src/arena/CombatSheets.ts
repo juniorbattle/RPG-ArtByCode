@@ -228,9 +228,9 @@ export async function installSheets(set: ArenaSpriteSet, sheets: SheetSource[], 
 
 /** the faces the HUD shows beside a sheet (L4 « Visage cuit d'abord, bustes plus tard »): each fighter's town sheet, front idle, head and shoulders, 32 x 32 texels */
 export async function bakedFaces(set: ArenaSpriteSet, foe: string): Promise<void> {
-  const [{ plazaFaces }, { castSource }, { sheetFrames }, { faceCrop }, { heroFace, HERO_TOWN }] = await Promise.all([import('../characters/PlazaCast'), import('../characters/BakedCast'), import('../characters/BakedDecode'), import('../ui/portraits'), import('../characters/HeroLookCast')]);
-  // Ren's face under his look (journal Passe PR3); a fighter's under its skin
-  const faces: Array<[Seat, { id: string; png: string; json: unknown; sha256: string; face?: (frames: readonly BakedFrame[], fw: number, fh: number) => Uint8Array | null } | null]> = [['ren', { id: HERO_TOWN, ...castSource(HERO_TOWN)!, face: heroFace }], ['marek', plazaFaces()[foe] ?? null]];
+  const [{ plazaFaces }, { sheetFrames }, { faceCrop }, { heroHudSource }] = await Promise.all([import('../characters/PlazaCast'), import('../characters/BakedDecode'), import('../ui/portraits'), import('../characters/HeroLookCast')]);
+  // Ren's face under his look (journal Passe PR3), on the silhouette worn (journal Passe PR17); a fighter's under its skin
+  const faces: Array<[Seat, { id: string; png: string; json: unknown; sha256: string; face?: (frames: readonly BakedFrame[], fw: number, fh: number) => Uint8Array | null } | null]> = [['ren', heroHudSource()], ['marek', plazaFaces()[foe] ?? null]];
   for (const [seat, src] of faces) {
     if (!src) continue;
     const bytes = new Uint8Array(await (await fetch(src.png)).arrayBuffer()), got = await sha256(bytes);

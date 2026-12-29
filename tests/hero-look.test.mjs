@@ -183,7 +183,7 @@ test('the wiring: today\'s game never reaches the look; a version 2 game asks fo
   const users = [];
   const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.ts$/.test(e.name) && /(from |import\()'[^']*\/HeroLookCast'/.test(src(p))) users.push(p); } };
   walk('src');
-  assert.deepEqual(users.sort(), ['src/app/App.ts', 'src/arena/CombatCast.ts', 'src/arena/CombatSheets.ts', 'src/ui/lookPage.ts', 'src/ui/playPlaza.ts', 'src/ui/playTown.ts', 'src/world/PlazaApp.ts'].sort());
+  assert.deepEqual(users.sort(), ['src/app/App.ts', 'src/arena/CombatCast.ts', 'src/arena/CombatSheets.ts', 'src/ui/lookPage.ts', 'src/ui/playArena.ts', 'src/ui/playPlaza.ts', 'src/ui/playTown.ts', 'src/world/PlazaApp.ts'].sort());
   assert.match(src('src/ui/title.ts'), /import\('\.\/lookPage'\)/, 'the page where it is chosen: on demand, from the new game alone (a version 2 game)');
   assert.match(src('src/arena/CombatSheets.ts'), /import\('\.\.\/characters\/HeroLookCast'\)/, 'the HUD face: on demand, from the version 2\'s duel');
 });

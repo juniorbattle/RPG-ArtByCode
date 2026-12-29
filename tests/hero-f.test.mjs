@@ -73,11 +73,11 @@ test('any mix of his colours: her hair, her skin and her cloak take the ramps as
   }
 });
 
-test('approved by the operator, and still out of the game: the sheet and the maps he saw, no module of src names them', () => {
+test('approved by the operator: the sheet and the maps he saw; the game reads them through its two doors alone (journal Passe PR17)', () => {
   const m = json(`art-lab/characters/manifests/${ID}.manifest.json`); assert.equal(m.runtimeUse, 'lab');
   const maps = json('art-lab/characters/variants/hero-f.json'), sha = crypto.createHash('sha256').update(read(`art-lab/characters/exports/${ID}.png`)).digest('hex');
   assert.ok(m.approved && m.status === 'approved' && m.approval.by && m.approval.note.includes(sha), 'the approved sheet is the one in the repository');
   assert.ok(maps.approved && maps.approval.by && maps.approval.note.includes(maps.sheets[ID].fingerprint), 'the approved maps are the ones in the file');
   const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(ts|json)$/.test(e.name) ? [`${d}/${e.name}`] : []));
-  for (const f of walk('src')) assert.ok(!/hero-f\b/.test(read(f).toString('utf8')), `${f} names her sheet`);
+  assert.deepEqual(walk('src').filter((f) => /hero-f\b/.test(read(f).toString('utf8'))).sort(), ['src/arena/CombatCast.ts', 'src/characters/HeroLookCast.ts'], 'her sheets are named by the two casts alone');
 });

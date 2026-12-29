@@ -10,9 +10,11 @@
 //   corvin: Master Corvin's dialogue at the training ground (a named state): his « train » line, the sheet, Esc back to him; the bout without a slot
 //   pad:    a fake pad: A takes the offer, A goes through the bands and onto the lists, A answers the lessons, the D-pad launches the skills, A on the result
 //   old:    a save from before (no mark): « Continue » plays, no offer, the first real bout teaches as ever
+// SILHOUETTE=adventurer (journal Passe PR17): the games opened are Ren's second silhouette's and the pages fetch her sheets alone (tools/second-silhouette.mjs).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { LOOK, SECOND, allowSecond, watchSheets } from './second-silhouette.mjs';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
@@ -41,6 +43,8 @@ function fakePad() {
 
 try {
   const page = await b.newPage();
+  if (SECOND) await allowSecond(page);
+  const sheets = watchSheets(page);
   if (mode === 'pad') await page.evaluateOnNewDocument(fakePad);
   else await page.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => [] }));
   // the game's own reduced motion (RG-5), off by default; the system's is emulated by MOTION and ignored by the game
@@ -52,7 +56,8 @@ try {
   const frames = (n = 3) => page.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const padPress = async (i) => { await page.evaluate((i) => window.__padSet(i, true), i); await frames(3); await sleep(90); await page.evaluate((i) => window.__padSet(i, false), i); await frames(3); await sleep(160); };
   const open = async (q) => {
-    await page.goto(`${BASE}${q}&lang=${LANG}`, { waitUntil: 'load', timeout: READY });
+    // (a game opened from an address takes the silhouette's code: a new game and a named state; a save keeps its own)
+    await page.goto(`${BASE}${q}${SECOND && /(new=1|state=)/.test(q) ? `&look=${LOOK}` : ''}&lang=${LANG}`, { waitUntil: 'load', timeout: READY });
     await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY });
     const e = await page.evaluate(() => window.__error ?? null); check(!e, `page ${q.slice(0, 60)} ready${e ? `: ${e}` : ''}`);
     await sleep(400);
@@ -208,6 +213,7 @@ try {
       await shot('back');
     }
   }
+  check(sheets.seen().length > 0 && sheets.wrong().length === 0, `only the worn silhouette's sheets were fetched (${sheets.seen().join(', ')})`);
   check(errors.length === 0, `no page error (${errors.length})`);
 } catch (e) { console.log('[flow error]', e.message); failed++; }
 await b.close();

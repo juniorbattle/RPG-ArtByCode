@@ -14,10 +14,12 @@
 //    Node's replay of the browser's actions gives the same fingerprint.
 //   node tools/auto-arena-proof.mjs <outDir> [rival ...]   (BASE_URL, CHROME_PATH / READY_MS as tools/detshots.mjs; PAGE_LANG=fr every page in French, the sheet
 //   checked against the French table (journal Passe LC5); REDUCED=1 the game's reduced motion on (RG-5); MOTION=reduce|no-preference the system's); exit 1 on a failure
+// SILHOUETTE=adventurer (journal Passe PR17): every page plays Ren's second silhouette (`look=`) and must fetch her sheets alone (tools/second-silhouette.mjs).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer } from 'vite';
+import { LOOK, SECOND, allowSecond, watchSheets } from './second-silhouette.mjs';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
@@ -25,12 +27,16 @@ const [outDir, ...rest] = process.argv.slice(2);
 if (!outDir) throw new Error('usage: node tools/auto-arena-proof.mjs <outDir> [rival ...]');
 const RIVALS = rest.length ? rest : ['marek', 'vessa', 'orla', 'cassius', 'ilse', 'rhosk', 'tobin'];
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/', READY = +(process.env.READY_MS || 300000);
+const worn = SECOND ? `&look=${LOOK}` : '';
 const L = process.env.PAGE_LANG === 'fr' ? 'fr' : 'en', REDUCED = process.env.REDUCED === '1', MOTION = process.env.MOTION;
 console.log(`   language ${L}, the game's reduced motion ${REDUCED ? 'on' : 'off'}, the system's ${MOTION ?? 'as headless Chrome reports it'}`);
 /** a page as this run wants it: the game's reduced motion, the system's */
 async function prepare(page) {
   if (REDUCED) await page.evaluateOnNewDocument(() => { try { const k = 'cite-du-tournoi.settings', s = JSON.parse(localStorage.getItem(k) ?? '{}'); if (s.reducedMotion !== true) localStorage.setItem(k, JSON.stringify({ ...s, reducedMotion: true })); } catch { /* none */ } });
   if (MOTION) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: MOTION }]);
+  if (SECOND) await allowSecond(page);
+  const sheets = watchSheets(page), close = page.close.bind(page);
+  page.close = async () => { check(sheets.seen().length > 0 && sheets.wrong().length === 0, `only the worn silhouette's sheets are fetched (${sheets.seen().join(', ')})`); await close(); };
 }
 fs.mkdirSync(outDir, { recursive: true });
 const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--no-sandbox', '--window-size=1280,720', '--mute-audio', '--hide-scrollbars'], defaultViewport: { width: 1280, height: 720 }, protocolTimeout: READY });
@@ -52,7 +58,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     // the loop held (the steps are the proof's own)
     await page.evaluateOnNewDocument(`Object.defineProperty(window, '__arena', { configurable: true, get() { return undefined; }, set(v) { v.start = () => {}; Object.defineProperty(window, '__arena', { value: v, writable: true, configurable: true }); } })`);
-    await page.goto(`${BASE}?scene=arena&foe=${foe}&freeze=7.3&time=midday&lang=${L}`, { waitUntil: 'load', timeout: READY });
+    await page.goto(`${BASE}?scene=arena&foe=${foe}&freeze=7.3&time=midday&lang=${L}${worn}`, { waitUntil: 'load', timeout: READY });
     await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY });
     const err = await page.evaluate(() => window.__error ?? null); check(!err, `${foe}: the page ready${err ? `: ${err}` : ''}`);
     const r = await page.evaluate(() => {
@@ -109,7 +115,7 @@ try {
     check(r.slots.join() === placesOf(sc.ren.skills).filter(Boolean).join() && r.ctl.join() === 'speed:attack,skip:undefined,pause:pause' /* the pause since journal Passe IA6, IA-09, C-02; no key on « Skip » since journal Passe MA1 */, `${foe}: the foot: ${r.slots.join(', ')} | ${r.ctl.join(', ')}`);
     // (half the steps at least: under the model a haste shortens the charges, a four-blow enchaînement takes the rest; journal Passe BL1, Vessa 54 %)
     check(r.cards[0] > 0.5 * r.steps && r.cards[1] > 0.5 * r.steps, `${foe}: each card shows its charge on the timeline (Ren ${Math.round(100 * r.cards[0] / r.steps)} %, ${foe} ${Math.round(100 * r.cards[1] / r.steps)} % of the steps)`);
-    check(r.sheets?.join(', ') === `hero-x3-combat production, ${foe}-x3-combat production` && r.face[1] === 32, `${foe}: the sheets worn: ${r.sheets?.join(', ')}; faces ${r.face}`);
+    check(r.sheets?.join(', ') === `${SECOND ? 'hero-f-x3-combat' : 'hero-x3-combat'} production, ${foe}-x3-combat production` && r.face[1] === 32, `${foe}: the sheets worn: ${r.sheets?.join(', ')}; faces ${r.face}`);
     check(r.nOff === 0, `${foe}: every step drawn with baked frames (${r.ren} of Ren's, ${r.marek} of ${foe}'s)${r.nOff ? `: ${r.off.join('; ')}` : ''}`);
     check(r.jumped.length >= 8, `${foe}: ${r.jumped.length} of ${r.moments} scripted moments (${r.jumped.join(', ')})`);
     check(r.fast === 2 && Math.abs(r.t2 - 2 * r.t1) < 0.05, `${foe}: ×2 doubles the clock (${r.t1.toFixed(2)} s then ${r.t2.toFixed(2)} s for 1 s)`);
@@ -139,7 +145,7 @@ try {
     await page.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => [] }));
     page.on('pageerror', (e) => errors.push(e.message));
     await page.evaluateOnNewDocument(`Object.defineProperty(window, '__arena', { configurable: true, get() { return undefined; }, set(v) { v.start = () => {}; Object.defineProperty(window, '__arena', { value: v, writable: true, configurable: true }); } })`);
-    await page.goto(`${BASE}?scene=arena&foe=${foe}&duelseed=${seed}${kit ? '&kit=' + kit : ''}&vis=0&fps=off&lang=${L}`, { waitUntil: 'load', timeout: READY });
+    await page.goto(`${BASE}?scene=arena&foe=${foe}&duelseed=${seed}${kit ? '&kit=' + kit : ''}&vis=0&fps=off&lang=${L}${worn}`, { waitUntil: 'load', timeout: READY });
     await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY });
     const d = AV.sceneAutoDuel(foe, seed, { loadout: kit ? kit.split(',') : undefined }), want = CI.cineMoments(d.result, { ren: d.ren, marek: d.foe });
     const name = (seat) => (seat === 'ren' ? 'Ren' : foe[0].toUpperCase() + foe.slice(1)), skill = (id) => inLang(() => (FOE_SKILLS[id] ? T.word(FOE_SKILLS[id].name) : T.skillName(id)));
@@ -207,7 +213,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   const open = async (q) => { await page.goto(`${BASE}${q}`, { waitUntil: 'load', timeout: READY }); await page.waitForFunction('window.__ready === true || window.__error', { timeout: READY }); const e = await page.evaluate(() => window.__error ?? null); check(!e, `page ${q} ready${e ? `: ${e}` : ''}`); };
   await page.goto(BASE, { waitUntil: 'load', timeout: READY }); await page.evaluate(() => localStorage.clear());
-  await open(`?play=1&state=v2-day2-afternoon&tutorial=0&noreload=1&vis=0&lang=${L}`);
+  await open(`?play=1&state=v2-day2-afternoon&tutorial=0&noreload=1&vis=0&lang=${L}${worn}`);
   const st0 = await page.evaluate(() => window.__game.state());
   await page.evaluate((enter) => { document.querySelectorAll('.pm-news .pm-btn, .pm-overlay .pm-btn.primary').forEach((x) => x.click()); window.__ui.openHere(); [...document.querySelectorAll('.pm-talk .pm-btn')].find((x) => x.textContent.includes(enter))?.click(); }, inLang(() => T.tx('ui.enterArena')));
   const sheet = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.pm-vs tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent)), order: [...document.querySelectorAll('.sk-slot .sk-main b')].map((x) => x.textContent), text: document.querySelector('.pm-skills')?.textContent ?? '', foe: document.querySelector('.pm-foe .pm-h')?.textContent ?? '' }));

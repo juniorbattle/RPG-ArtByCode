@@ -19,23 +19,23 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const FILE = JSON.parse(read('art-lab/characters/variants/hero.json')), NPC = JSON.parse(read('art-lab/characters/variants/variants.json'));
 
 test('the code: a version, then the skin, the hair and the cloak; every choice offered goes there and back, anything else is refused', () => {
-  assert.equal(A.lookCode(A.DEFAULT_LOOK), '2.tan.steel.ivory.own');
+  assert.equal(A.lookCode(A.DEFAULT_LOOK), '3.tan.steel.ivory.own.ren');
   let n = 0;
   for (const skin of A.CHOICES.skin) for (const hair of A.CHOICES.hair) for (const cloak of A.CHOICES.cloak) for (const eyes of A.CHOICES.eyes) {
-    const a = { skin, hair, cloak, eyes }; assert.deepEqual(A.readLook(A.lookCode(a)), a); n++;
+    const a = { skin, hair, cloak, eyes, silhouette: 'ren' }; assert.deepEqual(A.readLook(A.lookCode(a)), a); n++;
     // a code of before the eyes (journal Passe PR9) still reads, his eyes the sheets' own
     if (eyes === A.OWN) assert.deepEqual(A.readLook(`1.${skin}.${hair}.${cloak}`), a);
   }
   // the operator's word of 28/12/2026 on R1's list: « On devrait avoir des couleurs supplementaire comme plus fonce ou autres »
   assert.deepEqual(A.CHOICES.skin, ['own', 'light', 'medium', 'tan', 'brown', 'dark', 'ebony']);
   assert.equal(n, 7 * 14 * 7 * 7, 'seven skins, fourteen heads of hair, seven cloaks, seven pairs of eyes');
-  for (const bad of ['', null, undefined, 'tan.steel.ivory', '2.tan.steel.ivory', '2.tan.steel.ivory.pink', '2.tan.steel.ivory.own.x', '1.tan.steel.ivory.own', '3.tan.steel.ivory.own', 'toString.tan', '1.tan.steel', '1.tan.steel.ivory.x', '1.blue.steel.ivory', '1.steel.tan.ivory', '1.tan.pink.ivory', '1.tan.steel.', '01.tan.steel.ivory']) assert.equal(A.readLook(bad), null, String(bad));
+  for (const bad of ['', null, undefined, 'tan.steel.ivory', '2.tan.steel.ivory', '2.tan.steel.ivory.pink', '2.tan.steel.ivory.own.x', '1.tan.steel.ivory.own', '3.tan.steel.ivory.own', '4.tan.steel.ivory.own.ren', '2.tan.steel.ivory.own.ren', 'toString.tan', '1.tan.steel', '1.tan.steel.ivory.x', '1.blue.steel.ivory', '1.steel.tan.ivory', '1.tan.pink.ivory', '1.tan.steel.', '01.tan.steel.ivory']) assert.equal(A.readLook(bad), null, String(bad));
   assert.deepEqual(A.rampsOf({ skin: 'own', hair: 'ash', cloak: 'own', eyes: 'own' }), { hair: 'ash' }, 'the sheet\'s own colours ask for no ramp');
 });
 
 test('the page\'s look: the game\'s code, today\'s Ren without one or with one it cannot read', () => {
   assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
-  A.wearLook('1.dark.auburn.own'); assert.deepEqual(A.wornLook(), { skin: 'dark', hair: 'auburn', cloak: 'own', eyes: 'own' });
+  A.wearLook('1.dark.auburn.own'); assert.deepEqual(A.wornLook(), { skin: 'dark', hair: 'auburn', cloak: 'own', eyes: 'own', silhouette: 'ren' });
   A.wearLook('2.dark.auburn.own.grey'); assert.equal(A.wornLook().eyes, 'grey');
   A.wearLook('9.dark.auburn.own'); assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);
   A.wearLook('1.own.own.own'); A.wearLook(undefined); assert.deepEqual(A.wornLook(), A.DEFAULT_LOOK);

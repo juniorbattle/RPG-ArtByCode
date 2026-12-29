@@ -122,7 +122,7 @@ export async function startPlayArena(b: Boot, st0: GameState): Promise<void> {
   // the champion's master (journal Passe CH-PNJ, the operator's « PNJ en bordure + portraits »): the keeper or the passer-by the fighter stands for, at the edge of the lists in their town sheet,
   // their face and « Representing … » on the fighter's card and on the gate; the town's approved portraits, no image of ours
   let master: { who: string; title: string; face: string | null } | undefined;
-  if (challenge && masterOf(fid) && isV2(st)) { await preloadPortraits((await import('../characters/PlazaCast')).plazaFaces()); master = { who: fid, title: championTitle(fid), face: portraitUrl(fid) }; }
+  if (challenge && masterOf(fid) && isV2(st)) { await preloadPortraits({ ...(await import('../characters/PlazaCast')).plazaFaces(), player: (await import('../characters/HeroLookCast')).heroPortrait() }); master = { who: fid, title: championTitle(fid), face: portraitUrl(fid) }; }
   // the slot's day state (the afternoon's bout at midday, journal Passe AD1)
   const q = new URLSearchParams(arenaQuery(st));
   for (const k of ['fps', 'freeze', 'painters', 'hud', 'gpuprof', 'input', 'fx']) if (b.params.has(k)) q.set(k, b.params.get(k)!);

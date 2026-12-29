@@ -2683,6 +2683,27 @@ plus 38 sur 255, une petite ombre le matin aussi). Le correctif éteint à la ma
 **Pensée.** Un décor caché garde ses ombres : ce qu'on dessine dans un « vide » lit encore les textures de la scène. Et un défaut « quand le
 corps est retourné » se teste en déplaçant le corps sans le retourner.
 
+## Passe PR17 — Le choix de la silhouette en début de partie, partout dans le jeu, et le joueur sans genre en français ; la fiche attend l'opérateur (2026-12-29)
+
+Suite des Passes PR14 et PR16 : les deux feuilles de la seconde silhouette sont approuvées, aucune page ne les lisait. La tâche s'arrête à ce choix ; la coupe de cheveux est la suivante, pas commencée. Aucune image générée.
+
+**[OK] Le choix** (`src/ui/lookPage.ts`, S5 « Une étape avant les couleurs ») : après le nom, deux cartes côte à côte à la même échelle (la figure de ville et la garde de duel, sur une même ligne de pieds), flèches, Entrée, Échap, souris, manette,
+568 × 320 à 1920 × 1080, FR et EN. Le Ren d'aujourd'hui est présélectionné. **Il n'est proposé que si ses deux manifestes disent `runtimeUse: "production"`** (`silhouettes()`) : tant qu'ils disent « lab », la page est celle d'avant.
+
+**[OK] Le code d'allure en version 3** (`3.tan.steel.ivory.own.ren`) ; les versions 1 et 2 se lisent comme le Ren d'aujourd'hui ; hors de l'empreinte, lu par aucune règle.
+
+**[OK] Partout** : ville, places, portraits, équipement, duel, visage du HUD, entraînement, combat revu, plan du quai de l'ouverture ; seule la silhouette portée est chargée. Un défaut trouvé en chemin et corrigé : le défi d'un champion chargeait le portrait de la feuille du Ren
+d'aujourd'hui (`src/ui/playArena.ts`). DEV : `look=` sur la page d'arène seule.
+
+**[OK] Le français sans genre** (S6, révise AU-14) : 58 lignes de `fr-texts.ts` (la Passe PR7 en comptait 35), les avant / après sur la fiche. Les petits mots au-dessus des combattants (« Aveuglé », « Maudit »... dans `AutoHud.ts`), validés par l'opérateur, ne sont pas changés : une carte de la fiche.
+L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Ren ni d'empreinte.
+
+**[OK] Les preuves, avec les deux silhouettes** : `tests/second-silhouette.test.mjs` ; `look-proof`, `blade-proof`, `auto-arena-proof` (les sept rivaux), `training-flow`, `opening-flow` avec `SILHOUETTE=adventurer` (`tools/second-silhouette.mjs` sert ses manifestes comme en production au seul navigateur d'essai).
+
+**[?] La fiche** : https://claude.ai/artifact/RscunCZJvcmVCe8MowRF2k (`briefs/fiche-choix-silhouette.html`, collection `decisions`, vide à la création) : C1 la page, C2 les noms, V1 en ville, V2 en duel, P1 à P3 les phrases, P4 les petits mots, J1 « Mettre dans le jeu ? ». **Rien n'est en production et la branche n'est pas fusionnée** tant qu'elle n'est pas relue.
+
+**Pensée.** Un choix qui dépend d'une approbation se cache derrière le manifeste lui-même : la branche peut être complète et prouvée sans que le jeu change.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2746,7 +2767,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée et approuvée** (`hero-f-x2-v1`, Passes PR13 / PR14, dans `main`, lue par aucune page du jeu),
   ses deux fiches relues (quatre sur quatre, puis une sur une). **La course de Ren** redessinée et ses visages corrigés sont dans
   le jeu (`hero-x2-v5`, Passe PR15), à juger à son essai. Ensuite, chacune dans sa séance :
-  l'étape avant les couleurs (le choix de la silhouette, code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. **Sa feuille de duel est approuvée** (`hero-f-x3-combat`, Passe PR16, cinq sur cinq, dans
+  l'étape avant les couleurs et les phrases neutres sont construites (Passe PR17), **la fiche attend l'opérateur** (https://claude.ai/artifact/RscunCZJvcmVCe8MowRF2k), branche `claude/ren-choix-silhouette` à fusionner après elle ; puis l'essai de coupe borné. **Sa feuille de duel est approuvée** (`hero-f-x3-combat`, Passe PR16, cinq sur cinq, dans
   `main`, lue par aucune page du jeu) : ses deux feuilles sont prêtes pour cette étape. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).

@@ -3,7 +3,8 @@ import { bakedFaces, edgeFor, installSheets, shadeFor, type InstalledSheets, typ
 import { decodePng, sha256 } from '../characters/BakedDecode';
 import { namedFrames, type NamedFrame } from '../characters/FighterSkins';
 import { sheetSkin } from '../characters/FighterSkinCast';
-import { heroSheetLook } from '../characters/HeroLookCast';
+import { heroSheetLook, wornSilhouette } from '../characters/HeroLookCast';
+import type { Silhouette } from '../characters/appearance';
 import { sheetBlade, type BladesFile } from '../characters/HeroBlades';
 import bladesFile from '../../art-lab/characters/variants/blades.json';
 import { npcSheetId, npcSheetLook, type NpcLookSpec } from '../characters/NpcLook';
@@ -16,11 +17,14 @@ import { NPC_FIGHTERS } from '../narrative/npcFighters';
  *  fighter (none today). `cast=generated` keeps the generated fighters, for comparison. Since journal Passe PN1 the townsfolk who fight themselves (src/narrative/npcFighters.ts): a
  *  template (npc-m-x3-combat, npc-f-x3-combat) in the person's look and weapon (src/characters/NpcLook.ts), in production once the operator's art sheet approves it; DEV only,
  *  `cast=candidate` shows the candidate templates and looks (the art sheet's review). Since journal Passe PR12 Ren holds the weapon he wears (src/characters/HeroBlades.ts,
- *  art-lab/characters/variants/blades.json): drawn on the same frames after his colours, the approved sheet unchanged; the training sword is the sheet's own blade. */
-const png = import.meta.glob('../../art-lab/characters/exports/{hero,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const json = import.meta.glob('../../art-lab/characters/exports/{hero,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat.json', { import: 'default' }) as Record<string, () => Promise<unknown>>;
-const man = import.meta.glob('../../art-lab/characters/manifests/{hero,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat.manifest.json', { import: 'default' }) as Record<string, () => Promise<{ id: string; approved: boolean; runtimeUse: string }>>;
-const pack = import.meta.glob('../../art-lab/characters/provenance/{hero,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat/PROVENANCE.json', { import: 'default' }) as Record<string, () => Promise<{ files: Record<string, string> }>>;
+ *  art-lab/characters/variants/blades.json): drawn on the same frames after his colours, the approved sheet unchanged; the training sword is the sheet's own blade. Since journal Passe PR17
+ *  Ren's seat takes the duel sheet of the silhouette the game wears (HeroLookCast). */
+/** Ren's duel sheet by silhouette */
+const REN_DUEL: Readonly<Record<Silhouette, string>> = { ren: 'hero-x3-combat', adventurer: 'hero-f-x3-combat' };
+const png = import.meta.glob('../../art-lab/characters/exports/{hero,hero-f,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const json = import.meta.glob('../../art-lab/characters/exports/{hero,hero-f,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat.json', { import: 'default' }) as Record<string, () => Promise<unknown>>;
+const man = import.meta.glob('../../art-lab/characters/manifests/{hero,hero-f,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat.manifest.json', { import: 'default' }) as Record<string, () => Promise<{ id: string; approved: boolean; runtimeUse: string }>>;
+const pack = import.meta.glob('../../art-lab/characters/provenance/{hero,hero-f,marek,vessa,orla,cassius,ilse,rhosk,tobin,aldric,corra,ambrose,lucan,piers,kell,npc-m,npc-f}-x3-combat/PROVENANCE.json', { import: 'default' }) as Record<string, () => Promise<{ files: Record<string, string> }>>;
 
 const pick = <T>(t: Record<string, T>, id: string): T | null => { const k = Object.keys(t).find((p) => p.includes(`/${id}.`) || p.includes(`/${id}/`)); return k ? t[k] : null; };
 
@@ -56,9 +60,9 @@ async function skinOf(id: string, bytes: Uint8Array, meta: unknown, weapon: stri
   return { ...(blade ? { ownAxis: true } : {}), recolor: (frame, rgba) => { const n = at.get(frame); if (n === undefined) return rgba; const shown = skin ? skin(n, rgba) : rgba; return blade ? blade(n, shown) : shown; } };
 }
 
-/** frames of Ren's own combat sheet, for the page where his colours are chosen (src/ui/lookPage.ts, journal Passe PR7) */
-export async function heroDuelFrames(names: readonly string[]): Promise<{ id: string; fw: number; fh: number; frames: NamedFrame[] } | null> {
-  const id = 'hero-x3-combat', url = pick(png, id), p = pick(pack, id), j = pick(json, id);
+/** frames of a silhouette's combat sheet, for the pages where it and its colours are chosen (src/ui/lookPage.ts, journal Passes PR7 / PR17) */
+export async function heroDuelFrames(names: readonly string[], silhouette: Silhouette = wornSilhouette()): Promise<{ id: string; fw: number; fh: number; frames: NamedFrame[] } | null> {
+  const id = REN_DUEL[silhouette], url = pick(png, id), p = pick(pack, id), j = pick(json, id);
   if (!url || !p || !j) return null;
   const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer()), got = await sha256(bytes);
   if (got !== null && got !== (await p()).files[`art-lab/characters/exports/${id}.png`]) return null;
@@ -94,8 +98,8 @@ export async function npcFace(src: SheetSource): Promise<HTMLCanvasElement | nul
 export async function installCombatCast(set: ArenaSpriteSet, foe: string, params: URLSearchParams, weapon: string | null = null): Promise<InstalledSheets> {
   // a townsperson fights on a template in their look (NPC_FIGHTERS); DEV's `cast=candidate` the templates before the operator's approval
   const npc = NPC_FIGHTERS[foe], candidate = import.meta.env.DEV && params.get('cast') === 'candidate';
-  const ren = await source('ren', 'hero-x3-combat', { weapon, candidate }), rival = npc ? await source('marek', npcSheetId(npc.look.template), { look: npc.look, candidate }) : await source('marek', `${foe}-x3-combat`);
-  if (!ren) throw new Error('hero-x3-combat: no such sheet');
+  const id = REN_DUEL[wornSilhouette()], ren = await source('ren', id, { weapon, candidate }), rival = npc ? await source('marek', npcSheetId(npc.look.template), { look: npc.look, candidate }) : await source('marek', `${foe}-x3-combat`);
+  if (!ren) throw new Error(`${id}: no such sheet`);
   const time = params.get('time');
   const on = await installSheets(set, rival ? [ren, rival] : [ren], edgeFor(time), { pose: () => null, shade: shadeFor(time) });
   await bakedFaces(set, foe);

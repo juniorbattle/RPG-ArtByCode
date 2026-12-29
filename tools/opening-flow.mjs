@@ -20,6 +20,7 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { LOOK, SECOND, allowSecond, watchSheets } from './second-silhouette.mjs';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
@@ -65,6 +66,8 @@ const MONITOR = `(() => { window.__frames = []; window.__qframes = []; window.__
 const b = await puppeteer.launch({ executablePath: exe, headless: 'new', args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', '--hide-scrollbars', '--mute-audio', `--window-size=${W},${H}`], protocolTimeout: READY });
 try {
   const page = await b.newPage();
+  if (SECOND) await allowSecond(page);
+  const sheets = watchSheets(page);
   page.on('pageerror', (e) => { failed++; console.log('[pageerror]', e.message); });
   page.on('console', (m) => { if (/\[opening\]/.test(m.text())) console.log('[console]', m.text().slice(0, 200)); });
   if (mode === 'pad' || mode === 'quayskip') await page.evaluateOnNewDocument(FAKE_PAD); else await page.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => [] }));
@@ -215,7 +218,9 @@ try {
     analyseQuay(data.rows, data.texts, q0.total, label);
   };
 
-  const newGame = (extra = '') => `${BASE}?play=1&new=1&name=Ren&seed=1842&opening=1&tutorial=1${lang}${extra}`;
+  // (SILHOUETTE=adventurer, journal Passe PR17: the new game is Ren's second silhouette's)
+  const look = SECOND ? `&look=${LOOK}` : '';
+  const newGame = (extra = '') => `${BASE}?play=1&new=1&name=Ren&seed=1842&opening=1&tutorial=1${lang}${look}${extra}`;
   if (mode === 'play' || mode === 'skip' || mode === 'pad') {
     const t0 = Date.now();
     await page.goto(newGame(), { waitUntil: 'load', timeout: READY });
@@ -327,7 +332,7 @@ try {
 
   if (mode === 'old' || mode === 'replay') {
     // a new game made with the opening passed, so that the mark stands
-    await page.goto(`${BASE}?play=1&new=1&name=Ren&seed=1842&opening=1&tutorial=0${lang}`, { waitUntil: 'load', timeout: READY });
+    await page.goto(`${BASE}?play=1&new=1&name=Ren&seed=1842&opening=1&tutorial=0${lang}${look}`, { waitUntil: 'load', timeout: READY });
     await page.waitForFunction('window.__opening && window.__ready === true', { timeout: READY, polling: 100 });
     await sleep(1500);
     await nav(() => page.keyboard.press('Escape'));
@@ -395,6 +400,7 @@ try {
       ok((await hash()) === h0 && !(await page.$('.tu-band')), 'back on the game after the guide\'s replay: the same fingerprint, no tour');
     }
   }
+  ok(sheets.seen().length > 0 && sheets.wrong().length === 0, 'only the worn silhouette\'s sheets were fetched', sheets.seen().join(', '));
 } finally { await b.close(); }
 if (failed) { console.log(`${failed} failure(s)`); process.exit(1); }
 console.log('all checks passed');

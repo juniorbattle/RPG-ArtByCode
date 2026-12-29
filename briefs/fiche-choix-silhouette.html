@@ -1,0 +1,329 @@
+<title>La seconde silhouette de Ren, dans le jeu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.src code { font-family: var(--font-mono); font-size: 12px; }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.shots.one { grid-template-columns: 1fr; }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #000; display: block; width: 100%; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot figcaption { font-size: 13px; color: var(--muted); }
+.pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pairs li { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.pairs .b { color: var(--muted); }
+.pairs i { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-right: 8px; }
+.pairs .a i { color: var(--rec); }
+.shots.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+dialog { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .82); }
+dialog img { display: block; max-width: 96vw; max-height: 88vh; width: auto; height: auto; border-radius: 6px; }
+dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 29 décembre 2026</span>
+    <h1>La seconde silhouette de Ren, dans le jeu</h1>
+    <p class="lede">La seconde silhouette est branchée partout : un nouveau choix en début de partie, puis la ville, les places, les portraits et les duels. Les phrases françaises ne parlent plus du joueur au masculin. <b>Rien n’est encore dans ton jeu</b> : les captures viennent d’un navigateur d’essai. Une note est facultative.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 décidée</span>
+    <span class="status" id="save">Connexion à l'enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-moi « Fiche remplie » dans la conversation. Je note tes choix dans le journal du projet. Si tu demandes une retouche, je la fais et je te la remontre.</p>
+    <p>La mise dans le jeu ne se fait que si tu réponds « Oui, dans le jeu » à la dernière carte. La coupe de cheveux est la tâche d’après : elle n’est pas commencée.</p>
+    <p class="src">Sources : AGENTS.md « Customising Ren », journal Passes PR11, PR14, PR16 et PR17.</p>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-cap"></p></dialog>
+
+<script>
+// Remplacer entièrement : un groupe par famille de décisions, une entrée par décision.
+// fam : une variable de couleur (--astre, --voile, --ronce, --cendre). shots : captures publiées via `files` (facultatif).
+// Apostrophes : l’apostrophe typographique ’ (ou \') ; une ' droite dans une chaîne entre ' ' arrête tout le script.
+const GROUPS = [
+  { id: 'choix', title: 'Le choix en début de partie', sub: 'Après le nom, avant les couleurs.', fam: 'var(--astre)', items: [
+    { id: 'C1', tag: 'page', title: 'La page où l’on choisit la silhouette',
+      ctx: 'Flèches gauche et droite pour choisir, Entrée pour passer aux couleurs, Échap pour revenir. Souris et manette aussi. La page des couleurs montre ensuite la silhouette choisie. Le Ren d’aujourd’hui est sélectionné au départ.',
+      shots: [['img/choix-1280.jpg', 'La page du choix'], ['img/couleurs-1280.jpg', 'La page des couleurs, seconde silhouette choisie'], ['img/choix-568.jpg', 'La page du choix sur un petit écran (568 × 320)']],
+      rec: 'Les deux sont côte à côte, à la même échelle, pieds sur la même ligne : on voit qu’elle n’est pas plus grande (ta remarque sur la planche).',
+      opts: ['Bien ainsi', 'À retoucher (en note)'], recIdx: 0, src: 'journal Passe PR17, réponse S5' },
+    { id: 'C2', tag: 'noms', title: 'Le nom écrit sous chaque silhouette',
+      ctx: 'Aujourd’hui : « Silhouette 1 » et « Silhouette 2 ».',
+      rec: 'Des numéros ne disent ni homme ni femme, et resteront justes si les coiffures changent avec la coupe.',
+      opts: ['Silhouette 1 et 2', 'Cheveux courts et Queue basse', 'Pas de nom, les images seules'], recIdx: 0, src: 'journal Passe PR17, réponse S6' },
+  ]},
+  { id: 'jeu', title: 'Dans le jeu', sub: 'À gauche le Ren d’aujourd’hui, à droite la seconde silhouette, mêmes couleurs.', fam: 'var(--ronce)', items: [
+    { id: 'V1', tag: 'ville', title: 'En ville, sur les places et sur la page d’équipement', two: true,
+      ctx: 'Les mêmes moments, avec chacune des deux silhouettes.',
+      shots: [['img/quay-ren.jpg', 'Le quai : Ren'], ['img/quay-adventurer.jpg', 'Le quai : seconde silhouette'], ['img/square-ren.jpg', 'Les lices : Ren'], ['img/square-adventurer.jpg', 'Les lices : seconde silhouette'], ['img/gear-ren.jpg', 'Équipement : Ren'], ['img/gear-adventurer.jpg', 'Équipement : seconde silhouette']],
+      rec: 'Ce sont les images que tu as déjà approuvées (feuille de ville) ; seul leur branchement est nouveau.',
+      opts: ['Bien ainsi', 'À retoucher (en note)'], recIdx: 0, src: 'journal Passe PR14' },
+    { id: 'V2', tag: 'duel', title: 'En duel, avec son visage en haut et ses armes', two: true,
+      ctx: 'Les dix armes, l’entraînement, les défis, les vols et les combats revus passent par la même feuille. Vérifié image par image contre le dessin attendu.',
+      shots: [['img/duel-ren.jpg', 'Duel : Ren'], ['img/duel-adventurer.jpg', 'Duel : seconde silhouette'], ['img/arme-bout.jpg', 'Avec la lame de braise'], ['img/arme-challenge.jpg', 'Avec le fauchon maudit']],
+      rec: 'C’est la feuille de duel que tu as approuvée (cinq sur cinq).',
+      opts: ['Bien ainsi', 'À retoucher (en note)'], recIdx: 0, src: 'journal Passe PR16' },
+  ]},
+  { id: 'phrases', title: 'Les phrases sans « il »', sub: 'Pour toutes les parties, quelle que soit la silhouette. L’anglais ne change pas.', fam: 'var(--voile)', items: [
+    { id: 'P1', tag: '25', title: 'Ce que disent les personnages', ctx: 'Quand on s’adresse au joueur.', pairs: [["Circule, combattant.","Allez, circule."],["Encore un combattant.","Encore quelqu’un pour la poule."],["Encore un combattant pour la poule ?","Encore quelqu’un pour la poule ?"],["La poule est calme, champion.","La poule est calme."],["Le nouveau chouchou de la foule.","La nouvelle coqueluche de la foule."],["Je ne t’ai pas vu, d’accord ?","Moi, je n’ai rien vu, d’accord ?"],["Pour un habitué, 10 % de remise, comme toujours.","10 % de remise, comme toujours : ici, on soigne les habitudes."],["Mon meilleur client.","Personne ne revient aussi souvent que vous."],["Mon client préféré !","Te revoilà !"],["Citoyens de la Cité, votre champion : {name} !","Citoyens de la Cité, saluez {name} !"],["Vive le champion !","Bravo ! La couronne est à toi !"],["{name}, champion de la Cité !","La Cité salue {name} !"],["Je t’ai vu battre {foe} !","J’étais là quand tu as battu {foe} !"],["Gare à ta bourse, en voilà un.","Gare à ta bourse, regarde qui passe."],["La Porte de Fer s’ouvre pour un nouveau champion.","La Porte de Fer s’ouvre pour un nouveau nom."],["Jusqu’au bout, maintenant : je préfère avoir perdu contre le champion.","Jusqu’au bout, maintenant : je préfère avoir perdu contre la meilleure lame du tournoi."],["Asseyez-vous, champion, et écoutez la chanson de la finale de l’an dernier.","Asseyez-vous donc, et écoutez la chanson de la finale de l’an dernier."],["Un élève qui revient.","Vous revenez."],["Des perles de rivière, maître combattant.","Des perles de rivière, pour qui se bat si bien."],["Un champion a besoin de quelqu’un à la porte.","Pour viser le titre, il faudra quelqu’un à la porte."],["Si ce ne peut pas être le mien, que ce soit celui du combattant que j’aurai épaulé.","Si ce ne peut pas être le mien, que ce soit le tien : j’aurai été derrière toi."],["Chaque année, l’un de vous arrive avec une épée d’emprunt et la tête pleine de chansons.","Chaque année, il en arrive, avec une épée d’emprunt et la tête pleine de chansons."],["Un combattant pour la poule ?","Votre nom pour la poule ?"],["Pris la main sur {item}.","La main sur {item} !"],["Pris à forcer un volet en pleine nuit.","Un volet forcé en pleine nuit !"]],
+      rec: 'Phrases courtes, sans point médian.', opts: ['Bien ainsi', 'Bien, avec mes retouches (en note)'], recIdx: 0, src: 'journal Passe PR17, réponse S6' },
+    { id: 'P2', tag: '17', title: 'Les écrans, les nouvelles et les messages', ctx: '« La carte du vainqueur » garde son nom : c’est le nom d’une chose.', pairs: [["Le greffier Odo vous fait prévenir : un combattant de la poule pris à voler n’est averti qu’une fois.","Le greffier Odo vous fait prévenir : dans la poule, un vol surpris ne vaut qu’un seul avertissement."],["Le greffier Odo vous retire un point dans la poule : un combattant pris deux fois à voler le paie au classement.","Le greffier Odo vous retire un point dans la poule : un second vol surpris se paie au classement."],["{name|cap} a constaté qu’il lui manquait {item} et a signalé à la garde le combattant qui se tenait si près.","{name|cap} a constaté qu’il lui manquait {item} et a donné votre nom à la garde : vous vous teniez si près."],["Vous ne vous êtes pas encore entraîné : {corvin|cap} vous attend aux lices, et rien n’y est en jeu.","Vous n’avez pas encore fait de combat d’entraînement : {corvin|cap} vous attend aux lices, et rien n’y est en jeu."],["En ami de l’étal de {name} ({pct} %)","Au nom de l’amitié avec {name} ({pct} %)"],["Le Colisée se lève pour vous : champion de la Cité du Tournoi.","Le Colisée se lève pour vous : à vous la couronne de la Cité du Tournoi."],["Vous êtes le champion de la Cité du Tournoi.","Vous avez remporté le tournoi de la Cité."],["Les yeux de Dame Edda brillent :  Il voudrait qu’un brave le porte.","Les yeux de Dame Edda brillent :  Il voudrait que quelqu’un de brave le porte."],["Le sergent Hale envoie un coursier au greffier Odo : un combattant qui interdit à un autre le sable des lices rompt la paix du tournoi.","Le sergent Hale envoie un coursier au greffier Odo : barrer à quelqu’un le sable des lices rompt la paix du tournoi."],["{name|cap} vous compte parmi ses amis","{name|cap} a de l’amitié pour vous"],["La place tourne le dos à Cassius Dree ; demain, toute la Cité saura qui paie pour trancher les sangles d’un combattant.","La place tourne le dos à Cassius Dree ; demain, toute la Cité saura qui paie pour trancher les sangles des autres."],["Pris sur le fait","Vol surpris"],["Mara vous a pris en amitié : 10 % de remise sur ses prix tant que dure sa sympathie.","Mara s’est prise d’amitié pour vous : 10 % de remise sur ses prix tant que dure sa sympathie."],["un voleur pris dans les boutiques aujourd’hui","un vol surpris dans les boutiques aujourd’hui"],["Le sergent Hale double les rondes de nuit : un voleur a été pris au marché aujourd’hui.","Le sergent Hale double les rondes de nuit : un vol a été surpris au marché aujourd’hui."],["Dans les tavernes, on raconte qu’un combattant de la poule a été pris la main dans l’étal d’un marchand.","Dans les tavernes, on raconte qu’on a surpris quelqu’un de la poule, la main dans l’étal d’un marchand."],["Un combattant qui gagne dans la rue apprend avec un cinquième de remise.","Quand on gagne dans la rue, on apprend avec un cinquième de remise."]],
+      rec: 'Même règle.', opts: ['Bien ainsi', 'Bien, avec mes retouches (en note)'], recIdx: 0, src: 'journal Passe PR17, réponse S6' },
+    { id: 'P3', tag: '16', title: 'Le guide, les règles et l’équipement', ctx: 'Seule la partie modifiée de chaque texte est montrée.', pairs: [["Pris, vous êtes retenu par le marchand le jour, par {watch} du guet la nuit, par le passant dont c’était la poche : payez l’amende, jusqu’à {day} pièces le jour, {night} la nuit, ou battez-vous sur le sable : le jour, le marchand ou le passant n’est pas un combattant et envoie son champion, un combattant à son service et à ses couleurs ; la nuit, {watch} se bat lui-même. À {max} marques vous êtes recherché : le guet vous fouille chaque aube et aucun étal ne vous vend rien.","Si l’on vous surprend, le marchand vous retient le jour, {watch} du guet la nuit, le passant si c’était sa poche : payez l’amende, jusqu’à {day} pièces le jour, {night} la nuit, ou battez-vous sur le sable : le jour, le marchand ou le passant n’est pas un combattant et envoie son champion, un combattant à son service et à ses couleurs ; la nuit, {watch} se bat lui-même. À {max} marques, la garde vous recherche : le guet vous fouille chaque aube et aucun étal ne vous vend rien."],["réduit de moitié vos chances d’être empoisonné","réduit de moitié le risque d’empoisonnement"],["réduit de moitié vos chances d’être brûlé","réduit de moitié le risque de brûlure"],["réduit de moitié vos chances d’être aveuglé","réduit de moitié le risque d’aveuglement"],["réduit de moitié vos chances de saigner","réduit de moitié le risque de saignement"],["En ami de l’étal","Au nom de l’amitié"],["Parmi les marchandises d’un vendeur, [Space] marchande l’article sélectionné : sur votre nom, en ami de l’étal, ou pour deux articles à la fois.","Parmi les marchandises d’un vendeur, [Space] marchande l’article sélectionné : sur votre nom, au nom de l’amitié, ou pour deux articles à la fois."],["[Space] marchande l’article sélectionné : sur votre nom, en ami de l’étal, ou pour deux à la fois.","[Space] marchande l’article sélectionné : sur votre nom, au nom de l’amitié, ou pour deux à la fois."],["quand vous êtes touché et pas lui","quand votre santé est entamée et pas la sienne"],["tant que vous n’êtes pas déjà brisé","tant que votre jauge n’a pas rompu"],["tant que vous êtes sous un état, ralenti ou fraîchement désarmé","tant qu’un état ou un ralentissement pèse sur vous, ou juste après un désarmement"],["Inconnu","Anonymat"],["Remarqué","Premiers regards"],["Connu","Notoriété"],["Célèbre","Célébrité"],["{odo|cap} avance {advance} pièces dès le jour {advDay} à un finaliste, rendues sur la bourse de la finale.","{odo|cap} avance {advance} pièces dès le jour {advDay} si vous êtes en finale, rendues sur la bourse de la finale."]],
+      rec: 'Même règle. « Le risque de saignement » change aussi pour rester pareil aux trois autres lignes.', opts: ['Bien ainsi', 'Bien, avec mes retouches (en note)'], recIdx: 0, src: 'journal Passe PR17, réponse S6' },
+    { id: 'P4', tag: 'duel', labels: ['Aujourd’hui', 'Proposé'], title: 'Les petits mots au-dessus des combattants',
+      ctx: 'En duel, un mot s’affiche au-dessus de qui subit un état : « Aveuglé », « Maudit », « Paralysé », « Figé », « Désarmé », « Sapé ». Ils sont au masculin, pour le joueur comme pour Vessa, Orla ou Ilse. Je ne les ai pas changés : tu les avais validés.',
+      pairs: [['Aveuglé · Maudit · Paralysé', 'Aveuglement · Malédiction · Paralysie'], ['Figé · Désarmé · Sapé', 'Immobile · Désarmement · Sape']],
+      rec: 'Passer aux noms : c’est la même règle que pour les phrases, et c’est juste aussi pour les rivales.',
+      opts: ['Passer aux noms', 'Garder les mots actuels'], recIdx: 0, src: 'journal Passe PR17 ; les états néfastes (journal Passe GP4-2)' },
+  ]},
+  { id: 'fin', title: 'La mise dans le jeu', sub: 'Il me faut ton oui écrit.', fam: 'var(--cendre)', items: [
+    { id: 'J1', tag: 'jeu', title: 'Mettre la seconde silhouette dans le jeu ?',
+      ctx: 'Avec « Oui », ses deux feuilles passent en production : toute nouvelle partie propose le choix. Les parties déjà commencées gardent leur Ren. Aucune règle de jeu ne change.',
+      rec: 'Oui, si les cartes du dessus te vont : les preuves passent avec les deux silhouettes.',
+      opts: ['Oui, dans le jeu', 'Pas encore'], recIdx: 0, src: 'journal Passe PR17' },
+  ]},
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  if (it.shots) {
+    const grid = el('div', { class: 'shots' + (it.one ? ' one' : '') + (it.two ? ' two' : '') });
+    for (const [src, cap] of it.shots) {
+      grid.append(el('figure', { class: 'shot' },
+        el('button', { type: 'button', 'aria-label': 'Agrandir : ' + cap, onclick: () => zoom(src, cap) }, el('img', { src, alt: cap, loading: 'lazy' })),
+        el('figcaption', {}, cap)));
+    }
+    c.append(grid);
+  }
+  if (it.pairs) {
+    const ul = el('ul', { class: 'pairs' });
+    for (const [b, a] of it.pairs) ul.append(el('li', {}, el('span', { class: 'b' }, el('i', {}, (it.labels || ['Avant'])[0]), b), el('span', { class: 'a' }, el('i', {}, (it.labels || [0, 'Après'])[1]), a)));
+    c.append(ul);
+  }
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.tag });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur 'change' seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d'un document
+// en cours d'écriture : repris dans l'état, la boucle d'écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé (une note revenue vide après 48 écritures)
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l\'enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d\'arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+const dlg = document.getElementById('zoom');
+function zoom(src, cap) { document.getElementById('zoom-img').src = src; document.getElementById('zoom-img').alt = cap; document.getElementById('zoom-cap').textContent = cap; dlg.showModal(); }
+dlg.addEventListener('click', () => dlg.close());
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d'écriture, ou modifié ici il y a moins de 5 s, garde son état local : l'écho du serveur l'écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l\'enregistrement perdue : recharge la page.'));
+})();
+</script>

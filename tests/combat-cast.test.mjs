@@ -110,7 +110,7 @@ test('the seven rivals, the generic fighters and Ren in production: approved one
   const src = read('src/arena/CombatCast.ts').toString('utf8');
   assert.equal(RIVALS.length, 7, 'every rival of the casting has its sheet');
   // (and since journal Passe PN1 the townsfolk's two templates, GA-M and GA-F « Production » on the art sheet of chantier 1)
-  for (const glob of src.match(/\{[a-z]+,[a-z,-]+\}-x3-combat/g)) assert.deepEqual(glob.slice(1, glob.indexOf('}')).split(',').sort(), ['hero', ...RIVALS, ...PROD_GEN, ...NPC_TEMPLATES].sort(), glob);
+  for (const glob of src.match(/\{[a-z]+,[a-z,-]+\}-x3-combat/g)) assert.deepEqual(glob.slice(1, glob.indexOf('}')).split(',').sort(), ['hero', 'hero-f', ...RIVALS, ...PROD_GEN, ...NPC_TEMPLATES].sort(), glob);
   // the oracle's profiles are the game's (src/narrative/generics.ts), and their faces are the portraits' (src/characters/PlazaCast.ts)
   const { GENERICS } = await load('/src/narrative/generics.ts');
   assert.deepEqual(Object.fromEntries(Object.entries(GENERICS).map(([k, g]) => [k, g.profile])), GENERIC);

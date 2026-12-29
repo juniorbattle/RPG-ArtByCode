@@ -217,7 +217,7 @@ test('only a duel on the combat sheets draws it: one door, the sheet\'s approval
   assert.deepEqual(src.filter(([, s]) => /blades\.json'/.test(s)).map(([f]) => f), ['arena/CombatCast.ts']);
   const cast = src.find(([f]) => f === 'arena/CombatCast.ts')[1];
   assert.match(cast, /sheetBlade\([^\n]*candidate && import\.meta\.env\.DEV \? 'candidate' : 'approved'\)/, 'a candidate on the DEV server only');
-  assert.match(cast, /source\('ren', 'hero-x3-combat', \{ weapon, candidate \}\)/); assert.equal(cast.match(/\bweapon, candidate\b/g).length, 1, 'the rival\'s seat is given no weapon of Ren\'s');
+  assert.match(cast, /const REN_DUEL: Readonly<Record<Silhouette, string>> = \{ ren: 'hero-x3-combat', adventurer: 'hero-f-x3-combat' \};/); assert.match(cast, /source\('ren', id, \{ weapon, candidate \}\)/, 'whichever sheet is worn, the weapon is drawn on it'); assert.equal(cast.match(/\bweapon, candidate\b/g).length, 1, 'the rival\'s seat is given no weapon of Ren\'s');
   assert.match(src.find(([f]) => f === 'arena/ArenaApp.ts')[1], /if \(v2Rules\(this\.rules\) && [^\n]*installCombatCast\([^\n]*this\.auto \? wornWeapon\(this\.auto\.fighters\.ren\) : null\)/);
   // the page where his colours are chosen keeps the sheet's own blade (nothing is worn yet)
   assert.ok(!/HeroBlades|wornWeapon/.test(src.find(([f]) => f === 'ui/lookPage.ts')[1]));

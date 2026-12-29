@@ -5,11 +5,13 @@
 // game (v2=0) without a sheet. The game's state is never changed by it (the same fingerprint before and after).
 //   node tools/blade-proof.mjs <outDir> [kind,kind...]   (a DEV server; BASE_URL, CHROME_PATH as tools/play-flow.mjs; Chrome muted; three browsers side by side)
 //   While art-lab/characters/variants/blades.json waits for the operator, the file is served to the page as approved: the page then shows what an approval would.
+//   SILHOUETTE=adventurer (journal Passe PR17): the games are Ren's second silhouette's, her duel sheet, her colour maps and her lines (tools/second-silhouette.mjs).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createServer } from 'vite';
+import { LOOK, SECOND, allowSecond, watchSheets } from './second-silhouette.mjs';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
@@ -24,10 +26,12 @@ const mod = (p) => server.ssrLoadModule(p);
 const G = await mod('/src/simulation/index.ts'), HB = await mod('/src/characters/HeroBlades.ts'), HL = await mod('/src/characters/HeroLook.ts'), AP = await mod('/src/characters/appearance.ts');
 const ENG = await mod('/src/events/engine.ts'), { V2_EVENTS } = await mod('/src/events/v2catalog.ts'), { computePulse } = await mod('/src/tournament/pulse.ts');
 const { namedFrames } = await mod('/src/characters/FighterSkins.ts'), { decodePng } = await mod('/src/characters/BakedDecode.ts');
-const read = (p) => fs.readFileSync(path.join(ROOT, p)), ID = 'hero-x3-combat';
+const read = (p) => fs.readFileSync(path.join(ROOT, p)), ID = SECOND ? 'hero-f-x3-combat' : 'hero-x3-combat';
 const FILE = JSON.parse(read('art-lab/characters/variants/blades.json')), HERO = JSON.parse(read('art-lab/characters/variants/hero.json'));
 const { fw, fh, frames } = namedFrames(await decodePng(new Uint8Array(read(`art-lab/characters/exports/${ID}.png`))), JSON.parse(read(`art-lab/characters/exports/${ID}.json`)), true);
-const look = HL.sheetLook(HERO, ID, frames, fw, fh, 'approved', AP.rampsOf(AP.DEFAULT_LOOK));
+const HERS = JSON.parse(read('art-lab/characters/variants/hero-f.json'));
+const DYES = SECOND ? { ...HERO, approved: HERS.approved, approval: HERS.approval, sheets: HERS.sheets } : HERO;
+const look = HL.sheetLook(DYES, ID, frames, fw, fh, 'approved', AP.rampsOf(AP.DEFAULT_LOOK));
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
 /** the rows the arena keeps of a frame (it drops the top 33), as its texture holds them */
 const expected = (weapon) => { const draw = weapon === 'training-sword' ? null : HB.sheetBlade(FILE, ID, weapon, frames, fw, fh, 'candidate'); return Object.fromEntries(frames.map((f, n) => { const c = look(n, f.rgba); return [f.name, sha((draw ? draw(n, c) : c).slice(33 * fw * 4))]; })); };
@@ -39,6 +43,7 @@ function build(weapon, script, from) {
   const go = (a, rng) => { const r = G.advance(s, a, rng); if (!r.ok) throw new Error(`${a.type}: ${r.reason}`); s = r.state; };
   const wear = (w) => { if (w === 'training-sword') return; s.v2.gear.bag.push(w); go({ type: 'equip', item: w }); };
   wear(weapon); script(go, () => s, wear);
+  if (SECOND) s.v2.$look = LOOK;
   return s;
 }
 const wait = (go, n) => { for (let i = 0; i < n; i++) go({ type: 'wait' }); };
@@ -65,6 +70,8 @@ const run = async () => {
       if (KINDS[k].classic) { const p = await b.newPage(), asked = []; p.on('request', (r) => asked.push(r.url())); await p.goto(`${BASE}?scene=arena&v2=0&vis=0&weapon=ember-sword`, { waitUntil: 'load' }); await p.waitForFunction('window.__ready === true || window.__error', { timeout: 200000 }); check(await p.evaluate(() => !window.__error && !window.__arena.sheets) && !asked.some((u) => /CombatCast|HeroBlades|blades\.json/.test(u)), `${k}: today's game loads neither a combat sheet nor the blades`); await p.close(); continue; }
       const { weapon, q, script, from } = KINDS[k], s = build(weapon, script, from), want = expected(weapon), page = await b.newPage(), errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
+      const sheets = watchSheets(page);
+      if (SECOND) { if (!FILE.approved) throw new Error('blades.json waits for the operator: the two proofs cannot both serve the page'); await allowSecond(page); }
       if (!FILE.approved) { await page.setRequestInterception(true); page.on('request', async (r) => { if (!/variants\/blades\.json/.test(r.url())) return void r.continue(); const t = await (await fetch(r.url())).text(); r.respond({ status: 200, contentType: 'text/javascript', body: t.replace('export const approved = false', 'export const approved = true').replace('export const approval = null', 'export const approval = {"by":"proof","date":"proof"}') }); }); }
       await page.goto(`${BASE}?vis=0`, { waitUntil: 'domcontentloaded' });
       await page.evaluate((t) => localStorage.setItem('cite-du-tournoi.save', t), G.serialize(s));
@@ -78,11 +85,13 @@ const run = async () => {
         return { ...out, sheets: A.sheets.info.sheets.map((x) => x.id), foe: A.foe, hash: window.__game?.hash?.() ?? null };
       });
       const wrong = got ? Object.keys(want).filter((n) => got.ren[n] !== want[n]) : ['no sheet'];
+      if (SECOND) check(!!got?.sheets.includes(ID), `${k}: the duel wears her sheet (${got?.sheets.join(', ')})`);
       check(wrong.length === 0, `${k}: ${weapon} in Ren's hand on his ${Object.keys(want).length} frames${wrong.length ? ` - ${wrong.length} differ (${wrong.slice(0, 4).join(', ')})` : ''} (against ${got?.foe})`);
       if (weapon !== 'training-sword') { const bare = expected('training-sword'), same = Object.keys(bare).filter((n) => got?.ren[n] === bare[n]); check(same.length === 0, `${k}: no frame still holds the training sword (${same.length})`); }
       if (got) { const h = JSON.stringify(got.marek); check((rival[got.foe] ??= h) === h, `${k}: ${got.foe}'s ${Object.keys(got.marek).length} frames are theirs whatever Ren wears`); }
       if (got?.hash) check(got.hash === G.hash(s), `${k}: the game's fingerprint is the one before (${got.hash})`);
       check(errors.length === 0, `${k}: no page error (${errors.join('; ')})`);
+      check(sheets.seen().length > 0 && sheets.wrong().length === 0, `${k}: only the worn silhouette's sheets are fetched (${sheets.seen().join(', ')})`);
       await new Promise((r) => setTimeout(r, 1200)); // the loading screen's fade
       await page.evaluate(() => { const a = window.__arena; document.querySelectorAll('.pm-overlay').forEach((o) => { o.style.visibility = 'hidden'; }); a.renderOnce(); });
       await page.screenshot({ path: path.join(outDir, `${k}-${weapon}.png`) });

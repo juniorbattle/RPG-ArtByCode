@@ -69,6 +69,8 @@ function exploreInputs(look: TimeOfDay): void {
 async function startArena(): Promise<void> {
     try {
     const { ArenaApp } = await import('./arena/ArenaApp');
+    // DEV only: the arena's own page wears `look=`, the code of Ren's silhouette and colours (a game's pages wear the game's, src/ui/play.ts)
+    if (import.meta.env.DEV && params.has('look')) (await import('./characters/appearance')).wearLook(params.get('look'));
     const app = new ArenaApp({ canvas, params, onProgress: progressOn(label, bar) });
     (window as any).__arena = app;
     await app.init();
