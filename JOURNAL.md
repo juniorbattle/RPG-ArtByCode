@@ -2790,6 +2790,20 @@ surtout si prend aussi en compte qu'il peut avoir plusieurs combattants comme pr
 
 **Pensée** : rejouer chaque exemple avant de l'écrire. Une situation dessinée à la main semble équilibrée et ne l'est pas.
 
+## Passe TM5 — Sa fiche relue cinq sur cinq ; ses propres initiatives et le changement de combattant précisés (2026-12-29)
+
+**L'opérateur**, mot pour mot : « Ok cela semble semble interessant mais je pense que nous devons encore optimiser certains aspects par exemple ... le temps s'arrete (avec ligne de temps)
+pour faire un choix lors de l'action adversaire mais concernant nos propres initiatives que se passe t-il ? sinon oui une maquette duel et multi combattant mais plutot des switch entre
+combattant d'equipe ( du moins pour lequipe du protagoniste ) un peu comme un dbfighterz ou naruto storm ... j'ai rempli la fiche mais validons definitivmement ».
+
+- [OK] **Sa fiche**, sans note : T1 « Oui, avec la ligne de temps (décision A3 : change le § 6.1 du contrat) », T2 « Par le calcul, sans réflexe », T3 « Presque aucun hasard, le
+  critique se mérite », T4 « Un au front, avec relais et appel », T5 « Un duel et un 3 contre 3 ». Le contrat n'est pas touché : il demande de valider définitivement d'abord.
+- [OK] **Précisé** (`briefs/combat-tactique.md` §§ 2 bis et 3) : trois arrêts du temps (à toi, il annonce, il réagit) ; changer d'avis quand il réagit, 1 PA ; attendre ne rapporte
+  rien ; un bouton par équipier, trois effets (entrer en frappant, entrer en garde, prendre la place).
+- [OK] **Au petit modèle** : attendre pour contrer 0 % ; entrer en frappant ramène le 3 contre 3 de 54 à 43-50 choix.
+- [KO] Changer d'avis gratuitement : 3,7 fois par duel, presque toujours le même geste. À 1 PA, 1,1 fois.
+- [?] Le 3 contre 3 redevient long (62 choix) quand on le rend difficile : à régler sur la maquette par la vie des adversaires.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2798,8 +2812,8 @@ surtout si prend aussi en compte qu'il peut avoir plusieurs combattants comme pr
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM4) : proposition `briefs/combat-tactique.md`, sa fiche T1 à T5 attend l'opérateur (https://claude.ai/artifact/47GBWPv3tchVVNf4fFsgGL).
-  Ensuite la maquette dans sa propre séance, puis le § 6.1 du contrat sur sa décision A3 écrite.
+- **Le système de combat** (Passes TM1 à TM5) : fiche relue 5 / 5 ; il reste sa validation des initiatives et du changement de combattant (`briefs/combat-tactique.md`
+  §§ 2 bis et 3). Ensuite la maquette (duel et 3 contre 3) dans sa propre séance, et le § 6.1 du contrat amendé sur T1.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après

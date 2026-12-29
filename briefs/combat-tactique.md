@@ -1,6 +1,7 @@
 # Le combat tactique, du duel à l'équipe (proposition, Passe TM4, 2026-12-29)
 
-**Statut : proposition. Rien n'est décidé, rien n'est construit.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
+**Statut : fiche relue cinq sur cinq à la recommandation (Passe TM5) ; l'opérateur demande de préciser ses propres initiatives et le changement de combattant avant de
+valider définitivement (§§ 2 bis et 3). Rien n'est construit.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
 Le combat du jeu reste celui de `briefs/combat-atb-pa.md`. Le § 6.1 du contrat projet ne change que sur la décision A3 écrite de l'opérateur (carte T1).
 
 ## 1. Ce que l'opérateur demande
@@ -26,9 +27,27 @@ Question unique : « qu'est-ce que j'ai le temps de faire avant que ce coup tomb
 9. **Peu de hasard** : le critique devient la récompense d'un coup sur un adversaire ouvert ; la forme du jour et le nombre de coups au hasard partent.
 10. **Le repérage change l'annonce** : rien vu, un gros coup et son instant ; une observation, son nom et la réponse possible ; deux, ses dégâts et la suite habituelle.
 
+## 2 bis. Tes propres initiatives (Passe TM5, à valider)
+Question de l'opérateur : « le temps s'arrete (avec ligne de temps) pour faire un choix lors de l'action adversaire mais concernant nos propres initiatives que se passe t-il ? »
+Le temps s'arrête à trois moments, jamais ailleurs ; entre deux arrêts, l'action se joue à l'écran.
+1. **À toi** : le combattant est libre, que l'adversaire prépare un coup ou non. L'aperçu montre où l'action tombera, ses dégâts, son prix. Pas de limite de temps.
+2. **Il annonce** : un nouveau coup tomberait avant le sien. Continuer, ou renoncer pour se défendre.
+3. **Il réagit** : l'adversaire voit venir le coup et se protège. Continuer, ou **changer** (retenir son coup, prendre une autre action) : 1 PA et le temps déjà passé.
+- L'adversaire lit les coups du joueur comme le joueur lit les siens, selon son style.
+- **Attendre** est possible (jusqu'à la prochaine annonce) et ne rapporte rien : seuls les coups qui touchent donnent des PA.
+- Quand un coup touche, la main revient aussitôt : une autre action, ou un équipier (§ 3).
+
 ## 3. L'équipe
+Demande de l'opérateur (Passe TM5) : « plutot des switch entre combattant d'equipe ( du moins pour lequipe du protagoniste ) un peu comme un dbfighterz ou naruto storm ».
+Le changement est le geste central de l'équipe : un bouton par équipier, trois effets selon le moment, puis la même courte attente avant de rechanger.
+- **Après un coup qui touche** : l'équipier entre en frappant, son premier coup part plus vite (60 % de sa préparation au modèle).
+- **Sur un coup annoncé** : il entre en garde et le reçoit à la place du combattant au front.
+- **Sinon** : il prend simplement la place, l'autre va souffler en réserve.
+Un combattant K.O. est remplacé d'office ; le combat est perdu quand les trois sont à terre. Les adversaires ne changent pas : ils agissent tous, trois au plus.
+Mis de côté pour après la maquette : un ultime enchaîné à plusieurs.
+
 1. **Un combattant au front**, deux en réserve ; les adversaires agissent tous, trois au plus.
-2. **Relais** : l'arrivant reçoit le coup annoncé à sa manière ; une courte attente entre deux relais.
+2. **Relais** : les trois effets ci-dessus.
 3. **Appel** : un allié en réserve lance une compétence, avec ses propres PA, pendant que le front continue.
 4. **Réserve** : on y regagne des PA et on y vide sa jauge.
 5. **Cible** choisie à chaque action. Deux gros coups adverses ne tombent jamais au même instant.
@@ -50,6 +69,10 @@ Modèle à part, hors du dépôt : trois types de rivaux, six actions, nombres i
 - Équipe, joueur qui réfléchit (80 combats par ligne) : 3 contre 3, relais et appel 100 %, relais seul 96 %, appel seul 94 %, aucun 49 % ; 2 contre 2,
   89 / 50 / 80 / 43 %. Le 3 contre 3 demande 54 choix et 103 s de ligne : plus de 5 minutes, à raccourcir.
 
+- Passe TM5 : attendre toujours l'adversaire pour contrer, 0 % ; changer d'avis quand il se garde, gratuit : 3,7 fois par duel (surtout « je retiens mon coup », le
+  même geste répété) ; à 1 PA : 1,1 fois. Entrer en frappant ramène le 3 contre 3 de 54 à 43-50 choix et de 103 à 82-91 s (48 combats), toujours gagné : trop facile à
+  ces nombres. Avec des adversaires bien plus forts (75 % de victoires, 16 combats), il remonte à 62 choix : la durée se règle par la vie des adversaires.
+
 Pièges trouvés : une garde gratuite avec une parade facile faisait gagner « frapper, garder » à 100 % (d'où la garde payante qui remplit la jauge). Défauts qui
 restent : l'attaque et l'élan font 50 à 60 % des choix ; les adversaires n'y combinent pas leurs coups ; ni les 46 compétences, ni les états, ni
 les statistiques du jeu n'y sont ; « trois alliés qui jouent en même temps » n'a pas été mesuré.
@@ -61,5 +84,7 @@ les statistiques du jeu n'y sont ; « trois alliés qui jouent en même temps »
   (il en tient exactement deux).
 - **La phase d'équipe reste après la première version** (AU-05). Seule la maquette l'essaie plus tôt, pour vérifier que les règles tiennent.
 
-## 6. À trancher (la fiche)
-T1 le temps (décision A3, § 6.1) ; T2 la parade sans réflexe ; T3 le hasard ; T4 un au front, relais et appel ; T5 ce que contient la maquette.
+## 6. Ses réponses (Passe TM5, sans note)
+T1 « Oui, avec la ligne de temps (décision A3 : change le § 6.1 du contrat) » ; T2 « Par le calcul, sans réflexe » ; T3 « Presque aucun hasard, le critique se mérite » ;
+T4 « Un au front, avec relais et appel » ; T5 « Un duel et un 3 contre 3 ». Il ajoute : « j'ai rempli la fiche mais validons definitivmement » : le contrat n'est amendé et la
+maquette lancée qu'après sa validation des §§ 2 bis et 3.
