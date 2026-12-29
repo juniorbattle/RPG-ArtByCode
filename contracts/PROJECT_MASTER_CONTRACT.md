@@ -62,6 +62,13 @@ amendements précédents gardent le texte de leur jour.
 Amendement du 2026-12-22 (journal, Passe CC26 ; décision A3 de l'opérateur, carte RB-1 de la fiche https://claude.ai/artifact/CZZthbnGXn3weUR3Ga1sY5, mot
 pour mot : « Je confirme le retrait, et les cinq phrases changent comme écrit (décision A3) ») : dans les activités urbaines, « entraînement, équipement, soin, objet rare » devient « entraînement, équipement, objet
 rare ». Le reste du texte est inchangé.
+Amendement du 2026-12-29 (journal, Passe TM6 ; décision A3 de l'opérateur, carte T1 « Le combat s’arrête à chacun de tes choix, et rien ne part sans toi » de la fiche
+https://claude.ai/artifact/47GBWPv3tchVVNf4fFsgGL, choix « Oui, avec la ligne de temps (décision A3 : change le § 6.1 du contrat) », puis sa validation, mot pour mot :
+« Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin ») : au § 6.1, « le temps ne s'arrête pas » devient « le temps s'arrête à chaque choix du
+joueur, et rien ne part sans lui » ; « l'attaque simple est la seule action qui part seule : chaque coup qui touche rapporte un point d'action » devient « chaque coup de
+l'attaque simple qui touche rapporte un point d'action » ; la spécification citée devient « briefs/combat-tactique.md, à l'essai ; le combat du jeu : briefs/combat-atb-pa.md ».
+Le combat du jeu suit encore l'ancien texte : écart consigné au journal jusqu'à l'essai de la maquette. Ce que ses choix T2 et T3 changent d'autre dans ce paragraphe (la parade,
+le critique) lui sera proposé mot pour mot après l'essai. Le reste du texte est inchangé.
 -->
 Cité du Tournoi — PROJECT MASTER CONTRACT
 
@@ -292,7 +299,7 @@ Ils peuvent s’entraîner, acheter, se soigner, espionner, négocier, résoudre
 
 6.1 Forme générale
 
-Le combat est un « tour par tour dynamique » dont le format de départ est 1 contre 1, avec les mêmes règles pour tous les combattants : le temps ne s'arrête pas ; chaque combattant choisit une action et la charge sur une ligne de temps, puis elle part, en un coup ou en enchaînement, la Vivacité réglant la charge ; l'attaque simple est la seule action qui part seule : chaque coup qui touche rapporte un point d'action, et le nombre de coups et le critique viennent des statistiques ; les compétences se paient en points d'action, à l'exécution, et se lancent à la main ; la garde, la parade et l'esquive sont des réactions du joueur, payées en points d'action ; certaines compétences créent une faille, un court instant où l'adversaire ne garde ni n'esquive, d'autres en profitent ; les rivaux sont joués par l'ordinateur selon leur style ; les écarts de force viennent des statistiques, de l'équipement, de l'entraînement et de la course des rivaux (spécification : briefs/combat-atb-pa.md).
+Le combat est un « tour par tour dynamique » dont le format de départ est 1 contre 1, avec les mêmes règles pour tous les combattants : le temps s'arrête à chaque choix du joueur, et rien ne part sans lui ; chaque combattant choisit une action et la charge sur une ligne de temps, puis elle part, en un coup ou en enchaînement, la Vivacité réglant la charge ; chaque coup de l'attaque simple qui touche rapporte un point d'action, et le nombre de coups et le critique viennent des statistiques ; les compétences se paient en points d'action, à l'exécution, et se lancent à la main ; la garde, la parade et l'esquive sont des réactions du joueur, payées en points d'action ; certaines compétences créent une faille, un court instant où l'adversaire ne garde ni n'esquive, d'autres en profitent ; les rivaux sont joués par l'ordinateur selon leur style ; les écarts de force viennent des statistiques, de l'équipement, de l'entraînement et de la course des rivaux (spécification : briefs/combat-tactique.md, à l'essai ; le combat du jeu : briefs/combat-atb-pa.md).
 
 La première priorité de production est de rendre le duel lisible, tactique, rapide à comprendre, suffisamment profond pour valoriser la préparation et spectaculaire sans perdre la lecture des décisions.
 

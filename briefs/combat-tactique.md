@@ -1,8 +1,8 @@
 # Le combat tactique, du duel à l'équipe (proposition, Passe TM4, 2026-12-29)
 
-**Statut : fiche relue cinq sur cinq à la recommandation (Passe TM5) ; l'opérateur demande de préciser ses propres initiatives et le changement de combattant avant de
-valider définitivement (§§ 2 bis et 3). Rien n'est construit.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
-Le combat du jeu reste celui de `briefs/combat-atb-pa.md`. Le § 6.1 du contrat projet ne change que sur la décision A3 écrite de l'opérateur (carte T1).
+**Statut : validé pour l'essai par l'opérateur (Passe TM6, « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin »). À construire d'abord en
+maquette, à part du jeu ; les règles s'adaptent après son essai.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
+Le combat du jeu reste celui de `briefs/combat-atb-pa.md`. Le § 6.1 du contrat projet est amendé sur l'arrêt du temps (carte T1, décision A3, Passe TM6).
 
 ## 1. Ce que l'opérateur demande
 - « je veux un jeu qui s'oriente strategie et bon choix avant tout » ; sa crainte : des combats « trop rapide et fouilli a comprendre entre les
@@ -27,7 +27,7 @@ Question unique : « qu'est-ce que j'ai le temps de faire avant que ce coup tomb
 9. **Peu de hasard** : le critique devient la récompense d'un coup sur un adversaire ouvert ; la forme du jour et le nombre de coups au hasard partent.
 10. **Le repérage change l'annonce** : rien vu, un gros coup et son instant ; une observation, son nom et la réponse possible ; deux, ses dégâts et la suite habituelle.
 
-## 2 bis. Tes propres initiatives (Passe TM5, à valider)
+## 2 bis. Tes propres initiatives (Passe TM5, validé pour l'essai)
 Question de l'opérateur : « le temps s'arrete (avec ligne de temps) pour faire un choix lors de l'action adversaire mais concernant nos propres initiatives que se passe t-il ? »
 Le temps s'arrête à trois moments, jamais ailleurs ; entre deux arrêts, l'action se joue à l'écran.
 1. **À toi** : le combattant est libre, que l'adversaire prépare un coup ou non. L'aperçu montre où l'action tombera, ses dégâts, son prix. Pas de limite de temps.
@@ -54,7 +54,7 @@ Mis de côté pour après la maquette : un ultime enchaîné à plusieurs.
 6. **Les recrues sont des réponses** : qui garde, qui brise, qui va vite. La progression reste celle du contrat : 1 contre 1, puis de petits formats, puis 3 contre 3.
 
 ## 4. Ce que dit le petit modèle
-Modèle à part, hors du dépôt : trois types de rivaux, six actions, nombres inventés, joueurs simulés. Il compare des règles, il ne règle pas le jeu.
+Modèle à part (`tools/combat-tactique/`) : trois types de rivaux, six actions, nombres inventés, joueurs simulés. Il compare des règles, il ne règle pas le jeu.
 
 | Duel difficile (200 par type de rival) | bretteur | brute | mur |
 |---|---|---|---|
@@ -86,5 +86,5 @@ les statistiques du jeu n'y sont ; « trois alliés qui jouent en même temps »
 
 ## 6. Ses réponses (Passe TM5, sans note)
 T1 « Oui, avec la ligne de temps (décision A3 : change le § 6.1 du contrat) » ; T2 « Par le calcul, sans réflexe » ; T3 « Presque aucun hasard, le critique se mérite » ;
-T4 « Un au front, avec relais et appel » ; T5 « Un duel et un 3 contre 3 ». Il ajoute : « j'ai rempli la fiche mais validons definitivmement » : le contrat n'est amendé et la
-maquette lancée qu'après sa validation des §§ 2 bis et 3.
+T4 « Un au front, avec relais et appel » ; T5 « Un duel et un 3 contre 3 ». Il ajoute : « j'ai rempli la fiche mais validons definitivmement ».
+Puis, sur les §§ 2 bis et 3 : « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin » (Passe TM6).

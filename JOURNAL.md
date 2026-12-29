@@ -2804,6 +2804,16 @@ combattant d'equipe ( du moins pour lequipe du protagoniste ) un peu comme un db
 - [KO] Changer d'avis gratuitement : 3,7 fois par duel, presque toujours le même geste. À 1 PA, 1,1 fois.
 - [?] Le 3 contre 3 redevient long (62 choix) quand on le rend difficile : à régler sur la maquette par la vie des adversaires.
 
+## Passe TM6 — L'opérateur valide l'essai du combat tactique ; le § 6.1 amendé sur l'arrêt du temps (2026-12-29)
+
+**L'opérateur**, mot pour mot, sur les règles de la Passe TM5 : « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin ».
+
+- [OK] **Décision A3 consignée** : T1 « Oui, avec la ligne de temps (décision A3 : change le § 6.1 du contrat) ». Le § 6.1 ne change que sur l'arrêt du temps et l'attaque qui ne part plus
+  seule ; la parade et le critique (T2, T3) lui seront proposés mot pour mot après l'essai.
+- [OK] Le petit modèle entre au dépôt, `tools/combat-tactique/`, pour refaire les chiffres de `briefs/combat-tactique.md`.
+- [?] **Écart consigné** : le combat du jeu suit toujours l'ancien texte (le temps court, l'attaque simple part seule), jusqu'à l'essai de la maquette.
+- **Suite** : la maquette (un duel, un 3 contre 3 avec le changement de combattant), à part du jeu, dans sa propre séance.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2812,8 +2822,8 @@ combattant d'equipe ( du moins pour lequipe du protagoniste ) un peu comme un db
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM5) : fiche relue 5 / 5 ; il reste sa validation des initiatives et du changement de combattant (`briefs/combat-tactique.md`
-  §§ 2 bis et 3). Ensuite la maquette (duel et 3 contre 3) dans sa propre séance, et le § 6.1 du contrat amendé sur T1.
+- **Le système de combat** (Passes TM1 à TM6) : validé pour l'essai (`briefs/combat-tactique.md`). La maquette (duel et 3 contre 3) se construit dans sa propre séance ;
+  ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
