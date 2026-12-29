@@ -1,0 +1,301 @@
+{
+ "id": "hero-f-x3-combat",
+ "cell": [
+  192,
+  288,
+  270,
+  96
+ ],
+ "k": 3,
+ "frames": 39,
+ "tags": "idle-side:0-1 ready-side:2-3 strike-side:4-6 heavy-side:7-10 skillOff-side:11-14 skillDef-side:15-17 skillSup-side:18-20 block-side:21-22 dodge-side:23-24 hit-side:25-26 recover-side:27-28 ko-side:29-31 victory-side:32-33 charge-side:34-35 chargeHi-side:36-37 chargeGuard-side:38-38",
+ "sheet": [
+  1152,
+  2016
+ ],
+ "colours": 64,
+ "palette": "art-lab/characters/exports/hero-x2-v4.png",
+ "sheets": {
+  "b2": {
+   "path": "art-lab/characters/reference/sources/ren-silhouette-2026-12-28-b2.png"
+  },
+  "A1": {
+   "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-a1.png"
+  },
+  "B1": {
+   "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b1.png"
+  },
+  "B2": {
+   "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b2.png"
+  },
+  "C2": {
+   "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-c2.png"
+  },
+  "D1": {
+   "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-d1.png"
+  }
+ },
+ "placement": {
+  "idle": {
+   "at": [
+    -94,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "ready": {
+   "at": [
+    -112,
+    0
+   ],
+   "pushed": 8,
+   "lost": 0
+  },
+  "windup": {
+   "at": [
+    -94,
+    1
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "cut": {
+   "at": [
+    -81,
+    0
+   ],
+   "pushed": 21,
+   "lost": 3
+  },
+  "follow": {
+   "at": [
+    -107,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "gather": {
+   "at": [
+    -84,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "raise": {
+   "at": [
+    -80,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "cleave": {
+   "at": [
+    -100,
+    -3
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "through": {
+   "at": [
+    -102,
+    -2
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "lungePrep": {
+   "at": [
+    -98,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "surge": {
+   "at": [
+    -85,
+    0
+   ],
+   "pushed": 52,
+   "lost": 0
+  },
+  "thrust": {
+   "at": [
+    -100,
+    0
+   ],
+   "pushed": 34,
+   "lost": 0
+  },
+  "lungeBack": {
+   "at": [
+    -95,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "wardPrep": {
+   "at": [
+    -92,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "ward": {
+   "at": [
+    -98,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "wardBack": {
+   "at": [
+    -102,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "fervourPrep": {
+   "at": [
+    -75,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "cry": {
+   "at": [
+    -75,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "fervourBack": {
+   "at": [
+    -102,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "guard": {
+   "at": [
+    -93,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "hop": {
+   "at": [
+    -72,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "land": {
+   "at": [
+    -88,
+    0
+   ],
+   "pushed": 15,
+   "lost": 0
+  },
+  "recoil": {
+   "at": [
+    -77,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "recovery": {
+   "at": [
+    -93,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "stunned": {
+   "at": [
+    -96,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "fall": {
+   "at": [
+    -87,
+    -5
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "kneel": {
+   "at": [
+    -103,
+    -3
+   ],
+   "pushed": 24,
+   "lost": 0
+  },
+  "ground": {
+   "at": [
+    -76,
+    -1
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "victory": {
+   "at": [
+    -102,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "chargeLow": {
+   "at": [
+    -77,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "chargeHigh": {
+   "at": [
+    -92,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  },
+  "chargeGuard": {
+   "at": [
+    -93,
+    0
+   ],
+   "pushed": 0,
+   "lost": 0
+  }
+ },
+ "exports": {
+  "png": "661fcdc8f653a5dd959a4c045ff7b070d2cf6d82a914c47395dc9483b3705c01",
+  "json": "e3b1e52c3cfdc8a073ec9770664c2cd60c80b4958c4c366cc2b28f14320588e1",
+  "aseprite": "4e41afde41a487cdb50e50f45815b550faafbe73d45c1d9ae292e08c3a9e16bc"
+ }
+}

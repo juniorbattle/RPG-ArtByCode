@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>La seconde silhouette de Ren en duel</title>
+<meta name="claude:search" content="Fiche de décisions, en français, sur la feuille de duel de la seconde silhouette de Ren, le héros d’un jeu de rôle en pixel art : film vivant de ses gestes à côté de Ren, films pris dans l’arène de jour et de nuit, ses dix armes, ses couleurs sur toutes les peaux. On clique un choix par carte et on peut ajouter une note.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by family colour; sticky progress bar on top. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --fg: #1d2129;
+  --muted: #5b6270;
+  --line: #d9dde4;
+  --brass: #8a6416;
+  --brass-soft: #f4ead2;
+  --rec: #2f6b3f;
+  --rec-soft: #e3f0e6;
+  --cendre: #c4511d;
+  --voile: #3b5fb0;
+  --ronce: #2f7d45;
+  --astre: #a7801a;
+  --focus: #3b5fb0;
+  --font-display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+    --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+    --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1d2027; --fg: #e8e9ec; --muted: #a3a9b5; --line: #323743;
+  --brass: #d9b45a; --brass-soft: #2e2817; --rec: #7cc48e; --rec-soft: #1c2c21;
+  --cendre: #f08a52; --voile: #86a6ef; --ronce: #6fc286; --astre: #e3bf55; --focus: #86a6ef;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.sum { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 15px; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.progress {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+}
+.bar { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status { font-size: 13px; color: var(--muted); }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--brass); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-bottom: 2px solid var(--fam); padding-bottom: 6px; }
+.group-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.decided { border-color: color-mix(in srgb, var(--fam) 55%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--fam); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.card p { margin: 0; max-width: 68ch; }
+.card ul { margin: 0; padding-left: 20px; max-width: 68ch; }
+.ctx { color: var(--muted); }
+.src { font-size: 13px; color: var(--muted); }
+.rec { background: var(--rec-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.rec b { color: var(--rec); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  font: inherit; font-size: 15px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--fam); }
+.opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); font-weight: 600; }
+.opt[aria-pressed="true"] .dot { border-color: var(--fam); background: var(--fam); }
+.opt .star { font-size: 12px; font-weight: 700; color: var(--rec); letter-spacing: .04em; text-transform: uppercase; }
+textarea {
+  font: inherit; font-size: 15px; width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; background: var(--bg); color: var(--fg);
+}
+label.note-l { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shot { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot button { padding: 8px; border: 1px solid var(--line); border-radius: 6px; cursor: zoom-in; background: #2a2e3e; display: block; width: 100%; }
+.shot img { display: block; max-width: 100%; max-height: 560px; width: auto; height: auto; margin: 0 auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); }
+.after { background: var(--brass-soft); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.after h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.after p { margin: 0; max-width: 68ch; }
+.film { background: #2a2e3e; border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.film canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.keys { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.keys div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.keys span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.shot .keys .btn { width: auto; padding: 7px 12px; background: var(--surface); cursor: pointer; display: inline-block; }
+.shot .keys .btn[aria-pressed="true"] { border-color: var(--fam); background: color-mix(in srgb, var(--fam) 12%, var(--surface)); }
+.shot video { display: block; width: 100%; height: auto; border-radius: 6px; background: #2a2e3e; }
+dialog { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .85); }
+dialog img { display: block; max-width: 96vw; max-height: 86vh; width: auto; height: auto; border-radius: 6px; background: #2a2e3e; image-rendering: pixelated; }
+dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 29 décembre 2026</span>
+    <h1>La seconde silhouette de Ren, en duel</h1>
+    <p class="lede">Voici sa feuille de duel : 39 images, tous les gestes que Ren fait dans l’arène. Cinq choix à faire. Rien n’est dans le jeu : les films viennent d’un navigateur d’essai. Une note est facultative.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <span class="count" id="count">0 / 5 décidées</span>
+    <span class="status" id="save">Connexion à l’enregistrement…</span>
+    <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="after">
+    <h2>Une fois la fiche remplie</h2>
+    <p>Dis-moi « Fiche remplie » dans la conversation. Je note tes choix dans le journal du projet. Si tu demandes une retouche, je la fais et je te la remontre avant de l’approuver.</p>
+    <p>Une fois approuvée, la feuille est prête mais on ne la voit pas encore en jouant. Le choix de la silhouette en début de partie est la tâche suivante.</p>
+  </section>
+</div>
+
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-cap"></p></dialog>
+
+<script>
+// un groupe par famille de décisions, une entrée par décision ; apostrophes typographiques (une ' droite casserait le script)
+const GROUPS = [
+  {
+    "id": "gestes",
+    "title": "Ses gestes",
+    "sub": "Ren à gauche, la seconde silhouette à droite, à la même échelle.",
+    "fam": "var(--ronce)",
+    "items": [
+      {
+        "id": "D1",
+        "tag": "D1",
+        "title": "Sa silhouette et ses mouvements",
+        "ctx": "Le film est vivant : choisis un geste, ralentis, ou avance image par image. Chaque pose est redessinée à la place exacte de celle de Ren, avec les mêmes durées.",
+        "film": "gestes",
+        "shots": [
+          [
+            "fiche-duel-silhouette/tailles.png",
+            "Ren puis elle, au repos, en garde, garde levée, en charge, en estoc et sur le grand coup, à la même échelle."
+          ]
+        ],
+        "list": [
+          "Elle n’est jamais plus grande que lui, dans aucune des 39 images. En garde, elle est à sa hauteur, à un texel près.",
+          "La queue reste basse, avec son anneau de laiton. Orla et Vessa portent la leur haute.",
+          "C’est la même personne d’une image à l’autre : même tête, même coiffure, même tenue que sa feuille de ville que tu as approuvée.",
+          "Seule la chevelure bouge plus que chez Ren : la queue suit les coups et la chute."
+        ],
+        "rec": "bien ainsi.",
+        "opts": [
+          "Bien ainsi",
+          "À retoucher (en note)"
+        ],
+        "recIdx": 0,
+        "src": "mesures image par image contre la feuille de Ren ; planche de silhouette approuvée le 28 décembre"
+      },
+      {
+        "id": "D2",
+        "tag": "D2",
+        "title": "Dans l’arène",
+        "ctx": "Trois passages de vrais duels, sans les barres de vie, dans les couleurs actuelles de Ren. J’ai aussi fait jouer trois duels entiers : aucune image manquante, aucune erreur.",
+        "videos": [
+          [
+            "fiche-duel-silhouette/jour-orla.mp4",
+            "De jour, contre Orla : charge, coups, protection, ultime avec sa cinématique, puis victoire (21 secondes, sans son)."
+          ],
+          [
+            "fiche-duel-silhouette/nuit-vessa.mp4",
+            "De nuit, contre Vessa : charge, coups, garde et ultime (15 secondes)."
+          ],
+          [
+            "fiche-duel-silhouette/ko-marek.mp4",
+            "De jour, contre Marek : l’ultime de Marek, la chute et le K.O. (7 secondes)."
+          ]
+        ],
+        "list": [
+          "On ne la confond ni avec Orla ni avec Vessa, de jour comme de nuit.",
+          "À la fin de l’ultime, la nuit, elle devient très sombre. Ren fait exactement pareil dans le jeu actuel : cela vient de l’éclairage de la cinématique. Je le corrigerai à part si tu veux."
+        ],
+        "rec": "bien ainsi.",
+        "opts": [
+          "Bien ainsi",
+          "À retoucher (en note)"
+        ],
+        "recIdx": 0,
+        "src": "l’arène du jeu, sa feuille posée dans un navigateur d’essai seulement"
+      }
+    ]
+  },
+  {
+    "id": "armes",
+    "title": "Ses armes et ses couleurs",
+    "sub": "Les mêmes que Ren, sans rien de nouveau à régler.",
+    "fam": "var(--cendre)",
+    "items": [
+      {
+        "id": "D3",
+        "tag": "D3",
+        "title": "Les dix armes dans ses mains",
+        "ctx": "Ce sont les dix armes que tu as approuvées pour Ren, avec les mêmes formes et les mêmes couleurs. Seule leur place dans sa main est réglée pour elle. Choisis une arme et un geste.",
+        "film": "armes",
+        "shots": [
+          [
+            "fiche-duel-silhouette/armes.png",
+            "En garde puis sur le grand coup : épée d’entraînement, lame importée, sabre de duelliste, lame de vipère, coutelas dentelé ; puis épée de braise, lame-miroir, fauchon maudit, rapière de torpeur, grande lame de caravane."
+          ]
+        ],
+        "list": [
+          "Vérifié sur les 39 images et les dix armes : rien ne reste de l’ancienne lame, rien ne sort de l’image ni ne passe sous le sol."
+        ],
+        "rec": "bien ainsi.",
+        "opts": [
+          "Bien ainsi",
+          "À retoucher (en note)"
+        ],
+        "recIdx": 0,
+        "src": "ta fiche des dix armes, 28 décembre"
+      },
+      {
+        "id": "D4",
+        "tag": "D4",
+        "title": "Ses couleurs et son visage",
+        "ctx": "Les mêmes peaux, cheveux, capes et yeux que Ren. J’ai regardé ses 39 visages sur les six peaux, en commençant par l’ébène et la brune, où tu avais vu des défauts.",
+        "film": "couleurs",
+        "shots": [
+          [
+            "fiche-duel-silhouette/visages.png",
+            "De haut en bas : ébène, brune, foncée, hâlée (celle de Ren aujourd’hui), moyenne, claire. De gauche à droite : au repos, garde levée, charge, grand coup, estoc, cri, coup reçu, à genoux, victoire."
+          ]
+        ],
+        "rec": "bien ainsi.",
+        "opts": [
+          "Bien ainsi",
+          "À retoucher (en note)"
+        ],
+        "recIdx": 0,
+        "src": "ta note du 29 décembre sur les visages ébène et métis"
+      }
+    ]
+  },
+  {
+    "id": "suite",
+    "title": "La suite",
+    "sub": "",
+    "fam": "var(--voile)",
+    "items": [
+      {
+        "id": "D5",
+        "tag": "D5",
+        "title": "Approuver la feuille de duel",
+        "ctx": "Avec sa feuille de ville déjà approuvée, la seconde silhouette serait complète. Rien ne change encore dans le jeu.",
+        "list": [
+          "La tâche suivante, à part : choisir la silhouette en début de partie, avant les couleurs, et réécrire les phrases françaises pour qu’elles aillent aux deux."
+        ],
+        "rec": "oui, approuver.",
+        "opts": [
+          "Oui, approuver",
+          "Oui, après mes retouches (en note)",
+          "Non (en note)"
+        ],
+        "recIdx": 0,
+        "src": "2,72 $ d’images sur les 5 $ prévus"
+      }
+    ]
+  }
+];
+const ITEMS = GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, fam: g.fam, group: g.title })));
+const state = {};
+let db = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+
+function render() {
+  const root = document.getElementById('groups');
+  root.replaceChildren();
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', style: `--fam:${g.fam}`, 'aria-labelledby': 'h-' + g.id },
+      el('div', { class: 'group-head' }, el('h2', { id: 'h-' + g.id }, g.title), g.sub ? el('p', {}, g.sub) : null));
+    for (const it of g.items) sec.append(card(it, g.fam));
+    root.append(sec);
+  }
+  update();
+}
+
+function card(it, fam) {
+  const c = el('article', { class: 'card', id: 'card-' + it.id, style: `--fam:${fam}` });
+  c.append(el('div', { class: 'card-head' }, el('span', { class: 'tag' }, it.tag), el('h3', {}, it.title)));
+  c.append(el('p', { class: 'ctx' }, it.ctx));
+  if (it.list) c.append(el('ul', {}, ...it.list.map((t) => el('li', {}, t))));
+  if (it.shots) {
+    for (const [src, cap] of it.shots) {
+      c.append(el('figure', { class: 'shot' },
+        el('button', { type: 'button', 'aria-label': 'Agrandir : ' + cap, onclick: () => zoom(src, cap) }, el('img', { src, alt: cap, loading: 'lazy' })),
+        el('figcaption', {}, cap + ' (Cliquer pour agrandir.)')));
+    }
+  }
+  if (it.film) c.append(film(it.film));
+  for (const [src, cap] of it.videos ?? []) c.append(el('figure', { class: 'shot' }, el('video', { src, poster: src.replace('.mp4', '.jpg'), controls: '', loop: '', muted: '', playsinline: '', preload: 'metadata', 'aria-label': cap }), el('figcaption', {}, cap)));
+  c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
+  const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.tag });
+  it.opts.forEach((label, i) => {
+    const b = el('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', 'data-choice': label, onclick: () => choose(it.id, label) },
+      el('span', { class: 'dot', 'aria-hidden': 'true' }), label, i === it.recIdx ? el('span', { class: 'star' }, 'recommandé') : null);
+    opts.append(b);
+  });
+  c.append(opts);
+  const ta = el('textarea', { id: 'note-' + it.id, rows: '1', placeholder: 'Une précision, un retour, une condition…' });
+  // enregistrée aussi pendant la frappe (une demi-seconde après la dernière touche) : sur « change » seul, une note tapée en dernier, le champ jamais quitté, se perd
+  ta.addEventListener('change', () => saveNote(it.id, ta.value)); let noteTimer = 0; ta.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(it.id, ta.value), 500); });
+  c.append(el('label', { class: 'note-l', for: 'note-' + it.id }, 'Note (facultative)'), ta);
+  c.append(el('p', { class: 'src' }, 'Source : ', it.src));
+  return c;
+}
+
+// le film : les images mêmes des feuilles de duel. Un geste = une suite d’images et de durées, relevées dans un duel
+const PUSH = { 2: 8, 3: 8, 5: 21, 12: 52, 13: 34, 24: 15, 30: 24 };
+const GESTES = {
+  repos: ['Au repos', [[0, .59], [1, .59]]], garde: ['En garde', [[2, .59], [3, .59]]], charge: ['Charge', [[34, .3], [35, .3], [34, .3], [35, .3]]], simple: ['Coup simple', [[34, .4], [4, .16], [5, .1], [6, .12], [2, .5]]],
+  grand: ['Grand coup', [[36, .35], [37, .35], [7, .14], [8, .15], [9, .15], [10, .13], [2, .5]]], estoc: ['Estoc', [[36, .35], [37, .35], [11, .15], [12, .12], [13, .16], [14, .2], [2, .5]]], protection: ['Protection', [[38, .6], [15, .15], [16, .5], [17, .15], [2, .5]]],
+  soutien: ['Soutien', [[2, .4], [18, .15], [19, .5], [20, .2], [2, .4]]], parade: ['Garde levée', [[21, .3], [22, .3], [21, .3], [2, .4]]], esquive: ['Esquive', [[2, .4], [23, .2], [24, .25], [2, .4]]], recu: ['Coup reçu', [[2, .4], [25, .14], [26, .2], [2, .4]]],
+  brise: ['Garde brisée', [[27, .4], [28, .4], [27, .4], [28, .4]]], ko: ['K.O.', [[25, .14], [29, .3], [30, .45], [31, 1.4]]], victoire: ['Victoire', [[32, .71], [33, .71]]],
+};
+const TOUT = Object.values(GESTES).flatMap(([, f]) => f);
+const ARMES = [['', 'Épée d’entraînement'], ['imported-blade', 'Lame importée'], ['duelist-sabre', 'Sabre de duelliste'], ['viper-blade', 'Lame de vipère'], ['serrated-cutlass', 'Coutelas dentelé'], ['ember-sword', 'Épée de braise'], ['mirror-blade', 'Lame-miroir'], ['hex-falchion', 'Fauchon maudit'], ['torpor-rapier', 'Rapière de torpeur'], ['caravan-greatblade', 'Grande lame']];
+const COULEURS = [['jeu', 'Celles de Ren aujourd’hui'], ['dessin', 'Le dessin'], ['ebene', 'Ébène, vert, carmin'], ['metis', 'Brune, noir, forêt'], ['clair', 'Claire, cuivre, ocre']];
+const FILMS = {
+  gestes: { gestes: Object.keys(GESTES), who: ['ren', 'elle'], names: ['Ren', 'Seconde silhouette'], start: 'tout', cap: 'Ren à gauche, elle à droite.' },
+  armes: { gestes: ['garde', 'charge', 'simple', 'grand', 'estoc', 'protection', 'parade', 'ko'], who: ['elle'], names: [''], start: 'grand', cap: 'L’arme choisie, sur ses gestes d’attaque et de défense.' },
+  couleurs: { gestes: ['repos', 'garde', 'estoc', 'soutien', 'recu', 'ko', 'victoire'], who: ['ren', 'elle'], names: ['Ren', 'Seconde silhouette'], start: 'repos', cap: 'Les mêmes couleurs sur Ren et sur elle.' },
+};
+function film(kind) {
+  const F = FILMS[kind], S = 3, W = 236, TOP = 14, H = 196, canvas = el('canvas', { width: String(W * S * F.who.length), height: String((H + TOP) * S), role: 'img', 'aria-label': F.cap, style: F.who.length === 1 ? 'max-width: 480px; margin: 0 auto' : '' });
+  const g = canvas.getContext('2d'), set = { geste: F.start, rythme: 1, couleurs: 'jeu', arme: '' }, images = {}; let t = 0, last = 0;
+  const image = (name) => (images[name] ??= Object.assign(new Image(), { src: 'fiche-duel-silhouette/' + name + '.png' }));
+  const at = () => { const list = set.geste === 'tout' ? TOUT : GESTES[set.geste][1], total = list.reduce((a, [, d]) => a + d, 0); let u = t % total, k = 0; while (u >= list[k][1]) { u -= list[k][1]; k = (k + 1) % list.length; } return { frame: list[k][0], left: list[k][1] - u }; };
+  const draw = (now) => {
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; t += dt * set.rythme;
+    const { frame } = at();
+    g.imageSmoothingEnabled = false; g.clearRect(0, 0, canvas.width, canvas.height); g.fillStyle = 'rgba(232, 233, 236, .14)'; g.fillRect(0, (TOP + 189) * S, canvas.width, S);
+    g.font = '600 24px "Source Sans 3", "Segoe UI", sans-serif'; g.fillStyle = '#e8e9ec'; g.textBaseline = 'top';
+    F.who.forEach((who, i) => {
+      const im = image(who === 'elle' && set.arme ? 'arme-' + set.arme : who + '-' + set.couleurs), x = i * W * S;
+      if (im.complete && im.naturalWidth) { g.save(); g.beginPath(); g.rect(x, 0, W * S, canvas.height); g.clip(); g.drawImage(im, (frame % 8) * 192, Math.floor(frame / 8) * 232 + 42, 192, 190, x + (40 - (PUSH[frame] ?? 0)) * S, TOP * S, 192 * S, 190 * S); g.restore(); }
+      if (F.names[i]) g.fillText(F.names[i], x + 16, 12);
+    });
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  const row = (name, label, list) => { const box = el('div', { role: 'group', 'aria-label': label }, el('span', {}, label)); for (const [v, l] of list) box.append(el('button', { type: 'button', class: 'btn', 'aria-pressed': String(set[name] === v), onclick: (e) => { set[name] = v; if (name === 'geste') t = 0; box.querySelectorAll('.btn').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, l)); return box; };
+  const step = el('button', { type: 'button', class: 'btn', onclick: () => { t += at().left + 1e-6; } }, 'Image suivante');
+  const keys = el('div', { class: 'keys' }, row('geste', 'Geste', [...(F.start === 'tout' ? [['tout', 'Tout à la suite']] : []), ...F.gestes.map((k) => [k, GESTES[k][0]])]), kind === 'armes' ? row('arme', 'Arme', ARMES) : null, row('rythme', 'Rythme', [[1, 'Du jeu'], [.25, 'Ralenti'], [0, 'Pause']]), el('div', {}, step), kind === 'couleurs' ? row('couleurs', 'Couleurs', COULEURS) : null);
+  return el('figure', { class: 'shot' }, el('div', { class: 'film' }, canvas), el('figcaption', {}, F.cap), keys);
+}
+
+function update() {
+  let n = 0;
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    const c = document.getElementById('card-' + it.id);
+    if (!c) continue;
+    c.classList.toggle('decided', !!s.choice);
+    if (s.choice) n++;
+    c.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === s.choice)));
+    const ta = document.getElementById('note-' + it.id);
+    if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
+  }
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
+}
+
+const setSave = (t) => { document.getElementById('save').textContent = t; };
+// writing[id] : une écriture en cours ; edited[id] : la dernière modification locale. Un instantané peut porter une version plus ancienne d’un document
+// en cours d’écriture : repris dans l’état, la boucle d’écriture renverrait cette ancienne valeur et perdrait ce qui a été tapé
+const writing = {}, edited = {};
+async function write(id) {
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  if (writing[id]) { writing[id].again = true; return; }
+  writing[id] = { again: false };
+  try {
+    do {
+      writing[id].again = false;
+      const s = state[id] || {};
+      setSave('Enregistrement…');
+      await db.doc('decisions/' + id).set({ choice: s.choice || '', note: s.note || '', at: new Date().toISOString() });
+    } while (writing[id].again);
+    setSave('Enregistré');
+  } catch (e) {
+    setSave(e && e.code === 'invalid_argument' ? 'Lecture seule pour toi : tes choix ne sont pas enregistrés.' : 'Échec de l’enregistrement, réessaie dans un instant.');
+  } finally { delete writing[id]; }
+}
+function choose(id, label) {
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), choice: state[id]?.choice === label ? '' : label };
+  update(); write(id);
+}
+function saveNote(id, v) {
+  if ((state[id]?.note || '') === v) return;
+  edited[id] = Date.now();
+  state[id] = { ...(state[id] || {}), note: v };
+  write(id);
+}
+
+function summary() {
+  const lines = ['Fiche d’arbitrages — mes choix :'];
+  for (const it of ITEMS) {
+    const s = state[it.id] || {};
+    lines.push(`- ${it.id} (${it.title}) : ${s.choice || 'non décidé'}${s.note ? ' — ' + s.note : ''}`);
+  }
+  return lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); setSave('Récapitulatif copié'); }
+  catch { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); setSave('Sélectionné : copie avec Ctrl+C'); setTimeout(() => ta.remove(), 4000); }
+});
+
+const dlg = document.getElementById('zoom');
+function zoom(src, cap) { document.getElementById('zoom-img').src = src; document.getElementById('zoom-img').alt = cap; document.getElementById('zoom-cap').textContent = cap; dlg.showModal(); }
+dlg.addEventListener('click', () => dlg.close());
+
+render();
+
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise((r) => setTimeout(r, 100));
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { setSave('Enregistrement indisponible ici : copie le récapitulatif dans la conversation.'); return; }
+  setSave('Prêt');
+  db.collection('decisions').onSnapshot((snap) => {
+    // un document en cours d’écriture, ou modifié ici il y a moins de 5 s, garde son état local : l’écho du serveur l’écraserait
+    for (const d of snap.docs) { if (writing[d.id] || Date.now() - (edited[d.id] || 0) < 5000) continue; const v = d.data() || {}; state[d.id] = { choice: v.choice || '', note: v.note || '' }; }
+    update();
+  }, () => setSave('Connexion à l’enregistrement perdue : recharge la page.'));
+})();
+</script>

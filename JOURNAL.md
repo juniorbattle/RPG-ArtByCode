@@ -2597,6 +2597,48 @@ photographiées dans la halle ; `look-proof` et `blade-proof` entiers. Une vraie
 **Pensée.** Une silhouette se juge dans les couleurs du jeu et à sa taille, pas dans celles du dessin : la cape trop mince était invisible en bleu sur fond gris. Et quand un morceau approuvé existe déjà, le reprendre vaut mieux que le faire redessiner.
 Pour remplacer une feuille, chercher son nom entre guillemets dans tout `src`, sans se fier à une liste faite de mémoire ; et passer les preuves au navigateur même quand la suite est verte.
 
+## Passe PR16 — La seconde silhouette en duel : ses 39 images, ses couleurs, les dix armes dans ses mains, vue dans l'arène ; sa fiche attend l'opérateur (2026-12-29)
+
+Suite de la Passe PR14 : sa feuille de ville est approuvée, il manquait celle du duel. La tâche s'arrête à cette feuille ; le choix de la silhouette, le code d'allure en version 3 et les phrases neutres sont la suivante, pas commencée. Plafond : 5 $.
+Branche `claude/ren-silhouette-duel`, **rien fusionné** : la fiche attend l'opérateur. Le jeu ne change pas d'un pixel, aucune page ne lit la feuille.
+
+**[OK] La feuille `hero-f-x3-combat`** (candidate, `runtimeUse: "lab"`, export `661fcdc8…`). Contrat exact de `hero-x3-combat` : 39 images de 192 x 288, 16 gestes, pieds sur la rangée 270, axe sur la colonne 96, tournée à gauche, sa palette épinglée, et
+la même poussée de cellule image par image (`meta.pushed`). `rigs/hero-f-x3-combat.rig.mjs`, bâtie par `build-combat.mjs`, reconstruite à l'identique (`--check`). 32 figures dessinées, 7 secondes images faites d'elles par le rig (le souffle, la charge).
+
+**[OK] La méthode** : donner au générateur les figures de duel de Ren à leur échelle et faire redessiner chacune en place, une page à la fois, critiquée avant la suivante ; puis mesurer chaque figure contre la sienne. Sept requêtes, cinq pages gardées
+(`ren-silhouette-duel-2026-12-29-a1`, `b1`, `b2`, `c2`, `d1`, NON canoniques, archivées avec leur fiche), avec la planche de design approuvée `ren-silhouette-2026-12-28-b2` pour la garde et l'estoc. Dépense au registre : **2,7212 $** (`ren-silhouette-duel`).
+
+**[OK] Jamais plus grande que lui** (la note de l'opérateur sur S2, P2) : aucune des 39 images ne monte plus haut que la sienne ; en garde, en charge et sur les grands coups, 0 ou 1 texel plus bas, 2 au repos, 4 au plus (le saut de l'esquive).
+
+**[OK] La même personne** d'une image à l'autre : une tête d'une seule taille, la queue basse tenue par son anneau de laiton (Orla et Vessa la portent haute). L'anneau manquait à terre et se lisait à peine sur dix autres poses, dont la charge, celle qu'on
+voit le plus : trouvé en écrivant le test, dont le titre promettait une mesure qu'il ne faisait pas. Posé dans le rig (`PATCH`), relu sur les 39 images ; le bras levé du grand coup le cache une fois.
+
+**[KO, puis OK] Ce que la planche ne montrait pas** : des sommets de tête coupés à plat par le générateur (cinq figures, contour refait) ; une lame détachée de sa garde (`chargeHi`) ; des oreilles jamais teintes sur quatorze poses, des mèches restées
+brunes, des lanières teintes en vert, des paupières claires sur l'ébène. Chaque défaut a été vu dans les couleurs du jeu, aucun dans celles du dessin.
+
+**[OK] Ses couleurs** (`hero-f.json`, feuille `hero-f-x3-combat`, empreinte `0f514502` ; ni rampe ni plage touchée ; sa feuille de ville et son accord, `3ba100a5`, inchangés). `tools/art-lab/hero-f-duel-look.mjs` : chaque figure lue une fois à l'œil, la
+queue suivie depuis l'anneau, les secondes images portées par le geste même du rig. Ses 39 visages regardés sur les six peaux, d'abord ébène, cheveux verts, cape carmin. `hero-f-look.mjs --write` garde désormais les autres feuilles du fichier.
+
+**[OK] Les dix armes** : ses lignes, pose par pose, dans `blades.json` (feuille `hero-f-x3-combat`, empreinte `a5381ae8`) ; les formes et les couleurs sont celles que l'opérateur a approuvées pour Ren (sa feuille, `b80f01a9`, inchangée). Sur les 39 images et
+les neuf lames dessinées : rien de l'ancienne lame, rien hors de la cellule ni sous le sol, aucune miette, sa peau jamais couverte.
+
+**[OK] Vue dans l'arène**, sa feuille, ses couleurs et son arme mises à la place des siennes dans la mémoire d'un navigateur d'essai, aucun contrôle du jeu touché (`tools/hero-f-duel.mjs`) : contre Orla et Vessa, de jour et de nuit (coups, charge,
+protection, garde, esquive, ultime et sa cinématique, victoire), et la chute puis le K.O. contre Marek. Trois duels entiers à 60 pas par seconde : aucune image générée à la place d'une des siennes, aucune erreur de page. Aucune confusion avec les deux rivales.
+Pas de ffmpeg sur cette machine : l'outil encode ses films avec le navigateur (WebCodecs, un MP4 écrit par l'outil).
+
+**[?] Un défaut du jeu, pas de sa feuille, signalé sans le corriger** : la nuit, dans la cinématique de l'Estoc, le combattant qui a traversé son adversaire et se retrouve de l'autre côté devient presque noir. Ren fait exactement pareil dans le jeu actuel (même
+duel, mêmes secondes, `--ren`). Pas cherché plus loin : l'éclairage d'un corps retourné dans le vide est la piste.
+
+**[OK] Contrôles** : `tests/hero-f-duel.test.mjs`, six tests ; la suite entière en quatre parts, 1 271 tests, 0 échec ; typecheck ; build ; `art:validate` 0 erreur ; la feuille de Ren intacte, `auto-arena-proof` sur les sept rivaux et `blade-proof` en entier passent comme avant.
+
+**La fiche** : https://claude.ai/artifact/TypWe4oYh5NFopS3GdMJc7 (`briefs/fiche-duel-silhouette.html`, collection `decisions`, vide à la création) : D1 sa silhouette et ses gestes (film vivant à côté de Ren, au rythme du jeu, au ralenti, image par image),
+D2 l'arène (trois films), D3 les dix armes, D4 ses couleurs et son visage, D5 approuver la feuille. Les films ne sont que sur la page, pas dans le dépôt.
+
+**À « Fiche remplie »** : relire `decisions`, consigner mot pour mot, retoucher et remontrer s'il le demande ; puis approuver l'export au manifeste et au dossier de provenance, l'empreinte des cartes dans `hero-f.json` et celle des lignes dans `blades.json`
+(`approval` de sa feuille, le test les tient tous les trois), et fusionner dans `main`.
+
+**Pensée.** Écrire le test force à mesurer ce qu'on croyait avoir vu : l'anneau manquant était passé sous mes yeux sur toutes les planches. Et un défaut aperçu dans l'arène se compare d'abord à Ren au même instant avant d'accuser la feuille.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2660,7 +2702,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée et approuvée** (`hero-f-x2-v1`, Passes PR13 / PR14, dans `main`, lue par aucune page du jeu),
   ses deux fiches relues (quatre sur quatre, puis une sur une). **La course de Ren** redessinée et ses visages corrigés sont dans
   le jeu (`hero-x2-v5`, Passe PR15), à juger à son essai. Ensuite, chacune dans sa séance :
-  sa feuille de duel (la garde à la hauteur de Ren), l'étape avant les couleurs (code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
+  sa feuille de duel **est dessinée** (`hero-f-x3-combat`, Passe PR16, branche `claude/ren-silhouette-duel`, pas fusionnée) et **attend sa réponse** : https://claude.ai/artifact/TypWe4oYh5NFopS3GdMJc7 ; puis l'étape avant les
+  couleurs (code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
+- **La nuit, le combattant qui a traversé dans la cinématique de l'Estoc devient presque noir** (vu en Passe PR16, Ren comme la seconde silhouette ; pas cherché, pas corrigé).
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).

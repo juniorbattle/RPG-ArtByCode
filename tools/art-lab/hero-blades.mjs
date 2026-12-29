@@ -30,7 +30,7 @@ try {
     }
     fs.mkdirSync(outDir, { recursive: true });
     const lookArg = opt('look')?.split(','), hero = JSON.parse(fs.readFileSync(path.join(ROOT, 'art-lab/characters/variants/hero.json'), 'utf8'));
-    const look = lookArg ? { skin: lookArg[0] || undefined, hair: lookArg[1] || undefined, cloak: lookArg[2] || undefined, eyes: lookArg[3] || undefined } : null, maps = look ? sheetMaterials(frames, fw, fh, hero.sheets[id]) : null;
+    const look = lookArg ? { skin: lookArg[0] || undefined, hair: lookArg[1] || undefined, cloak: lookArg[2] || undefined, eyes: lookArg[3] || undefined } : null, maps = look ? sheetMaterials(frames, fw, fh, hero.sheets[id] ?? JSON.parse(fs.readFileSync(path.join(ROOT, 'art-lab/characters/variants/hero-f.json'), 'utf8')).sheets[id]) : null;
     const weapons = opt('weapons')?.split(',') ?? Object.keys(file.weapons), only = opt('only')?.split(','), scale = Number(opt('scale') ?? 2), per = Number(opt('per') ?? 5), bg = parseInt(opt('bg') ?? '404858', 16);
     const list = frames.map((f, n) => ({ f, n })).filter(({ f }) => s.frames[f.name] && (!only || only.includes(f.name))), gap = 4;
     for (let p = 0; p * per < list.length; p++) {

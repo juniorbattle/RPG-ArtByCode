@@ -1,0 +1,89 @@
+{
+ "id": "hero-f-x3-combat",
+ "status": "CANDIDATE, waiting for the operator (journal Passe PR16): not approved, read by no page of the game",
+ "request": {
+  "date": "2026-12-29",
+  "by": "operator (git user wonmii), through the task's card",
+  "text": "« Dessiner la feuille de DUEL de la seconde silhouette de Ren et la faire approuver par l'opérateur » (the task's card, clicked by the operator), after S2 « B · L'aventurière », « mais les coupes de cheveux ne sont pas bons je trouve.... il faut optimiser le rendu et peut etre s'assurer que notre silhouette femme ne rend pas le personnage plus grand que notre 1er silhouette... bref faisons faisons preuve de travail impeccable », S3 « De nouvelles poses générées », P2 « Garder, avec ces deux corrections » (journal Passes PR10, PR11) and V4 « Oui, approuver » on her town sheet (journal Passe PR14)"
+ },
+ "approvals": [],
+ "source": {
+  "sheet": {
+   "description": "design sheet b2 (gpt-image-2): the guard and the thrust of its second row, pitches 2.35 and 2.36",
+   "sha256": "196f3fb0953bfb980901fa60fafa08de5c183cc8acad9ac1b7b31e13673798c1",
+   "path": "art-lab/characters/reference/sources/ren-silhouette-2026-12-28-b2.png",
+   "check": "the rig refuses a different file (SHA-256 checked before use)",
+   "origin": "generated through the OpenAI Images API with the operator's account (tools/art-lab/gen-image.mjs, journal Passe PR11); C2PA chunk present, NOT verified",
+   "rights": "generated image (OpenAI's terms) through the operator's account; third-party rights NOT exhaustively verified; approved as the design model only"
+  },
+  "poseSheets": [
+   {
+    "description": "generated page a1: gather, raise, cleave, through, the low, high and guarded charges",
+    "sha256": "ed7f4ef3456b25246753f74e05684804126339c19cfafa8c169fb47c5c5188bb",
+    "bytes": 1630757,
+    "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-a1.png",
+    "check": "the rig refuses a different file (SHA-256 checked before use)"
+   },
+   {
+    "description": "generated page b1: lungeBack, fall, stunned, kneel, cry, hop, surge",
+    "sha256": "75cd9871851967e867f0a4551af94d5e2ea7f22d5e2e7b027df1fff1e9c4e8a2",
+    "bytes": 1553501,
+    "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b1.png",
+    "check": "the rig refuses a different file (SHA-256 checked before use)"
+   },
+   {
+    "description": "generated page b2: the recoil alone",
+    "sha256": "2a5cfe8af60bfa7656f162af851cbba8e4a8b9674ea54fea58b53f985b90ebf2",
+    "bytes": 1591571,
+    "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b2.png",
+    "check": "the rig refuses a different file (SHA-256 checked before use)"
+   },
+   {
+    "description": "generated page c2: windup, cut, follow, guard, lungePrep, land, wardPrep, ward (heads grown by a tenth on the sheet)",
+    "sha256": "b12f960fa86c2afab7e34b4394d7848191968badb8b535e5d3e1cac68a5b3712",
+    "bytes": 1593550,
+    "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-c2.png",
+    "check": "the rig refuses a different file (SHA-256 checked before use)"
+   },
+   {
+    "description": "generated page d1: wardBack, victory, fervourPrep, recovery, fervourBack, idle, ground",
+    "sha256": "d6a1365c42a9de94bf038018a915c752f0e605286845e376ae2ca48840c6ad5c",
+    "bytes": 1523670,
+    "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-d1.png",
+    "check": "the rig refuses a different file (SHA-256 checked before use)"
+   }
+  ],
+  "origin": "the five pages: tools/art-lab/gen-image.mjs (gpt-image-2, the operator's OpenAI account), task ren-silhouette-duel, each page Ren's own duel figures at one scale redrawn in place, NON-CANONICAL, archived byte for byte with their automatic records; C2PA chunks present, NOT verified; third-party rights NOT exhaustively verified",
+  "kept": {
+   "from": "art-lab/characters/provenance/hero-x3-combat (approved for production, journal Passe CX2)",
+   "what": "the clips, the cell, the body's place and push, the length and direction of every blade; its palette is hero-x2-v4's, pinned",
+   "check": "tests/hero-f-duel.test.mjs"
+  }
+ },
+ "chain": [
+  "per figure: the figure alone on its page -> reconstruct-grid.mjs at the pitch that lays her body on his in his own frame, --holes --no-shadow, no closing -> the grey halo peeled -> nearest OKLab colour of the pinned palette -> islands under 12 texels removed -> laid in the cell at AT, measured texel by texel against his frame",
+  "the generated blade out along its line, what it hid of the body closed (OUT), a few texels put by eye (PATCH), the blade drawn again by the sheets' own rule (two texels of steel and a dark edge) along BLADES: his length, his direction, from her own crossguard",
+  "the rig: the second frames as his (breath for idle, ready, victory and the charges, the exhale for recover, the lean back for block)",
+  "Aseprite 1.3.18.6 (batch): source + exports, every exported frame compared with the rig's frame (build-combat.mjs)"
+ ],
+ "rebuild": "node tools/art-lab/build-combat.mjs art-lab/characters/rigs/hero-f-x3-combat.rig.mjs --check",
+ "files": {
+  "art-lab/characters/exports/hero-f-x3-combat.png": "661fcdc8f653a5dd959a4c045ff7b070d2cf6d82a914c47395dc9483b3705c01",
+  "art-lab/characters/exports/hero-f-x3-combat.json": "e3b1e52c3cfdc8a073ec9770664c2cd60c80b4958c4c366cc2b28f14320588e1",
+  "art-lab/characters/source/hero-f-x3-combat.aseprite": "4e41afde41a487cdb50e50f45815b550faafbe73d45c1d9ae292e08c3a9e16bc",
+  "art-lab/characters/provenance/hero-f-x3-combat/build.json": "0c1973b3de62ae1b6ac254331204e9863414d50cf9d381114889b4e03d67a2df",
+  "art-lab/characters/exports/hero-x2-v4.png": "06a7fab7c90ee0d83b97477c3276710bb217161c2be32b12ab4143c338c603f1",
+  "art-lab/characters/reference/sources/ren-silhouette-2026-12-28-b2.png": "196f3fb0953bfb980901fa60fafa08de5c183cc8acad9ac1b7b31e13673798c1",
+  "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-a1.png": "ed7f4ef3456b25246753f74e05684804126339c19cfafa8c169fb47c5c5188bb",
+  "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b1.png": "75cd9871851967e867f0a4551af94d5e2ea7f22d5e2e7b027df1fff1e9c4e8a2",
+  "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b2.png": "2a5cfe8af60bfa7656f162af851cbba8e4a8b9674ea54fea58b53f985b90ebf2",
+  "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-c2.png": "b12f960fa86c2afab7e34b4394d7848191968badb8b535e5d3e1cac68a5b3712",
+  "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-d1.png": "d6a1365c42a9de94bf038018a915c752f0e605286845e376ae2ca48840c6ad5c",
+  "art-lab/characters/rigs/hero-f-x3-combat.rig.mjs": "6de2369f8b79c2027bbc6a7de2fdb233307c87eec44d8ce896e696d4b405ca31",
+  "art-lab/characters/rigs/lib/combat.mjs": "cfa8d68634b65c2781b70d72966e3ad24eac867e5e7ffbba9920c3696461255e",
+  "tools/art-lab/build-combat.mjs": "0dd3d9f77a5b362362c9f937654c7787290d9f39dcc3f5f038f5cc3901281d7f",
+  "tools/art-lab/rig-engine.mjs": "49dd7ecf985504d2b128dc0b29887a043401a74bdf072350044b51d05a21dc42",
+  "tools/art-lab/reconstruct-grid.mjs": "05586201612bfd7ec97e5b43478f712ebf2b2a58723040c48969e13f33dc1c40",
+  "tools/art-lab/png.mjs": "9f8f100df99241084935cf7cfb67f3ab090dd8b42aca5b4155f9d7d92a82b0d1"
+ }
+}

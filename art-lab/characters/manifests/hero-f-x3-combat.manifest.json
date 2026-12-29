@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "id": "hero-f-x3-combat",
+  "kind": "character",
+  "status": "candidate",
+  "source": "art-lab/characters/source/hero-f-x3-combat.aseprite",
+  "exports": {
+    "sheet": "art-lab/characters/exports/hero-f-x3-combat.png",
+    "metadata": "art-lab/characters/exports/hero-f-x3-combat.json"
+  },
+  "generator": {
+    "pipeline": "procedural",
+    "version": "tools/art-lab/build-combat.mjs (reconstruct-grid + rig-engine, rig art-lab/characters/rigs/hero-f-x3-combat.rig.mjs, the arena cell at x3: 192 x 288, feet on row 270, axis on column 96); Aseprite 1.3.18.6 (assembly and export)",
+    "model": "claude-opus-5-6"
+  },
+  "references": [
+    {
+      "category": "C",
+      "label": "Design sheet b2 (gpt-image-2) of the second silhouette: her guard and her thrust",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-2026-12-28-b2.png",
+      "note": "approved by the operator as the design model, P1 « Bien ainsi », P2 « Garder, avec ces deux corrections » (journal Passe PR11); third-party rights NOT verified; C2PA chunk not verified"
+    },
+    {
+      "category": "C",
+      "label": "Generated pose page a1 (NON-CANONICAL): seven poses: the heavy blow and the charges",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-a1.png",
+      "note": "generated with tools/art-lab/gen-image.mjs on Ren's own duel figures (journal Passe PR16), archived byte for byte with its automatic record"
+    },
+    {
+      "category": "C",
+      "label": "Generated pose page b1 (NON-CANONICAL): seven poses: the fall, the kneel, the cry, the hop, the surge",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b1.png",
+      "note": "generated with tools/art-lab/gen-image.mjs on Ren's own duel figures (journal Passe PR16), archived byte for byte with its automatic record"
+    },
+    {
+      "category": "C",
+      "label": "Generated pose page b2 (NON-CANONICAL): the recoil",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-b2.png",
+      "note": "generated with tools/art-lab/gen-image.mjs on Ren's own duel figures (journal Passe PR16), archived byte for byte with its automatic record"
+    },
+    {
+      "category": "C",
+      "label": "Generated pose page c2 (NON-CANONICAL): eight poses: the light attack, the guards, the ward",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-c2.png",
+      "note": "generated with tools/art-lab/gen-image.mjs on Ren's own duel figures (journal Passe PR16), archived byte for byte with its automatic record"
+    },
+    {
+      "category": "C",
+      "label": "Generated pose page d1 (NON-CANONICAL): seven poses: the victory, the fervour, the recovery, the idle, the ground",
+      "path": "art-lab/characters/reference/sources/ren-silhouette-duel-2026-12-29-d1.png",
+      "note": "generated with tools/art-lab/gen-image.mjs on Ren's own duel figures (journal Passe PR16), archived byte for byte with its automatic record"
+    },
+    {
+      "category": "B",
+      "label": "hero-f-x2-v1, her town sheet: the face, the hair and the clothes",
+      "path": "art-lab/characters/provenance/hero-f-x2-v1",
+      "note": "approved by the operator on 2026-12-29 (journal Passe PR14)"
+    },
+    {
+      "category": "B",
+      "label": "hero-x3-combat, Ren's duel sheet: the clips, the cell, the places, the blades",
+      "path": "art-lab/characters/provenance/hero-x3-combat",
+      "note": "approved for production by the operator on 2026-11-01 (journal Passe CX2); its sheet is not changed"
+    },
+    {
+      "category": "B",
+      "label": "hero-x2-v4, the palette (pinned)",
+      "path": "art-lab/characters/provenance/hero-x2-v4",
+      "note": "approved for production by the operator on 2026-10-20 (journal Passe H11)"
+    }
+  ],
+  "approved": false,
+  "runtimeUse": "lab",
+  "notes": "CANDIDATE, waiting for the operator (journal Passe PR16): the duel sheet of Ren's second silhouette on the exact contract of hero-x3-combat (39 frames of 192 x 288, sixteen clips, feet on row 270, axis on column 96, facing left). Read by no page of the game. Never taller than Ren in any frame. Its colour maps: art-lab/characters/variants/hero-f.json; the lines of the ten weapons: art-lab/characters/variants/blades.json. Rebuild: node tools/art-lab/build-combat.mjs art-lab/characters/rigs/hero-f-x3-combat.rig.mjs --check"
+}

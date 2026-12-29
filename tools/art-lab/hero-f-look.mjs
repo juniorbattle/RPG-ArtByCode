@@ -91,7 +91,7 @@ try {
     // the operator's approval holds for the maps he saw: another fingerprint waits for him again
     const was = fs.existsSync(path.join(ROOT, OUT)) ? JSON.parse(fs.readFileSync(path.join(ROOT, OUT), 'utf8')) : null, kept = !!was?.approved && was.sheets?.[ID]?.fingerprint === sheet.fingerprint;
     if (was?.approved && !kept) console.log(`the maps changed (${was.sheets?.[ID]?.fingerprint} -> ${sheet.fingerprint}): the approval is taken off, show them to the operator again`);
-    const doc = { $comment: 'The colour maps of Ren\'s second silhouette in town (journal Passe PR13): written by tools/art-lab/hero-f-look.mjs from the five standing views read by eye, never by hand. Same rules as hero.json, whose ramps, ranges and eyes it uses. Read by no page of the game.', approved: kept, approval: kept ? was.approval : null, ramps: 'hero.json', sheets: { [ID]: sheet } };
+    const doc = { $comment: 'The colour maps of Ren\'s second silhouette in town (journal Passe PR13): written by tools/art-lab/hero-f-look.mjs from the five standing views read by eye, never by hand. Same rules as hero.json, whose ramps, ranges and eyes it uses. Read by no page of the game.', approved: kept, approval: kept ? was.approval : null, ramps: 'hero.json', sheets: { ...was?.sheets, [ID]: sheet } };
     // one line a frame
     const line = (o, d = 0) => { if (o === null || typeof o !== 'object' || Array.isArray(o)) return JSON.stringify(o); const p = '  '.repeat(d + 1); return `{\n${Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${p}${JSON.stringify(k)}: ${line(v, d + 1)}`).join(',\n')}\n${'  '.repeat(d)}}`; };
     fs.writeFileSync(path.join(ROOT, OUT), line(doc) + '\n'); console.log('written', OUT, fs.statSync(path.join(ROOT, OUT)).size);

@@ -1,0 +1,84 @@
+{
+  "kind": "generated-image",
+  "file": "ren-silhouette-duel-2026-12-29-d1.png",
+  "sha256": "d6a1365c42a9de94bf038018a915c752f0e605286845e376ae2ca48840c6ad5c",
+  "bytes": 1523670,
+  "format": "PNG 1536 x 1024, bit depth 8, colour type 2; chunks IHDR, caBX, IDAT, IEND",
+  "status": "NON-CANONICAL: generated, awaiting the operator's review (AGENTS.md, \"Image generation\")",
+  "generation": {
+    "tool": "tools/art-lab/gen-image.mjs",
+    "toolSha256": "b765e695404cc4a45584de6ec15937d4f2e2dfd9f2bda2aad28c691398b91645",
+    "endpoint": "POST https://api.openai.com/v1/images/edits",
+    "model": "gpt-image-2",
+    "parameters": {
+      "n": 2,
+      "size": "1536x1024",
+      "quality": "high",
+      "background": "opaque",
+      "output_format": "png"
+    },
+    "prompt": "Image 1 is a LAYOUT GUIDE: seven figures of Ren, the young man who is the first silhouette of the protagonist, in sword-fighting poses, seen in profile and facing the LEFT of the image. Redraw image 1 completely, cleanly, replacing Ren by HER in every figure.\n\nImage 2 is the APPROVED DESIGN SHEET of ONE young woman, the second silhouette of the same protagonist of a HD-2D pixel-art game (a sword tournament in a harbour town). She is the only character to draw. Her design, exactly as in image 2: warm chestnut hair, lively layered locks with a few short flicked tips at the crown, a swept fringe in broad pointed locks, two long face-framing locks reaching the collarbone, and ONE LOW ponytail tied at the nape by a small brass ring just above the hood, full, tapering to two or three pointed locks; warm brown eyes; plain indigo hooded cloak with a thin gold edge and no motif; two round brass clasps; ecru laced shirt; crossed leather straps with a brass diamond; leather belt with a side pouch; flared leather tunic with gold-edged points; brown gauntlets; dark grey-brown trousers; tall brown boots with turned-down cuffs. A flat, plain chest like a sword fighter's. Shoulders a little narrower than Ren's, slim waist.\n\nROW 1, left to right: (1) back from a parry, both hands on the sword pointing up to the left; (2) victory: standing straight, the sword raised high toward the upper left, the other fist in front of her chest, a joyful shout; (3) collecting herself, standing, the eyes closed, the head bowed, both hands on the pommel of the sword planted in the ground; (4) steady again after a blow, the feet apart, the sword pointing down to the left.\nROW 2, left to right: (5) back in stance, both hands on the sword pointing down to the left; (6) standing at rest, the sword lowered to the left, the head turned a little toward the viewer; (7) lying on her side on the ground, unconscious, the eyes closed, the head at the right, the cloak over her, her sword beside her.\nTHE PONYTAIL follows the movement: it hangs over the hood and the cloak in 1 to 6; in 7 it lies on the ground, spread behind the head at the right. Always one low ponytail starting at the brass ring at the nape. No wound, no blood.\nHER HEAD: the skull with its hair is as large as Ren's in every figure, as large as in image 2: about 88 pixels from the top of the hair to the chin and about 90 pixels from the fringe to the brass ring. A smaller head is a mistake.\n\nTHE POSES: keep for each figure exactly the pose of Ren in image 1: the legs, the arms, both hands, the lean of the body, the direction of the head, the expression, and the cloak with its full width and its shape. The cloak is as wide and as ample as Ren's, never a thin ribbon. The sword is held in the same hand, at the same angle, its brass crossguard at the same place; many blades are cut short in image 1 on purpose: keep each blade exactly as short as it is there.\n\nSIZE AND PLACE, the most important rule: every figure stays at its own place of image 1, at the same scale. The top of her hair is level with the top of Ren's hair in that figure, never higher. Her chin, her belt and her boots are level with his. Her head is exactly as big as his head, not smaller: about 90 pixels from the top of the hair to the chin when she stands upright. Every head keeps the view of Ren's head in that figure: a strict profile with one eye visible stays a strict profile, never turned toward the viewer. She is never taller than Ren.\n\nShe must be the SAME person in all the figures: same face, same hairstyle, same colours, same clothes, same proportions, as if one actor had been photographed in each pose.\n\nTechnique: exactly the rendering of image 2: premium pixel art, crisp square pixels of one uniform size over the whole sheet, controlled colour ramps, selective dark outlines; no blur, no anti-aliasing to the background, no mixed pixel sizes, no dithering, no scattered noise. Plain flat uniform neutral grey background like image 1, no cast shadow, no floor, no motion lines, no slash trail, no glow, no blood; empty space between the figures so that they never touch. No high ponytail, no side ponytail, no braid, no ribbon, no jewellery. No text, labels, numbers, frames, UI or watermark.\n",
+    "promptSha256": "4e1f33519a5e0b111fe6e512d1e4f8cf8c015e3aec3dfbc0fc25093858f0ff92",
+    "promptFile": ".claude/worktrees/gp4-etats-5d4ebb/art-lab/characters/scratch/duel-f/p7.txt",
+    "references": [
+      {
+        "file": ".claude/worktrees/gp4-etats-5d4ebb/art-lab/characters/scratch/duel-f/gabarit-p7.png",
+        "sha256": "c22cf1b62d75f7c632c0bf463c9d2737cd8f03e334f6353db60302ef24c75427",
+        "bytes": 572528
+      },
+      {
+        "file": ".claude/worktrees/gp4-etats-5d4ebb/art-lab/characters/reference/sources/ren-silhouette-2026-12-28-b2.png",
+        "sha256": "196f3fb0953bfb980901fa60fafa08de5c183cc8acad9ac1b7b31e13673798c1",
+        "bytes": 1561622
+      }
+    ],
+    "image": "1 of 2",
+    "task": "ren-silhouette-duel",
+    "requestedAt": "2026-12-29T07:36:15.728Z",
+    "response": {
+      "requestId": "req_462675e87d204c4b8abc915aa1c8b594",
+      "created": "2026-12-29T07:37:21.000Z",
+      "processingMs": 63131
+    },
+    "usage": {
+      "input_tokens": 8186,
+      "input_tokens_details": {
+        "image_tokens": 6144,
+        "text_tokens": 2042
+      },
+      "output_tokens": 10976,
+      "output_tokens_details": {
+        "image_tokens": 10976,
+        "text_tokens": 0
+      },
+      "total_tokens": 19162
+    },
+    "costUsd": {
+      "request": {
+        "estimate": 1.25607,
+        "fromUsage": 0.388642
+      },
+      "prices": {
+        "textIn": 5,
+        "imageIn": 8,
+        "imageOut": 30,
+        "outTokens": "ceiling",
+        "fidelity": false
+      },
+      "priceTable": "gen-image.mjs model table of 2026-10-19 (OpenAI pricing page, standard tier, USD per 1M tokens)",
+      "estimateBasis": "no published output-token table: 3 x the earlier models' table as the worst case",
+      "note": "computed by this tool from the response usage and its price table; the account's invoice is authoritative"
+    }
+  },
+  "c2pa": {
+    "presence": "caBX chunk at offset 33, 21891 B",
+    "verification": "NOT VERIFIED: located only, no C2PA validator is installed"
+  },
+  "rights": "generated through the OpenAI API with the operator's account (its terms apply); third-party rights not verified; any canonical or production use needs the operator's decision",
+  "notInvented": "Every field comes from the request this tool sent and the API's answer; nothing is inferred.",
+  "archived": {
+    "date": "2026-12-29",
+    "from": "ren-silhouette-duel-20261229T073615Z-1.png",
+    "rule": "copied byte for byte by gen-image.mjs --archive; never edited, re-encoded or replaced"
+  }
+}
