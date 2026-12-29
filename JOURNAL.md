@@ -2677,8 +2677,8 @@ jouées de chaque côté, face à Rhosk) : **483 identiques au texel près**, do
 des cinématiques où Ren agit : 9 la nuit, 7 en fin de journée, 1 le matin (le Tourbillon : quelques texels des copies qui le suivent, écart au
 plus 38 sur 255, une petite ombre le matin aussi). Le correctif éteint à la main dans la page rend les 125 images du matin identiques à la base.
 
-**Les images** : avant / après de l'Estoc (nuit, midi, fin de journée) et de trois supers en fin de journée, montrées à l'opérateur ; **pas
-fusionné avant son accord**.
+**Les images** : avant / après de l'Estoc (nuit, midi, fin de journée) et de trois supers en fin de journée, montrées à l'opérateur.
+**Son accord, mot pour mot : « Oui, fusionner »** (dans la conversation ; aucune décision A3). Fusionnée dans `main`.
 
 **Pensée.** Un décor caché garde ses ombres : ce qu'on dessine dans un « vide » lit encore les textures de la scène. Et un défaut « quand le
 corps est retourné » se teste en déplaçant le corps sans le retourner.
@@ -2748,7 +2748,6 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   le jeu (`hero-x2-v5`, Passe PR15), à juger à son essai. Ensuite, chacune dans sa séance :
   l'étape avant les couleurs (le choix de la silhouette, code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. **Sa feuille de duel est approuvée** (`hero-f-x3-combat`, Passe PR16, cinq sur cinq, dans
   `main`, lue par aucune page du jeu) : ses deux feuilles sont prêtes pour cette étape. Pas de jeu en ligne en V1.
-- **Le combattant presque noir dans une cinématique, la nuit et en fin de journée** (l'ombre de l'arène) : corrigé (Passe VX33), sur la branche `claude/distracted-lederberg-9230a3`, **attend l'accord de l'opérateur sur les images** avant la fusion.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).
