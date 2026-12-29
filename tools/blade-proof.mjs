@@ -1,6 +1,6 @@
 // The weapon Ren wears, seen in every kind of duel of a game, in a browser (journal Passe PR12): the state is built in Node by the game's own actions with one of the
 // catalogue's weapons worn, kept in the browser's save, the arena page opened from it - the day's bout, a challenge, the fight of a thief caught, a piece demanded by force,
-// the training, a rehearsed bout watched again (the weapon of the rehearsal, another worn since) - and every frame of Ren's in the arena's texture compared texel by texel with
+// the training, a rehearsed bout watched again (the weapon of the rehearsal, another worn since), an event's fight and a quest's (the card sharps' leader) - and every frame of Ren's in the arena's texture compared texel by texel with
 // what src/characters/HeroBlades.ts draws in Node over his colours; the opponent's frames the same whatever Ren wears; the training sword the sheet's own frames; today's
 // game (v2=0) without a sheet. The game's state is never changed by it (the same fingerprint before and after).
 //   node tools/blade-proof.mjs <outDir> [kind,kind...]   (a DEV server; BASE_URL, CHROME_PATH as tools/play-flow.mjs; Chrome muted; three browsers side by side)
@@ -22,6 +22,7 @@ const check = (ok, what) => { console.log(`${ok ? 'OK ' : 'KO '} ${what}`); if (
 const server = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
 const mod = (p) => server.ssrLoadModule(p);
 const G = await mod('/src/simulation/index.ts'), HB = await mod('/src/characters/HeroBlades.ts'), HL = await mod('/src/characters/HeroLook.ts'), AP = await mod('/src/characters/appearance.ts');
+const ENG = await mod('/src/events/engine.ts'), { V2_EVENTS } = await mod('/src/events/v2catalog.ts'), { computePulse } = await mod('/src/tournament/pulse.ts');
 const { namedFrames } = await mod('/src/characters/FighterSkins.ts'), { decodePng } = await mod('/src/characters/BakedDecode.ts');
 const read = (p) => fs.readFileSync(path.join(ROOT, p)), ID = 'hero-x3-combat';
 const FILE = JSON.parse(read('art-lab/characters/variants/blades.json')), HERO = JSON.parse(read('art-lab/characters/variants/hero.json'));
@@ -32,9 +33,9 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 
 const expected = (weapon) => { const draw = weapon === 'training-sword' ? null : HB.sheetBlade(FILE, ID, weapon, frames, fw, fh, 'candidate'); return Object.fromEntries(frames.map((f, n) => { const c = look(n, f.rgba); return [f.name, sha((draw ? draw(n, c) : c).slice(33 * fw * 4))]; })); };
 
 const LOSE = { next: () => 0.999, fork() { return this; } }, WON = { winner: 'player', playerHp: 120, playerMaxHp: 200, opponentHp: 0, opponentMaxHp: 600, finisher: 'tech' };
-/** a new game, the weapon worn by the game's own action, then the script */
-function build(weapon, script) {
-  let s = G.makeV2(G.newGame(7, 'Aster'));
+/** a new game (or a named state), the weapon worn by the game's own action, then the script */
+function build(weapon, script, from) {
+  let s = from ? G.namedState(from) : G.makeV2(G.newGame(7, 'Aster'));
   const go = (a, rng) => { const r = G.advance(s, a, rng); if (!r.ok) throw new Error(`${a.type}: ${r.reason}`); s = r.state; };
   const wear = (w) => { if (w === 'training-sword') return; s.v2.gear.bag.push(w); go({ type: 'equip', item: w }); };
   wear(weapon); script(go, () => s, wear);
@@ -50,6 +51,9 @@ const KINDS = {
   training: { weapon: 'torpor-rapier', q: '&train=1', script: () => {} },
   // rehearsed with the sabre, the mirror blade worn since: the bout watched again is the one rehearsed
   review: { weapon: 'duelist-sabre', q: '&review=win', script: (go, st, wear) => { go({ type: 'move', to: 'forecourt' }); const scout = G.actions(st()).find((o) => o.action.type === 'scout' && o.ok); if (scout) go(scout.action); while (!(st().day === 2 && st().slot === 'morning')) go({ type: 'wait' }); go({ type: 'move', to: 'training' }); go({ type: 'rehearse' }); wear('mirror-blade'); } },
+  // the card sharps' event struck where the player is, its answer the fight (tools/quest-flow.mjs `fight`); Lio's quest, their leader faced on the sand (`qfight`)
+  event: { weapon: 'mirror-blade', q: '&challenge=1', from: 'v2-quest-sharps', script: (go, st) => { go({ type: 'talk', who: 'lio' }); const s = st(), lucky = { fork: () => ({ next: () => 0, fork: () => lucky.fork() }) }; s.flags['pulse:festivity'] = 100; s.flags['pulse:security'] = -100; ENG.runEvents(s, computePulse(s), () => ({}), lucky, V2_EVENTS.filter((e) => e.id === 'v2-card-sharps')); go({ type: 'answer', how: 'fight' }); } },
+  quest: { weapon: 'serrated-cutlass', q: '&challenge=1', from: 'v2-quest-sharps', script: (go, st) => { go({ type: 'talk', who: 'lio' }); st().player.coins = 60; go({ type: 'faceSharps', how: 'fight' }); } },
   // today's game: no combat sheet, no weapon drawn
   today: { classic: true },
 };
@@ -59,7 +63,7 @@ const run = async () => {
   try {
     for (let k; (k = list.shift());) {
       if (KINDS[k].classic) { const p = await b.newPage(), asked = []; p.on('request', (r) => asked.push(r.url())); await p.goto(`${BASE}?scene=arena&v2=0&vis=0&weapon=ember-sword`, { waitUntil: 'load' }); await p.waitForFunction('window.__ready === true || window.__error', { timeout: 200000 }); check(await p.evaluate(() => !window.__error && !window.__arena.sheets) && !asked.some((u) => /CombatCast|HeroBlades|blades\.json/.test(u)), `${k}: today's game loads neither a combat sheet nor the blades`); await p.close(); continue; }
-      const { weapon, q, script } = KINDS[k], s = build(weapon, script), want = expected(weapon), page = await b.newPage(), errors = [];
+      const { weapon, q, script, from } = KINDS[k], s = build(weapon, script, from), want = expected(weapon), page = await b.newPage(), errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       if (!FILE.approved) { await page.setRequestInterception(true); page.on('request', async (r) => { if (!/variants\/blades\.json/.test(r.url())) return void r.continue(); const t = await (await fetch(r.url())).text(); r.respond({ status: 200, contentType: 'text/javascript', body: t.replace('export const approved = false', 'export const approved = true').replace('export const approval = null', 'export const approval = {"by":"proof","date":"proof"}') }); }); }
       await page.goto(`${BASE}?vis=0`, { waitUntil: 'domcontentloaded' });

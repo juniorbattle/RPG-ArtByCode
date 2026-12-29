@@ -1,7 +1,7 @@
 {
   "$about": "The weapon Ren wears, seen in his duels (journal Passe PR12, src/characters/HeroBlades.ts): `sheets` holds what each approved combat sheet says of its own blade, frame by frame (the lines belong to the sheet), `weapons` the shapes and the colours of the catalogue's weapons (src/simulation/gear.ts), the one source of both. The training sword is not listed: it is the sheet's own blade.",
-  "approved": false,
-  "approval": null,
+  "approved": true,
+  "approval": {"by":"operator (git user wonmii)","date":"2026-12-28","note":"Decision sheet of journal Passe PR12 (https://claude.ai/artifact/U5oaTnH4tj77rYEebCaM9y), read back thirteen of thirteen at the recommendation, no note, word for word: A0 « Bien ainsi », A1 to A9 (imported-blade, duelist-sabre, viper-blade, serrated-cutlass, ember-sword, mirror-blade, hex-falchion, torpor-rapier, caravan-greatblade) « Bonne » for each, A10 « Non, la lame ne change pas », A11 « Garder les effets », A12 « Oui, avec mes retouches s’il y en a » (none asked)."},
   "sheets": {
     "hero-x3-combat": {
       "fingerprint": "b80f01a9",

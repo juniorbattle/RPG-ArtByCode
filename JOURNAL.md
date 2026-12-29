@@ -2377,10 +2377,10 @@ pas un sprite : aucune feuille n'entre dans le jeu sans son manifeste et son acc
 **Pensée.** Pour tenir une taille, donner au modèle la page déjà composée à la bonne échelle vaut mieux que des chiffres dans la demande ; et la hauteur totale ne suffit pas, c'est
 le menton et la ceinture qui disent si un personnage paraît plus grand. Un coût se lit au registre, pas en additionnant les fiches de provenance.
 
-## Passe PR12 — L'arme portée par Ren, vue en combat : les dix armes dessinées par le code ; la fiche attend l'opérateur (2026-12-28)
+## Passe PR12 — L'arme portée par Ren, vue en combat : les dix armes dessinées par le code ; sa fiche treize sur treize, dans le jeu (2026-12-28)
 
 Réponse de l'opérateur, mot pour mot : « Les dix armes en duel (Recommandé) » (28/12/2026), après E2 « Oui : les dix lames, dans le duel » (Passe PR6). Aucune image générée, aucune dépense.
-**Rien n'est fusionné** : `blades.json` porte `approved: false`, donc toute page du jeu montre encore l'épée de la feuille.
+Construit sur la branche `claude/dix-armes-duel-521805`, montré sur une fiche, puis approuvé et fusionné le même jour (sa fiche, plus bas).
 
 **[OK] Ce qui est construit**
 - **Une source**, `art-lab/characters/variants/blades.json` : `sheets` dit la lame de la feuille pose par pose (39 lignes, la garde, le côté du tranchant, les rectangles de la main et du visage qui
@@ -2417,7 +2417,16 @@ Réponse de l'opérateur, mot pour mot : « Les dix armes en duel (Recommandé) 
 
 **La fiche** : https://claude.ai/artifact/U5oaTnH4tj77rYEebCaM9y (`briefs/fiche-dix-armes.html`, planches dans `briefs/fiche-dix-armes/`), treize cartes : A0 l'ensemble avec un film de 21 s, A1 à A9 une par
 arme, A10 les paliers de forge se voient-ils (recommandé : non), A11 la couleur des coups suit-elle l'arme (recommandé : non), A12 les mettre dans le jeu. Base `decisions` vide à la publication. Le film
-(8 Mo) n'est que sur la page, pas dans le dépôt. **À sa réponse** : la relire, la consigner mot pour mot, retoucher, puis `approved: true` avec `approval` (qui, date, ses mots), rejouer `blade-proof`, fusionner.
+(8 Mo) n'est que sur la page, pas dans le dépôt.
+
+**[OK] La fiche relue** (« Fiche remplie », base `decisions`, treize sur treize à la recommandation, aucune note, aucune décision A3), mot pour mot :
+- A0, l'ensemble : « Bien ainsi ». A1 à A9 (lame importée, sabre de duel, lame-vipère, coutelas, épée-braise, lame-miroir, fauchon, rapière, grande lame) : « Bonne » pour chacune.
+- A10, les paliers de forge : « Non, la lame ne change pas ». A11, la couleur des coups : « Garder les effets ». A12, les mettre dans le jeu : « Oui, avec mes retouches s’il y en a » (aucune demandée).
+- **Appliqué** : `blades.json` porte `approved: true` et ses mots ; aucune ligne, forme ni couleur n'a changé depuis la fiche (empreinte `b80f01a9`). A10 et A11 ne demandent aucun travail.
+- **Prouvé en plus avant la fusion** : `blade-proof` ne sert plus un fichier « comme approuvé », il lit le vrai ; deux combats de plus, celui d'un événement (`event`, le meneur des tricheurs, la lame-miroir)
+  et celui d'une quête (`quest`, le coutelas), que la première série n'avait pas joués.
+- **Rejoué sur le fichier approuvé** : 1 249 tests, 0 échec ; typecheck ; build ; `art:validate` 0 erreur ; `blade-proof` tout bon sur dix combats ; `auto-arena-proof` 288 contrôles bons ;
+  `gauge-proof` tout bon.
 
 **Pensée.** Une lame de pixel art se juge dans la lumière du jeu : le jour lui mange le bord, la nuit lui mange la teinte ; sur fond gris, les dix étaient bonnes. Et relire l'arme dans ce que le duel joue
 évite d'ajouter un champ qui pourrait un jour dire autre chose que le combat.
@@ -2481,8 +2490,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 - **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8 ; les yeux, PR9), à juger à son essai. **La seconde
   silhouette, plus féminine** (C5) : décidée en V1 sans bloquer la sortie (S1 à S7, Passe PR11 ; S1 remplace E4). La planche de design est
-  faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). **Les dix armes en duel** : construites
-  sur la branche `claude/dix-armes-duel-521805`, **la fiche attend l'opérateur** (Passe PR12), rien dans `main`. Ensuite, chacune dans sa séance : la silhouette (poses de ville puis de duel, iris et cartes de couleurs, étape avant
+  faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). **Les dix armes en duel** sont
+  dans le jeu (Passe PR12, treize sur treize), à juger à son essai. Ensuite, chacune dans sa séance : la silhouette (poses de ville puis de duel, iris et cartes de couleurs, étape avant
   les couleurs, code d'allure en version 3, les 35 phrases neutres), puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
