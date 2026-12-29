@@ -513,6 +513,12 @@ export function autoRen(stats: FighterStats, kit: AutoKit, o: { weapon?: string 
     ...(o.gear ? { gfx: autoGearFx(o.gear) } : {}),
   };
 }
+/** the weapon a fighter of the player's duel wears, read back from what the duel itself plays: its light attack's gap and the state it carries (AUTO_WEAPONS, AUTO_GEAR_FX), which no two
+ *  weapons share (tests/hero-blades.test.mjs). What the arena shows in Ren's hand is then the weapon of the duel it plays, whatever duel it is - a bout, a challenge, a thief caught, the
+ *  training, a rehearsal watched again - and nothing is added to the state, to a kept rehearsal nor to a fingerprint (journal Passe PR12). Null: a light attack that is no weapon's of the catalogue */
+export function wornWeapon(f: Pick<AutoFighter, 'light' | 'gfx'>): string | null {
+  return Object.keys(AUTO_WEAPONS).find((id) => Math.abs(AUTO_WEAPONS[id].gap * AUTO_CADENCE.gap - (f.light.gap ?? 0)) < 1e-9 && AUTO_GEAR_FX[id]?.inflict?.state === f.gfx?.inflict?.state) ?? null;
+}
 /** the conditions a skill of each family may carry in a tactic (SY-08: the page offers these, the automatic's first) */
 export const AUTO_CONDS_OF: Record<AutoFamily, readonly AutoCond[]> = {
   defensive: ['auto', 'ready', 'incoming', 'gauge', 'hurt', 'never'],

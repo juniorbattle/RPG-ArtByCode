@@ -1,0 +1,63 @@
+{
+  "$about": "The weapon Ren wears, seen in his duels (journal Passe PR12, src/characters/HeroBlades.ts): `sheets` holds what each approved combat sheet says of its own blade, frame by frame (the lines belong to the sheet), `weapons` the shapes and the colours of the catalogue's weapons (src/simulation/gear.ts), the one source of both. The training sword is not listed: it is the sheet's own blade.",
+  "approved": false,
+  "approval": null,
+  "sheets": {
+    "hero-x3-combat": {
+      "fingerprint": "b80f01a9",
+      "steel": ["f8e9d8","e6c9b7","322e32"], "creams": ["f4dbc2", "d4b4a2", "c3a192", "b28f80", "a37e71", "917066"], "top": 33, "foot": 270,
+      "frames": {
+        "idle.0": {"line":[76,226,44,268],"guard":[74,221,81,230]},
+        "idle.1": {"line":[76,226,44,268],"guard":[74,221,81,230]},
+        "ready.0": {"line":[68,202,1,200],"guard":[71,195,69,212],"crumbs":[[62,206,68,213]]},
+        "ready.1": {"line":[68,200,1,198],"guard":[71,193,69,210],"crumbs":[[62,204,68,211]]},
+        "strike.0": {"line":[80,164,128,123],"guard":[75,161,87,172],"pommel":[65.5,180,4]},
+        "strike.1": {"line":[51,160,2,122],"guard":[57,155,46,168],"crumbs":[[42,160,48,165]]},
+        "strike.2": {"line":[55,242,20,269],"guard":[54,237,61,249]},
+        "heavy.0": {"line":[112,233,166,257],"guard":[112,228,108,243],"over":true,"cut":[[112,235,113,236]]},
+        "heavy.1": {"line":[115,147,155,195],"guard":[119,140,113,147],"pommel":[97,128,3.2]},
+        "heavy.2": {"line":[46,232,3,270],"guard":[40,228,51,243],"crumbs":[[41,238,47,243]]},
+        "heavy.3": {"line":[47,246,11,270],"guard":[44,239,53,252]},
+        "skillOff.0": {"line":[119,224,75,245],"guard":[115,217,123,231],"pommel":[134.5,217.5,3],"over":true},
+        "skillOff.1": {"line":[64,214,3,212],"guard":[66,206,66,223],"crumbs":[[56,217,64,222]]},
+        "skillOff.2": {"line":[59,201,2,199],"guard":[61,194,60,210],"crumbs":[[54,204,59,211]]},
+        "skillOff.3": {"line":[65,233,7,261],"guard":[62,225,70,242],"crumbs":[[60,236,67,243]]},
+        "skillDef.0": {"line":[77,198,79,131],"guard":[71,201,87,201],"over":true,"front":[[84,150,110,200]],"crumbs":[[81,168,81,182]],"slit":[[77,169,83,189]]},
+        "skillDef.1": {"line":[106,165,38,162],"guard":[107,159,107,172],"pommel":[128.5,166,3.2],"flip":true},
+        "skillDef.2": {"line":[55,208,6,180],"guard":[60,202,52,216]},
+        "skillSup.0": {"line":[95,215,96,270],"from":3,"guard":[88,216,104,216],"flip":true},
+        "skillSup.1": {"line":[74,219,72,268],"guard":[67,217,82,217],"flip":true},
+        "skillSup.2": {"line":[64,216,24,241],"guard":[63,210,70,223]},
+        "block.0": {"line":[79,185,88,130],"guard":[73,187,89,189],"front":[[90,150,115,200]]},
+        "block.1": {"line":[80,185,90,130],"guard":[74,187,90,189],"front":[[91,150,116,200]]},
+        "dodge.0": {"line":[90,193,39,217],"guard":[90,187,95,202],"crumbs":[[84,198,92,202]]},
+        "dodge.1": {"line":[72,223,1,220],"from":5,"guard":[70,215,69,225,68,231,67.5,236],"crumbs":[[40,225,67,233]],"thick":2},
+        "hit.0": {"line":[79,199,24,221],"guard":[78,193,83,207],"crumbs":[[75,204,77,208]]},
+        "hit.1": {"line":[75,220,31,243],"guard":[75,214,80,228]},
+        "recover.0": {"line":[81,235,58,270],"guard":[79,230,88,239],"crumbs":[[80,238,84,245]]},
+        "recover.1": {"line":[81,235,58,270],"guard":[79,230,88,239],"crumbs":[[80,238,84,245]]},
+        "ko.0": {"line":[84,237,110,270],"guard":[78,240,83,235,88,235,92,237],"pommel":[74,231,3],"over":true},
+        "ko.1": {"line":[45,259,3,270],"guard":[42,258,47,266],"pommel":[55,260.5,3.2]},
+        "ko.2": {"line":[82,263,43,270],"guard":[82,260,87,268],"pommel":[98,262.5,2.6]},
+        "victory.0": {"line":[65,127,32,79],"guard":[70,123,57,132]},
+        "victory.1": {"line":[65,125,32,77],"guard":[70,121,57,130]},
+        "charge.0": {"line":[128,234,173,259],"from":6,"guard":[136,228,132,246],"pommel":[122.5,236.5,2.6],"over":true,"crumbs":[[136,237,153,250]]},
+        "charge.1": {"line":[129,234,173,259],"from":6,"guard":[136,228,132,246],"pommel":[123.5,235.5,2.6],"over":true,"crumbs":[[136,237,153,250]]},
+        "chargeHi.0": {"line":[100,152,148,134],"guard":[93,146,97,160],"pommel":[76,160,3]},
+        "chargeHi.1": {"line":[100,150,148,132],"guard":[93,144,97,158],"pommel":[76,158,3]},
+        "chargeGuard.0": {"line":[71,205,74,159],"guard":[67,207,81,207],"front":[[80,170,110,206]]}
+      }
+    }
+  },
+  "weapons": {
+    "imported-blade": {"length":1,"width":[[0,4],[0.3,4.6],[0.72,6.2],[0.86,5],[1,1]],"bands":["c9d8e4","94aec4","62809c"],"contour":"22303f","core":["3f566d",0.02,0.66],"guard":{"ramp":["1f2733","3a4656","64748a","a4b4c8"],"kind":"bar"}},
+    "duelist-sabre": {"length":0.98,"width":[[0,3.6],[0.5,4.5],[0.88,3.6],[1,1]],"belly":0.5,"bow":6,"bands":["f4f2ea","c9cdd2"],"contour":"34333c","guard":{"ramp":["5f352b","976947","d98c3d","eebc5b"],"kind":"bow","size":7}},
+    "viper-blade": {"length":0.98,"width":[[0,4.4],[0.8,4.4],[1,1]],"wave":[1.5,17],"bands":["bdf070","62b83a","317c30"],"contour":"16321c","guard":{"ramp":["1f3324","3a5a36","6b9148","b9d87a"],"kind":"fangs","size":5}},
+    "serrated-cutlass": {"length":0.86,"width":[[0,3.8],[0.6,4.8],[0.85,4.4],[1,1]],"belly":0.62,"bow":2.5,"teeth":[2.4,5,0.12,0.95],"bands":["d8cfca","a89a98","7a6a6c"],"contour":"3a2024","edge":"c8424a","guard":{"ramp":["26272f","3f424e","666b7a","9aa1b0"],"kind":"shell","size":5}},
+    "ember-sword": {"length":0.97,"width":[[0,4.6],[0.8,4.6],[1,1]],"bands":["ff8a2a","e24a10","8c200f"],"contour":"33101a","core":["ffe083",0.02,0.92],"guard":{"ramp":["1e1a20","3a3136","5e4c4a","9a7a66"],"kind":"bar"}},
+    "mirror-blade": {"length":0.95,"width":[[0,5.4],[0.88,6],[1,2]],"bands":["f2fbff","a6d4f7","5f9cda"],"contour":"25406a","marks":{"colour":"ffffff","every":23,"long":5,"from":0.16,"to":0.9,"slant":true},"guard":{"ramp":["3c4452","6d7a8c","a8b6c6","e8f0f6"],"kind":"cross","size":0}},
+    "hex-falchion": {"length":0.94,"width":[[0,3.6],[0.35,4.4],[0.74,8],[0.88,7],[1,1]],"belly":0.68,"bands":["9d7cc6","6d4d98","46316e"],"contour":"140d20","edge":"dba6ff","marks":{"colour":"f0ccff","every":9,"long":2,"from":0.12,"to":0.8,"middle":true},"guard":{"ramp":["1a1426","33284a","584577","9a7cc4"],"kind":"bar"}},
+    "torpor-rapier": {"length":1,"width":[[0,3],[0.86,3],[1,1]],"bands":["f0fdff","8adcf4"],"contour":"2a5f7c","guard":{"ramp":["284a5e","4d8199","8cc6d8","e0f8ff"],"kind":"cup","size":6.4}},
+    "caravan-greatblade": {"length":1,"width":[[0,5],[0.1,5],[0.14,9],[0.84,8.4],[1,1.4]],"bands":["d6cfc2","a39d95","7b7777","5b585c"],"contour":"2a2629","core":["484449",0.16,0.7],"guard":{"ramp":["4a2c1e","7d4f2c","b07a3e","dcae66"],"kind":"cross","size":3}}
+  }
+}

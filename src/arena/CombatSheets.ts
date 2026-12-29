@@ -90,9 +90,10 @@ export function paintRim(rgba: Uint8Array, W: number, H: number): number {
 
 /** a sheet to install: its export, its pinned SHA-256 (its provenance pack), who sits where */
 /** `recolor`: a frame (`<clip>.<i>`) as the fighter shows it, before the painted rim (a generic fighter's skin variant, journal Passe GS1) */
-export interface SheetSource { seat: Seat; id: string; png: Uint8Array; json: unknown; sha256: string; runtimeUse: string; recolor?: (frame: string, rgba: Uint8Array) => Uint8Array }
+/** `ownAxis`: the body's axis is read on the sheet's own texels, so that the weapon drawn in the fighter's hand (journal Passe PR12) moves nothing laid round his body */
+export interface SheetSource { seat: Seat; id: string; png: Uint8Array; json: unknown; sha256: string; runtimeUse: string; recolor?: (frame: string, rgba: Uint8Array) => Uint8Array; ownAxis?: boolean }
 /** `push`: how far the cell moved the frame's body behind its axis to hold the blade (texels, the JSON's meta.pushed, build-combat.mjs) */
-interface Cell { seat: Seat; clip: string; i: number; rgba: Uint8Array; push: number }
+interface Cell { seat: Seat; clip: string; i: number; rgba: Uint8Array; push: number; axis: number | null }
 
 /** the frames of one sheet, checked as the town's loader checks a sheet: one cell size, binary alpha, a transparent ring, on the foot row, nothing in the trimmed rows */
 async function cellsOf(s: SheetSource, rim: boolean): Promise<{ cells: Cell[]; k: number; rimTexels: number }> {
@@ -114,9 +115,10 @@ async function cellsOf(s: SheetSource, rim: boolean): Promise<{ cells: Cell[]; k
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const al = rgba[(y * cw + x) * 4 + 3]; if (al && al !== 255) bad++; if (al < 128) continue; last = y; if (y < cut) high++; if (!x || !y || x === cw - 1 || y === ch - 1) bad++; }
       if (bad || last !== foot) throw new Error(`${s.id} ${t.name} ${n - t.from}: ${bad} texels off the frame contract, last row ${last} (foot ${foot})`);
       if (high) throw new Error(`${s.id} ${t.name} ${n - t.from}: ${high} texels above row ${cut}, the rows no frame may use`);
+      const axis = s.ownAxis ? bodyColumn(rgba, cw, ch) : null;
       if (s.recolor) rgba.set(s.recolor(`${clip}.${n - t.from}`, rgba));
       if (rim) rimTexels += paintRim(rgba, cw, ch);
-      cells.push({ seat: s.seat, clip, i: n - t.from, rgba, push: pushed[`${clip}.${n - t.from}`] ?? 0 });
+      cells.push({ seat: s.seat, clip, i: n - t.from, rgba, push: pushed[`${clip}.${n - t.from}`] ?? 0, axis });
     }
   }
   return { cells, k, rimTexels };
@@ -179,7 +181,7 @@ export async function installSheets(set: ArenaSpriteSet, sheets: SheetSource[], 
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (c.rgba[(y * cw + x) * 4 + 3] > 0) r = Math.max(r, (cw / 2 - x) / k);
     set.reach[`${c.seat}/${c.clip}.${c.i}`] = (r + c.push / k) * SCALE;
     pushes[`${c.seat}/${c.clip}.${c.i}`] = c.push / k;
-    bodies[`${c.seat}/${c.clip}.${c.i}`] = (bodyColumn(c.rgba, cw, ch) / k) * SCALE;
+    bodies[`${c.seat}/${c.clip}.${c.i}`] = ((c.axis ?? bodyColumn(c.rgba, cw, ch)) / k) * SCALE;
   });
   for (const s of sheets) {
     const need: Record<string, number> = { idle: 2, ready: 2, strike: 3, heavy: 4, hit: 2, recover: 2, ko: 3, victory: 2 };

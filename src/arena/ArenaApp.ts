@@ -29,7 +29,7 @@ import { arenaRules, dynClip, dynClipFrame, dynKeys, dynPad, fxOn, tuneDyn, v2Ru
 import { AutoReplay, sceneAutoDuel, type ReplayEvent } from './autoView';
 import { AutoHud, AUTO_TEXTS_EN, AUTO_TEXTS_FR, autoActionName, type AutoTexts } from './AutoHud';
 import { AUTO_RULES, autoDuel, type AutoCommand, type AutoFighter, type AutoReact, type AutoResult } from '../combat/auto';
-import { kitPlaces } from '../combat/autoData';
+import { kitPlaces, wornWeapon } from '../combat/autoData';
 import { FloorUI } from './FloorUI';
 import { chargeHudModel, makeV2Duel, runV2Script, V2_PAD, V2_PRESETS } from './v2Arena';
 import { CHARGE_TEXTS_EN, CHARGE_TEXTS_FR } from './DynamicHud';
@@ -370,7 +370,7 @@ export class ArenaApp {
     // AA2 / RC1 / CX1); compiled out of production builds, absent = the arena as before
     if (import.meta.env.DEV && this.opts.params.has('fighterdensity')) this.densityTrial = await (await import('../lab/fighterDensity')).installFighterDensity(this.set, this.opts.params, this.foe);
     // the version 2's duel on the approved combat sheets (journal Passe CX2, the operator's CX-P1 « Ren et Marek ensemble »); `cast=generated` keeps the generated fighters, for comparison
-    if (v2Rules(this.rules) && !this.opts.forecourt && !(import.meta.env.DEV && this.densityTrial) && this.opts.params.get('cast') !== 'generated') this.sheets = await (await import('./CombatCast')).installCombatCast(this.set, this.foe, this.opts.params);
+    if (v2Rules(this.rules) && !this.opts.forecourt && !(import.meta.env.DEV && this.densityTrial) && this.opts.params.get('cast') !== 'generated') this.sheets = await (await import('./CombatCast')).installCombatCast(this.set, this.foe, this.opts.params, this.auto ? wornWeapon(this.auto.fighters.ren) : null);
     this.walkFrames = [...this.set.atlas.frames.keys()].filter((x) => x.startsWith('ren/side/walk.')).length;
     this.sprites = new SpriteRenderer(this.set.atlas, 96, (import.meta.env.DEV && this.densityTrial?.frame) || this.sheets?.frame || { w: CELL_W, h: CELL_H, foot: CELL_FOOT });
     this.sprites.charScale = CHAR_SCALE;

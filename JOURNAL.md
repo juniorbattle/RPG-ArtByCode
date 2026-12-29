@@ -2377,6 +2377,51 @@ pas un sprite : aucune feuille n'entre dans le jeu sans son manifeste et son acc
 **Pensée.** Pour tenir une taille, donner au modèle la page déjà composée à la bonne échelle vaut mieux que des chiffres dans la demande ; et la hauteur totale ne suffit pas, c'est
 le menton et la ceinture qui disent si un personnage paraît plus grand. Un coût se lit au registre, pas en additionnant les fiches de provenance.
 
+## Passe PR12 — L'arme portée par Ren, vue en combat : les dix armes dessinées par le code ; la fiche attend l'opérateur (2026-12-28)
+
+Réponse de l'opérateur, mot pour mot : « Les dix armes en duel (Recommandé) » (28/12/2026), après E2 « Oui : les dix lames, dans le duel » (Passe PR6). Aucune image générée, aucune dépense.
+**Rien n'est fusionné** : `blades.json` porte `approved: false`, donc toute page du jeu montre encore l'épée de la feuille.
+
+**[OK] Ce qui est construit**
+- **Une source**, `art-lab/characters/variants/blades.json` : `sheets` dit la lame de la feuille pose par pose (39 lignes, la garde, le côté du tranchant, les rectangles de la main et du visage qui
+  restent devant, l'empreinte des masques) ; `weapons` les formes et les couleurs de neuf armes. L'épée d'entraînement n'y est pas : c'est la lame de la feuille, au texel près. **Les lignes sont à la
+  feuille, les formes aux armes** : la seconde silhouette apportera les siennes et prendra les mêmes formes (un test le joue sur une autre feuille).
+- **Le dessin**, `src/characters/HeroBlades.ts` (pur) : l'ancienne lame effacée, le corps refermé derrière elle, l'arme posée après les couleurs de Ren et avant le liseré de nuit ; elle tourne d'au plus
+  12 degrés autour de la garde quand elle sortirait de la case. La feuille approuvée ne change pas d'un octet.
+- **L'arme vue est celle du duel joué** : `wornWeapon` (`src/combat/autoData.ts`) la relit dans le combattant que le duel reçoit (l'écart de son attaque simple et l'état qu'elle porte, uniques par arme).
+  Rien n'entre donc dans l'état, la sauvegarde, une répétition gardée ni une empreinte. Une répétition revue montre l'arme de la répétition, même si une autre est portée depuis.
+- **L'axe du corps** reste lu sur la feuille (`ownAxis`) : une lame large l'aurait déplacé de 4 texels au plus, et avec lui les protections et les soutiens dessinés autour de Ren.
+- Les adversaires gardent leurs armes ; rien sur la page d'équipement ni en ville ; `v2=0` ne charge aucun de ces fichiers.
+
+**Ce qui a raté puis a été repris** (jugé en arène à 1920 × 1080, jour et nuit)
+- [KO] La lame-miroir à rayures régulières : un sucre d'orge. Reprise en blanc bleuté avec deux ou trois reflets.
+- [KO] Le fauchon trop sombre : invisible la nuit, la lumière bleue mange le violet. Éclairci.
+- [KO] Le sabre et la rapière à deux texels : de jour, le contour sombre du rendu assombrit le texel du bord, la lame disparaît. Épaissis.
+- [KO] Le croc de la vipère, la coquille et la garde large passaient sur le menton dans trois poses : trouvé par le test, pas à l'œil ; des rectangles `front` les tiennent derrière.
+- [KO] Les tons de la garde changeaient avec la peau choisie : ils se lisent maintenant sur la feuille, avant les couleurs.
+
+**[OK] Preuves**
+- `tests/hero-blades.test.mjs` (11 tests, 7 s) : neuf armes sur 39 poses, aucun reste de l'ancienne lame, rien hors de la case ni sous le sol, la main et le visage devant, tous les looks, témoins négatifs.
+- `tools/blade-proof.mjs` : dans le navigateur, les 39 images de Ren égales au dessin de Node, texel pour texel, au combat du jour, en défi, voleur pris, pièce prise de force, entraînement et
+  répétition revue ; l'épée d'entraînement ; le jeu d'aujourd'hui ; les images de l'adversaire et l'empreinte de la partie inchangées.
+- La suite complète : 1 249 tests, 0 échec ; typecheck ; build ; `art:validate` 0 erreur ; `auto-arena-proof` 288 contrôles bons ; `gauge-proof` tout bon.
+- **Le chargement** : 2 156 ms sans arme, 2 268 et 2 255 avec (médiane de cinq, 1080p, serveur de développement) : **environ 0,1 s de plus**, une fois par duel ; rien par image.
+- « L'éclat », les charges et l'ultime (l'Estoc, filmé avec le fauchon) ne cachent pas l'arme et ne la contredisent pas.
+
+**[?] À surveiller**
+- La nuit, la lame importée et la lame-miroir sont la paire la moins nette (dit sur la fiche).
+- L'allonge dessinée est un peu plus courte avec le coutelas (3,3 pixels de ville au plus) : présentation seule, le duel n'en sait rien.
+- Dans `heavy.0`, `skillOff.0`, `ko.0`, `charge` et `skillDef.0`, la lame passe devant le corps, comme sur la feuille : une lame large y couvre un peu plus de cape ou de cuisse.
+- **Hors sujet, trouvé en passant** : `arena-scene-check` sans paramètre échoue parce qu'il presse encore 1, 3, A et B alors que le duel à trois boutons se joue à J, K et L ; avec ces touches, il passe ;
+  avec `v2=0` aussi. L'outil est à corriger, pas le jeu.
+
+**La fiche** : https://claude.ai/artifact/U5oaTnH4tj77rYEebCaM9y (`briefs/fiche-dix-armes.html`, planches dans `briefs/fiche-dix-armes/`), treize cartes : A0 l'ensemble avec un film de 21 s, A1 à A9 une par
+arme, A10 les paliers de forge se voient-ils (recommandé : non), A11 la couleur des coups suit-elle l'arme (recommandé : non), A12 les mettre dans le jeu. Base `decisions` vide à la publication. Le film
+(8 Mo) n'est que sur la page, pas dans le dépôt. **À sa réponse** : la relire, la consigner mot pour mot, retoucher, puis `approved: true` avec `approval` (qui, date, ses mots), rejouer `blade-proof`, fusionner.
+
+**Pensée.** Une lame de pixel art se juge dans la lumière du jeu : le jour lui mange le bord, la nuit lui mange la teinte ; sur fond gris, les dix étaient bonnes. Et relire l'arme dans ce que le duel joue
+évite d'ajouter un champ qui pourrait un jour dire autre chose que le combat.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2436,8 +2481,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 
 - **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8 ; les yeux, PR9), à juger à son essai. **La seconde
   silhouette, plus féminine** (C5) : décidée en V1 sans bloquer la sortie (S1 à S7, Passe PR11 ; S1 remplace E4). La planche de design est
-  faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). Ensuite, **après l'essai de réception** et dans cet ordre
-  (S7), chacune dans sa séance : les dix lames visibles dans le duel, la silhouette (poses de ville puis de duel, iris et cartes de couleurs, étape avant
+  faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). **Les dix armes en duel** : construites
+  sur la branche `claude/dix-armes-duel-521805`, **la fiche attend l'opérateur** (Passe PR12), rien dans `main`. Ensuite, chacune dans sa séance : la silhouette (poses de ville puis de duel, iris et cartes de couleurs, étape avant
   les couleurs, code d'allure en version 3, les 35 phrases neutres), puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
@@ -2524,7 +2569,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 ### 6. Outils et documentation
 
 - Fragiles ou périmés : `tools/play-day.mjs` en v2 lit sans attendre (VD1), `town-flow` sous charge, la vérification du guide de
-  `default-proof` (RG3), `arena-scene-check` avec `v2=1&input=keys` (V2C1), `tools/auto-lab.mjs price` (SK5).
+  `default-proof` (RG3), `arena-scene-check` avec `v2=1&input=keys` (V2C1) et sans paramètre (ses touches d'avant : PR12), `tools/auto-lab.mjs price` (SK5).
 - Un nouvel outil de capture coupe les transitions ou masque `#loading` (FV4).
 - Les tests ne sont pas typés ; un peu de code mort (`void x;`, types exportés sans usage, M5).
 - Journal : archiver les passes closes les plus anciennes au-delà d'environ 60 Ko (« Branche fusionnée suffit ») ; prochain fichier : 134.

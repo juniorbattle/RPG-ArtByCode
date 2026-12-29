@@ -114,7 +114,7 @@ test('the runtime: every sheet of the file owned by its fighter; recoloured only
   assert.match(cc, /import \{ sheetSkin \} from '\.\.\/characters\/FighterSkinCast'/);
   assert.match(cc, /skin = id\.startsWith\('hero-'\) \? heroSheetLook\(id, frames, fw, fh\) : sheetSkin\(id, frames, fw, fh\)/, 'a rival\'s combat sheet through its skin');
   // every duel sheet through skinOf, but a townsperson's template, recoloured to their own look (journal Passe PN1, src/characters/NpcLook.ts)
-  assert.match(cc, /\.\.\.\(o\.look \? await lookOf\(o\.look, bytes, meta, !!o\.candidate\) : await skinOf\(id, bytes, meta\)\)/, 'every duel sheet through skinOf');
+  assert.match(cc, /\.\.\.\(o\.look \? await lookOf\(o\.look, bytes, meta, !!o\.candidate\) : await skinOf\(id, bytes, meta, o\.weapon \?\? null, !!o\.candidate\)\)/, 'every duel sheet through skinOf (since journal Passe PR12 with the weapon Ren wears, his seat only)');
 });
 
 test('a square\'s cast as the page loads it (loadProductionCast with the squares\' entries): a rival with a fixed variant under its skin, the others as their export', async () => {
