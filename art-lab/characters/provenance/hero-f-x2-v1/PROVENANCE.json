@@ -1,12 +1,19 @@
 {
  "id": "hero-f-x2-v1",
- "status": "CANDIDATE, not approved (journal Passe PR13): waits for the operator's decision on its sheet; read by no page of the game",
+ "status": "APPROVED by the operator on 2026-12-29 (V4 « Oui, approuver », R2 « Bien ainsi », journal Passe PR14); not in the game yet: read by no page - not declared a Gold Master",
  "request": {
   "date": "2026-12-28",
   "by": "operator (git user wonmii), through the task's card",
   "text": "« Dessiner la feuille de VILLE de la seconde silhouette de Ren et la faire approuver par l'opérateur » (the task's card, clicked by the operator, journal Passe PR13), after S2 « B · L'aventurière », « mais les coupes de cheveux ne sont pas bons je trouve.... il faut optimiser le rendu et peut etre s'assurer que notre silhouette femme ne rend pas le personnage plus grand que notre 1er silhouette... bref faisons faisons preuve de travail impeccable » and P2 « Garder, avec ces deux corrections » (journal Passes PR10, PR11)"
  },
- "approvals": [],
+ "approvals": [
+  {
+   "date": "2026-12-29",
+   "by": "operator (git user wonmii)",
+   "decision": "the operator's two sheets, word for word: V1 « Bien ainsi », V2 « Bien ainsi », V3 « À retoucher (en note) », V4 « Oui, approuver » (https://claude.ai/artifact/CuYYxHL9sL8GLgfvqVg4ys), then, her faces retouched on every skin, R2 « Bien ainsi » (https://claude.ai/artifact/GHoKJ2dKE3PmsJoYpPmkK6) and, in the conversation, « fiche remplie good job » (journal Passe PR14)",
+   "scope": "the town sheet of Ren's second silhouette (export SHA-256 7b5e72ca7e882d94b635148292fc330fd00f550b83f529d755f2766029854a86) and its colour maps (variants/hero-f.json, fingerprint 3ba100a5); the game does not change: V4's card said that she enters it only with her duel poses and the choice of silhouette at the start of a game, so runtimeUse stays \"lab\" until that task. Source rights: the generated sheets (tools/art-lab/gen-image.mjs with the operator's OpenAI account, OpenAI's terms); third-party rights not exhaustively verified; C2PA chunks present, not verified. Not declared a Gold Master."
+  }
+ ],
  "source": {
   "sheet": {
    "description": "design sheet b2 (gpt-image-2): the five standing figures of its second row, pitch 3.4",
@@ -64,7 +71,7 @@
   "art-lab/characters/provenance/hero-f-x2-v1/view-upSide.png": "fdb0db0ab6ab316c05f15bc2652b7d554c7937b1095be23789f3f0aefcdd53ed",
   "art-lab/characters/provenance/hero-f-x2-v1/build.json": "97bcb48e29b9ab00e60820340e585a5dce4e4a8a916c3e418dd5ce0c587cc28a",
   "art-lab/characters/exports/hero-x2-v4.png": "06a7fab7c90ee0d83b97477c3276710bb217161c2be32b12ab4143c338c603f1",
-  "art-lab/characters/rigs/hero-f-x2-v1.rig.mjs": "641f96750c08264e7914103496daf9e9793485b86512ba4ac06664a45b80b61a",
+  "art-lab/characters/rigs/hero-f-x2-v1.rig.mjs": "41ca43d3117b5065dc7a1f4ddacb677ad308a3722c576cd516232b9f8a718c37",
   "tools/art-lab/build-character.mjs": "4befabbd89383219920d2a912d25dd95237fe706a94ac3d469a8f491b7355d9f",
   "tools/art-lab/rig-engine.mjs": "49dd7ecf985504d2b128dc0b29887a043401a74bdf072350044b51d05a21dc42",
   "tools/art-lab/reconstruct-grid.mjs": "05586201612bfd7ec97e5b43478f712ebf2b2a58723040c48969e13f33dc1c40",

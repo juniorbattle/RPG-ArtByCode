@@ -3,6 +3,7 @@
 // every frame, her colour maps (art-lab/characters/variants/hero-f.json) against their fingerprint and the sheet; and out of the game while she waits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, ROOT } from './load.mjs';
@@ -56,7 +57,7 @@ test('the colour maps: the fingerprint of the file, the skin on the head alone, 
   assert.equal(L.lookFingerprint(her.frames.map((f) => maps[f.name])), look.fingerprint);
   for (const f of her.frames) {
     const m = maps[f.name], d = f.name.split('/')[0], [hx0, , hx1, hy1] = look.hair.head[f.name]; let hair = 0, tail = 0, iris = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = m[y * W + x]; if (v === 2) { hair++; if (x > hx1 || y > hy1) tail++; } if (v >= 9) iris++; if (v === 1 || v === 4) assert.ok(x >= hx0 && x <= hx1 && y <= hy1 + 1, `${f.name}: skin at ${x},${y}`); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = m[y * W + x]; if (v === 2) { hair++; if (x > hx1 || y > hy1) tail++; } if (v >= 9) iris++; if (v === 1 || v === 4) assert.ok(x >= hx0 && x <= hx1 && y <= hy1 + (f.name.endsWith('idle.3') ? 2 : 1) /* the breath's last frame: the head is a row up, the collar is not */, `${f.name}: skin at ${x},${y}`); }
     assert.ok(hair > 400, `${f.name}: ${hair} texels of hair`); assert.ok(tail > 40, `${f.name}: a ponytail of ${tail} texels`);
     assert.equal(iris, { down: 8, downSide: 5, side: 2, upSide: 0, up: 0 }[d], `${f.name}: the irises`);
   }
@@ -72,8 +73,11 @@ test('any mix of his colours: her hair, her skin and her cloak take the ramps as
   }
 });
 
-test('out of the game: the manifest waits, no module of src names the sheet or its maps', () => {
-  const m = json(`art-lab/characters/manifests/${ID}.manifest.json`); assert.notEqual(m.runtimeUse, 'production');
+test('approved by the operator, and still out of the game: the sheet and the maps he saw, no module of src names them', () => {
+  const m = json(`art-lab/characters/manifests/${ID}.manifest.json`); assert.equal(m.runtimeUse, 'lab');
+  const maps = json('art-lab/characters/variants/hero-f.json'), sha = crypto.createHash('sha256').update(read(`art-lab/characters/exports/${ID}.png`)).digest('hex');
+  assert.ok(m.approved && m.status === 'approved' && m.approval.by && m.approval.note.includes(sha), 'the approved sheet is the one in the repository');
+  assert.ok(maps.approved && maps.approval.by && maps.approval.note.includes(maps.sheets[ID].fingerprint), 'the approved maps are the ones in the file');
   const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(ts|json)$/.test(e.name) ? [`${d}/${e.name}`] : []));
   for (const f of walk('src')) assert.ok(!/hero-f\b/.test(read(f).toString('utf8')), `${f} names her sheet`);
 });

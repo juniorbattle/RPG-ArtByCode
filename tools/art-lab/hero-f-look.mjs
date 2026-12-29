@@ -40,7 +40,13 @@ const VIEWS = {
 };
 
 /** the texels of one frame alone, read by eye: a peach point of the drawn body under the jaw */
-const ALONE = { 'upSide/walk.5': [[16, 35, 16, 35, 1]] };
+const ALONE = {
+  'upSide/walk.5': [[16, 35, 16, 35, 1]],
+  // the light on her throat, between the clasps
+  'down/walk.1': [[31, 39, 31, 39, 1]], 'down/walk.2': [[31, 40, 31, 40, 1]], 'down/walk.6': [[30, 40, 30, 41, 1]],
+  // the breath's last frame: the head is up, the collar is not
+  'down/idle.3': [[28, 33, 28, 34, 1], [29, 36, 29, 36, 1], [31, 37, 31, 37, 1]], 'downSide/idle.3': [[28, 35, 28, 35, 1], [30, 37, 30, 37, 1], [32, 37, 33, 37, 1]],
+};
 
 const server = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 try {
@@ -70,7 +76,7 @@ try {
   function rects(m) { const left = new Map([...m].sort((a, b) => a[0] - b[0])), out = []; for (const [q, v] of left) { if (!left.has(q)) continue; let w = 1; while (left.get(q + w) === v && (q + w) % fw) w++; let h = 1; for (;; h++) { let ok = true; for (let i = 0; i < w; i++) if (left.get(q + h * fw + i) !== v) { ok = false; break; } if (!ok) break; } for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) left.delete(q + j * fw + i); out.push([q % fw, Math.floor(q / fw), q % fw + w - 1, Math.floor(q / fw) + h - 1, v]); } return out; }
 
   const { put: _p, ...rules } = base.tidy, { head: _h, clear: _c, eyeBox: _e, ...hairRules } = base.hair;
-  const sheet = { skin: base.skin, skinFlood: base.skinFlood, neck: {}, hair: { ...hairRules, head: {}, clear: {}, eyeBox: {} }, cloak: base.cloak, cloakRim: base.cloakRim, face: { ...base.face, window: {}, ear: {} }, tidy: { ...rules, put: {} }, iris: {} };
+  const sheet = { skin: base.skin, skinFlood: base.skinFlood, neck: {}, hair: { ...hairRules, head: {}, clear: {}, eyeBox: {} }, cloak: { ...base.cloak, minPart: 1 } /* every blue texel is her cloak, a lone one at the collar too */, cloakRim: base.cloakRim, face: { ...base.face, window: {}, ear: {} }, tidy: { ...rules, put: {} }, iris: {} };
   for (const f of frames) {
     const dir = f.name.split('/')[0], V = VIEWS[dir], [dx, dy] = offsetOf(f, dir), at = ([a, b, c, d, ...m]) => [a + dx, b + dy, c + dx, d + dy, ...m], n = f.name;
     sheet.hair.head[n] = at(V.head); sheet.hair.clear[n] = V.clear.map(at); sheet.hair.eyeBox[n] = (V.eyes ?? []).map(at);
@@ -82,7 +88,10 @@ try {
   const count = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; for (const m of maps) for (const v of m) count[v]++;
   console.log(`${ID}: ${frames.length} frames, fingerprint ${sheet.fingerprint}, texels ${count.slice(1).map((v, i) => `${i + 1}:${v}`).join(' ')}`); console.log('ranges here', JSON.stringify(materialRanges([{ frames, maps }])), 'pinned', JSON.stringify(his.ranges));
   if (args.includes('--write')) {
-    const doc = { $comment: 'The colour maps of Ren\'s second silhouette in town (journal Passe PR13): written by tools/art-lab/hero-f-look.mjs from the five standing views read by eye, never by hand. Same rules as hero.json, whose ramps, ranges and eyes it uses. Read by no page of the game.', approved: false, approval: null, ramps: 'hero.json', sheets: { [ID]: sheet } };
+    // the operator's approval holds for the maps he saw: another fingerprint waits for him again
+    const was = fs.existsSync(path.join(ROOT, OUT)) ? JSON.parse(fs.readFileSync(path.join(ROOT, OUT), 'utf8')) : null, kept = !!was?.approved && was.sheets?.[ID]?.fingerprint === sheet.fingerprint;
+    if (was?.approved && !kept) console.log(`the maps changed (${was.sheets?.[ID]?.fingerprint} -> ${sheet.fingerprint}): the approval is taken off, show them to the operator again`);
+    const doc = { $comment: 'The colour maps of Ren\'s second silhouette in town (journal Passe PR13): written by tools/art-lab/hero-f-look.mjs from the five standing views read by eye, never by hand. Same rules as hero.json, whose ramps, ranges and eyes it uses. Read by no page of the game.', approved: kept, approval: kept ? was.approval : null, ramps: 'hero.json', sheets: { [ID]: sheet } };
     // one line a frame
     const line = (o, d = 0) => { if (o === null || typeof o !== 'object' || Array.isArray(o)) return JSON.stringify(o); const p = '  '.repeat(d + 1); return `{\n${Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${p}${JSON.stringify(k)}: ${line(v, d + 1)}`).join(',\n')}\n${'  '.repeat(d)}}`; };
     fs.writeFileSync(path.join(ROOT, OUT), line(doc) + '\n'); console.log('written', OUT, fs.statSync(path.join(ROOT, OUT)).size);

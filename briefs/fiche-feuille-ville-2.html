@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
-<title>La course de Ren et ses visages à elle, corrigés</title>
-<meta name="claude:search" content="Fiche de décisions, en français : la course corrigée du héros d’un jeu de rôle en pixel art, avant et après, animée dans les cinq vues et filmée dans le jeu, et les visages retouchés de la seconde silhouette sur les peaux foncées.">
+<title>Ses visages à elle, corrigés</title>
+<meta name="claude:search" content="Fiche de décision, en français : les visages retouchés de la seconde silhouette du héros d’un jeu de rôle en pixel art, avant et après, sur six couleurs de peau, debout et en course.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -125,14 +125,14 @@ dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center;
 
 <div class="wrap">
   <header class="top">
-    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 28 décembre 2026</span>
-    <h1>Tes deux notes, corrigées</h1>
-    <p class="lede">La course de Ren, puis ses visages à elle sur les peaux foncées. Deux choix à faire. Rien n’est encore dans le jeu : je l’ai seulement filmé dans un navigateur d’essai. Un clic agrandit une image ; une note est facultative.</p>
+    <span class="eyebrow">Cité du Tournoi · décisions du responsable · 29 décembre 2026</span>
+    <h1>Ses visages, corrigés</h1>
+    <p class="lede">Un seul choix à faire : ses visages à elle, corrigés sur toutes les peaux. Rien n’est encore dans le jeu. Un clic agrandit une image ; une note est facultative.</p>
   </header>
 
   <div class="progress" role="status" aria-live="polite">
     <div class="bar" aria-hidden="true"><i id="bar"></i></div>
-    <span class="count" id="count">0 / 2 décidées</span>
+    <span class="count" id="count">0 / 1 décidée</span>
     <span class="status" id="save">Connexion à l’enregistrement…</span>
     <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
   </div>
@@ -141,8 +141,8 @@ dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center;
 
   <section class="after">
     <h2>Une fois la fiche remplie</h2>
-    <p>Dis-moi « Fiche remplie » dans la conversation. Si tu dis oui aux deux, je mets la course corrigée dans le jeu et j’enregistre sa feuille de ville à elle comme approuvée. Si tu demandes une retouche, je la fais et je te remontre l’image concernée.</p>
-    <p>Restent ensuite, chacun dans sa propre tâche : ses poses de duel à elle, puis le choix de la silhouette avant les couleurs, au début d’une partie.</p>
+    <p>Dis-moi « Fiche remplie » dans la conversation. Si c’est bien ainsi, j’enregistre sa feuille de ville comme approuvée et je termine cette tâche. Si tu demandes une retouche, je la fais et je te remontre l’image.</p>
+    <p>La course de Ren, ta note de la carte V2, est redessinée dans une autre tâche, qui te la montrera sur sa propre fiche.</p>
   </section>
 </div>
 
@@ -153,54 +153,32 @@ dialog p { color: #e8e9ec; margin: 8px 0 0; font-size: 14px; text-align: center;
 const GROUPS = [
   {
     "id": "notes",
-    "title": "Tes deux notes",
-    "sub": "Sur les cartes V2 et V3 de la fiche précédente.",
+    "title": "Ta note sur ses visages",
+    "sub": "Carte V3 de la fiche précédente.",
     "fam": "var(--ronce)",
     "items": [
       {
-        "id": "R1",
-        "tag": "R1",
-        "title": "Ren court enfin sur ses deux jambes",
-        "ctx": "Tu avais raison : c’était un vrai défaut du jeu actuel. De face, sept images sur huit le montraient sur la même jambe, et de trois quarts face, les huit. Il sautillait au lieu de courir. De dos, ses jambes changeaient dans le désordre. Seul le profil était bon.",
-        "film": true,
-        "list": [
-          "De face, de dos et des deux trois quarts, il pose maintenant un pied, puis l’autre.",
-          "Son visage, ses cheveux et ses couleurs n’ont pas bougé. Ses poses debout et sa course de profil sont exactement les mêmes.",
-          "De trois quarts, son pied posé glisse nettement moins sur le sol : d’un quart à plus de la moitié de moins, selon la direction.",
-          "Aucune nouvelle image payante : les jambes de trois quarts viennent de la planche de course déjà dessinée pour elle, remises à sa carrure à lui."
-        ],
-        "videos": [
-          [
-            "fiche-feuille-ville-2/course-jour.mp4",
-            "Dans le jeu, de jour : avant à gauche, corrigé à droite (5 secondes, sans son)."
-          ],
-          [
-            "fiche-feuille-ville-2/course-nuit.mp4",
-            "Le même trajet, la nuit."
-          ]
-        ],
-        "rec": "oui, dans le jeu.",
-        "opts": [
-          "Oui, dans le jeu",
-          "À retoucher (en note)",
-          "Non, garder l’ancienne course"
-        ],
-        "recIdx": 0,
-        "src": "ta note sur V2, mesures dans le jeu avant et après"
-      },
-      {
         "id": "R2",
         "tag": "R2",
-        "title": "Ses visages à elle, sur les peaux foncées",
-        "ctx": "Des points clairs ou orange du dessin d’origine restaient visibles sur les peaux foncées : autour des yeux, sur la mâchoire et au col. Ils prennent maintenant la couleur de la peau, et ses paupières de trois quarts sont plus nettes. J’ai regardé les six peaux, debout et en course.",
+        "title": "Ses visages à elle, sur toutes les peaux",
+        "ctx": "Des points clairs ou orange du dessin d’origine restaient visibles sur les peaux foncées : autour des yeux, sur la mâchoire et au col. Ils prennent maintenant la couleur de la peau, et ses paupières de trois quarts sont plus nettes. J’ai regardé une par une toutes les images où son visage se voit, debout et en course, sur les six peaux.",
+        "list": [
+          "Au second passage, j’ai aussi repris quelques points clairs à la gorge quand elle respire ou court, et de petits restes de bleu au col quand la cape change de couleur.",
+          "Le blanc de ses yeux reste clair : c’est voulu.",
+          "De dos, son visage ne se voit pas."
+        ],
         "shots": [
           [
             "fiche-feuille-ville-2/visages.png",
             "Trois peaux : hâlée (celle de Ren dans le jeu), brune et ébène. Pour chacune, avant à gauche, corrigé à droite. De haut en bas : face, trois quarts face, profil."
           ],
           [
-            "fiche-feuille-ville-2/visages-toutes.png",
-            "À gauche, le dessin ; puis les six peaux, corrigées, avec des cheveux verts et des yeux violets, le mélange le plus dur."
+            "fiche-feuille-ville-2/visages-debout.png",
+            "Debout, corrigé. À gauche, le dessin ; puis les six peaux, de la plus claire à l’ébène. De haut en bas : face, trois quarts face, profil, trois quarts dos."
+          ],
+          [
+            "fiche-feuille-ville-2/visages-course.png",
+            "En course, corrigé, avec des cheveux verts, une cape rouge et des yeux violets : le mélange qui montre le mieux les défauts."
           ]
         ],
         "rec": "bien ainsi. Ton accord sur sa feuille de ville (V4) vaut alors pour cette version corrigée.",
@@ -251,8 +229,6 @@ function card(it, fam) {
         el('figcaption', {}, cap + ' (Cliquer pour agrandir.)')));
     }
   }
-  if (it.film) c.append(film());
-  for (const [src, cap] of it.videos ?? []) c.append(el('figure', { class: 'shot' }, el('video', { src, poster: src.replace('.mp4', '.jpg'), controls: '', loop: '', muted: '', playsinline: '', preload: 'metadata', 'aria-label': cap }), el('figcaption', {}, cap)));
   c.append(el('p', { class: 'rec' }, el('b', {}, 'Ma recommandation : '), it.rec));
   const opts = el('div', { class: 'opts', role: 'group', 'aria-label': 'Ton choix pour ' + it.tag });
   it.opts.forEach((label, i) => {
@@ -269,24 +245,6 @@ function card(it, fam) {
   return c;
 }
 
-// le film : les images mêmes des deux feuilles, jouées au rythme du jeu (14,1 images par seconde en marche, 16,9 en course)
-function film() {
-  const S = 3, CW = 64 * S, CH = 90 * S, GAP = 14, canvas = el('canvas', { width: String(CW * 5), height: String(CH * 2 + GAP), role: 'img', 'aria-label': 'La course d’avant en haut, la course corrigée en dessous, dans les cinq vues : face, trois quarts face, profil, trois quarts dos, dos' });
-  const g = canvas.getContext('2d'), set = { rythme: 14.1, pose: 'course', couleurs: 'jeu' }, images = {}; let t = 0, last = 0;
-  const image = (n) => (images[n] ??= Object.assign(new Image(), { src: 'fiche-feuille-ville-2/' + n + '.png' }));
-  const draw = (now) => {
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; t += dt * (set.pose === 'debout' ? (set.rythme ? 1.7 : 0) : set.rythme);
-    const frame = set.pose === 'debout' ? Math.floor(t) % 4 : 4 + (Math.floor(t) % 8);
-    g.imageSmoothingEnabled = false; g.clearRect(0, 0, canvas.width, canvas.height);
-    ['avant', 'apres'].forEach((who, r) => { const im = image(who + '-' + set.couleurs); if (im.complete && im.naturalWidth) for (let d = 0; d < 5; d++) g.drawImage(im, frame * 64, d * 96 + 3, 64, 90, d * CW, r * (CH + GAP), CW, CH); });
-    requestAnimationFrame(draw);
-  };
-  requestAnimationFrame(draw);
-  const row = (name, label, list) => { const box = el('div', { role: 'group', 'aria-label': label }, el('span', {}, label)); for (const [v, l] of list) box.append(el('button', { type: 'button', class: 'btn', 'aria-pressed': String(set[name] === v), onclick: (e) => { set[name] = v; box.querySelectorAll('.btn').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, l)); return box; };
-  return el('figure', { class: 'shot' }, el('div', { class: 'film' }, canvas), el('figcaption', {}, 'En haut, la course d’avant ; en dessous, la course corrigée. De gauche à droite : face, trois quarts face, profil, trois quarts dos, dos.'),
-    el('div', { class: 'keys' }, row('rythme', 'Rythme', [[14.1, 'Marche'], [16.9, 'Course'], [3, 'Ralenti'], [0, 'Pause']]), row('couleurs', 'Couleurs', [['jeu', 'Celles du jeu'], ['dessin', 'Le dessin'], ['ebene', 'Ébène, vert, cramoisi'], ['clair', 'Claire, cuivre, forêt']])));
-}
-
 function update() {
   let n = 0;
   for (const it of ITEMS) {
@@ -299,7 +257,7 @@ function update() {
     const ta = document.getElementById('note-' + it.id);
     if (ta && document.activeElement !== ta && (s.note ?? '') !== ta.value) ta.value = s.note ?? '';
   }
-  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidées`;
+  document.getElementById('count').textContent = `${n} / ${ITEMS.length} décidée${ITEMS.length > 1 ? "s" : ""}`;
   document.getElementById('bar').style.width = (100 * n / ITEMS.length) + '%';
 }
 
