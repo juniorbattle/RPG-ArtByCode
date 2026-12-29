@@ -2762,6 +2762,14 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 **Pensée.** Plusieurs refontes du combat se sont suivies, construites puis jugées ; cette fois, faire essayer avant de construire.
 
+## Passe TM3 — Ses réponses sur la maquette : face-à-face, le jeu Unity, l'intention annoncée à développer (2026-12-29)
+
+**Ses réponses**, mot pour mot : à « Des cases et des déplacements, ou un face-à-face ? », « face a face » ; à l'intention annoncée, « interessant developpe stp » ; le premier jeu Unity, `C:\Users\miche\Documents\Projects\Unity\MyGame`. Rien du jeu n'a changé.
+
+**Le jeu Unity** (lu seul, rien repris) : temps réel, sans tour ; chaque action du héros se choisit et se charge en tenant sa touche (la relâcher l'annule), la garde de même ; des temps de recharge par action ; rien d'automatique pour le héros ; l'ennemi clignote quand le coup qu'il charge sera critique. Les deux références diffèrent sur le temps (RPGThreeJS l'arrête, Unity non) et se rejoignent sur un point : rien ne se fait sans le joueur.
+
+**L'intention annoncée, développée** [?] (proposition, chiffres à régler sur la maquette) : l'adversaire dit son action avant le tour du joueur ; trois PA par tour, un PA gardé sert au tour suivant ; l'aperçu avant de valider ; le repérage à paliers (jamais vu, observé une fois, deux fois) précise l'annonce ; au moins deux bonnes réponses à chaque annonce.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2770,7 +2778,7 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 et TM2) : la stratégie d'abord, la crainte d'un duel trop rapide et confus ; maquette tour par tour proposée, en attente de sa réponse.
+- **Le système de combat** (Passes TM1 et TM2) : la stratégie d'abord, la crainte d'un duel trop rapide et confus ; maquette tour par tour en face-à-face à intention annoncée (TM3), en attente de son feu vert.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
