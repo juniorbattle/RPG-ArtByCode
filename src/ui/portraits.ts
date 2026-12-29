@@ -15,7 +15,7 @@ import { RIVALS } from '../narrative/roster';
  *  one sheet (Wynn's recolouring, a variant, is not drawn here) */
 const BAKED: Record<string, string> = {
   mara: 'merchant-x2-v2', bram: 'blacksmith-x2-v1', hale: 'guard-x2-v1', wynn: 'guard-x2-v1', stranger: 'hooded-x2-v1', tam: 'dockworker-x2-v2',
-  folk: 'townswoman-x2-v1', player: 'hero-x2-v4',
+  folk: 'townswoman-x2-v1', player: 'hero-x2-v5',
 };
 
 const OFFICIALS: Record<string, CharSpec> = {

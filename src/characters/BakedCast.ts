@@ -38,10 +38,10 @@ import courierPng from '../../art-lab/characters/exports/courier-x2-v1.png?url';
 import courierJson from '../../art-lab/characters/exports/courier-x2-v1.json';
 import { id as coId, status as coStatus, approved as coApproved, runtimeUse as coUse } from '../../art-lab/characters/manifests/courier-x2-v1.manifest.json';
 import { files as courierFiles } from '../../art-lab/characters/provenance/courier-x2-v1/PROVENANCE.json';
-import heroPng from '../../art-lab/characters/exports/hero-x2-v4.png?url';
-import heroJson from '../../art-lab/characters/exports/hero-x2-v4.json';
-import { id as heId, status as heStatus, approved as heApproved, runtimeUse as heUse } from '../../art-lab/characters/manifests/hero-x2-v4.manifest.json';
-import { files as heroFiles } from '../../art-lab/characters/provenance/hero-x2-v4/PROVENANCE.json';
+import heroPng from '../../art-lab/characters/exports/hero-x2-v5.png?url';
+import heroJson from '../../art-lab/characters/exports/hero-x2-v5.json';
+import { id as heId, status as heStatus, approved as heApproved, runtimeUse as heUse } from '../../art-lab/characters/manifests/hero-x2-v5.manifest.json';
+import { files as heroFiles } from '../../art-lab/characters/provenance/hero-x2-v5/PROVENANCE.json';
 import { FRAME_W, FOOT_Y } from './SpriteGenerator';
 import { PIXEL_WORLD, WALK_CADENCE } from './SpriteRenderer';
 import { walkSlide } from './Stride';
@@ -87,8 +87,8 @@ const ENTRIES: Entry[] = [
   { manifest: { id: twId, status: twStatus, approved: twApproved, runtimeUse: twUse }, png: townswomanPng, json: townswomanJson, files: townswomanFiles, replaces: ['crowd2'], scale: 0.9, frontLeft: true },
   { manifest: { id: omId, status: omStatus, approved: omApproved, runtimeUse: omUse }, png: olderMerchantPng, json: olderMerchantJson, files: olderMerchantFiles, replaces: ['crowd3'], scale: 0.9, frontLeft: true },
   { manifest: { id: coId, status: coStatus, approved: coApproved, runtimeUse: coUse }, png: courierPng, json: courierJson, files: courierFiles, replaces: ['crowd4'], scale: 0.9, frontLeft: true },
-  // the premium hero on the player: hero-x2-v4, drawn front / back / three-quarter runs (journal Passe K11; approved for production on 2026-10-20,
-  // « Production : mets hero-x2-v4 en production à la place de hero-x2-v3. », Passe H11), in place of hero-x2-v3 (Passes H8-H10); its
+  // the premium hero on the player: hero-x2-v5, whose legs and arms alternate in every facing (approved for production on 2026-12-29, « Oui, dans le jeu »,
+  // journal Passe PR15), in place of hero-x2-v4 (Passes K11 / H11: the same leg stood in front in the front and three-quarter runs); its
   // three-quarter facings through the five-view rule, the default (?views=3: three views). LAST in the list: its 60 frames come after the NPCs'
   // in the baked texture (the first column full, the second opened), so every NPC frame keeps its cell (journal Passe T1)
   { manifest: { id: heId, status: heStatus, approved: heApproved, runtimeUse: heUse }, png: heroPng, json: heroJson, files: heroFiles, replaces: ['player'], scale: 0.9 },

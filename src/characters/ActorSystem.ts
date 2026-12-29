@@ -36,8 +36,8 @@ export function fiveViewFacing(prev: Dir, dx: number, dy: number): Dir {
 /** the hero's walking view when the heading chooses it (the line of sight in the town, the operator's decision K9, journal Passe K10; the
  *  keys against the camera on the squares) rather than the step on screen (journal Passe MD1). Under the framings' low pitch a diagonal
  *  heading crosses the screen at 70-78 deg from the vertical, where the heading alone gives a three-quarter; the three-quarter runs of
- *  hero-x2-v4 are drawn on the spot (their planted foot never moves back in the cell), so the hero slid across the screen with feet that
- *  barely changed. A three-quarter whose step on screen (sx, sy) passes the five-view rule's profile edge is shown in profile, whose cycle
+ *  hero-x2-v4 were drawn on the spot (their planted foot never moved back in the cell), so the hero slid across the screen with feet that
+ *  barely changed; hero-x2-v5's go back under him (journal Passe PR15), yet the profile stays the better planted of the two: the rule holds. A three-quarter whose step on screen (sx, sy) passes the five-view rule's profile edge is shown in profile, whose cycle
  *  draws the foot's drift (walkClock keeps it planted); held V5_HOLD deg back once in profile. Front and back stay the heading's (a walk away
  *  shows the back, K9); a straight walk keeps today's view wherever the heading did not give a three-quarter */
 export function heroWalkFacing(prev: Dir, hx: number, hy: number, sx: number, sy: number): Dir {

@@ -1,7 +1,8 @@
 // The colour maps of Ren's town sheet hero-x2-v5 (journal Passe PR15; src/characters/HeroLook.ts, the rules, ramps and ranges of hero.json as they are).
 //   node tools/art-lab/hero-course-look.mjs <outDir> [--write] [--looks=ebony.green.crimson.own;tan.steel.ivory.own] [--frames=down/idle.0,down/walk.0] [--rows=16,40] [--cols=14,50] [--scale=12]
 // Its head is one stamp a view, laid as it is on the 24 frames of the new run: a view's map is read once by eye on the standing frame and carried to the others by the offset where the
-// same head is found (`offsetOf`: every texel of the face's band, or the tool stops). The 36 frames kept from hero-x2-v4 keep its entries. FIX holds what the operator's note on
+// same head is found (`offsetOf`: every texel of the face's band, or the tool stops). The 35 frames kept from hero-x2-v4 keep its entries
+// (archive/hero-x2-v4.json), as does the back frame corrected (its head is its own, its cloak is read by its colours). FIX holds what the operator's note on
 // the dark skins added by eye, per view (texels of idle.0) and per frame (`ALONE`).
 // Writes one review page (a row a frame: the original, the map, each look); --write writes the sheet's entry into art-lab/characters/variants/hero.json, its fingerprint with it.
 import fs from 'node:fs';
@@ -12,7 +13,7 @@ import { encodePng } from './png.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), ID = 'hero-x2-v5', FROM = 'hero-x2-v4', FILE = path.join(ROOT, 'art-lab/characters/variants/hero.json');
 const args = process.argv.slice(2), outDir = args.find((a) => !a.startsWith('--')), opt = (n) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 if (!outDir) throw new Error('usage: node tools/art-lab/hero-course-look.mjs <outDir> [--write] [--looks=skin.hair.cloak.eyes;...] [--frames=] [--rows=] [--cols=] [--scale=]');
-const doc = JSON.parse(fs.readFileSync(FILE, 'utf8')), base = doc.sheets[FROM] ?? doc.sheets[ID];
+const doc = JSON.parse(fs.readFileSync(FILE, 'utf8')), base = JSON.parse(fs.readFileSync(path.join(ROOT, `art-lab/characters/variants/archive/${FROM}.json`), 'utf8')).sheets[FROM];
 const NEW = ['down', 'downSide', 'upSide'];
 /** the texels read by eye on each view's standing frame (HeroLook's `Tidy.put`), carried with the head */
 const FIX = {
@@ -80,7 +81,7 @@ try {
   const maps = sheetMaterials(frames, fw, fh, sheet); sheet.fingerprint = lookFingerprint(maps);
   const r = materialRanges([{ frames, maps }]); console.log(`${ID}: ${frames.length} frames, fingerprint ${sheet.fingerprint}`); console.log('ranges here', JSON.stringify(r), 'pinned', JSON.stringify(doc.ranges));
   if (args.includes('--write')) {
-    const { [FROM]: old, [ID]: _i, ...rest } = doc.sheets; doc.sheets = { ...(old ? { [FROM]: old } : {}), [ID]: sheet, ...rest };
+    const { [ID]: _i, ...rest } = doc.sheets; doc.sheets = { [ID]: sheet, ...rest };
     // hero-look.mjs's own layout: one line a frame
     const compact = (v) => JSON.stringify(v, null, 2).replace(/\[\s*([^[\]{}]*?)\s*\]/g, (m, inner) => `[${inner.split(/,\s*/).join(', ')}]`);
     fs.writeFileSync(FILE, compact(doc) + '\n'); console.log('written', fs.statSync(FILE).size);

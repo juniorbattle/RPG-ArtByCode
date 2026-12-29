@@ -1,8 +1,8 @@
-// Rig of hero-x2-v5 (candidate, not approved): hero-x2-v4 with a run whose legs and arms ALTERNATE in the front, three-quarter front and three-quarter back facings. The
+// Rig of hero-x2-v5: hero-x2-v4 with a run whose legs and arms ALTERNATE in the front, three-quarter front and three-quarter back facings. The
 // operator, word for word (2026-12-29): « tu remarqueras que nous avons un bug concernant le rythme marche/course pour la silhouette de base ( REN ) de  face, trois quarts
 // face... », then « Oui, redessine-la » (journal Passe PR15). On hero-x2-v4 the same leg was in front in 8 frames of 8 (three-quarter front), 7 (front) and 6 (three-quarter back).
 // - Kept from hero-x2-v4, texel for texel (read from its approved export, SHA-256 checked against its provenance pack): its palette, its five standing views, its profile and
-//   back runs. Its height, its feet's row and its ground speed (the profile run's slide, 14 texels a frame) are therefore the same.
+//   back runs, but one frame of the back run (below). Its height, its feet's row and its ground speed (the profile run's slide, 14 texels a frame) are therefore the same.
 // - New: 24 bodies drawn by the image tool on a posed mannequin of Ren's own proportions (two NON-CANONICAL sheets, ren-course-2026-12-28-*), frames 0-3 one half of the run
 //   (his LEFT foot lands, the body over it, the push, the flight), frames 4-7 the other half: the other leg and the other arm. Each is reconstructed at one pitch a facing (the one
 //   that gives the body the height from chin to sole the run needs), its drawn head taken off and Ren's approved standing head laid in its place, always the same: neither his
@@ -266,8 +266,16 @@ export function runFrame(dir, i, raw = RAW, info = null) {
   const o = pinholes(despeckle(R.over(body(dir, i, raw, info), head), 4));
   return WING[dir] ? pinholes(Object.keys(WING[dir]).reduce((c, side) => cloaked(c, i, dir, side), o)) : o;
 }
+/** the back run's second frame stood on the wrong foot (the left one, between two frames on the right): its body is the sixth frame's, mirrored, under its own head. The operator, 2026-12-29:
+ *  « Oui, corriger aussi le dos » (sheet C2, journal Passe PR15) */
+const BACK = { frame: 1, from: 5, neck: 27 };
+function backFrame() {
+  const own = OLD[`walk-up.${BACK.frame}`], other = OLD[`walk-up.${BACK.from}`], o = R.cut(own, (x, y) => y < BACK.neck);
+  for (let y = BACK.neck; y < other.H; y++) for (let x = 0; x < other.W; x++) { const c = R.get(other, x, y); if (c) R.put(o, other.W - 1 - x, y, c); }
+  return o;
+}
 export const DIRS5 = V4.DIRS5;
 export function frames(V, raw = RAW, info = null) {
   for (const d of DIRS5) for (let k = 0; k < V[d].px.length; k++) if (V[d].px[k] !== OLD[`idle-${d}.0`].px[k]) throw new Error(`idle-${d}: the standing view is not hero-x2-v4's`);
-  return DIRS5.flatMap((dir) => [...[0, 1, 2, 3].map((i) => ({ anim: 'idle', dir, i, im: OLD[`idle-${dir}.${i}`] })), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ anim: 'walk', dir, i, im: RUNS[dir] ? runFrame(dir, i, raw, info) : OLD[`walk-${dir}.${i}`] }))]);
+  return DIRS5.flatMap((dir) => [...[0, 1, 2, 3].map((i) => ({ anim: 'idle', dir, i, im: OLD[`idle-${dir}.${i}`] })), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ anim: 'walk', dir, i, im: RUNS[dir] ? runFrame(dir, i, raw, info) : dir === 'up' && i === BACK.frame ? backFrame() : OLD[`walk-${dir}.${i}`] }))]);
 }

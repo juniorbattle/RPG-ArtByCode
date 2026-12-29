@@ -54,9 +54,9 @@ async function withRepoFetch(fn) {
 
 test('the production NPCs keep their texture byte for byte; the hero, loaded last, fills the first column and opens the second', async () => {
   await withRepoFetch(async () => {
-    // the hero in production (journal Passes H10, H11): the last entry of the cast, after the NPCs approved on 2026-10-17
+    // the hero in production (journal Passes H10, H11, PR15): the last entry of the cast, after the NPCs approved on 2026-10-17
     const prod = await cast.loadProductionCast(false), withCand = await cast.loadProductionCast(true);
-    assert.equal(prod.sheets.at(-1).id, 'hero-x2-v4', 'the hero is the last production sheet');
+    assert.equal(prod.sheets.at(-1).id, 'hero-x2-v5', 'the hero is the last production sheet');
     const npcs = prod.sheets.slice(0, -1), extra = prod.sheets.slice(-1);
     const a = SpriteAtlas.build([], npcs, 2048), b = SpriteAtlas.build([], prod.sheets, 2048);
     const n = npcs.reduce((s, x) => s + x.frames.length, 0), total = n + extra[0].frames.length;

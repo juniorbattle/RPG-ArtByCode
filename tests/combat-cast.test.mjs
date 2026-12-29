@@ -33,7 +33,7 @@ const GENERIC = { aldric: 'ilse', corra: 'orla', ambrose: 'cassius', lucan: 'mar
 const CANDIDATES = [], PROD_GEN = GEN.filter((g) => !CANDIDATES.includes(g));
 /** the townsfolk's templates (journal Passe PN1, the art sheet of chantier 1: GA-M and GA-F « Production »), each person's look and weapon drawn on them at load (src/characters/NpcLook.ts) */
 const NPC_TEMPLATES = ['npc-m', 'npc-f'];
-const kitOf = (id) => GENERIC[id] ?? id, townOf = (id) => (id === 'hero' ? 'hero-x2-v4' : GENERIC[id] ? `${id}-x2-v1` : `${id}-x2-v2`);
+const kitOf = (id) => GENERIC[id] ?? id, townOf = (id) => (id === 'hero' ? 'hero-x2-v5' : GENERIC[id] ? `${id}-x2-v1` : `${id}-x2-v2`);
 
 test('the page of a duel holds Ren and any rival: 80 cells of 255 rows, the same pixels, the feet where they were', () => {
   assert.deepEqual(sheets.SHEET_FRAME, { w: 64, h: 85, foot: 79 });

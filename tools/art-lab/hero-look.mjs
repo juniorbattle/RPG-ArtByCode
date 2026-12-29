@@ -1,4 +1,4 @@
-// Ren's look (journal Passe PR3, src/characters/HeroLook.ts): the review of the material maps of hero-x2-v4 and hero-x3-combat under art-lab/characters/variants/hero.json.
+// Ren's look (journal Passe PR3, src/characters/HeroLook.ts): the review of the material maps of hero-x2-v5 and hero-x3-combat under art-lab/characters/variants/hero.json.
 //   node tools/art-lab/hero-look.mjs <outDir> [--suggest] [--ranges] [--fingerprints] [--look=skin,hair,cloak,eyes] [--per=<n>] [--only=<frame,...>]
 // Writes, per sheet, pages of frames: the original, the maps (skin cyan, hair magenta, cloak yellow) over a dimmed copy, the look; prints each sheet's
 // fingerprint, its texel counts and the ranges over both sheets.

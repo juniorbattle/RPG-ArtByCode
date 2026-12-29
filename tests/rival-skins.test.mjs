@@ -80,7 +80,7 @@ test('a square decodes a town sheet in the tools\' order: same names, same texel
 test('the runtime: every sheet of the file owned by its fighter; recoloured only through the approval and a fixed variant, on a square, in a portrait and in a duel', async () => {
   for (const w of RIVALS) for (const id of SHEETS(w)) assert.equal(cast.fighterOfSheet(id), w, id);
   assert.equal(cast.fighterOfSheet('kell-x3-combat'), 'kell', 'the generic fighters\' file still read');
-  for (const id of ['anwen-x2-v2', 'brann-x2-v2', 'artisan-x2-v1', 'hero-x2-v4', 'hero-x3-combat', 'marek-x2-v1']) assert.equal(cast.fighterOfSheet(id), null, id);
+  for (const id of ['anwen-x2-v2', 'brann-x2-v2', 'artisan-x2-v1', 'hero-x2-v5', 'hero-x3-combat', 'marek-x2-v1']) assert.equal(cast.fighterOfSheet(id), null, id);
   for (const [w, f] of Object.entries(file.fighters)) for (const id of Object.keys(f.sheets)) {
     const s = await sheet(id), skin = cast.sheetSkin(id, s.frames, s.fw, s.fh);
     if (!file.approved || !f.fixed) assert.equal(skin, null, `${id}: no variant without an approved fixed one`);

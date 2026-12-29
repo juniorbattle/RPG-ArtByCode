@@ -41,9 +41,9 @@ const STILL = [...['anwen', 'brann', 'cassius', 'corvin', 'hilde', 'ilse', 'lio'
 test('walkSlide on the production sheets (regression: re-measure on purpose after any rebuild of a walk)', async () => {
   const want = { 'artisan-x2-v1': 4.5, 'blacksmith-x2-v1': 4, 'courier-x2-v1': 4.25, 'dockworker-x2-v2': 4, 'guard-x2-v1': 4, 'hooded-x2-v1': 4,
     'merchant-x2-v2': 4.5, 'older-merchant-x2-v1': 4.25, 'townswoman-x2-v1': 4.5, 'traveler-x2-v1': 4.25,
-    // the hero's run: the v3 sheet's drawn stride, 14 texels per frame (journal Passes H6, H7, H8; hero-x2-v4 keeps hero-x2-v3's profile run,
-    // Passes K11, H11)
-    'hero-x2-v4': 14,
+    // the hero's run: the v3 sheet's drawn stride, 14 texels per frame (journal Passes H6, H7, H8; hero-x2-v4 and hero-x2-v5 keep hero-x2-v3's profile
+    // run, Passes K11, H11, PR15)
+    'hero-x2-v5': 14,
     // Marek's and Orla's walks, drawn on their clean sheet (journal Passes CA4 / CA5)
     'marek-x2-v2': null, 'orla-x2-v2': null,
     // the five citizens (journal Passe CA7): a child's shorter step; the noblewoman's 2 measured on her hem, no foot to see

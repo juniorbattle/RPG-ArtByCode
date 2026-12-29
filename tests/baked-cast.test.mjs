@@ -74,18 +74,18 @@ test('loadProductionCast: every sheet checked against its provenance pack, every
   });
 });
 
-test('the production hero is hero-x2-v4 (journal Passe H11), at hero-x2-v3\'s height, speed and scale; hero-x2-v3 is never fetched', async () => {
+test('the production hero is hero-x2-v5 (journal Passe PR15), at hero-x2-v4\'s height, speed and scale; hero-x2-v4 and hero-x2-v3 are never fetched', async () => {
   await withRepoFetch(null, async (fetched) => {
     const prod = await cast.loadProductionCast(false), withCand = await cast.loadProductionCast(true);
-    assert.equal(prod.cast.get('player').id, 'hero-x2-v4');
-    assert.equal(withCand.cast.get('player').id, 'hero-x2-v4', 'no candidate stands in for the hero any more');
-    assert.ok(!fetched.includes('art-lab/characters/exports/hero-x2-v3.png'), 'the superseded hero is never loaded');
-    // hero-x2-v3, loaded on its own through a test entry (its gate fields forced: the gate itself is tested above)
-    const id = 'hero-x2-v3', files = JSON.parse(fs.readFileSync(path.join(ROOT, `art-lab/characters/provenance/${id}/PROVENANCE.json`), 'utf8')).files;
+    assert.equal(prod.cast.get('player').id, 'hero-x2-v5');
+    assert.equal(withCand.cast.get('player').id, 'hero-x2-v5', 'no candidate stands in for the hero any more');
+    for (const id of ['hero-x2-v3', 'hero-x2-v4']) assert.ok(!fetched.includes(`art-lab/characters/exports/${id}.png`), `${id}: the superseded hero is never loaded`);
+    // hero-x2-v4, loaded on its own through a test entry (its gate fields forced: the gate itself is tested above)
+    const id = 'hero-x2-v4', files = JSON.parse(fs.readFileSync(path.join(ROOT, `art-lab/characters/provenance/${id}/PROVENANCE.json`), 'utf8')).files;
     const json = JSON.parse(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.json`), 'utf8'));
     const old = await cast.loadProductionCast(false, 'off', undefined, [{ manifest: { id, status: 'approved', approved: true, runtimeUse: 'production' }, png: `/art-lab/characters/exports/${id}.png`, json, files, replaces: ['player'], scale: 0.9 }]);
     const a = old.cast.get('player'), b = prod.cast.get('player');
-    // its front idle and its profile run are hero-x2-v3's: the same height and ground speed, the same scale
+    // its front idle and its profile run are hero-x2-v4's: the same height and ground speed, the same scale
     assert.deepEqual([b.height, b.walkSpeed, b.scale], [a.height, a.walkSpeed, a.scale]);
     assert.ok(b.walkSpeed > 0);
   });

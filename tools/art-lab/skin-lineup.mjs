@@ -25,7 +25,7 @@ try {
   for (const [who, f] of Object.entries(file.fighters)) {
     if (only.length && !only.includes(who)) continue;
     const load = async (id, combat) => { const img = await decodePng(new Uint8Array(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.png`)))); return namedFrames(img, JSON.parse(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.json`), 'utf8')), combat); };
-    const townId = Object.keys(f.sheets).find((k) => !k.endsWith('-combat')), fightId = Object.keys(f.sheets).find((k) => k.endsWith('-combat'));   // `<id>-x2-v1` (generic), `<id>-x2-v2` (rival), `hero-x2-v4` (Ren)
+    const townId = Object.keys(f.sheets).find((k) => !k.endsWith('-combat')), fightId = Object.keys(f.sheets).find((k) => k.endsWith('-combat'));   // `<id>-x2-v1` (generic), `<id>-x2-v2` (rival), `hero-x2-v5` (Ren)
     const town = await load(townId, false), fight = await load(fightId, true);
     const rows = [];
     for (let v = 0; v <= f.variants.length; v++) {

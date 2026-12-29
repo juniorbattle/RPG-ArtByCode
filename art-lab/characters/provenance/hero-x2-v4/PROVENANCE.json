@@ -1,6 +1,6 @@
 {
  "id": "hero-x2-v4",
- "status": "APPROVED PRODUCTION ASSET (operator, 2026-10-20, « Production : mets hero-x2-v4 en production à la place de hero-x2-v3. », journal Passe H11) - not declared a Gold Master - built in Pass K11, replaces hero-x2-v3 on the player",
+ "status": "SUPERSEDED on 2026-12-29 by hero-x2-v5 (operator: C4 « Oui, dans le jeu », journal Passe PR15); was an APPROVED PRODUCTION ASSET from 2026-10-20 (« Production : mets hero-x2-v4 en production à la place de hero-x2-v3. », journal Passe H11) to 2026-12-29 - built in Pass K11",
  "request": {
   "date": "2026-10-20",
   "by": "operator (git user wonmii), in this session",
@@ -12,6 +12,12 @@
    "by": "operator (git user wonmii)",
    "decision": "« Production : mets hero-x2-v4 en production à la place de hero-x2-v3. », in this session, after the review of Pass K11 (journal Passe H11)",
    "scope": "the sheet of Pass K11 (export SHA-256 06a7fab7c90ee0d83b97477c3276710bb217161c2be32b12ab4143c338c603f1), production use on the player in place of hero-x2-v3; not declared a Gold Master. Source rights: the generated run sheets a1, a2, b1, b2 (tools/art-lab/gen-image.mjs with the operator's OpenAI account, OpenAI's terms) and hero-x2-v3's sources (the v4-b turnaround, the operator's v3 base sheet); use in production decided by the operator; third-party rights not exhaustively verified; C2PA chunks present, not verified."
+  },
+  {
+   "date": "2026-12-29",
+   "by": "operator (git user wonmii)",
+   "decision": "superseded: C4 « Oui, dans le jeu » on the decision sheet of hero-x2-v5 (https://claude.ai/artifact/QjSA9wFfh3Rar4735MqbBV, journal Passe PR15)",
+   "scope": "no longer loaded by the game; the approval of 2026-10-20 above is history (export SHA-256 06a7fab7c90ee0d83b97477c3276710bb217161c2be32b12ab4143c338c603f1, unchanged); the sheet stays the source of hero-x2-v5"
   }
  ],
  "source": {

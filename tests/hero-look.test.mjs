@@ -124,7 +124,7 @@ test('the gate: an unapproved file changes nothing; a candidate shows; an approv
 });
 
 const FILE = JSON.parse(fs.readFileSync(path.join(ROOT, 'art-lab/characters/variants/hero.json'), 'utf8'));
-const real = await Promise.all(['hero-x2-v4', 'hero-x3-combat'].map(async (id) => {
+const real = await Promise.all(['hero-x2-v5', 'hero-x3-combat'].map(async (id) => {
   const img = await decodePng(new Uint8Array(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.png`))));
   const { fw, fh, frames } = namedFrames(img, JSON.parse(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.json`), 'utf8')), id.endsWith('-combat'));
   return { id, fw, fh, frames, maps: L.sheetMaterials(frames, fw, fh, FILE.sheets[id]) };

@@ -16,18 +16,17 @@ index at the top of `JOURNAL.md`):
   | `guard-x2-v1` | both guards | idle, walk |
   | `hooded-x2-v1` | the hooded stranger | idle, walk |
   | `artisan-x2-v1`, `traveler-x2-v1`, `townswoman-x2-v1`, `older-merchant-x2-v1`, `courier-x2-v1` | the ambient crowd (`crowd0`..`crowd4`) | idle, walk |
-  | `hero-x2-v4` | the player (journal Passes K11, H11; in place of `hero-x2-v3`, Passes H8-H10, superseded) | idle, run, in five facings (front, three-quarter front, profile, three-quarter back, back) |
+  | `hero-x2-v5` | the player (journal Passe PR15; in place of `hero-x2-v4`, Passes K11, H11, superseded) | idle, run, in five facings (front, three-quarter front, profile, three-quarter back, back) |
 
   All density x2 (64 × 96 frames, the world frame of the 32 × 48 runtime sprites), built from the 01-16 / 17-24 reference sheets (the hero:
-  from the generated v4-b turnaround and the v3 sheet's run, journal Passe H8, with runs drawn on generated run sheets, Passe K11) by
+  from the generated v4-b turnaround and the v3 sheet's run, journal Passe H8, with runs drawn on generated run sheets, Passes K11 and PR15) by
   `tools/art-lab/build-character.mjs` from `rigs/<id>.rig.mjs` (`--check` rebuilds and compares). Approvals, revisions and blind
   critiques: each manifest's `approval`, `provenance/<id>/`, `reviews/<id>/`. The cat is still generated.
 - **Combat sheets** — x3, the arena's cells, `src/arena/CombatCast.ts`, a version 2 duel only: `hero-x3-combat` (39 frames), `marek-x3-combat` (32), `vessa-x3-combat` (34), `orla-x3-combat` (29), `cassius-x3-combat` (34), `ilse-x3-combat` (32), `rhosk-x3-combat` (32), `tobin-x3-combat` (27), approved on 2026-11-01 (journal Passes CX2, CX4); the three generic fighters' `aldric-x3-combat` (32, Ilse's clips), `corra-x3-combat` (29, Orla's), `ambrose-x3-combat` (34, Cassius's), approved on 2026-11-07 (journal Passe GA2), and three more, `lucan-x3-combat` (32, Marek's clips), `piers-x3-combat` (34, Vessa's), `kell-x3-combat` (27, Tobin's), approved on 2026-11-07 (journal Passe GA4), with their faces `aldric-x2-v1`, `corra-x2-v1`, `ambrose-x2-v1`, `lucan-x2-v1`, `piers-x2-v1`, `kell-x2-v1` (standing, a version 2 game's portraits only, `src/characters/PlazaCast.ts`). A rival's sheet comes from its clean casting figure through `rigs/lib/combat.mjs`.
 - **Approved, not in the game yet** — `hero-f-x2-v1` (journal Passes PR13 / PR14, approved by the operator on 2026-12-29, `runtimeUse: "lab"`): the town sheet of Ren's second silhouette, on the exact model of `hero-x2-v4` (60 frames,
   five facings, his palette); no page of the game loads it. Its colour maps: `variants/hero-f.json`, written by `tools/art-lab/hero-f-look.mjs`.
-- **Candidate, waiting for the operator** — `hero-x2-v5` (journal Passe PR15): `hero-x2-v4` with its front, three-quarter front and three-quarter back runs drawn again so that the legs and the arms
-  alternate; no page of the game loads it. Its colour maps: `variants/hero.json`, written by `tools/art-lab/hero-course-look.mjs`; its feet on screen: `tools/hero-foot.mjs`.
-- **Superseded** — `hero-x2-v3` (journal Passe H11): the production hero from 2026-10-19 to 2026-10-20, replaced by `hero-x2-v4`; kept as its
+- **Superseded** — `hero-x2-v4` (journal Passe PR15): the production hero from 2026-10-20 to 2026-12-29, replaced by `hero-x2-v5` (its front and three-quarter runs stood on the same leg); kept as its source and as the pinned
+  palette of `hero-x3-combat` and `hero-f-x2-v1`; its colour maps in `variants/archive/`. `hero-x2-v3` (journal Passe H11): the production hero from 2026-10-19 to 2026-10-20, replaced by `hero-x2-v4`; kept as its
   source (palette, four idle views, profile run), its approval kept as history in its manifest and pack.
 - **Lab only** — `dockworker-x2-v1`: the **approved visual baseline** for standard NPCs (operator, 2026-10-16: art direction + in-scene +
   dynamic validation; `runtimeUse: "lab"`, not a production asset). Standard NPCs = its quality at density x2; key characters get a

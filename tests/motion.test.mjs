@@ -17,7 +17,7 @@ const DT = 1 / 60;
 
 test('MV-1 / MV-2: the hero walks at the stride his cycle draws x 1.12 x 1.875 and runs at x1.2 of it, bounded clock 2.5', () => {
   near(M.heroSpeed(1.4), 2.94, 'a 1.4 m/s cycle: 1.4 x 1.12 x 1.875');
-  near(M.heroSpeed(14 * 7.5 * 0.0235 * 0.9), 4.663575, 'the 14-texel stride of hero-x2-v4: 4.66 m/s');
+  near(M.heroSpeed(14 * 7.5 * 0.0235 * 0.9), 4.663575, 'the 14-texel stride of hero-x2-v5: 4.66 m/s');
   near(M.heroSpeed(2.221) * M.HERO_RUN, 5.6, 'the run key: 5.6 m/s', 0.01);
   assert.equal(M.HERO_CLOCK_MAX, 2.5);
   // the clock follows the speed over the ground the cycle draws, bounded, with no floor while the hero eases (MV-3)

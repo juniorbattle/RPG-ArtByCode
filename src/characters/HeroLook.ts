@@ -3,7 +3,7 @@ import { frameSkin, recolor, type NamedFrame, type PaletteMask } from './Fighter
 
 /** Ren's look in a version 2 game (journal Passes PR1 / PR2; the operator, word for word: « par defaut je veux que le personnage est une couleur mate de peau
  *  des cheveux  hâlée et gris  et une cape soit aesoiaw ou ivoire », then « Yes, ivory cloak »): one Ren, tan skin, grey hair, an ivory cloak, a fixed variant
- *  recoloured once on the texels of his two approved sheets (hero-x2-v4 in town, on the squares, in the portraits; his combat sheet in the duel). The generic
+ *  recoloured once on the texels of his two approved sheets (hero-x2-v5 in town, on the squares, in the portraits; his combat sheet in the duel). The generic
  *  fighters' way (journal Passes GS1 / GS2, FighterSkins.ts): the sheets and their exports stay as they are; a material map, a pure function of the sheet and of
  *  settings recorded in art-lab/characters/variants/hero.json, picks the skin, the hair and the cloak; a masked texel takes the target ramp's colour at its
  *  luminance rank (the sprite shader's formula); the file reaches production only approved by the operator, each sheet's material fingerprint checked at load.

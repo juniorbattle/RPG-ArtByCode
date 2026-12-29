@@ -151,8 +151,8 @@ test('the eyes: the irises placed by eye take the two tones chosen on top of the
 });
 
 test('the irises of the two real sheets: every frame that shows an eye has some, in the face, few, never the white; the frames without are his back, his eyes shut or hidden', async () => {
-  const without = { 'hero-x2-v4': /^up/, 'hero-x3-combat': /^(skillSup\.[01]|hit\.0|recover\.[01]|ko\.[012])$/ }, whites = new Set(['f8e9d8', 'f4dbc2']);
-  for (const id of ['hero-x2-v4', 'hero-x3-combat']) {
+  const without = { 'hero-x2-v5': /^up/, 'hero-x3-combat': /^(skillSup\.[01]|hit\.0|recover\.[01]|ko\.[012])$/ }, whites = new Set(['f8e9d8', 'f4dbc2']);
+  for (const id of ['hero-x2-v5', 'hero-x3-combat']) {
     const img = await decodePng(new Uint8Array(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.png`)))), S = FILE.sheets[id];
     const { fw, frames } = namedFrames(img, JSON.parse(read(`art-lab/characters/exports/${id}.json`)), id.endsWith('-combat'));
     for (const f of frames) {
@@ -170,7 +170,7 @@ test('the irises of the two real sheets: every frame that shows an eye has some,
 });
 
 test('the two real sheets: a window and eyes for every face, no skin outside it, and hair, skin and cloak that never overlap the eyes', async () => {
-  for (const id of ['hero-x2-v4', 'hero-x3-combat']) {
+  for (const id of ['hero-x2-v5', 'hero-x3-combat']) {
     const img = await decodePng(new Uint8Array(fs.readFileSync(path.join(ROOT, `art-lab/characters/exports/${id}.png`)))), S = FILE.sheets[id];
     const { fw, fh, frames } = namedFrames(img, JSON.parse(read(`art-lab/characters/exports/${id}.json`)), id.endsWith('-combat')), eyes = new Set(S.hair.eyes.map((c) => parseInt(c, 16)));
     for (const f of frames) {
@@ -182,7 +182,9 @@ test('the two real sheets: a window and eyes for every face, no skin outside it,
         const throat = S.neck?.[f.name]?.some((r) => x >= r[0] - 2 && x <= r[2] + 2 && y >= r[1] && y <= r[3] + 6), hand = S.tidy.put[f.name]?.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]);
         if (m[j] === 1 || m[j] === 4) assert.ok(neck || throat || hand || (w && x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3]), `${id} ${f.name}: skin at ${x},${y} outside its window`);
         const eye = S.hair.eyeBox[f.name]?.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) && eyes.has((f.rgba[j * 4] << 16) | (f.rgba[j * 4 + 1] << 8) | f.rgba[j * 4 + 2]);
-        if (eye) assert.notEqual(m[j], 2, `${id} ${f.name}: an eye taken for hair at ${x},${y}`);
+        // a lock read by eye beside or over the lashes, above the iris (journal Passe PR15): the rule's box reaches that high, the eye does not
+        const lock = hand && y < Math.min(...(S.iris[f.name] ?? []).map((t) => t[1]));
+        if (eye && !lock) assert.notEqual(m[j], 2, `${id} ${f.name}: an eye taken for hair at ${x},${y}`);
       }
     }
   }

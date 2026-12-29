@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "hero-x2-v5",
   "kind": "character",
-  "status": "candidate",
+  "status": "approved",
   "source": "art-lab/characters/source/hero-x2-v5.aseprite",
   "exports": {
     "sheet": "art-lab/characters/exports/hero-x2-v5.png",
@@ -28,13 +28,17 @@
     },
     {
       "category": "B",
-      "label": "hero-x2-v4, the production hero: its palette, its five standing views, its profile and back runs, kept texel for texel; its standing heads on the 24 new frames",
+      "label": "hero-x2-v4, the production hero before this sheet: its palette, its five standing views, its profile run and seven frames of its back run, kept texel for texel; its standing heads on the 24 new frames",
       "path": "art-lab/characters/provenance/hero-x2-v4",
-      "note": "approved for production by the operator on 2026-10-20 (journal Passe H11); its files are not changed"
+      "note": "approved for production by the operator on 2026-10-20 (journal Passe H11), superseded on 2026-12-29; its files are not changed"
     }
   ],
-  "approved": false,
-  "approval": null,
-  "runtimeUse": "lab",
-  "notes": "CANDIDATE, waiting for the operator's sheet (journal Passe PR15): no page of the game loads it. hero-x2-v4 with a run whose legs and arms alternate in the front, three-quarter front and three-quarter back facings (24 frames); every other frame is hero-x2-v4's, texel for texel. Density x2 (64x96, feet on row 90), idle 4 + run 8 frames in five facings, hero-x2-v4's palette pinned, walkSlide 14. Rebuild: node tools/art-lab/build-character.mjs art-lab/characters/rigs/hero-x2-v5.rig.mjs --check"
+  "approved": true,
+  "approval": {
+    "by": "operator (git user wonmii)",
+    "date": "2026-12-29",
+    "note": "APPROVED FOR PRODUCTION by the operator on the decision sheet https://claude.ai/artifact/QjSA9wFfh3Rar4735MqbBV, four of four, no note, word for word: C1 « Bien ainsi », C2 « Oui, corriger aussi le dos », C3 « Bien ainsi », C4 « Oui, dans le jeu » (journal Passe PR15). Approved sheet: export SHA-256 5d1acf13bb553f8cec9c8578baedf0d1241fb59cda80e0feafafecd4692b88ea. Replaces hero-x2-v4 (superseded) on the player. Not declared a Gold Master. Source rights: the generated run sheets ren-course-2026-12-28-a2 and -b2 (tools/art-lab/gen-image.mjs with the operator's OpenAI account, OpenAI's terms) and hero-x2-v4's sources; use in production decided by the operator; third-party rights not exhaustively verified; C2PA chunks present, not verified."
+  },
+  "runtimeUse": "production",
+  "notes": "PRODUCTION ASSET (approved by the operator on 2026-12-29, journal Passe PR15): loaded by the game's production cast (src/characters/BakedCast.ts) on the player in place of the generated hero, replacing hero-x2-v4; ?cast=generated restores the generated sprite. hero-x2-v4 with a run whose legs and arms alternate in the front, three-quarter front and three-quarter back facings (24 frames) and one back frame corrected; the 35 other frames are hero-x2-v4's, texel for texel. Density x2 (64x96, feet on row 90), idle 4 + run 8 frames in five facings, hero-x2-v4's palette pinned, presentation scale 0.9, the same height and ground speed (walkSlide 14). Rebuild: node tools/art-lab/build-character.mjs art-lab/characters/rigs/hero-x2-v5.rig.mjs --check"
 }

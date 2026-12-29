@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "hero-x2-v4",
   "kind": "character",
-  "status": "approved",
+  "status": "superseded",
   "source": "art-lab/characters/source/hero-x2-v4.aseprite",
   "exports": {
     "sheet": "art-lab/characters/exports/hero-x2-v4.png",
@@ -45,12 +45,7 @@
       "note": "approved for production by the operator on 2026-10-19 (RH1 « Production », journal Passe D3)"
     }
   ],
-  "approved": true,
-  "approval": {
-    "by": "operator (git user wonmii)",
-    "date": "2026-10-20",
-    "note": "APPROVED FOR PRODUCTION by the operator, in this session, word for word: « Production : mets hero-x2-v4 en production à la place de hero-x2-v3. » (journal Passe H11), after the review of Pass K11 (the review page, the blind critique: v4 ahead in all five sets). Approved sheet: export SHA-256 06a7fab7c90ee0d83b97477c3276710bb217161c2be32b12ab4143c338c603f1. Replaces hero-x2-v3 (superseded) on the player. Not declared a Gold Master. Source rights: the generated run sheets a1, a2, b1, b2 (tools/art-lab/gen-image.mjs with the operator's OpenAI account, OpenAI's terms) and hero-x2-v3's sources (the v4-b turnaround, the operator's v3 base sheet); use in production decided by the operator; third-party rights not exhaustively verified; C2PA chunks present, not verified."
-  },
-  "runtimeUse": "production",
-  "notes": "PRODUCTION ASSET (approved by the operator on 2026-10-20, journal Passe H11): loaded by the game's production cast (src/characters/BakedCast.ts) on the player in place of the generated hero, replacing hero-x2-v3; ?cast=generated restores the generated sprite. Built in Pass K11: hero-x2-v3 with drawn run cycles in the front, back and three-quarter facings and a three-quarter back idle turned further away (the operator's request: « Refais les cycles de face et de dos du héros en course, comme le profil (bras et jambes), et corrige son trois-quarts dos trop tourné ; montre-moi avant la production. »). Density x2 (64x96, feet on row 90), idle 4 + run 8 frames in five facings, hero-x2-v3's palette pinned (its export), presentation scale 0.9. Its front, three-quarter front, profile and back idle frames and its profile run are hero-x2-v3's, texel for texel: same height, same ground speed (walkSlide 14). Rebuild: node tools/art-lab/build-character.mjs art-lab/characters/rigs/hero-x2-v4.rig.mjs --check"
+  "approved": false,
+  "runtimeUse": "lab",
+  "notes": "SUPERSEDED on 2026-12-29 by hero-x2-v5 (the operator, word for word: C4 « Oui, dans le jeu », https://claude.ai/artifact/QjSA9wFfh3Rar4735MqbBV, journal Passe PR15; its runs stood on the same leg in the front and three-quarter facings): no longer loaded by the game; kept as hero-x2-v5's source (its palette, its standing views, its profile and back runs, read from this export and checked against this pack) and as the pinned palette of hero-x3-combat and hero-f-x2-v1. History, kept: its approval of 2026-10-20 (by: operator (git user wonmii)), as it was written: APPROVED FOR PRODUCTION by the operator, in this session, word for word: « Production : mets hero-x2-v4 en production à la place de hero-x2-v3. » (journal Passe H11), after the review of Pass K11 (the review page, the blind critique: v4 ahead in all five sets). Approved sheet: export SHA-256 06a7fab7c90ee0d83b97477c3276710bb217161c2be32b12ab4143c338c603f1. Replaces hero-x2-v3 (superseded) on the player. Not declared a Gold Master. Source rights: the generated run sheets a1, a2, b1, b2 (tools/art-lab/gen-image.mjs with the operator's OpenAI account, OpenAI's terms) and hero-x2-v3's sources (the v4-b turnaround, the operator's v3 base sheet); use in production decided by the operator; third-party rights not exhaustively verified; C2PA chunks present, not verified. In production from Pass H11 to Pass PR15. Its colour maps: art-lab/characters/variants/archive/hero-x2-v4.json. Rebuild: node tools/art-lab/build-character.mjs art-lab/characters/rigs/hero-x2-v4.rig.mjs --check"
 }

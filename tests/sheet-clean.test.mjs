@@ -36,7 +36,7 @@ function measure(id) {
 }
 
 test('every production sheet is measured: the town, the casting, the citizens, the hero and the combat sheets', () => {
-  for (const id of ['hero-x2-v4', 'dockworker-x2-v2', 'marek-x2-v2', 'girl-x2-v1', 'hero-x3-combat', 'marek-x3-combat', 'tobin-x3-combat']) assert.ok(PRODUCTION.includes(id), id);
+  for (const id of ['hero-x2-v5', 'dockworker-x2-v2', 'marek-x2-v2', 'girl-x2-v1', 'hero-x3-combat', 'marek-x3-combat', 'tobin-x3-combat']) assert.ok(PRODUCTION.includes(id), id);
   assert.ok(PRODUCTION.length >= 39, `${PRODUCTION.length} production sheets`);
 });
 

@@ -13,7 +13,7 @@ import { encodePng } from './png.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), ID = 'hero-f-x2-v1', OUT = 'art-lab/characters/variants/hero-f.json';
 const args = process.argv.slice(2), outDir = args.find((a) => !a.startsWith('--')), opt = (n) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 if (!outDir) throw new Error('usage: node tools/art-lab/hero-f-look.mjs <outDir> [--write] [--look=skin,hair,cloak,eyes] [--dirs=] [--frames=] [--scale=] [--rows=]');
-const his = JSON.parse(fs.readFileSync(path.join(ROOT, 'art-lab/characters/variants/hero.json'), 'utf8')), base = his.sheets['hero-x2-v4'];
+const his = JSON.parse(fs.readFileSync(path.join(ROOT, 'art-lab/characters/variants/hero.json'), 'utf8')), base = JSON.parse(fs.readFileSync(path.join(ROOT, 'art-lab/characters/variants/archive/hero-x2-v4.json'), 'utf8')).sheets['hero-x2-v4'];
 const [skin, hair, cloak, eyes] = (opt('look') ?? 'tan,steel,ivory').split(','), look = { skin, hair, cloak, eyes: eyes || undefined };
 
 /** each view on its standing frame. `head` the hair's rectangle, `clear` what is never hair (the throat and the chest, the ring), `window` the face and the ear,

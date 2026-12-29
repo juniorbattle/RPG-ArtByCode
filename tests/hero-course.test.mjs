@@ -1,6 +1,7 @@
 // Ren's town sheet hero-x2-v5 (journal Passe PR15): the front, the three-quarter front and the three-quarter back runs drawn again, because in hero-x2-v4 the same leg stood in every
 // frame (the operator: « tu remarqueras que nous avons un bug concernant le rythme marche/course pour la silhouette de base ( REN ) de face, trois quarts face... »). Each measure is
-// taken on hero-x2-v4 too, where it must fail: the negative witness. Everything else of the sheet is hero-x2-v4's, texel for texel.
+// taken on hero-x2-v4 too, where it must fail: the negative witness. Of the back run
+// one frame, which stood on the wrong foot (« Oui, corriger aussi le dos »). Everything else of the sheet is hero-x2-v4's, texel for texel.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f)), json = (f) => JSON.pars
 const W = 64, H = 96, FOOT = 90, NEW = ['down', 'downSide', 'upSide'], EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 const sheetOf = async (id) => { const s = namedFrames(await decodePng(new Uint8Array(read(`art-lab/characters/exports/${id}.png`))), json(`art-lab/characters/exports/${id}.json`), false); return { ...s, by: Object.fromEntries(s.frames.map((f) => [f.name, f])) }; };
 const now = await sheetOf('hero-x2-v5'), old = await sheetOf('hero-x2-v4');
-const run = (s, d) => EIGHT.map((i) => s.by[`${d}/walk.${i}`]), fresh = (n) => NEW.includes(n.split('/')[0]) && n.includes('/walk');
+const run = (s, d) => EIGHT.map((i) => s.by[`${d}/walk.${i}`]), BACK = 'up/walk.1', fresh = (n) => n === BACK || (NEW.includes(n.split('/')[0]) && n.includes('/walk'));
 const on = (f, x, y) => x >= 0 && y >= 0 && x < W && y < H && f.rgba[(y * W + x) * 4 + 3] >= 128, same = (a, b) => Buffer.compare(Buffer.from(a.rgba), Buffer.from(b.rgba)) === 0;
 const rows = (f) => { let a = H, b = -1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(f, x, y)) { a = Math.min(a, y); b = Math.max(b, y); } return [a, b]; };
 /** the column of the foot he stands on: the middle of the run of texels, over the four lowest rows, that holds the lowest one */
@@ -26,7 +27,7 @@ function foot(f) {
 /** warm leather texels of a box */
 const leather = (f, [x0, y0, x1, y1]) => { let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * W + x) * 4; if (on(f, x, y) && f.rgba[i] - f.rgba[i + 2] > 35 && f.rgba[i] > f.rgba[i + 1] * 1.25) n++; } return n; };
 
-test('the sheet: hero-x2-v4\'s frames and tags, its colours only, whole texels, a clear ring, the 36 other frames texel for texel, no figure served twice', () => {
+test('the sheet: hero-x2-v4\'s frames and tags, its colours only, whole texels, a clear ring, the 35 other frames texel for texel, no figure served twice', () => {
   const tags = (id) => json(`art-lab/characters/exports/${id}.json`).meta.frameTags.map((t) => [t.name, t.from, t.to]);
   assert.deepEqual(tags('hero-x2-v5'), tags('hero-x2-v4')); assert.equal(now.frames.length, 60); assert.equal(now.fw, W); assert.equal(now.fh, H);
   const colours = (s) => { const c = new Set(); for (const f of s.frames) for (let i = 0; i < W * H * 4; i += 4) if (f.rgba[i + 3]) c.add((f.rgba[i] << 16) | (f.rgba[i + 1] << 8) | f.rgba[i + 2]); return c; }, his = colours(old);
@@ -48,6 +49,19 @@ test('the front run: he stands on one leg, then on the other, and the arms swap 
   const mirrored = (s) => [0, 1, 2, 3].map((t) => { const f = run(s, 'down'); return Math.max(...Array.from({ length: 14 }, (_, k) => like(f[t], f[t + 4], 55 + k))) - like(f[t], f[t + 4], null); });
   for (const v of mirrored(now)) assert.ok(v > 0.12, `mirrored by ${mirrored(now).map((q) => q.toFixed(2))}`);
   assert.ok(mirrored(old).filter((v) => v > 0.12).length <= 1, `the negative witness: ${mirrored(old).map((q) => q.toFixed(2))}`);
+});
+
+test('the game names one town sheet of Ren: no code of src asks for a former one (the duel\'s face did, found by tools/look-proof.mjs)', () => {
+  const files = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.ts')), bad = [];
+  for (const f of files) for (const m of fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').matchAll(/(['"`])[^'"`\n]*hero-x2-v(\d+)[^'"`\n]*\1/g)) if (m[2] !== '5') bad.push(`${f}: ${m[0]}`);
+  assert.ok(files.length > 100); assert.deepEqual(bad, []);
+});
+
+test('the back run: one leg, then the other; in hero-x2-v4 its second frame stood on the wrong foot; the frame corrected is the sixth\'s body mirrored under its own head', () => {
+  const legs = (s) => { const c = run(s, 'up').map(foot), side = (i) => Math.sign(c[i] - 31.5); return [0, 1, 2].every((i) => side(i) === side(0)) && [4, 5, 6].every((i) => side(i) === -side(0)); };
+  assert.ok(legs(now), run(now, 'up').map(foot).join(' ')); assert.ok(!legs(old), `the negative witness: ${run(old, 'up').map(foot)}`);
+  const f = now.by[BACK], own = old.by[BACK], sixth = old.by['up/walk.5'], px = (g, x, y) => { const i = (y * W + x) * 4; return g.rgba[i + 3] ? `${g.rgba[i]},${g.rgba[i + 1]},${g.rgba[i + 2]}` : '-'; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) assert.equal(px(f, x, y), y < 27 ? px(own, x, y) : px(sixth, W - 1 - x, y), `${x},${y}`);
 });
 
 test('the three-quarter runs: the standing foot goes back under him by six to ten texels a frame, on one side then on the other; in hero-x2-v4 it stayed in place or jumped', () => {
@@ -103,5 +117,5 @@ test('his colour maps: the fingerprint of hero.json, the skin on the head alone,
     assert.deepEqual(left(f, m, win), [], `${f.name}: light on ebony`);
   });
   // the negative witness: the maps of hero-x2-v4, as they were before the operator's note on the dark skins
-  const was = file.sheets['hero-x2-v4']; if (was) { const maps4 = L.sheetMaterials(old.frames, W, H, was); assert.ok(old.frames.filter((f, n) => was.face.window[f.name] && left(f, maps4[n], was.face.window[f.name]).length).length >= 4); }
+  const was = json('art-lab/characters/variants/archive/hero-x2-v4.json').sheets['hero-x2-v4'], maps4 = L.sheetMaterials(old.frames, W, H, was); assert.equal(file.sheets['hero-x2-v4'], undefined); assert.ok(old.frames.filter((f, n) => was.face.window[f.name] && left(f, maps4[n], was.face.window[f.name]).length).length >= 4);
 });
