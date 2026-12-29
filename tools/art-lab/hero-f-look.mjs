@@ -17,27 +17,30 @@ const his = JSON.parse(fs.readFileSync(path.join(ROOT, 'art-lab/characters/varia
 const [skin, hair, cloak, eyes] = (opt('look') ?? 'tan,steel,ivory').split(','), look = { skin, hair, cloak, eyes: eyes || undefined };
 
 /** each view on its standing frame. `head` the hair's rectangle, `clear` what is never hair (the throat and the chest, the ring), `window` the face and the ear,
- *  `ear` the ear, `neck` the throat's shadow, `eyes` each eye's box, `iris` its texels (x, y, 1 lit, 0 shaded), `put` the texels read by eye (HeroLook's `Tidy.put`), `tail` the
+ *  `ear` the ear, `neck` the throat's shadow, `eyes` each eye's box, `iris` its texels (x, y, 1 lit, 0 shaded), `put` the texels read by eye (HeroLook's `Tidy.put`), `still` those of the collar, where she stands, `tail` the
  *  box of the ponytail standing, `swing` running, `match` the box the head is found by */
 const VIEWS = {
   down: {
     head: [18, 6, 45, 36], clear: [[25, 32, 37, 60], [18, 37, 24, 60], [41, 25, 41, 26]], window: [25, 19, 38, 36], neck: [[29, 31, 35, 36]], eyes: [[25, 23, 29, 27], [33, 24, 37, 27]],
     iris: [[27, 26, 0], [28, 26, 0], [27, 27, 1], [28, 27, 1], [34, 26, 0], [35, 26, 0], [34, 27, 1], [35, 27, 1]],
-    put: [[24, 24, 24, 25, 2], [25, 23, 25, 24, 1], [25, 26, 25, 26, 1], [26, 27, 26, 27, 1], [33, 22, 33, 22, 1], [34, 23, 35, 23, 1], [37, 24, 37, 26, 1]], tail: [40, 26, 63, 48], match: [22, 9, 42, 31],
+    put: [[24, 24, 24, 25, 2], [25, 23, 25, 24, 1], [25, 26, 25, 26, 1], [26, 27, 26, 27, 1], [33, 22, 33, 22, 6], [34, 23, 35, 23, 1], [37, 24, 37, 26, 1], [26, 23, 26, 23, 1], [29, 23, 29, 23, 1], [33, 25, 33, 25, 1], [26, 29, 26, 29, 1]], still: [[30, 37, 31, 37, 1]], tail: [40, 26, 63, 48], match: [22, 9, 42, 31],
   },
   downSide: {
     head: [18, 6, 46, 36], clear: [[25, 32, 34, 60], [18, 37, 24, 60], [42, 27, 42, 28]], window: [24, 20, 39, 36], ear: [[38, 26, 39, 28]], neck: [[29, 32, 34, 36]], eyes: [[23, 24, 26, 27], [31, 25, 34, 27]],
     iris: [[25, 26, 0], [26, 27, 1], [31, 26, 0], [32, 26, 0], [32, 27, 1]],
-    put: [[22, 25, 23, 27, 2], [24, 28, 24, 28, 2], [30, 22, 31, 22, 1], [31, 23, 32, 23, 1], [31, 24, 31, 24, 1], [34, 27, 34, 27, 1]], tail: [41, 27, 63, 48], swing: [41, 8, 76, 40], match: [22, 10, 42, 32],
+    put: [[22, 25, 23, 27, 2], [24, 28, 24, 28, 2], [31, 23, 31, 24, 1], [34, 27, 34, 27, 1], [25, 27, 25, 27, 1], [33, 25, 33, 25, 1], [34, 26, 34, 26, 1], [28, 32, 28, 32, 1]], still: [[28, 35, 28, 35, 1], [29, 36, 31, 36, 1], [29, 37, 30, 37, 1], [32, 37, 33, 37, 1]], tail: [41, 27, 63, 48], swing: [41, 8, 76, 40], match: [22, 10, 42, 32],
   },
   side: {
     head: [18, 6, 46, 34], clear: [[41, 27, 42, 27]], window: [23, 20, 34, 32], ear: [[32, 24, 34, 31]], neck: [[31, 29, 34, 32]], eyes: [[25, 24, 28, 27]],
     iris: [[26, 26, 0], [26, 27, 1]],
-    put: [[25, 21, 25, 22, 1], [26, 22, 26, 23, 1], [28, 26, 28, 26, 1]], tail: [41, 26, 63, 52], swing: [41, 4, 76, 38], match: [22, 10, 42, 31],
+    put: [[25, 21, 25, 22, 1], [26, 22, 26, 23, 1], [28, 26, 28, 26, 1], [27, 24, 27, 24, 1], [28, 25, 28, 25, 1]], tail: [41, 26, 63, 52], swing: [41, 4, 76, 38], match: [22, 10, 42, 31],
   },
-  upSide: { head: [18, 6, 47, 33], clear: [[40, 27, 41, 28]], window: [23, 25, 32, 31], ear: [[30, 25, 32, 31]], neck: [[30, 29, 32, 31]], eyes: [], iris: [], tail: [39, 27, 58, 56], swing: [39, 10, 76, 42], match: [22, 10, 42, 30] },
+  upSide: { head: [18, 6, 47, 33], clear: [[40, 27, 41, 28]], window: [23, 25, 32, 31], ear: [[30, 25, 32, 31]], neck: [[30, 29, 32, 31]], eyes: [], iris: [], put: [[33, 31, 33, 31, 1]], tail: [39, 27, 58, 56], swing: [39, 10, 76, 42], match: [22, 10, 42, 30] },
   up: { head: [18, 6, 45, 32], clear: [[30, 28, 33, 28], [30, 29, 30, 29]], put: [[21, 25, 21, 26, 1], [22, 27, 22, 27, 1], [40, 26, 40, 27, 1]], tail: [24, 28, 42, 60], match: [22, 9, 40, 29] },
 };
+
+/** the texels of one frame alone, read by eye: a peach point of the drawn body under the jaw */
+const ALONE = { 'upSide/walk.5': [[16, 35, 16, 35, 1]] };
 
 const server = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 try {
@@ -73,7 +76,7 @@ try {
     sheet.hair.head[n] = at(V.head); sheet.hair.clear[n] = V.clear.map(at); sheet.hair.eyeBox[n] = (V.eyes ?? []).map(at);
     if (V.window) sheet.face.window[n] = at(V.window); if (V.ear) sheet.face.ear[n] = V.ear.map(at); if (V.neck) sheet.neck[n] = V.neck.map(at);
     if (V.iris?.length) sheet.iris[n] = V.iris.map(([x, y, l]) => [x + dx, y + dy, l]);
-    sheet.tidy.put[n] = [...rects(tailOf(f, dir, [dx, dy], sheet)), ...(V.put ?? []).map(at)];
+    sheet.tidy.put[n] = [...rects(tailOf(f, dir, [dx, dy], sheet)), ...(V.put ?? []).map(at), ...(n.includes('/idle') ? V.still ?? [] : []).map(at), ...(ALONE[n] ?? [])];
   }
   const maps = sheetMaterials(frames, fw, fh, sheet); sheet.fingerprint = lookFingerprint(maps);
   const count = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; for (const m of maps) for (const v of m) count[v]++;

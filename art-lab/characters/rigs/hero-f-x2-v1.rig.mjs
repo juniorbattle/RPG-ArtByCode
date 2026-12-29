@@ -104,11 +104,16 @@ export function pockets(im) {
 }
 /** the boots' middle on the anchor column */
 function align(v) { let a = 99, b = -1; for (let y = 86; y <= 90; y++) for (let x = 0; x < v.W; x++) if (R.opaque(v, x, y)) { a = Math.min(a, x); b = Math.max(b, x); } return R.shift(v, 32 - Math.round((a + b) / 2), 0); }
-/** two texels put by eye per face: the mouth, two faint dots on the design, that the grid had turned into a pale patch */
-const MOUTH = '#d19a71', SKIN = '#fcc89f';
+/** texels put by eye per face: the mouth, two faint dots on the design, that the grid had turned into a pale patch; the irises' lit texels, one tone of brown in both
+ *  eyes, and the eyelids under the fringe of the three-quarter view in the face's own light (the operator's note on V3: an orange iris and dark lids stood out on a
+ *  dark skin); a stray light in the hair seen from behind */
+const MOUTH = '#d19a71', SKIN = '#fcc89f', IRIS = '#84482f', LID = '#f6ad7a', LOCK = '#7b432e';
 const FACE = {
-  down: [{ x: 30, y: 29, c: MOUTH }, { x: 31, y: 29, c: MOUTH }, { x: 30, y: 30, c: SKIN }, { x: 31, y: 30, c: SKIN }, { x: 32, y: 30, c: SKIN }],
-  downSide: [{ x: 28, y: 30, c: MOUTH }, { x: 29, y: 30, c: MOUTH }],
+  down: [{ x: 30, y: 29, c: MOUTH }, { x: 31, y: 29, c: MOUTH }, { x: 30, y: 30, c: SKIN }, { x: 31, y: 30, c: SKIN }, { x: 32, y: 30, c: SKIN }, { x: 27, y: 27, c: IRIS }, { x: 28, y: 27, c: IRIS }, { x: 34, y: 27, c: IRIS }, { x: 35, y: 27, c: IRIS }],
+  downSide: [{ x: 28, y: 30, c: MOUTH }, { x: 29, y: 30, c: MOUTH }, { x: 25, y: 26, c: IRIS },
+    ...[[24, 23], [25, 23], [24, 24], [26, 24], [31, 23]].map(([x, y]) => ({ x, y, c: LID })), ...[[25, 20], [26, 23], [30, 22], [31, 22], [32, 23]].map(([x, y]) => ({ x, y, c: LOCK }))],
+  side: [{ x: 26, y: 27, c: IRIS }, { x: 27, y: 37, c: '#c2814d' }],
+  upSide: [{ x: 24, y: 22, c: '#934f32' }],
 };
 export function prepare(dir, v) { return pockets(R.patch(align(lowerBelt(strands(dehalo(v), 60))), FACE[dir] ?? [])); }
 
