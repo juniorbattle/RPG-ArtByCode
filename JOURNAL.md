@@ -2597,12 +2597,12 @@ photographiées dans la halle ; `look-proof` et `blade-proof` entiers. Une vraie
 **Pensée.** Une silhouette se juge dans les couleurs du jeu et à sa taille, pas dans celles du dessin : la cape trop mince était invisible en bleu sur fond gris. Et quand un morceau approuvé existe déjà, le reprendre vaut mieux que le faire redessiner.
 Pour remplacer une feuille, chercher son nom entre guillemets dans tout `src`, sans se fier à une liste faite de mémoire ; et passer les preuves au navigateur même quand la suite est verte.
 
-## Passe PR16 — La seconde silhouette en duel : ses 39 images, ses couleurs, les dix armes dans ses mains, vue dans l'arène ; sa fiche attend l'opérateur (2026-12-29)
+## Passe PR16 — La seconde silhouette en duel : ses 39 images, ses couleurs, les dix armes dans ses mains, vue dans l'arène ; sa fiche cinq sur cinq, la feuille approuvée, pas encore dans le jeu (2026-12-29)
 
 Suite de la Passe PR14 : sa feuille de ville est approuvée, il manquait celle du duel. La tâche s'arrête à cette feuille ; le choix de la silhouette, le code d'allure en version 3 et les phrases neutres sont la suivante, pas commencée. Plafond : 5 $.
-Branche `claude/ren-silhouette-duel`, **rien fusionné** : la fiche attend l'opérateur. Le jeu ne change pas d'un pixel, aucune page ne lit la feuille.
+Le jeu ne change pas d'un pixel, aucune page ne lit la feuille.
 
-**[OK] La feuille `hero-f-x3-combat`** (candidate, `runtimeUse: "lab"`, export `661fcdc8…`). Contrat exact de `hero-x3-combat` : 39 images de 192 x 288, 16 gestes, pieds sur la rangée 270, axe sur la colonne 96, tournée à gauche, sa palette épinglée, et
+**[OK] La feuille `hero-f-x3-combat`** (`runtimeUse: "lab"`, export `661fcdc8…` ; candidate jusqu'à la réponse de l'opérateur, plus bas). Contrat exact de `hero-x3-combat` : 39 images de 192 x 288, 16 gestes, pieds sur la rangée 270, axe sur la colonne 96, tournée à gauche, sa palette épinglée, et
 la même poussée de cellule image par image (`meta.pushed`). `rigs/hero-f-x3-combat.rig.mjs`, bâtie par `build-combat.mjs`, reconstruite à l'identique (`--check`). 32 figures dessinées, 7 secondes images faites d'elles par le rig (le souffle, la charge).
 
 **[OK] La méthode** : donner au générateur les figures de duel de Ren à leur échelle et faire redessiner chacune en place, une page à la fois, critiquée avant la suivante ; puis mesurer chaque figure contre la sienne. Sept requêtes, cinq pages gardées
@@ -2634,8 +2634,18 @@ duel, mêmes secondes, `--ren`). Pas cherché plus loin : l'éclairage d'un corp
 **La fiche** : https://claude.ai/artifact/TypWe4oYh5NFopS3GdMJc7 (`briefs/fiche-duel-silhouette.html`, collection `decisions`, vide à la création) : D1 sa silhouette et ses gestes (film vivant à côté de Ren, au rythme du jeu, au ralenti, image par image),
 D2 l'arène (trois films), D3 les dix armes, D4 ses couleurs et son visage, D5 approuver la feuille. Les films ne sont que sur la page, pas dans le dépôt.
 
-**À « Fiche remplie »** : relire `decisions`, consigner mot pour mot, retoucher et remontrer s'il le demande ; puis approuver l'export au manifeste et au dossier de provenance, l'empreinte des cartes dans `hero-f.json` et celle des lignes dans `blades.json`
-(`approval` de sa feuille, le test les tient tous les trois), et fusionner dans `main`.
+**[OK] Relue le 29/12, cinq sur cinq, mot pour mot, aucune note, aucune décision A3** (« Fiche remplie », dans la conversation) :
+
+| Carte | Choix |
+|---|---|
+| D1 sa silhouette et ses mouvements | « Bien ainsi » |
+| D2 dans l'arène | « Bien ainsi » |
+| D3 les dix armes dans ses mains | « Bien ainsi » |
+| D4 ses couleurs et son visage | « Bien ainsi » |
+| D5 approuver la feuille de duel | « Oui, approuver » |
+
+**Sa feuille de duel est approuvée** : l'export au manifeste et au dossier de provenance, ses cartes de couleurs dans `hero-f.json` et ses lignes dans `blades.json`, chacune avec l'accord de sa propre feuille ; le test tient les trois ensemble. Aucune
+retouche demandée, donc rien n'a changé depuis ce qu'il a vu. `runtimeUse` reste « lab », comme la carte D5 le disait. La seconde silhouette est complète (ville et duel) ; elle entrera dans le jeu avec le choix en début de partie. Fusionnée dans `main`.
 
 **Pensée.** Écrire le test force à mesurer ce qu'on croyait avoir vu : l'anneau manquant était passé sous mes yeux sur toutes les planches. Et un défaut aperçu dans l'arène se compare d'abord à Ren au même instant avant d'accuser la feuille.
 
@@ -2702,8 +2712,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée et approuvée** (`hero-f-x2-v1`, Passes PR13 / PR14, dans `main`, lue par aucune page du jeu),
   ses deux fiches relues (quatre sur quatre, puis une sur une). **La course de Ren** redessinée et ses visages corrigés sont dans
   le jeu (`hero-x2-v5`, Passe PR15), à juger à son essai. Ensuite, chacune dans sa séance :
-  sa feuille de duel **est dessinée** (`hero-f-x3-combat`, Passe PR16, branche `claude/ren-silhouette-duel`, pas fusionnée) et **attend sa réponse** : https://claude.ai/artifact/TypWe4oYh5NFopS3GdMJc7 ; puis l'étape avant les
-  couleurs (code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
+  l'étape avant les couleurs (le choix de la silhouette, code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. **Sa feuille de duel est approuvée** (`hero-f-x3-combat`, Passe PR16, cinq sur cinq, dans
+  `main`, lue par aucune page du jeu) : ses deux feuilles sont prêtes pour cette étape. Pas de jeu en ligne en V1.
 - **La nuit, le combattant qui a traversé dans la cinématique de l'Estoc devient presque noir** (vu en Passe PR16, Ren comme la seconde silhouette ; pas cherché, pas corrigé).
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).

@@ -1,5 +1,5 @@
 {
-  "$comment": "The colour maps of Ren's second silhouette in town (journal Passe PR13): written by tools/art-lab/hero-f-look.mjs from the five standing views read by eye, never by hand. Same rules as hero.json, whose ramps, ranges and eyes it uses. Read by no page of the game.",
+  "$comment": "The colour maps of Ren's second silhouette, never written by hand: her town sheet (journal Passe PR13) by tools/art-lab/hero-f-look.mjs from the five standing views read by eye, its approval the file's; her duel sheet (journal Passe PR16) by tools/art-lab/hero-f-duel-look.mjs, its approval its own. Same rules as hero.json, whose ramps, ranges and eyes they use. Read by no page of the game.",
   "approved": true,
   "approval": {
     "by": "operator (git user wonmii)",
@@ -467,7 +467,11 @@
       "fingerprint": "3ba100a5"
     },
     "hero-f-x3-combat": {
-      "approval": null,
+      "approval": {
+        "by": "operator (git user wonmii)",
+        "date": "2026-12-29",
+        "note": "her duel maps at fingerprint 0f514502: the operator's sheet, read back five of five, no note, word for word: D1 « Bien ainsi », D2 « Bien ainsi », D3 « Bien ainsi », D4 « Bien ainsi », D5 « Oui, approuver » (https://claude.ai/artifact/TypWe4oYh5NFopS3GdMJc7) and, in the conversation, « Fiche remplie » (journal Passe PR16)"
+      },
       "skin": {
         "skin": ["fcc89f","f8ba8f","f6ad7a"],
         "shade": ["ed9964","e28a5a","d19a71","da7447","c2814d","e9ad5d","b76d37"]

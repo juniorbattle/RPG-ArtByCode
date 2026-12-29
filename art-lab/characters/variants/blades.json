@@ -49,7 +49,7 @@
       }
     },
     "hero-f-x3-combat": {
-      "approval": null,
+      "approval": {"by":"operator (git user wonmii)","date":"2026-12-29","note":"her lines at fingerprint a5381ae8, for the ten weapons whose shapes he approved in journal Passe PR12: the operator's sheet, read back five of five, no note, word for word: D1 « Bien ainsi », D2 « Bien ainsi », D3 « Bien ainsi », D4 « Bien ainsi », D5 « Oui, approuver » (https://claude.ai/artifact/TypWe4oYh5NFopS3GdMJc7) and, in the conversation, « Fiche remplie » (journal Passe PR16)"},
       "fingerprint": "a5381ae8",
       "steel": ["f8e9d8","e6c9b7","322e32"], "creams": ["f4dbc2", "d4b4a2", "c3a192", "b28f80", "a37e71", "917066"], "top": 33, "foot": 270,
       "frames": {

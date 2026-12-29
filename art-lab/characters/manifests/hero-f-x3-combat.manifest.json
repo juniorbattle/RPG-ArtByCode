@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "hero-f-x3-combat",
   "kind": "character",
-  "status": "candidate",
+  "status": "approved",
   "source": "art-lab/characters/source/hero-f-x3-combat.aseprite",
   "exports": {
     "sheet": "art-lab/characters/exports/hero-f-x3-combat.png",
@@ -69,7 +69,12 @@
       "note": "approved for production by the operator on 2026-10-20 (journal Passe H11)"
     }
   ],
-  "approved": false,
+  "approved": true,
+  "approval": {
+    "by": "operator (git user wonmii)",
+    "date": "2026-12-29",
+    "note": "APPROVED by the operator's sheet, read back five of five, no note, word for word: D1 « Bien ainsi », D2 « Bien ainsi », D3 « Bien ainsi », D4 « Bien ainsi », D5 « Oui, approuver » (https://claude.ai/artifact/TypWe4oYh5NFopS3GdMJc7) and, in the conversation, « Fiche remplie » (journal Passe PR16). Scope: the duel sheet of Ren's second silhouette (export SHA-256 661fcdc8f653a5dd959a4c045ff7b070d2cf6d82a914c47395dc9483b3705c01), its colour maps (variants/hero-f.json, fingerprint 0f514502) and the lines of her blade for the ten weapons (variants/blades.json, fingerprint a5381ae8); the game does not change: D5's card said that nothing changes in the game yet, the choice of silhouette at the start of a game is the next task, so runtimeUse stays \"lab\" until that task. Source rights: the generated sheets (tools/art-lab/gen-image.mjs with the operator's OpenAI account, OpenAI's terms); third-party rights not exhaustively verified; C2PA chunks present, not verified. Not declared a Gold Master."
+  },
   "runtimeUse": "lab",
-  "notes": "CANDIDATE, waiting for the operator (journal Passe PR16): the duel sheet of Ren's second silhouette on the exact contract of hero-x3-combat (39 frames of 192 x 288, sixteen clips, feet on row 270, axis on column 96, facing left). Read by no page of the game. Never taller than Ren in any frame. Its colour maps: art-lab/characters/variants/hero-f.json; the lines of the ten weapons: art-lab/characters/variants/blades.json. Rebuild: node tools/art-lab/build-combat.mjs art-lab/characters/rigs/hero-f-x3-combat.rig.mjs --check"
+  "notes": "APPROVED by the operator on 2026-12-29 (journal Passe PR16), not in the game yet: no page loads it before the task that adds the choice of silhouette. The duel sheet of Ren's second silhouette on the exact contract of hero-x3-combat (39 frames of 192 x 288, sixteen clips, feet on row 270, axis on column 96, facing left). Read by no page of the game. Never taller than Ren in any frame. Its colour maps: art-lab/characters/variants/hero-f.json; the lines of the ten weapons: art-lab/characters/variants/blades.json. Rebuild: node tools/art-lab/build-combat.mjs art-lab/characters/rigs/hero-f-x3-combat.rig.mjs --check"
 }
