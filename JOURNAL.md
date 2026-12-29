@@ -2750,6 +2750,18 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 **Pensée.** Une durée mesurée avec un joueur qui n'hésite jamais est un plancher, pas la durée d'une partie jouée à la main.
 
+## Passe TM2 — La crainte d'un combat trop rapide et confus : la stratégie d'abord (2026-12-29)
+
+**Sa phrase**, mot pour mot, après la mesure de la Passe TM1 : « ce qui m'interesse est plutot le systeme de combat donc et la rythme du combat... je veux un jeu qui s'oriente strategie et bon choix avant tout... le projet rpgThreeJS le represente bien dans son aspect TRPG sinon mon premier jeu sous Unity aussi le representait bien... la avec le systeme actuelle j'ai peur que les combats soie nt trop rapide et fouilli a comprendre entre les actions auto ( attaque basique, certains reflexes ) et les actions manuelles ( competences, esquive, garde ).... ». Rien du jeu n'a changé.
+
+**Constaté** [OK] : 39 à 46 coups par minute à l'écran pour environ 7 à 9 moments de choix (compétences de Ren et compétences du rival à parer, TM1). Le contrat projet disait au départ « un RPG tour par tour » (§ 6.1, amendé depuis) et garde comme priorité un duel « lisible, tactique, rapide à comprendre ».
+
+**La référence citée** (RPGThreeJS, lue seule, rien repris) : tour par tour sur une grille, ordre par la dextérité, PA (un point gardé rend un point et donne une garde), aperçu dégâts / précision / coût avant de valider, intention annoncée des boss. Le jeu Unity n'a pas été ouvert.
+
+**Proposé, non décidé** : une maquette jouable d'un duel 1 contre 1 au tour par tour, à part du jeu (le temps attend, rien d'automatique, l'intention adverse annoncée, l'aperçu avant de valider, les PA), essayée avant tout amendement du § 6.1 (décision A3). Ouvert : grille et déplacements ou face-à-face ; le jeu Unity comme référence.
+
+**Pensée.** Plusieurs refontes du combat se sont suivies, construites puis jugées ; cette fois, faire essayer avant de construire.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2758,7 +2770,7 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 ### 1. L'essai de l'opérateur
 
-- **Le rythme du combat** (Passe TM1, mesuré, rien changé) : à l'essai de juger le premier combat (1 min 12 en médiane, souvent sous la minute), les habitants (environ 1 min) et l'attente entre l'appui et le coup (environ 5 s) ; allonger la poule ou non.
+- **Le système de combat** (Passes TM1 et TM2) : la stratégie d'abord, la crainte d'un duel trop rapide et confus ; maquette tour par tour proposée, en attente de sa réponse.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
 https://claude.ai/artifact/QiethaqdXxLqmFNrfuc1TX ; quand il dit l'avoir remplie, relire sa collection `decisions`. AU-02, le statut du jeu : « Pas encore : après
