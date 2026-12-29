@@ -1,0 +1,84 @@
+{
+  "kind": "generated-image",
+  "file": "ren-silhouette-ville-2026-12-28-a2.png",
+  "sha256": "34be59abd36149c796f005844a065e304d22f9ca2526744da732f7199abecade",
+  "bytes": 1717451,
+  "format": "PNG 1024 x 1536, bit depth 8, colour type 2; chunks IHDR, caBX, IDAT, IEND",
+  "status": "NON-CANONICAL: generated, awaiting the operator's review (AGENTS.md, \"Image generation\")",
+  "generation": {
+    "tool": "tools/art-lab/gen-image.mjs",
+    "toolSha256": "b765e695404cc4a45584de6ec15937d4f2e2dfd9f2bda2aad28c691398b91645",
+    "endpoint": "POST https://api.openai.com/v1/images/edits",
+    "model": "gpt-image-2",
+    "parameters": {
+      "n": 2,
+      "size": "1024x1536",
+      "quality": "high",
+      "background": "opaque",
+      "output_format": "png"
+    },
+    "prompt": "Image 1 is a LAYOUT GUIDE: a rough collage of Ren, the young man who is the first silhouette of the same protagonist, in sixteen figures, four columns and four rows. It gives the place, the size, the pose and the view angle of every figure. Redraw image 1 completely, cleanly, replacing Ren by HER in every figure.\n\nImage 2 is the APPROVED DESIGN SHEET of ONE young woman, the second silhouette of the protagonist of a HD-2D pixel-art game (a sword tournament in a harbour town). She is the only character to draw. Her design, exactly as in image 2: warm chestnut hair, lively layered locks with a few short flicked tips at the crown, a swept fringe in broad pointed locks, two long face-framing locks reaching the collarbone, and ONE LOW ponytail tied at the nape by a small brass ring just above the hood, full, tapering to two or three pointed locks; warm brown eyes; plain indigo hooded cloak with a thin gold edge and no motif; two round brass clasps; ecru laced shirt; crossed leather straps with a brass diamond; leather belt; flared leather tunic with gold-edged points; brown gauntlets; dark grey-brown trousers; tall brown boots with turned-down cuffs. A flat, plain chest like a sword fighter's. Shoulders a little narrower than Ren's, slim waist.\n\nTHE SIXTEEN FIGURES (two run cycles of eight frames, read left to right, top to bottom):\nRows 1 and 2: she RUNS STRAIGHT TOWARD THE VIEWER, seen from the front. Row 1: she stands on the leg at the RIGHT of the image, the other knee bent, its boot folded up behind her; her fist at the left of the image is raised to her chest. Row 2 is the opposite half of the run: she stands on the leg at the LEFT of the image, the other boot folded up behind; her fist at the right of the image is raised. In the fourth figure of each row she leaves the ground, her toe pushing off. The low ponytail is behind her: its end shows at the right of her neck over the cloak, as in the first figure of image 2, and it bounces with the steps. The two long face-framing locks swing a little. Face as in image 2, both eyes clearly visible, a small mouth.\nRows 3 and 4: she RUNS STRAIGHT AWAY FROM THE VIEWER, seen from the back, as in the fifth figure of image 2: no face. Row 3: she stands on the leg at the LEFT of the image, the other boot kicked up behind, its sole visible. Row 4 is the opposite half: she stands on the leg at the RIGHT, the other boot kicked up. The cloak flows exactly as in image 1. The low ponytail falls from the brass ring down the middle of the cloak and sways smoothly: its tip toward the right of the image in row 3, toward the left in row 4, always lying on her back.\nThe trousers and boots under the hem are whole and clean; ignore any stray dot or gap of the collage.\n\nSIZE AND PLACE, the most important rule: every figure stays in its own cell of image 1, at the same place and the same scale. The top of her hair is level with the top of Ren's hair in that cell, never higher. Her chin, her belt and her boots are level with his. Her head is as big as his head. She is never taller than Ren.\n\nShe must be the SAME person in all sixteen figures: same face, same hairstyle, same colours, same clothes, same proportions. Between two neighbouring figures of a cycle only the pose, the ponytail and the cloak move, by small steps: this is an animation.\n\nTechnique: exactly the rendering of image 2: premium pixel art, crisp square pixels of one uniform size over the whole sheet, controlled colour ramps, selective dark outlines; no blur, no anti-aliasing to the background, no mixed pixel sizes, no dithering, no scattered noise. Plain flat uniform neutral grey background like image 1, no cast shadow, no floor, no motion lines, no glow; empty space between the figures so that they never touch. No high ponytail, no side ponytail, no braid, no ribbon, no jewellery. No text, labels, numbers, frames, UI or watermark.\n",
+    "promptSha256": "bf3ab2dbc456602eb45d52f1e251134ccea03a45f5f4e79e419e300c44453d26",
+    "promptFile": ".claude/worktrees/hopeful-hertz-4a1269/art-lab/characters/scratch/ren-ville/p1.txt",
+    "references": [
+      {
+        "file": ".claude/worktrees/hopeful-hertz-4a1269/art-lab/characters/scratch/ren-ville/gabarit-1-face-dos.png",
+        "sha256": "420081fffc6d6188754bbad8bce0b783d4f7f5291825fc69f1d3b199674278bb",
+        "bytes": 85919
+      },
+      {
+        "file": ".claude/worktrees/hopeful-hertz-4a1269/art-lab/characters/reference/sources/ren-silhouette-2026-12-28-b2.png",
+        "sha256": "196f3fb0953bfb980901fa60fafa08de5c183cc8acad9ac1b7b31e13673798c1",
+        "bytes": 1561622
+      }
+    ],
+    "image": "2 of 2",
+    "task": "ren-silhouette-ville",
+    "requestedAt": "2026-12-29T01:59:48.360Z",
+    "response": {
+      "requestId": "req_306172066c66406fb36fe994c8df5d5f",
+      "created": "2026-12-29T02:00:55.000Z",
+      "processingMs": 64240
+    },
+    "usage": {
+      "input_tokens": 8032,
+      "input_tokens_details": {
+        "image_tokens": 6144,
+        "text_tokens": 1888
+      },
+      "output_tokens": 10976,
+      "output_tokens_details": {
+        "image_tokens": 10976,
+        "text_tokens": 0
+      },
+      "total_tokens": 19008
+    },
+    "costUsd": {
+      "request": {
+        "estimate": 1.260925,
+        "fromUsage": 0.387872
+      },
+      "prices": {
+        "textIn": 5,
+        "imageIn": 8,
+        "imageOut": 30,
+        "outTokens": "ceiling",
+        "fidelity": false
+      },
+      "priceTable": "gen-image.mjs model table of 2026-10-19 (OpenAI pricing page, standard tier, USD per 1M tokens)",
+      "estimateBasis": "no published output-token table: 3 x the earlier models' table as the worst case",
+      "note": "computed by this tool from the response usage and its price table; the account's invoice is authoritative"
+    }
+  },
+  "c2pa": {
+    "presence": "caBX chunk at offset 33, 23664 B",
+    "verification": "NOT VERIFIED: located only, no C2PA validator is installed"
+  },
+  "rights": "generated through the OpenAI API with the operator's account (its terms apply); third-party rights not verified; any canonical or production use needs the operator's decision",
+  "notInvented": "Every field comes from the request this tool sent and the API's answer; nothing is inferred.",
+  "archived": {
+    "date": "2026-12-29",
+    "from": "ren-silhouette-ville-20261229T015948Z-2.png",
+    "rule": "copied byte for byte by gen-image.mjs --archive; never edited, re-encoded or replaced"
+  }
+}
