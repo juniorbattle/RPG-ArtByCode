@@ -2322,6 +2322,61 @@ courses, des chutes ni du K.O., où une tunique et une longue queue bougent le p
 **Pensée.** Une silhouette est surtout une coiffure et une carrure : à cette taille, c'est la masse des cheveux qui la fait lire, pas le visage. Et une nouvelle planche coûte
 moins en dessin qu'en repères posés à la main.
 
+## Passe PR11 — La seconde silhouette : ses sept réponses, la planche de design, et son accord sur le dessin ; rien dans le jeu (2026-12-28)
+
+**[OK] La fiche de la Passe PR10 relue** (base `decisions`, sept sur sept, toutes à la recommandation, une seule note), mot pour mot :
+
+| Carte | Sujet | Réponse |
+|---|---|---|
+| S1 | La faire, et quand | « Oui, en V1, sans bloquer la sortie » |
+| S2 | La direction | « B · L’aventurière » |
+| S3 | La fabrication | « De nouvelles poses générées » |
+| S4 | Une planche d'abord | « Oui, génère cette planche maintenant » |
+| S5 | Où la choisir | « Une étape avant les couleurs » |
+| S6 | Les textes | « Des phrases neutres pour tous » |
+| S7 | L'ordre | « Essai, armes, silhouette, puis coupe » |
+
+Sa note sur S2 : « mais les coupes de cheveux ne sont pas bons je trouve.... il faut optimiser le rendu et peut etre s'assurer que notre silhouette femme ne rend pas le
+personnage plus grand que notre 1er silhouette... bref faisons faisons preuve de travail impeccable ».
+**S1 remplace E4 « Pas en V1 »** (Passe PR6). **S6 revoit AU-14 « Ren au masculin »** (Passe AU2) : les 35 phrases françaises de la Passe PR10 deviendront neutres pour toutes
+les parties, avec la silhouette ; rien n'est réécrit aujourd'hui. Aucune n'est une décision A3.
+
+**[OK] La planche de design (S4)**, par `gen-image.mjs` seulement, la clé lue par l'outil et jamais par la séance : deux demandes de deux images, **0,3779 + 0,3868 = 0,7647 $**
+(tâche `ren-silhouette-planche`). La planche retenue est `reference/sources/ren-silhouette-2026-12-28-b2.png`, l'autre de la seconde demande `-b1`, et `-a1` celle de la première dont
+la seconde est partie ; toutes hors du jeu, avec leur fiche de provenance (la demande entière y est).
+- **Le gabarit** : `briefs/fiche-planche-silhouette/gabarit-ren.png`, composé des figures de Ren lui-même (cinq vues de `hero-turnaround-v4-b`, deux poses d'épée de `ren-combat-a2`,
+  une course de `hero-turnaround-v3`) à une seule échelle. La demande : redessiner cette page, chaque figure à sa place. Chaque figure se mesure donc contre celle de Ren. Seconde
+  référence : l'archère n° 12 de `tournament-roster-casting-a` (découpe `28,745,205,135`, ×3), pour la tunique seulement.
+- **La première demande** : la coiffure se lisait déjà, mais le crâne était une boule lisse, la tête petite à côté de celle de Ren, la queue courte et la poitrine marquée. La seconde
+  demande ne corrige que ces points.
+- **La coiffure retenue** : mèches vives de Ren en plus long, frange balayée, deux longues mèches au col, une queue basse serrée dans la nuque par un anneau de laiton, posée
+  sur la cape. Orla et Vessa ont toutes deux la queue haute : comparées côte à côte aux texels du jeu, elles ne se confondent pas avec elle.
+
+**[OK] La taille, mesurée** (planche réduite par `reconstruct-grid.mjs` au pas de Ren : 3,4 en ville, 293 / 128 en duel) :
+
+| | Ren (feuilles en jeu) | b2, retenue | b1, écartée |
+|---|---|---|---|
+| Hauteur en ville, cinq vues | 85 à 87 | 84 | 85 à 86 |
+| Largeur face / dos | 54 / 52 | 49 / 47 | 51 / 48 |
+| Menton, au-dessus de celui de Ren | 0 | 1 | 3 |
+| Ceinture, au-dessus de celle de Ren | 0 | 2 | 3,5 |
+| Garde en duel, hauteur | 116 | 119 | 116 |
+
+b1 a la bonne hauteur totale mais des jambes plus longues : elle paraît plus grande, ce que sa note refuse. Menton et ceinture sont lus à l'œil sur un agrandissement réglé.
+**[?] Deux défauts de b2, à corriger aux poses** : la ceinture 2 texels trop haut ; en garde, 1 à 3 texels de plus que Ren (une mèche ; 271 contre 269 pixels sur la planche).
+
+**[KO] Une erreur de la Passe PR10, corrigée** : « tour complet de Ren 0,72 ; ses courses 1,53 » comptait deux fois la même demande, parce que chaque image d'une demande porte
+dans sa fiche le coût de la demande entière. Le registre de l'outil dit **0,36 $ et 0,77 $**. La ville coûterait donc plutôt 1 à 2 $ que 2,3 à 3 ; le duel ne change pas.
+
+**La fiche de la planche** : https://claude.ai/artifact/SFm1o59MmG2emeMJV58DRX (`briefs/fiche-planche-silhouette.html`, P1 la coiffure, P2 la taille et la carrure, P3 la planche comme
+modèle). **Remplie par l'opérateur** (« fiche remplie »), trois sur trois à la recommandation, sans note, mot pour mot : P1 « Bien ainsi » ; P2 « Garder, avec ces deux
+corrections » (la ceinture 2 texels plus bas, la garde à la hauteur de Ren) ; P3 « Oui, la première ». Aucune décision A3. `b2` est donc **le modèle de toutes les poses** ; elle n'est
+pas un sprite : aucune feuille n'entre dans le jeu sans son manifeste et son accord.
+**[?] Pas fait** : aucune pose, aucune feuille, aucun code ; les couleurs (peau, cheveux, cape, yeux) ne sont pas essayées sur ce dessin ; ni chute ni K.O.
+
+**Pensée.** Pour tenir une taille, donner au modèle la page déjà composée à la bonne échelle vaut mieux que des chiffres dans la demande ; et la hauteur totale ne suffit pas, c'est
+le menton et la ceinture qui disent si un personnage paraît plus grand. Un coût se lit au registre, pas en additionnant les fiches de provenance.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2380,9 +2435,10 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 ### 3. Décidé, pas fait
 
 - **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8 ; les yeux, PR9), à juger à son essai. **La seconde
-  silhouette, plus féminine** (C5) : cadrée, sa fiche https://claude.ai/artifact/TsNGRwfVJjdC1B6sjLHbsH (S1 à S7) attend sa lecture (Passe PR10 ;
-  S1 remplacerait E4 « Pas en V1 »). Ensuite, **après
-  l'essai de réception**, chacune dans sa séance : les dix lames visibles dans le duel, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
+  silhouette, plus féminine** (C5) : décidée en V1 sans bloquer la sortie (S1 à S7, Passe PR11 ; S1 remplace E4). La planche de design est
+  faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). Ensuite, **après l'essai de réception** et dans cet ordre
+  (S7), chacune dans sa séance : les dix lames visibles dans le duel, la silhouette (poses de ville puis de duel, iris et cartes de couleurs, étape avant
+  les couleurs, code d'allure en version 3, les 35 phrases neutres), puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).

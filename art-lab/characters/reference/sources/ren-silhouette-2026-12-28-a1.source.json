@@ -1,0 +1,84 @@
+{
+  "kind": "generated-image",
+  "file": "ren-silhouette-2026-12-28-a1.png",
+  "sha256": "71763e24ab66ad11077b89c55af2e0b96930003a9265224bbf3e97bc61f58449",
+  "bytes": 1533466,
+  "format": "PNG 1536 x 1024, bit depth 8, colour type 2; chunks IHDR, caBX, IDAT, IEND",
+  "status": "NON-CANONICAL: generated, awaiting the operator's review (AGENTS.md, \"Image generation\")",
+  "generation": {
+    "tool": "tools/art-lab/gen-image.mjs",
+    "toolSha256": "b765e695404cc4a45584de6ec15937d4f2e2dfd9f2bda2aad28c691398b91645",
+    "endpoint": "POST https://api.openai.com/v1/images/edits",
+    "model": "gpt-image-2",
+    "parameters": {
+      "n": 2,
+      "size": "1536x1024",
+      "quality": "high",
+      "background": "opaque",
+      "output_format": "png"
+    },
+    "prompt": "Image 1 is a layout sheet: eight figures of ONE character, Ren, the young adventurer who is the protagonist of \"Cité du Tournoi\" (HD-2D pixel art, a sword tournament). Redraw this WHOLE sheet with Ren's SECOND SILHOUETTE: the same protagonist drawn as a young woman. Every one of the eight figures is replaced by her, in the SAME place, the SAME pose, the SAME view angle and at the SAME scale. Nothing else changes: same canvas, same flat grey ground, same two rows.\n\nSIZE, the most important rule. She is EXACTLY as tall as Ren, never taller. In each figure the top of her hair is level with the top of his hair in image 1, her chin is level with his chin, her belt with his belt, and her soles stand on his ground line. Same head size, same leg length. She is slimmer than he is, not taller and not longer-legged. In the first row every figure is 290 pixels tall from the top of the hair to the soles, like his.\n\nBUILD: same age as Ren, athletic, chibi proportions exactly like his (the head with its hair is one third of the height). Narrower and softer shoulders, slimmer arms, a clear waist at the belt, slimmer gauntlets and boots. Face: his face with a slightly softer jaw, the same warm brown eyes, both eyes clearly visible, small mouth, calm and determined. Dignified and practical; no cleavage, no bare thighs, no make-up, no jewellery.\n\nHAIR, the second most important rule: a real, designed hairstyle, the same in all eight figures, the same warm brown as Ren's with a few amber highlights. It must read at a very small size, so it is made of a FEW LARGE, clean, tapered locks, never of thin strings and never a helmet or a bowl.\n- Crown: smooth and rounded, close to the skull, with a natural parting a little off centre and four or five broad strands flowing from the parting toward the back. Not spiky, no tuft or volume standing above the skull.\n- Fringe: long and swept to one side from the parting, in three broad pointed locks that cross the forehead and stop above the eyes.\n- Two long face-framing locks, one in front of each ear, thick at the temple, tapering to a soft inward-curving point at the collarbone; each about as wide as one eye and separated from the cheek and the cloak by a dark outline.\n- The rest is drawn back over the ears and gathered LOW, at the nape, just above the hood, in a plain brass ring that matches her brass buckles.\n- From this ring falls ONE thick low ponytail: narrow at the ring, then full and rounded, as wide as half of her head at its widest, then tapering to a point made of two or three pointed locks; a gentle S curve; it ends at the middle of the back, above the belt. It lies OUTSIDE the hood and the cloak, on top of them, so it stands out against the blue.\nHow the hair reads in each view: front (figures 1 and 2): fringe, the two long locks, and the ponytail showing behind one shoulder as a full brown curve beside the neck. Profile (3, 6, 7): the skull drawn back to the nape, the brass ring, then the ponytail curving away behind the neck and over the hood. Three-quarter back and back (4, 5): the strands of the skull converge down to the brass ring at the nape, then the ponytail falls over the hood in the middle of the cloak, clearly narrower than the shoulders. In the lunge (7) and the run (8) the ponytail streams behind her, thrown back by the movement, still full and tapered.\nThe hair is NEVER a high ponytail, never a ponytail on top or on the side of the head, never a bun, never a braid, never a straight flat strip with a blunt end.\n\nCLOTHES: recognisably Ren's outfit, the same colours and materials as in image 1, cut for her: the plain indigo hooded cloak with its thin gold edge and NO motif, the two brass clasps, the ecru shirt with full sleeves, the crossed brown leather straps with the brass diamond, the brown leather belt with its brass buckle and pouches, the brown leather gauntlets, dark grey-brown trousers, brown boots with turned-down cuffs. The one new piece: his short vest becomes a fitted brown leather tunic whose skirt FLARES from the belt to mid-thigh in four pointed panels edged with a thin gold line, open in front over the ecru hem of the shirt. The trousers are always visible under it.\nImage 2 shows the archer of the same tournament. Take from her ONLY the idea of the flared, pointed tunic panels and the slim build. Do NOT take her hair, her colours, her bare legs, her red ribbons or her face.\n\nTHE EIGHT FIGURES, exactly as placed in image 1. Row 1: 1. front view; 2. three-quarter front view; 3. profile facing left; 4. three-quarter back view facing left; 5. back view. Row 2: 6. sword stance in profile facing left, blade level; 7. lunging thrust in profile facing left, arm and blade fully extended, mouth open; 8. running in profile facing left. The sword is the same plain steel arming sword with a brass crossguard.\n\nTechnique: premium illustrative pixel art, exactly the rendering of image 1: crisp square pixels of one uniform size across the whole sheet, controlled colour ramps, selective dark outlines; no blur, no anti-aliasing to the background, no mixed pixel sizes, no dithering, no scattered noise. Plain flat uniform neutral grey background like image 1, no cast shadow, no floor; no motion lines, no glow, no effects; no text, labels, numbers, frames, UI or watermark.\n",
+    "promptSha256": "ca0325d4fd464818c76f3302d8245e93f6ab7099ab71f6737154934ee9aeca1a",
+    "promptFile": "(outside the repository) demande-1.txt",
+    "references": [
+      {
+        "file": "(outside the repository) gabarit-ren.png",
+        "sha256": "75faad3286422d3608078a7ab273d0888d15b7336e1254d67b17182eae2d1c72",
+        "bytes": 711402
+      },
+      {
+        "file": "(outside the repository) archere.png",
+        "sha256": "27c371006d119ce4fe20503e7ba108203cd0ea37cd01cac83993611c99b22aa9",
+        "bytes": 87082
+      }
+    ],
+    "image": "1 of 2",
+    "task": "ren-silhouette-planche",
+    "requestedAt": "2026-12-29T00:01:41.354Z",
+    "response": {
+      "requestId": "req_05958403383d4f3d8d16c539f5fe577c",
+      "created": "2026-12-29T00:02:42.000Z",
+      "processingMs": 59157
+    },
+    "usage": {
+      "input_tokens": 7044,
+      "input_tokens_details": {
+        "image_tokens": 4480,
+        "text_tokens": 2564
+      },
+      "output_tokens": 10976,
+      "output_tokens_details": {
+        "image_tokens": 10976,
+        "text_tokens": 0
+      },
+      "total_tokens": 18020
+    },
+    "costUsd": {
+      "request": {
+        "estimate": 1.258715,
+        "fromUsage": 0.37794
+      },
+      "prices": {
+        "textIn": 5,
+        "imageIn": 8,
+        "imageOut": 30,
+        "outTokens": "ceiling",
+        "fidelity": false
+      },
+      "priceTable": "gen-image.mjs model table of 2026-10-19 (OpenAI pricing page, standard tier, USD per 1M tokens)",
+      "estimateBasis": "no published output-token table: 3 x the earlier models' table as the worst case",
+      "note": "computed by this tool from the response usage and its price table; the account's invoice is authoritative"
+    }
+  },
+  "c2pa": {
+    "presence": "caBX chunk at offset 33, 21891 B",
+    "verification": "NOT VERIFIED: located only, no C2PA validator is installed"
+  },
+  "rights": "generated through the OpenAI API with the operator's account (its terms apply); third-party rights not verified; any canonical or production use needs the operator's decision",
+  "notInvented": "Every field comes from the request this tool sent and the API's answer; nothing is inferred.",
+  "archived": {
+    "date": "2026-12-29",
+    "from": "ren-silhouette-planche-20261229T000141Z-1.png",
+    "rule": "copied byte for byte by gen-image.mjs --archive; never edited, re-encoded or replaced"
+  }
+}

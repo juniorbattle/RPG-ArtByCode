@@ -1,0 +1,84 @@
+{
+  "kind": "generated-image",
+  "file": "ren-silhouette-2026-12-28-b1.png",
+  "sha256": "f1c21370c8d7db8fa94c63d0ea947c17eea8c1c6b19ce8b24f2661a50c59366f",
+  "bytes": 1553076,
+  "format": "PNG 1536 x 1024, bit depth 8, colour type 2; chunks IHDR, caBX, IDAT, IEND",
+  "status": "NON-CANONICAL: generated, awaiting the operator's review (AGENTS.md, \"Image generation\")",
+  "generation": {
+    "tool": "tools/art-lab/gen-image.mjs",
+    "toolSha256": "b765e695404cc4a45584de6ec15937d4f2e2dfd9f2bda2aad28c691398b91645",
+    "endpoint": "POST https://api.openai.com/v1/images/edits",
+    "model": "gpt-image-2",
+    "parameters": {
+      "n": 2,
+      "size": "1536x1024",
+      "quality": "high",
+      "background": "opaque",
+      "output_format": "png"
+    },
+    "prompt": "Image 1 is a design sheet: eight figures of ONE young woman, the second silhouette of the protagonist of \"Cité du Tournoi\" (HD-2D pixel art, a sword tournament). Image 2 shows Ren, the same protagonist's first silhouette, in the same eight poses at the same scale: she must look like his twin sister and stand exactly as tall as he does.\n\nEDIT image 1. Keep everything that works: the eight figures in the same places, the same poses and view angles, the same scale, the same face and warm brown eyes, the same clothes (indigo hooded cloak with a thin gold edge, brass clasps, ecru shirt, crossed leather straps with the brass diamond, belt, flared leather tunic with gold-edged points, gauntlets, dark trousers, boots), the same colours, the same pixel-art rendering, the same flat grey ground. Correct ONLY the following points.\n\n1. THE HAIR, in all eight figures. Today it is a smooth tight ball, too small beside Ren's head, with a short tail. Redraw it as a fuller, livelier, layered hairstyle, clearly from the same family as Ren's hair:\n- More volume all around the skull: seen from the front and from the back, the hair of the head is about 100 pixels wide (today about 82; Ren's is 112), and its top rises about 12 pixels higher than today, so that the top of her hair is level with Ren's.\n- The crown is made of five or six broad, clearly separated layered locks that overlap like Ren's and flow back from an off-centre parting; the outline is gently uneven, with three or four short soft flicked tips at the crown and behind the ears. Never a smooth ball, never a bowl, never a helmet; and not Ren's short spiky hair either.\n- The swept fringe in three broad pointed locks, both eyes clear, as today.\n- The two long face-framing locks stay, a little thicker, one on EACH side of the face, both reaching the collarbone and tapering to a point.\n- The ponytail stays LOW, tied with the brass ring at the nape, just above the hood. It becomes longer and fuller: about one and a half times its present length, ending level with the elbows, just above the belt line; full and layered in its upper half, as wide as half of the head, then tapering to two or three pointed locks; a gentle S curve; it lies over the hood and the cloak.\n- In the back view (figure 5) one sees the layered locks of the head sweeping down and inward to the brass ring, a few loose short wisps at the nape on both sides, then the long ponytail down the middle of the cloak.\n- In the lunge (figure 7) and in the run (figure 8) the long ponytail streams behind her, full, tapered, parted into two or three locks.\n2. THE BODY: a flatter, plainer chest like a sword fighter's under a laced shirt and straps; the belt about 6 pixels lower, level with Ren's, so that her legs are exactly as long as his and not longer. The shoulders stay narrower than Ren's, the waist clear.\n\nShe is never taller than Ren. No high ponytail, no side ponytail, no bun, no braid, no ribbon, no jewellery, no make-up.\n\nTechnique: exactly the rendering of image 1: crisp square pixels of one uniform size across the whole sheet, controlled colour ramps, selective dark outlines; hair in the same warm chestnut brown as Ren's in image 2, with a few amber highlights; no blur, no anti-aliasing to the background, no mixed pixel sizes, no dithering, no scattered noise. Plain flat uniform neutral grey background, no cast shadow, no floor, no motion lines, no glow, no effects; no text, labels, numbers, frames, UI or watermark.\n",
+    "promptSha256": "580442771d4bf77b29d2735e5cc35fb509f8489a227ca2ecf0eaeecf78484b27",
+    "promptFile": "(outside the repository) demande-2.txt",
+    "references": [
+      {
+        "file": "(outside the repository) planche-1.png",
+        "sha256": "71763e24ab66ad11077b89c55af2e0b96930003a9265224bbf3e97bc61f58449",
+        "bytes": 1533466
+      },
+      {
+        "file": "(outside the repository) gabarit-ren.png",
+        "sha256": "75faad3286422d3608078a7ab273d0888d15b7336e1254d67b17182eae2d1c72",
+        "bytes": 711402
+      }
+    ],
+    "image": "1 of 2",
+    "task": "ren-silhouette-planche",
+    "requestedAt": "2026-12-29T00:04:12.383Z",
+    "response": {
+      "requestId": "req_7d0af55bde3140959b79ac28d472acfd",
+      "created": "2026-12-29T00:05:12.000Z",
+      "processingMs": 58074
+    },
+    "usage": {
+      "input_tokens": 7818,
+      "input_tokens_details": {
+        "image_tokens": 6144,
+        "text_tokens": 1674
+      },
+      "output_tokens": 10976,
+      "output_tokens_details": {
+        "image_tokens": 10976,
+        "text_tokens": 0
+      },
+      "total_tokens": 18794
+    },
+    "costUsd": {
+      "request": {
+        "estimate": 1.25414,
+        "fromUsage": 0.386802
+      },
+      "prices": {
+        "textIn": 5,
+        "imageIn": 8,
+        "imageOut": 30,
+        "outTokens": "ceiling",
+        "fidelity": false
+      },
+      "priceTable": "gen-image.mjs model table of 2026-10-19 (OpenAI pricing page, standard tier, USD per 1M tokens)",
+      "estimateBasis": "no published output-token table: 3 x the earlier models' table as the worst case",
+      "note": "computed by this tool from the response usage and its price table; the account's invoice is authoritative"
+    }
+  },
+  "c2pa": {
+    "presence": "caBX chunk at offset 33, 21891 B",
+    "verification": "NOT VERIFIED: located only, no C2PA validator is installed"
+  },
+  "rights": "generated through the OpenAI API with the operator's account (its terms apply); third-party rights not verified; any canonical or production use needs the operator's decision",
+  "notInvented": "Every field comes from the request this tool sent and the API's answer; nothing is inferred.",
+  "archived": {
+    "date": "2026-12-29",
+    "from": "ren-silhouette-planche-20261229T000412Z-1.png",
+    "rule": "copied byte for byte by gen-image.mjs --archive; never edited, re-encoded or replaced"
+  }
+}
