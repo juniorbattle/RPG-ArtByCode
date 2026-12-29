@@ -64,7 +64,7 @@
   "art-lab/characters/provenance/hero-f-x2-v1/view-upSide.png": "fdb0db0ab6ab316c05f15bc2652b7d554c7937b1095be23789f3f0aefcdd53ed",
   "art-lab/characters/provenance/hero-f-x2-v1/build.json": "97bcb48e29b9ab00e60820340e585a5dce4e4a8a916c3e418dd5ce0c587cc28a",
   "art-lab/characters/exports/hero-x2-v4.png": "06a7fab7c90ee0d83b97477c3276710bb217161c2be32b12ab4143c338c603f1",
-  "art-lab/characters/rigs/hero-f-x2-v1.rig.mjs": "41ca43d3117b5065dc7a1f4ddacb677ad308a3722c576cd516232b9f8a718c37",
+  "art-lab/characters/rigs/hero-f-x2-v1.rig.mjs": "641f96750c08264e7914103496daf9e9793485b86512ba4ac06664a45b80b61a",
   "tools/art-lab/build-character.mjs": "4befabbd89383219920d2a912d25dd95237fe706a94ac3d469a8f491b7355d9f",
   "tools/art-lab/rig-engine.mjs": "49dd7ecf985504d2b128dc0b29887a043401a74bdf072350044b51d05a21dc42",
   "tools/art-lab/reconstruct-grid.mjs": "05586201612bfd7ec97e5b43478f712ebf2b2a58723040c48969e13f33dc1c40",

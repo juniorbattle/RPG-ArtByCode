@@ -2483,6 +2483,65 @@ dans quatre jeux de couleurs, et les deux films du jeu), V3 ses couleurs, V4 app
 **Pensée.** Un modèle d'images dessine bien un mouvement et mal une personne : lui prendre le corps et garder la tête approuvée donne les deux. Et une même tête partout rend les cartes de couleurs presque gratuites :
 cinq lectures à l'œil au lieu de soixante.
 
+## Passe PR14 — La fiche de la feuille de ville relue, quatre sur quatre : ses visages retouchés, et la course de Ren qui alterne enfin (2026-12-28)
+
+« Fiche remplie avec des notes pour ajuster/perfectionner » (l'opérateur). Base `decisions` de https://claude.ai/artifact/CuYYxHL9sL8GLgfvqVg4ys, **quatre sur quatre, mot pour mot** (aucune décision A3) :
+
+| Carte | Choix | Note |
+|---|---|---|
+| V1 debout | « Bien ainsi » | |
+| V2 en course | « Bien ainsi » | « C'est excellent porur notre nouvelle silhouette mais tu remarqueras que nous avons un bug concernant le rythme marche/course pour la silhouette de base ( REN ) de  face, trois quarts face... » |
+| V3 ses couleurs | « À retoucher (en note) » | « globalement bon mais assure toi qu'il n'y ait pas de defaut j'en remarque sur le visage de couleur ebene et aussi  metis » |
+| V4 approuver | « Oui, approuver » | |
+
+Branche `claude/ren-silhouette-ville`, **toujours non fusionnée** : la fiche promettait de remontrer toute retouche ; V4 porte sur la feuille d'avant la retouche de V3, elle attend donc sa confirmation (carte R2).
+
+**[OK] Ses visages (V3).** Des texels crème et orange du dessin gardaient leur couleur sur une peau foncée : l'iris et la paupière du bas, la mâchoire, le col ; de trois quarts, des paupières sombres se
+perdaient sous la frange. Le dessin est repris sur la tête approuvée (quelques texels par vue, les mêmes partout, puisqu'elle n'a qu'une tête), et les cartes posent le reste à l'œil (`hero-f-look.mjs`).
+Regardés de près sur les six peaux, debout et en course. Empreinte `d42073cc` ; feuille reconstruite à l'identique.
+
+**[OK] Le défaut de Ren (V2) est réel, dans la feuille en production.** `hero-x2-v4`, la même jambe d'appui : 7 images sur 8 de face, 8 sur 8 de trois quarts face, 6 sur 8 de trois quarts dos, et de dos dans le désordre
+(1, 2, 1, 2, 2, 2, 2, 1). Seul le profil alterne. Je l'avais croisé en préparant ses gabarits à elle (Passe PR13), corrigé pour elle, et **pas signalé** : c'est l'opérateur qui l'a vu.
+
+**[OK] La candidate `hero-x2-v5`** (`rigs/hero-x2-v5.rig.mjs`, `candidate`, `approved: false`, aucune page du jeu ne la lit) :
+- gardés texel pour texel : les vingt images debout, la course de profil, **la tête de chaque image de course** ;
+- face : la moitié bien dessinée (le pied se pose, le corps passe dessus, pousse, s'envole), puis les mêmes corps en miroir sous les mêmes têtes, qui elles ne sont pas retournées ;
+- dos : pareil, la moitié faite des hauts et des jambes dessinés qui s'appuient à gauche ;
+- trois quarts : ses hauts dessinés sur les jambes de la planche de course faite pour elle (mêmes bottes, même pantalon, ses foulées à lui), prises à sa carrure (pas de 2,8 au lieu de 3,23), calées à la hanche, le pied posé
+  qui recule sous lui. **Aucune image générée, 0 $** (la tâche reste à 1,1624 $).
+- Ses couleurs, `variants/hero-x2-v5.json` : chaque tête suit la sienne, donc les repères de `hero.json` aussi (`tools/art-lab/hero-run-maps.mjs`) ; peau, cheveux et iris au texel près ceux de la feuille approuvée.
+
+**[OK] Dans le vrai jeu** (ses images écrites sur celles de la page dans la mémoire d'un navigateur d'essai, rien de touché dans le projet) : quatre films, jour et nuit, avant et après, sur le même trajet.
+`hero-slip` (à l'écran, en direct, 0 = pied planté, 1 = il suit le corps) :
+
+| Vue | avant | après |
+|---|---|---|
+| 3/4 face, vers la droite | 1,05 | 0,44 |
+| 3/4 face, vers la gauche | 1,06 | 0,80 |
+| 3/4 dos, vers la droite | 1,24 | 0,78 |
+| 3/4 dos, vers la gauche | 1,16 | 0,55 |
+| profil | 0,03 | 0,02 |
+| face, dos | 1,08 et 1,22 | 0,92 et 1,02 |
+
+De face et de dos, les images sont dessinées sur place : le pied suit encore le corps, comme avant.
+
+**Ce qui a raté puis a été repris**
+- [KO] Les jambes du profil de Ren pour les trois quarts : abîmées (carrés noirs sous les talons, trous).
+- [KO] Le raccord des cuisses sous l'ourlet, colonne par colonne : des pendeloques sous la cape ; borné aux colonnes d'une cuisse, le dos de la cuisse en pente.
+- [KO] Un gris de raccord hors de la palette approuvée (`#332e30`), et deux semelles une rangée trop haut : trouvés par le test, pas à l'œil.
+- [KO] Le premier film de nuit : un brasero cachait ses jambes ; refait sur la place de la halle.
+- [KO] La cape en miroir touchait le bord de la case : rentrée d'une ou deux colonnes, son contour gardé.
+
+**[OK] Contrôles** : la suite complète, 1 261 tests, 0 échec (dont `tests/hero-v5.test.mjs`, cinq : le contrat et la palette, ce qui est gardé au texel, l’alternance avec la feuille en production pour témoin négatif, les cartes,
+hors du jeu) ; typecheck ; build ; `art:validate` 0 erreur ; les deux feuilles reconstruites à l’identique (`--check`), leurs packs intacts.
+
+**La seconde fiche**, deux cartes : https://claude.ai/artifact/GHoKJ2dKE3PmsJoYpPmkK6 (`briefs/fiche-feuille-ville-2.html`) : R1 la course de Ren dans le jeu, R2 ses visages à elle, qui confirme V4. **[?] Elle attend l'opérateur.** À « Fiche remplie » : consigner ;
+sur « Oui, dans le jeu », `hero-x2-v5` prend la place de `hero-x2-v4` (`BakedCast.ts`, `HeroLookCast.ts`, `portraits.ts`, `CombatSheets.ts`, l'entrée de `hero.json`, les outils et les tests qui la nomment ; `hero-x2-v4`
+devient « superseded ») ; sur R2, `approved` au manifeste et à `hero-f.json` ; puis fusionner.
+
+**Pensée.** Un défaut trouvé en corrigeant autre chose se signale tout de suite, même hors de la tâche : je l'avais sous les yeux. Et une course se lit à sa jambe d'appui, image par image : la foulée et le glissement du
+profil étaient justes, aucune mesure ne regardait si les jambes changeaient.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2543,8 +2602,9 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8 ; les yeux, PR9), à juger à son essai. **La seconde
   silhouette, plus féminine** (C5) : décidée en V1 sans bloquer la sortie (S1 à S7, Passe PR11 ; S1 remplace E4). La planche de design est
   faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). **Les dix armes en duel** sont
-  dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée** (`hero-f-x2-v1`, Passe PR13, branche `claude/ren-silhouette-ville`, non approuvée) :
-  **sa fiche l'attend**, https://claude.ai/artifact/CuYYxHL9sL8GLgfvqVg4ys (V1 à V4) ; relire la base à « Fiche remplie », consigner, approuver, fusionner. Ensuite, chacune dans sa séance :
+  dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée** (`hero-f-x2-v1`, Passe PR13, branche `claude/ren-silhouette-ville`),
+  sa fiche relue quatre sur quatre (Passe PR14) ; ses visages retouchés et la course de Ren corrigée (`hero-x2-v5`, candidate) : **une seconde fiche l'attend**, https://claude.ai/artifact/GHoKJ2dKE3PmsJoYpPmkK6 (R1, R2) ;
+  à « Fiche remplie », consigner, approuver, mettre `hero-x2-v5` dans le jeu s'il le dit, fusionner. Ensuite, chacune dans sa séance :
   sa feuille de duel (la garde à la hauteur de Ren), l'étape avant les couleurs (code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
@@ -2793,7 +2853,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   contrasté ; après reconstruction chercher les bandes noires de fermeture (`--closing-from=48`) et le halo du fond.
 - Animation : une pièce emporte son contour ; une pièce lointaine garde un plancher de clarté ; un mouvement se dimensionne en pixels écran ;
   un membre ne s'anime que s'il est séparable ; un cycle synchronisé garde ses images ; un cycle se règle sur `walkSlide` (botte à plat), et la
-  vitesse du personnage cuit suit son cycle.
+  vitesse du personnage cuit suit son cycle. Vérifier la jambe d'appui image par image, dans chaque vue : elle doit changer à mi-cycle (PR14).
 - La vue d'un marcheur se tire de son pas à l'écran, la cadence de la vitesse que ses pas montrent ; un glissement se mesure à l'écran, en
   mouvement, pour chaque vue. Un personnage qui agit sur un objet le regarde (géométrie).
 - Masques de matière et recoloration : vérifier contre la planche ; une palette partagée peau / tissu se départage par le groupe de texels ;

@@ -125,7 +125,7 @@ const SHEETS = {
   b2: { path: `${SRC}/ren-silhouette-ville-2026-12-28-b2.png`, sha256: 'b21b1a9088d43ea27f1ca0033e141254fefbdb56cff5987663c99b816d79cac4' },
   c2: { path: `${SRC}/ren-silhouette-ville-2026-12-28-c2.png`, sha256: '8abedf6e70815033a853f407ab13f6497e6e7fe16d00fa591117146e25b2feba' },
 };
-const RUNS = {
+export const RUNS = {
   down: { sheet: 'a2', pitch: 3.41, figs: [['43,82,212,341', 123, 155, 154, 139], ['295,82,459,342', 371, 155, 402, 139], ['544,82,723,347', 634, 155, 664, 140], ['815,80,974,341', 892, 154, 923, 138], ['49,419,201,678', 125, 491, 155, 475], ['295,418,452,681', 371, 491, 401, 475], ['544,419,720,683', 633, 491, 663, 476], ['811,419,965,683', 889, 491, 919, 476]] },
   up: { sheet: 'a2', pitch: 3.35, figs: [['43,799,207,1065', 125, 866, 125, 861], ['310,801,465,1065', 372, 868, 372, 862], ['564,801,712,1065', 627, 868, 627, 862], ['824,799,965,1056', 887, 867, 887, 861], ['40,1144,200,1417', 124, 1212, 124, 1206], ['280,1146,430,1417', 369, 1214, 369, 1209], ['542,1146,690,1417', 630, 1216, 630, 1210], ['800,1143,946,1413', 886, 1211, 886, 1205]] },
   side: { sheet: 'c2', pitch: 3.46, tail: { fig: 4, pitch: 3.13 }, figs: [['27,92,220,348', 74, 169, 130, 155], ['309,92,470,345', 326, 169, 382, 155], ['553,93,716,348', 571, 169, 627, 155], ['813,92,988,342', 831, 170, 891, 155], ['33,469,219,727', 72, 546, 127, 532], ['310,471,478,728', 328, 549, 385, 535], ['557,471,719,730', 577, 548, 633, 534], ['812,469,968,723', 830, 546, 886, 532]] },
@@ -134,7 +134,7 @@ const RUNS = {
   upSide: { sheet: 'b2', pitch: 3.23, tail: { fig: 4, pitch: 2.72 }, figs: [['55,812,232,1056', 91, 875, 133, 867], ['308,809,477,1057', 334, 871, 375, 862], ['550,808,720,1056', 575, 873, 618, 864], ['805,808,975,1056', 831, 872, 874, 863], ['55,1154,232,1412', 89, 1218, 132, 1209], ['309,1151,482,1412', 337, 1213, 378, 1204], ['551,1151,718,1413', 574, 1213, 615, 1205], ['806,1149,976,1413', 833, 1215, 878, 1206]] },
 };
 /** a figure wider than the frame is reconstructed in a canvas of its own, its sole on row SOLE, its middle on column MID */
-const CW = 96, CH = 128, SOLE = 120, MID = 48;
+export const CW = 96, CH = 128, SOLE = 120, MID = 48;
 /** the row from which the reconstruction closes short vertical gaps: the boots only (higher, it blackens what is seen between two legs) */
 const CLOSE = 112;
 
@@ -163,12 +163,13 @@ function toPalette(im, pal) {
   const P = pal.map((c) => [c, R.oklab(c)]), m = new Map();
   return R.recolour(im, (c) => { const k = c.join(','); if (!m.has(k)) { const o = R.oklab(c); let best = null, bd = 1e9; for (const [p, q] of P) { const d = (q[0] - o[0]) ** 2 + (q[1] - o[1]) ** 2 + (q[2] - o[2]) ** 2; if (d < bd) { bd = d; best = p; } } m.set(k, best); } return m.get(k); });
 }
-/** every run figure alone on its sheet, reconstructed on its grid at the pitch asked; its chin and ring in canvas texels */
-async function reconstructAll() {
+/** every run figure alone on its sheet, reconstructed on its grid at the pitch asked; its chin and ring in canvas texels. `runs` other figures or pitches (hero-x2-v5 takes
+ *  the three-quarter legs drawn here, at his own build) */
+export async function reconstructAll(runs = RUNS) {
   const run = promisify(execFile), sheets = Object.fromEntries(Object.keys(SHEETS).map((k) => [k, figures(k)])), pal = R.paletteOf(R.load(path.join(ROOT, source.palette.from)));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `artlab-${id}-`)), out = {}, jobs = [];
   const one = async (dir, i, pitch, name) => {
-    const [b, cx, cy, rx, ry] = RUNS[dir].figs[i], F = sheets[RUNS[dir].sheet], comp = F.boxes.get(b), { W, H } = F.im;
+    const [b, cx, cy, rx, ry] = runs[dir].figs[i], F = sheets[runs[dir].sheet], comp = F.boxes.get(b), { W, H } = F.im;
     if (comp === undefined) throw new Error(`${dir} ${i}: no figure with the box ${b}`);
     const m = R.clone(F.im); for (let k = 0; k < W * H; k++) { const l = F.lab[k]; if (l >= 0 && l !== comp) for (let c = 0; c < 3; c++) m.px[k * 4 + c] = F.bg[c]; }
     const [x0, y0, x1, y1] = b.split(',').map(Number), f = path.join(tmp, `${name}.png`), pre = path.join(tmp, name); R.save(f, m);
@@ -177,7 +178,7 @@ async function reconstructAll() {
     const at = (x, y) => [MID + (x - (x0 + x1 + 1) / 2) / pitch, SOLE + 0.5 - (y1 - y) / pitch];
     out[name] = { im: toPalette(R.load(`${pre}-full.png`), pal), chin: at(cx, cy), ring: at(rx, ry) };
   };
-  for (const [dir, r] of Object.entries(RUNS)) { r.figs.forEach((_, i) => { if (!r.order || r.order.includes(i)) jobs.push([dir, i, r.pitch, `${dir}-${i}`]); }); if (r.tail) jobs.push([dir, r.tail.fig, r.tail.pitch, `tail-${dir}`]); }
+  for (const [dir, r] of Object.entries(runs)) { r.figs.forEach((_, i) => { if (!r.order || r.order.includes(i)) jobs.push([dir, i, r.pitch, `${dir}-${i}`]); }); if (r.tail) jobs.push([dir, r.tail.fig, r.tail.pitch, `tail-${dir}`]); }
   try { await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await one(...jobs.shift()); })); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   return out;
 }
@@ -235,7 +236,7 @@ function wave(im, [rx, ry], along, amp, phase, len) {
 
 /** the standing leg leaned from the hip (row y0) so that its foot lands `amp` columns further: the leg is followed from the sole upwards, run by
  *  run; the raised leg keeps the small move of the row where it leaves the other one, the cloak does not move */
-function lean(im, y0, y1, amp) {
+export function lean(im, y0, y1, amp) {
   if (!amp) return im;
   const b = R.bottom(im), at = (y) => (y < y0 ? 0 : y > y1 ? amp : Math.round((amp * (y - y0)) / (y1 - y0))), own = Array.from({ length: im.H }, () => new Uint8Array(im.W));
   const runs = (y) => { const l = []; let a = -1; for (let x = 0; x <= im.W; x++) { const on = x < im.W && R.opaque(im, x, y) && !is(im, x, y, 'blue'); if (on && a < 0) a = x; if (!on && a >= 0) { l.push([a, x - 1]); a = -1; } } return l; };
@@ -263,7 +264,7 @@ const PLACE = {
 };
 const FLIGHT = 2;
 /** the middle of the planted foot where it touches the ground: the figure's lowest row, as the game measures a stride (src/characters/Stride.ts) */
-const footX = (im) => { const b = R.bottom(im); let a = 1e9, c = -1; for (let x = 0; x < im.W; x++) if (R.opaque(im, x, b)) { a = Math.min(a, x); c = Math.max(c, x); } return (a + c) / 2; };
+export const footX = (im) => { const b = R.bottom(im); let a = 1e9, c = -1; for (let x = 0; x < im.W; x++) if (R.opaque(im, x, b)) { a = Math.min(a, x); c = Math.max(c, x); } return (a + c) / 2; };
 const span = (im) => { let a = im.W, b = -1; for (let y = 0; y < im.H; y++) for (let x = 0; x < im.W; x++) if (R.opaque(im, x, y)) { a = Math.min(a, x); b = Math.max(b, x); } return [a, b]; };
 function toFrame(im, dx, dy, what) { const o = R.blank(); for (let y = 0; y < im.H; y++) for (let x = 0; x < im.W; x++) { const c = R.get(im, x, y); if (!c) continue; const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= R.FW || Y >= R.FH) throw new Error(`${what}: a texel falls out of the frame (${X}, ${Y})`); R.put(o, X, Y, c); } return o; }
 

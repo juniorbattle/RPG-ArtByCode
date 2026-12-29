@@ -1,0 +1,28 @@
+{
+ "id": "hero-x2-v5",
+ "frames": 60,
+ "tags": "idle-down:0-3 idle-up:4-7 idle-side:8-11 idle-downSide:12-15 idle-upSide:16-19 walk-down:20-27 walk-up:28-35 walk-side:36-43 walk-downSide:44-51 walk-upSide:52-59",
+ "sheet": [
+  384,
+  960
+ ],
+ "palette": {
+  "mode": "palette-from hero-x2-v4.png",
+  "colours": 59,
+  "views": {
+   "recon-upSide-full-q.png": {
+    "texels": 2454,
+    "meanOklabErrPermille": 11.6,
+    "maxOklabErrPermille": 48.7
+   }
+  }
+ },
+ "views": {
+  "upSide": "4d71654f701fb369740131551d7e0049cd6a0f37ef500c5386046bdfc2bad635"
+ },
+ "exports": {
+  "png": "64a9aef9fb1b7cd28d09f75c88c3be62d838eff69588f8445f5d247d16d3ef2d",
+  "json": "407001724ec89bd86ea2c51999af3b135660f6025d1b055ae8ee18545b57b300",
+  "aseprite": "db8340a5fffc36226d7b0d4823584d1e3fdd062236c698d762feb59d45f240a8"
+ }
+}
