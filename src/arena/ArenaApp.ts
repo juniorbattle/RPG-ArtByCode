@@ -681,6 +681,7 @@ export class ArenaApp {
       scene: this.scene, camera: this.camera, fighters: this.fighters,
       show: (f, seat, fr) => this.sheets!.show(f, seat, fr),
       world: (on) => this.cineWorld(on),
+      shadeLift: (k) => this.sprites.liftShade(k),
       play: (id, on, from) => this.combatFx?.play(id, on, from, this.fighters),
       cue: (kind, on, from, action, n) => this.combatFx?.cue(kind, on, from, action, n, this.fighters),
       floor: (seat) => HOME[seat] + (seat === 'ren' ? 1 : -1) * (this.pres[seat].off + this.pres[seat].knock),

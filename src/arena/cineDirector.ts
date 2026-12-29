@@ -44,6 +44,8 @@ export interface CineHost {
   show(a: Actor, seat: Seat, frame: string): void;
   /** the arena, its sky, stands, floor and fires shown or hidden (an ultra's void) */
   world(visible: boolean): void;
+  /** the arena's cast shadow lifted off the fighters (0 to 1): in an ultra's void, the arena unseen, and while a super stages them in the lists (journal Passe VX33) */
+  shadeLift(k: number): void;
   /** the effects' recipes on the fighters (src/arena/fx/combatFx.ts) */
   play(recipe: string, on: Seat, from: Seat): void;
   /** what a choreography adds around its blow (journal Passe VX24): a glint or dust on `on`, a cut of a flurry on it, the `n`th, in the skill's colour */
@@ -216,9 +218,10 @@ export class CineRun {
     const curtain = t < at.gather ? ease(t / b.in) : t < at.gather + lift ? 1 - ease((t - at.gather) / lift) : t < at.out ? 0 : t < at.lift ? ease((t - at.out) / b.out) : 1 - ease((t - at.lift) / b.lift);
     // a curtain lifted leaves the page: nothing stays over the band and the number
     if (this.el.curtain) { this.el.curtain.style.opacity = curtain.toFixed(3); this.el.curtain.style.visibility = curtain > 0 ? 'visible' : 'hidden'; }
-    if (!this.swapped && t >= at.gather) { this.swapped = true; host.world(false); this.backdrop.show(true); }
+    // (the void and its light change under the black both ways)
+    if (!this.swapped && t >= at.gather) { this.swapped = true; host.world(false); host.shadeLift(1); this.backdrop.show(true); }
     if (this.swapped && !this.restored && t >= at.lift) {
-      this.restored = true; this.backdrop.show(false); host.world(true);
+      this.restored = true; this.backdrop.show(false); host.world(true); host.shadeLift(0);
       for (const g of this.ghosts) g.hidden = true;
       this.texts(0, 0, 0);
       this.ground();
@@ -258,6 +261,8 @@ export class CineRun {
   // ---------------------------------------------------------------- a super, in the arena
   private stepSuper(dt: number): void {
     const { at, b, host, m, s, calm } = this, t = this.t;
+    // the fighters out of the arena's cast shadow while the super stages them, eased in and out as its camera is
+    host.shadeLift(t < at.gather ? ease(t / b.in) : t < at.out ? 1 : 1 - ease((t - at.out) / b.out));
     if (!this.caught && t >= at.lift) {
       // the end: the arena takes the fighters back where the cinematic left them, then the duel past the action
       this.caught = true;
@@ -462,6 +467,7 @@ export class CineRun {
     if (this.done) return;
     this.done = true;
     if (this.ultra && !this.restored) { this.restored = true; this.backdrop.show(false); this.host.world(true); }
+    this.host.shadeLift(0);
     this.ground();
     if (!this.caught) { this.caught = true; this.host.catchUp(this.m); }
     for (const g of this.ghosts) g.hidden = true;
@@ -471,6 +477,7 @@ export class CineRun {
   dispose(): void {
     if (this.done) return;
     this.done = true; this.caught = true;
+    this.host.shadeLift(0);
     this.ground();
     if (this.ultra && this.swapped && !this.restored) { this.restored = true; this.backdrop.show(false); this.host.world(true); }
     for (const g of this.ghosts) g.hidden = true;

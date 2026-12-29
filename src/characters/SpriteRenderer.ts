@@ -136,6 +136,7 @@ uniform vec2 uAtlasSize;
 uniform float uSat;
 uniform float uLightChroma;
 uniform float uEdge;
+uniform float uShadeLift;
 uniform sampler2D tRamps;
 uniform float uRampRows;
 ${BAKED_GLSL}
@@ -170,7 +171,7 @@ void main(){
   // characters sit inside the scene palette: readable value contrast, slightly muted chroma
   albedo = mix(vec3(dot(albedo, vec3(0.3, 0.55, 0.15))), albedo, uSat);
   vec3 hemi = mix(uGroundAmb, uSkyAmb, 0.7);
-  float sh = moonShadow(vFeet + vec3(0.0, 0.5, 0.0), vec3(0.0, 1.0, 0.0));
+  float sh = mix(moonShadow(vFeet + vec3(0.0, 0.5, 0.0), vec3(0.0, 1.0, 0.0)), 1.0, uShadeLift);
   vec3 moon = uMoonCol * (0.55 + 0.25 * N.y) * sh;
   vec3 diff, spec;
   lightSum(vWorld, N, V, 1.0, 0.7, diff, spec);
@@ -307,6 +308,11 @@ export class SpriteRenderer {
    *  strength under a sun many times the moon (journal Passe AD1); a uniform, no recompilation */
   setEdgeGain(k: number): void { this.bodyMat.uniforms.uEdge.value = k; }
 
+  /** the cast shadow of the sun or moon lifted off these billboards by `k` (0 = shaded as everything is, 1 = not at all): a duel's cinematic takes the fighters
+   *  into the part of the arena the gate shades, where the duel never goes, and an ultra's void hides the arena whose shadow map is still read (journal Passe
+   *  VX33); a uniform of this renderer alone, no recompilation */
+  liftShade(k: number): void { this.bodyMat.uniforms.uShadeLift.value = k; }
+
   /** `frame`: the texel size of the atlas' cells and their foot row (the town's 32 x 48 frames by default; the arena's fighters use larger
    *  cells at the same texel size, journal Passe P1) */
   constructor(private atlas: SpriteAtlas, capacity = 48, frame: { w: number; h: number; foot: number } = { w: FRAME_W, h: FRAME_H, foot: FOOT_Y }) {
@@ -322,7 +328,7 @@ export class SpriteRenderer {
     const bt = atlas.bakedTexture ?? emptyBaked();
     const baked = { tBaked: { value: bt }, uBakedSize: { value: new THREE.Vector2(bt.image.width, bt.image.height) } };
     this.bodyMat = new THREE.ShaderMaterial({
-      uniforms: { ...U, ...shared, ...baked, tAtlas: { value: atlas.texture }, tEmis: { value: atlas.emis }, uAtlasSize: { value: new THREE.Vector2(atlas.width, atlas.height) }, uSat: { value: 0.8 }, uLightChroma: { value: 0.62 }, uEdge: { value: 1 }, uDepthCard: { value: SPRITE_DEPTH_CARD }, tRamps: { value: bt }, uRampRows: { value: 1 } },
+      uniforms: { ...U, ...shared, ...baked, tAtlas: { value: atlas.texture }, tEmis: { value: atlas.emis }, uAtlasSize: { value: new THREE.Vector2(atlas.width, atlas.height) }, uSat: { value: 0.8 }, uLightChroma: { value: 0.62 }, uEdge: { value: 1 }, uShadeLift: { value: 0 }, uDepthCard: { value: SPRITE_DEPTH_CARD }, tRamps: { value: bt }, uRampRows: { value: 1 } },
       vertexShader: BODY_VERT, fragmentShader: BODY_FRAG, side: THREE.DoubleSide,
     });
     this.shadowMat = new THREE.ShaderMaterial({

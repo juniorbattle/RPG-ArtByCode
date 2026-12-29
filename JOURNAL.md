@@ -2649,6 +2649,40 @@ retouche demandée, donc rien n'a changé depuis ce qu'il a vu. `runtimeUse` res
 
 **Pensée.** Écrire le test force à mesurer ce qu'on croyait avoir vu : l'anneau manquant était passé sous mes yeux sur toutes les planches. Et un défaut aperçu dans l'arène se compare d'abord à Ren au même instant avant d'accuser la feuille.
 
+## Passe VX33 — La nuit, un combattant presque noir dans la cinématique : l'ombre de l'arène le suivait (2026-12-29)
+
+**La tâche**, vue en Passe PR16 : la nuit, dans la cinématique de l'Estoc, Ren devient presque noir après avoir traversé son adversaire.
+
+**La cause [OK, mesurée]** : sa place, pas le retournement du corps. Les sprites lisent l'ombre portée de l'arène (la carte de la lune, ou du
+soleil bas en fin de journée, rendue une fois au chargement) sous leurs pieds (`vFeet`, `SpriteRenderer.ts`). Pendant une ultime l'arène est
+cachée derrière le fond noir, mais sa carte d'ombre est toujours lue, et les chorégraphies portent les combattants loin à droite (Ren à x ≈ 3,3 à
+3,8), dans la partie des lices que la porte ombre, où le duel ordinaire ne va presque jamais. Même chose pour les supers, dont l'arène reste
+visible. Luminance de Ren le long de la scène du vide, la nuit, ombre coupée / allumée : la même jusqu'à x = 1 ; à x = 3,5, 82,7 contre 52,1 ; à
+x = 4, 80,8 contre 50,8. Midi et matin : aucune différence (pas d'ombre). Fin de journée : à partir de x = 3,5, environ 112 contre 65.
+
+**L'étendue [OK]**, compétence par compétence et des deux côtés (le pire assombrissement, la nuit ; Ren / rival) : Estoc 45 % ; Coup de grâce
+37 % / 29 % ; Châtiment 40 % / 38 % ; Tourbillon 54 % (Ren) ; la Grâce 37 % / 22 % ; Chute de fer 26 % (rival) ; Jarret tranché 28 % / 20 % ;
+Souffle coupé 23 % (rival) ; Coup sauvage 21 % (rival) ; Fente du Nord 7 % / 11 % ; Fend-armure, Brise-garde et Assommoir non touchés. **La fin
+de journée avait le même défaut** (jusqu'à 54 %), non signalé jusque-là.
+
+**Corrigé [OK]** : pendant une cinématique, les combattants sortent de l'ombre portée de l'arène (`CineHost.shadeLift` puis
+`SpriteRenderer.liftShade`, un uniforme `uShadeLift`, 0 hors cinématique) : levée entière sous le noir d'une ultime (le passage se fait quand
+l'écran est noir), levée puis rendue avec la caméra d'une super, en douceur ; rendue au « Passer » et à l'abandon. Le sol, les gradins et le
+duel hors cinématique gardent leur ombre ; le résultat du duel n'est pas touché (présentation seule).
+
+**Vérifié** : `tests/cine-shade.test.mjs`, quatre tests (avant le correctif, trois échouaient) ; `cine-moves`, `cinematics`, `cine-told` :
+30 sur 30 ; la suite entière, 1 275 tests, 0 échec ; typecheck ; build ; `art:validate` 0 erreur ; `auto-arena-proof` tout passe.
+Captures du canvas avant / après, 500 images (quatre moments du jour ; pour chacun cinq instants du duel ordinaire et les treize cinématiques
+jouées de chaque côté, face à Rhosk) : **483 identiques au texel près**, dont tout le duel ordinaire et tout le midi ; 17 différentes, toutes
+des cinématiques où Ren agit : 9 la nuit, 7 en fin de journée, 1 le matin (le Tourbillon : quelques texels des copies qui le suivent, écart au
+plus 38 sur 255, une petite ombre le matin aussi). Le correctif éteint à la main dans la page rend les 125 images du matin identiques à la base.
+
+**Les images** : avant / après de l'Estoc (nuit, midi, fin de journée) et de trois supers en fin de journée, montrées à l'opérateur ; **pas
+fusionné avant son accord**.
+
+**Pensée.** Un décor caché garde ses ombres : ce qu'on dessine dans un « vide » lit encore les textures de la scène. Et un défaut « quand le
+corps est retourné » se teste en déplaçant le corps sans le retourner.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2714,7 +2748,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   le jeu (`hero-x2-v5`, Passe PR15), à juger à son essai. Ensuite, chacune dans sa séance :
   l'étape avant les couleurs (le choix de la silhouette, code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. **Sa feuille de duel est approuvée** (`hero-f-x3-combat`, Passe PR16, cinq sur cinq, dans
   `main`, lue par aucune page du jeu) : ses deux feuilles sont prêtes pour cette étape. Pas de jeu en ligne en V1.
-- **La nuit, le combattant qui a traversé dans la cinématique de l'Estoc devient presque noir** (vu en Passe PR16, Ren comme la seconde silhouette ; pas cherché, pas corrigé).
+- **Le combattant presque noir dans une cinématique, la nuit et en fin de journée** (l'ombre de l'arène) : corrigé (Passe VX33), sur la branche `claude/distracted-lederberg-9230a3`, **attend l'accord de l'opérateur sur les images** avant la fusion.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).
@@ -2940,6 +2974,7 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   sous sa lumière. À la taille du jeu, une petite masse ne se lit pas comme une matière.
 - Une critique d'agent peut demander une chose et son contraire : la paire tranche. Une référence de qualité se demande avant la première image.
 - Ce qu'une compétence emprunte se teste par chaque porte d'entrée ; quand une forme commune se sépare, ce qui en dépend se décide alors.
+- Un décor caché garde ses ombres : dans le « vide » d'une cinématique, les personnages lisent encore la carte d'ombre de l'arène (VX33).
 
 ### Personnages : art et critique
 - **Un personnage vient des planches de référence** ; un design neuf se demande avant d'être généré. Le classement des références se fait
