@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "hero-x2-v5",
+  "kind": "character",
+  "status": "candidate",
+  "source": "art-lab/characters/source/hero-x2-v5.aseprite",
+  "exports": {
+    "sheet": "art-lab/characters/exports/hero-x2-v5.png",
+    "metadata": "art-lab/characters/exports/hero-x2-v5.json"
+  },
+  "generator": {
+    "pipeline": "procedural",
+    "version": "tools/art-lab/build-character.mjs (reconstruct-grid + quantize-palette + rig-engine, rig art-lab/characters/rigs/hero-x2-v5.rig.mjs); Aseprite 1.3.18.6 (assembly and export)",
+    "model": "claude-opus-5-6"
+  },
+  "references": [
+    {
+      "category": "C",
+      "label": "Generated run sheet a2 (gpt-image-2, NON-CANONICAL): eight three-quarter front and eight three-quarter back running figures, their bodies alone",
+      "path": "art-lab/characters/reference/sources/ren-course-2026-12-28-a2.png",
+      "note": "generated with tools/art-lab/gen-image.mjs (journal Passe PR15) on a posed mannequin of Ren's own proportions wearing his approved head, and on his turnaround v4-b; archived byte for byte with its automatic record; pitches 3.5 and 3.45; C2PA chunk not verified; third-party rights NOT verified"
+    },
+    {
+      "category": "C",
+      "label": "Generated run sheet b2 (NON-CANONICAL): eight front running figures, their bodies alone",
+      "path": "art-lab/characters/reference/sources/ren-course-2026-12-28-b2.png",
+      "note": "as a2; pitch 3.45; the eighth figure takes, under the belt, the mirrored legs of the fourth"
+    },
+    {
+      "category": "B",
+      "label": "hero-x2-v4, the production hero: its palette, its five standing views, its profile and back runs, kept texel for texel; its standing heads on the 24 new frames",
+      "path": "art-lab/characters/provenance/hero-x2-v4",
+      "note": "approved for production by the operator on 2026-10-20 (journal Passe H11); its files are not changed"
+    }
+  ],
+  "approved": false,
+  "approval": null,
+  "runtimeUse": "lab",
+  "notes": "CANDIDATE, waiting for the operator's sheet (journal Passe PR15): no page of the game loads it. hero-x2-v4 with a run whose legs and arms alternate in the front, three-quarter front and three-quarter back facings (24 frames); every other frame is hero-x2-v4's, texel for texel. Density x2 (64x96, feet on row 90), idle 4 + run 8 frames in five facings, hero-x2-v4's palette pinned, walkSlide 14. Rebuild: node tools/art-lab/build-character.mjs art-lab/characters/rigs/hero-x2-v5.rig.mjs --check"
+}

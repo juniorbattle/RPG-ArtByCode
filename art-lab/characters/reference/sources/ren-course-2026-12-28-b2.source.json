@@ -1,0 +1,89 @@
+{
+  "kind": "generated-image",
+  "file": "ren-course-2026-12-28-b2.png",
+  "sha256": "832c03eb890d119c122b9726d71357ea50bb99166dd5dc04034edc5c37e9fda3",
+  "bytes": 1121428,
+  "format": "PNG 1024 x 1024, bit depth 8, colour type 2; chunks IHDR, caBX, IDAT, IEND",
+  "status": "NON-CANONICAL: generated, awaiting the operator's review (AGENTS.md, \"Image generation\")",
+  "generation": {
+    "tool": "tools/art-lab/gen-image.mjs",
+    "toolSha256": "b765e695404cc4a45584de6ec15937d4f2e2dfd9f2bda2aad28c691398b91645",
+    "endpoint": "POST https://api.openai.com/v1/images/edits",
+    "model": "gpt-image-2",
+    "parameters": {
+      "n": 2,
+      "size": "1024x1024",
+      "quality": "high",
+      "background": "opaque",
+      "output_format": "png"
+    },
+    "prompt": "Image 1 is a LAYOUT AND POSE GUIDE: eight figures of ONE young man, Ren, running straight toward us, in four columns and two rows. His head, hood and chest are his real ones; his arms, legs and cloak are a rough smooth mannequin. It gives the place, the size, the pose and the view angle of every figure. Redraw image 1 completely, cleanly, turning every mannequin into finished pixel art of Ren, in the same place and in EXACTLY the same pose.\n\nImage 2 is a finished sheet of the SAME Ren, running in three-quarter views: the quality, the pixel size, the clothes and the way his arms, legs and cloak move are exactly what image 1 must become, seen from the front. Image 3 is his APPROVED TURNAROUND; its first figure is his front view. His design: spiky chestnut-brown hair, warm brown eyes, plain indigo hooded cloak with a thin gold edge and no motif, two round brass clasps, ecru shirt with full sleeves, crossed brown leather straps with a brass diamond, leather belt with a brass buckle and pouches, flared leather tunic with gold-edged points over the ecru shirt tails, brown leather gauntlets with a cuff, dark grey-brown trousers, tall brown boots with turned-down cuffs.\n\nTHE EIGHT FIGURES are one run cycle of eight frames, read left to right, top to bottom, seen STRAIGHT FROM THE FRONT: his face, his chest and his hips are turned to us, never to a side. In a run, each arm swings opposite to the leg of its own side, and the second row is the OPPOSITE half of the first: the other leg and the other arm. Copy the limbs of image 1 exactly, figure by figure; never repeat one figure's pose in another.\nRow 1. Figure 1: the leg at the RIGHT of the image reaches toward us, its heel landing, we see the tip and a little of the sole of its boot; the other leg is folded up behind, only its knee and thigh show; the fist at the LEFT of the image is raised in front of his chest; the arm at the RIGHT is back, elbow out, its gauntlet beside his hip. Figure 2: he stands on the leg at the right, body at its lowest; both forearms low, passing by his sides. Figure 3: he pushes off that same leg, now slightly behind; the knee at the LEFT is lifted in front, its boot hanging under it; the fist at the RIGHT is now raised in front of his chest, the arm at the LEFT is back. Figure 4: the same, in the air, the leg at the LEFT reaching toward us, both boots off the ground.\nRow 2 is its mirror half. Figure 1: the leg at the LEFT of the image reaches toward us, heel landing; the fist at the RIGHT is raised in front of his chest, the arm at the LEFT is back beside his hip. Figure 2: he stands on the leg at the left, forearms passing. Figure 3: he pushes off that leg; the knee at the RIGHT is lifted in front; the fist at the LEFT is raised, the arm at the RIGHT is back. Figure 4: the same, in the air, the leg at the RIGHT reaching toward us.\n\nThe cloak hangs from his shoulders, over the outside of his upper arms, and spreads behind him on BOTH sides, its darker inner side visible left and right of his body, its thin gold edge falling from each shoulder; its hem waves softly and changes little from one figure to the next: this is an animation.\n\nSIZE AND PLACE, the most important rule: every figure stays in its own cell of image 1, at the same place and the same scale. The top of his hair, his chin, his belt and his boots are at the same heights as in image 1; his head is as big as in image 1. Trousers, boots and gauntlets are solid and complete, with the proportions of image 3.\n\nHe must be the SAME person in all eight figures: same calm face looking at us, both eyes open and clearly visible, a small closed mouth; same hairstyle, same colours, same clothes, same proportions.\n\nTechnique: exactly the rendering of image 2: premium pixel art, crisp square pixels of one uniform size over the whole sheet, controlled colour ramps, selective dark outlines; no blur, no smooth gradients, no anti-aliasing to the background, no mixed pixel sizes, no dithering, no scattered noise. Plain flat uniform neutral grey background like image 1, no cast shadow, no floor, no motion lines, no glow; empty space between the figures so that they never touch. No sword, no weapon. No text, labels, numbers, frames, UI or watermark.\n",
+    "promptSha256": "b076abd3c55212d9bd80fd6e1bd59bcb6c1b7c58c74438c83c060f4203983d3b",
+    "promptFile": ".claude/worktrees/course-de-ren-d5b43b/art-lab/characters/scratch/ren-course/p-B.txt",
+    "references": [
+      {
+        "file": ".claude/worktrees/course-de-ren-d5b43b/art-lab/characters/scratch/ren-course/guide-B.png",
+        "sha256": "7d7a02325a112cc2161d1f0ae63453a26e74393c666f4bcbce7115e7fed009a0",
+        "bytes": 116978
+      },
+      {
+        "file": ".claude/worktrees/course-de-ren-d5b43b/art-lab/characters/scratch/ren-course/gen/ren-course-v5-20261229T025402Z-2.png",
+        "sha256": "de1f159ab411ce2f6091d3823ce75c408247224819454705728f4e08ebfdeca8",
+        "bytes": 1678566
+      },
+      {
+        "file": ".claude/worktrees/course-de-ren-d5b43b/art-lab/characters/reference/sources/hero-turnaround-v4-2026-10-19-b.png",
+        "sha256": "974a27d2d12c41d9f053711b6ec7bfa35bdf44d9ceb198f961bdbac3ffab791a",
+        "bytes": 1481998
+      }
+    ],
+    "image": "2 of 2",
+    "task": "ren-course-v5",
+    "requestedAt": "2026-12-29T02:55:42.051Z",
+    "response": {
+      "requestId": "req_18457d1ca0f143549c337b1bb31fe97b",
+      "created": "2026-12-29T02:57:14.000Z",
+      "processingMs": 90004
+    },
+    "usage": {
+      "input_tokens": 10242,
+      "input_tokens_details": {
+        "image_tokens": 8192,
+        "text_tokens": 2050
+      },
+      "output_tokens": 14048,
+      "output_tokens_details": {
+        "image_tokens": 14048,
+        "text_tokens": 0
+      },
+      "total_tokens": 24290
+    },
+    "costUsd": {
+      "request": {
+        "estimate": 0.951395,
+        "fromUsage": 0.497226
+      },
+      "prices": {
+        "textIn": 5,
+        "imageIn": 8,
+        "imageOut": 30,
+        "outTokens": "ceiling",
+        "fidelity": false
+      },
+      "priceTable": "gen-image.mjs model table of 2026-10-19 (OpenAI pricing page, standard tier, USD per 1M tokens)",
+      "estimateBasis": "no published output-token table: 3 x the earlier models' table as the worst case",
+      "note": "computed by this tool from the response usage and its price table; the account's invoice is authoritative"
+    }
+  },
+  "c2pa": {
+    "presence": "caBX chunk at offset 33, 21891 B",
+    "verification": "NOT VERIFIED: located only, no C2PA validator is installed"
+  },
+  "rights": "generated through the OpenAI API with the operator's account (its terms apply); third-party rights not verified; any canonical or production use needs the operator's decision",
+  "notInvented": "Every field comes from the request this tool sent and the API's answer; nothing is inferred.",
+  "archived": {
+    "date": "2026-12-29",
+    "from": "ren-course-v5-20261229T025542Z-2.png",
+    "rule": "copied byte for byte by gen-image.mjs --archive; never edited, re-encoded or replaced"
+  }
+}

@@ -2531,6 +2531,47 @@ profil étaient justes, aucune mesure ne regardait si les jambes changeaient.
 Une note qui touche une autre feuille que la mienne : demander à la séance qui m'a lancé qui s'en charge, avant de construire. Et « regardé sur toutes les peaux » ne vaut que si chaque image est passée : le premier passage avait vu les
 images du milieu, pas celle où le corps et la tête se décalent.
 
+## Passe PR15 — La course de Ren redessinée de face et de trois quarts : ses jambes et ses bras alternent enfin ; sa fiche de quatre cartes attend l'opérateur, rien dans le jeu (2026-12-28 / 29)
+
+« C'est excellent porur notre nouvelle silhouette mais tu remarqueras que nous avons un bug concernant le rythme marche/course pour la silhouette de base ( REN ) de  face, trois quarts face... » (l'opérateur, note V2), puis, à la
+proposition de redessiner ces trois vues pour environ 1 $ d'images, le résultat montré avant d'entrer dans le jeu : « Oui, redessine-la ». Plafond de la tâche : 5 $.
+
+**[OK] La feuille `hero-x2-v5`** (candidate : manifeste « candidate », `runtimeUse: "lab"`, aucune page du jeu ne la lit). Contrat de `hero-x2-v4` : 60 images de 64 x 96, sa palette épinglée, foulée de profil de 14 texels. 24 images neuves
+(`walk-down`, `walk-downSide`, `walk-upSide`), les 36 autres identiques au texel ; `v4` ne change pas d'un octet. Recette (`rigs/hero-x2-v5.rig.mjs`) : deux planches générées sur un mannequin aux proportions de Ren
+(`ren-course-2026-12-28-a2` et `-b2`, NON canoniques), chaque corps reconstruit au pas de sa vue, **sa tête debout approuvée posée sur chaque image**, les jambes glissées de trois colonnes au plus à la semelle pour que le pied posé recule
+avec le sol. Reconstruite à l'identique (`--check`). Dépense : **0,8870 $** au registre (`ren-course-v5`).
+
+**[OK] La jambe d'appui alterne**, quatre images et quatre, dans les trois vues, et les bras avec elle. `v4` : la même jambe sur 7 images de face, 8 de trois quarts face, 6 de trois quarts dos. `tests/hero-course.test.mjs`, sept tests ; `v4` y est le
+témoin négatif de chaque mesure (l'appui, les bras, le miroir des demi-foulées, les visages).
+
+**[KO, puis OK] La cape.** Le dessin généré donnait une cape en ruban ; dans son bleu elle passait, **teinte ivoire, elle ressemblait à une lame** de trois quarts face et à deux pointes de face. Vu sur le film du jeu, pas sur la planche. Remède : les
+pans de la cape de `v4`, accrochés à l'épaule derrière le nouveau corps (`WING`) : de trois quarts face, ses huit images dans l'ordre ; de face, ses quatre premières puis les mêmes en miroir, donc deux demi-foulées qui se répondent. L'étoffe est
+prolongée là où une manche la cachait, la doublure refermée jusqu'à un ourlet, sans texel presque noir à l'intérieur (en ivoire, une tache).
+
+**[OK] Les pieds**, à l'écran (0 = pied planté, 1 = il voyage avec le corps). `tools/hero-slip.mjs` ne lit que la rangée 90 : il ne voit rien d'une image où le pied posé est deux rangées plus haut (de trois quarts). Nouvel outil, `tools/hero-foot.mjs` :
+le pied le plus bas de chaque image, paire par paire, déterministe, une feuille candidate injectée dans le navigateur d'essai. Avant puis après, médianes : trois quarts face **1,01 puis 0,38** (halle), trois quarts dos **1,18 puis 0,43** (halle) et 1,21 puis
+0,70 (parvis) ; de face, 1,03 puis 0,83 au parvis, 1,06 puis 1,14 à la halle : à peu près comme avant, il court vers la caméra. Vitesses inchangées (4,66 et 5,60 m/s).
+
+**[OK] Vu dans le jeu** (la feuille injectée dans la mémoire d'un navigateur d'essai, aucun contrôle du jeu touché) : la place de la halle, de jour et de nuit, au clavier et avec les commandes de la manette simulées, en marche et en course. Une vraie manette n'a
+pas été essayée. **La règle MD1 (`heroWalkFacing`) reste utile** : de profil, le pied glisse encore moins (0,2 à 0,3) que de trois quarts.
+
+**[OK] Ses couleurs** (`hero.json`, entrée `hero-x2-v5`, empreinte `62695acb` ; ni rampe ni plage touchée, l'entrée de `v4` intacte). `tools/art-lab/hero-course-look.mjs` : la carte d'une vue est lue une fois sur l'image debout et portée aux autres par le
+décalage de la tête. La note de l'opérateur sur les visages ébène et métis valait pour lui, debout compris : le blanc de l'œil côté nez, les paupières, le creux des oreilles, le point sous l'œil de profil. Puis la liste laissée par la séance de la silhouette
+(`visages-de-ren-a-reprendre.md`), reprise en entier : la gorge et le col debout (sur `idle.3` la tête monte d'une rangée et pas le col), les points clairs du col en course, et tous les bleus isolés de la cape (`minPart` à 1). Jugé sur six mélanges,
+d'abord ébène, cheveux verts, cape carmin. Ses 39 images de duel, regardées en ébène : propres.
+
+**[?] De dos, une image sur huit au mauvais pied** (`walk-up` 1 ; la séance de la silhouette l'avait vu aussi). La demande disait de garder le dos au texel : il l'est. Remède proposé en carte C2, montré à côté de l'actuel : l'image 5 en miroir sous la tête de
+l'image 1, sans rien générer.
+
+**[OK] Contrôles** : la suite entière en quatre parts, 0 échec ; typecheck ; build ; `art:validate` 0 erreur. `tests/arena-day.test.mjs` lit `/node_modules/three` dans le dossier même : dans une copie de travail sans dépendances il échoue, sans rapport avec le code
+(three copié à la main dans `node_modules`, ignoré par git).
+
+**La fiche** : https://claude.ai/artifact/QjSA9wFfh3Rar4735MqbBV (`briefs/fiche-course-ren.html`, collection `decisions`) : C1 la nouvelle course (film vivant avant / après, ralenti, image par image ; deux films du jeu), C2 le dos, C3 les visages,
+C4 la mise en jeu. **Elle attend l'opérateur.** À « Fiche remplie » : consigner mot pour mot ici, appliquer C2 si oui (rig, cartes, test), puis remplacer `v4` par `v5` partout (`BakedCast.ts`, `HeroLookCast.ts`, `portraits.ts`, tests et outils), `v4` « superseded »
+comme `v3` en H11, fusionner.
+
+**Pensée.** Une silhouette se juge dans les couleurs du jeu et à sa taille, pas dans celles du dessin : la cape trop mince était invisible en bleu sur fond gris. Et quand un morceau approuvé existe déjà, le reprendre vaut mieux que le faire redessiner.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2592,7 +2633,8 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
   silhouette, plus féminine** (C5) : décidée en V1 sans bloquer la sortie (S1 à S7, Passe PR11 ; S1 remplace E4). La planche de design est
   faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). **Les dix armes en duel** sont
   dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée et approuvée** (`hero-f-x2-v1`, Passes PR13 / PR14, dans `main`, lue par aucune page du jeu),
-  ses deux fiches relues (quatre sur quatre, puis une sur une). **La course de Ren** (la même jambe d'appui de face et de trois quarts, le dos dans le désordre) et les défauts de son visage : la séance « La course de Ren redessinée (trois vues) ». Ensuite, chacune dans sa séance :
+  ses deux fiches relues (quatre sur quatre, puis une sur une). **La course de Ren** redessinée et ses visages corrigés (`hero-x2-v5`, Passe PR15) : la fiche
+  https://claude.ai/artifact/QjSA9wFfh3Rar4735MqbBV (C1 à C4) attend l'opérateur ; rien dans le jeu avant son oui. Ensuite, chacune dans sa séance :
   sa feuille de duel (la garde à la hauteur de Ren), l'étape avant les couleurs (code d'allure en version 3) et les 35 phrases neutres, puis l'essai de coupe borné. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
