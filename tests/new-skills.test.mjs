@@ -167,7 +167,7 @@ test('NC-10: the words in English and in French, the arena\'s, the borrowed effe
   const names = { n_grace: ['Finishing Blow', 'Coup de grâce'], n_disarm: ['Disarm', 'Désarmement'], n_sidestep: ['Sidestep', 'Pas de côté'], n_wind: ['Second Wind', 'Second souffle'], n_wrist: ['Wrist Strike', 'Coup au poignet'] };
   for (const [id, [en, fr]] of Object.entries(names)) { assert.equal(T.skillName(id), en); assert.equal(inFrench(() => T.skillName(id)), fr); }
   assert.deepEqual(['finisher', 'strip', 'evade', 'recover', 'sap'].map((r) => FR[`ui.role.${r}`]), ['finir', 'désarmer', 'esquiver', 'reprendre son souffle', 'saper']);
-  assert.deepEqual([H.AUTO_TEXTS_EN.stripped, H.AUTO_TEXTS_EN.sapped, H.AUTO_TEXTS_FR.stripped, H.AUTO_TEXTS_FR.sapped], ['Disarmed', 'Sapped', 'Désarmé', 'Sapé']);
+  assert.deepEqual([H.AUTO_TEXTS_EN.stripped, H.AUTO_TEXTS_EN.sapped, H.AUTO_TEXTS_FR.stripped, H.AUTO_TEXTS_FR.sapped], ['Disarmed', 'Sapped', 'Désarmement', 'Sape']);
   // the sound of the skill each borrows (the Thrust's, the Feint's, the Flash cut's; the Rampart's and the Fervour's by their family)
   const hit = (action) => SFX.sfxOf({ type: 'impact', from: 'ren', to: 'marek', action, kind: 'skill', result: 'hit', damage: 300 }, 5)[0].id;
   assert.deepEqual(['n_grace', 'n_disarm', 'n_wrist'].map(hit), ['t4', 'k_feint', 't1']);

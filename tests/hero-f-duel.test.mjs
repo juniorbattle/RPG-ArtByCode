@@ -117,7 +117,7 @@ test('the ten weapons on her 39 poses: her own lines, the shapes the operator ap
 
 test('her duel sheet as approved, read through the two casts alone, his own maps and lines as approved; what the operator approves is what is in the repository', () => {
   const m = json(`art-lab/characters/manifests/${ID}.manifest.json`), sha = crypto.createHash('sha256').update(read(`art-lab/characters/exports/${ID}.png`)).digest('hex');
-  assert.equal(m.runtimeUse, 'lab'); assert.equal(json(`art-lab/characters/provenance/${ID}/PROVENANCE.json`).files[`art-lab/characters/exports/${ID}.png`], sha);
+  assert.equal(m.runtimeUse, 'production'); assert.equal(json(`art-lab/characters/provenance/${ID}/PROVENANCE.json`).files[`art-lab/characters/exports/${ID}.png`], sha);
   if (m.approved) { for (const [a, what] of [[m.approval, sha], [look.approval, look.fingerprint], [S.approval, S.fingerprint]]) assert.ok(a?.by && a.date && a.note.includes(what), `approved: ${what}`); assert.equal(m.status, 'approved'); }
   else assert.deepEqual([m.status, m.approval ?? null, look.approval, S.approval], ['candidate', null, null, null], 'she waits for the operator');
   assert.equal(BLADES.sheets[HIS].fingerprint, 'b80f01a9'); assert.equal(DYES.sheets['hero-f-x2-v1'].fingerprint, '3ba100a5');

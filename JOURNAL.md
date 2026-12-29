@@ -2683,7 +2683,7 @@ plus 38 sur 255, une petite ombre le matin aussi). Le correctif éteint à la ma
 **Pensée.** Un décor caché garde ses ombres : ce qu'on dessine dans un « vide » lit encore les textures de la scène. Et un défaut « quand le
 corps est retourné » se teste en déplaçant le corps sans le retourner.
 
-## Passe PR17 — Le choix de la silhouette en début de partie, partout dans le jeu, et le joueur sans genre en français ; la fiche attend l'opérateur (2026-12-29)
+## Passe PR17 — Le choix de la silhouette en début de partie, partout dans le jeu, et le joueur sans genre en français ; sa fiche neuf sur neuf, la seconde silhouette dans le jeu (2026-12-29)
 
 Suite des Passes PR14 et PR16 : les deux feuilles de la seconde silhouette sont approuvées, aucune page ne les lisait. La tâche s'arrête à ce choix ; la coupe de cheveux est la suivante, pas commencée. Aucune image générée.
 
@@ -2700,7 +2700,24 @@ L'anglais est inchangé ; une partie d'aujourd'hui ne change ni d'un pixel de Re
 
 **[OK] Les preuves, avec les deux silhouettes** : `tests/second-silhouette.test.mjs` ; `look-proof`, `blade-proof`, `auto-arena-proof` (les sept rivaux), `training-flow`, `opening-flow` avec `SILHOUETTE=adventurer` (`tools/second-silhouette.mjs` sert ses manifestes comme en production au seul navigateur d'essai).
 
-**[?] La fiche** : https://claude.ai/artifact/RscunCZJvcmVCe8MowRF2k (`briefs/fiche-choix-silhouette.html`, collection `decisions`, vide à la création) : C1 la page, C2 les noms, V1 en ville, V2 en duel, P1 à P3 les phrases, P4 les petits mots, J1 « Mettre dans le jeu ? ». **Rien n'est en production et la branche n'est pas fusionnée** tant qu'elle n'est pas relue.
+**La fiche** : https://claude.ai/artifact/RscunCZJvcmVCe8MowRF2k (`briefs/fiche-choix-silhouette.html`, collection `decisions`, vide à la création).
+
+**[OK] Relue le 29/12, neuf sur neuf, mot pour mot, aucune note, aucune décision A3** (« Fiche remplie », dans la conversation) :
+
+| Carte | Choix |
+|---|---|
+| C1 la page du choix | « Bien ainsi » |
+| C2 le nom sous chaque silhouette | « Silhouette 1 et 2 » |
+| V1 en ville, places, équipement | « Bien ainsi » |
+| V2 en duel | « Bien ainsi » |
+| P1 ce que disent les personnages | « Bien ainsi » |
+| P2 les écrans et les messages | « Bien ainsi » |
+| P3 le guide et les règles | « Bien ainsi » |
+| P4 les petits mots au-dessus des combattants | « Passer aux noms » |
+| J1 mettre dans le jeu | « Oui, dans le jeu » |
+
+**[OK] Appliqué** : les mots du duel en noms (« Aveuglement », « Malédiction », « Paralysie », « Immobile », « Désarmement », « Sape » ; l'anglais inchangé ; « Interrompu », « Paré » et « Manqué », hors de la carte, gardés) ; `hero-f-x2-v1` et `hero-f-x3-combat` en production, leur accord au manifeste et au dossier de provenance. Les gardes mis à jour
+(la troupe du quartier ne charge jamais sa feuille, sa course à 14 texels par image), et les outils qui commencent une partie par l'écran titre passent l'étape des silhouettes. Fusionnée dans `main`.
 
 **Pensée.** Un choix qui dépend d'une approbation se cache derrière le manifeste lui-même : la branche peut être complète et prouvée sans que le jeu change.
 
@@ -2764,11 +2781,11 @@ l’essai de réception et les bloquants » (Gold Master : « Pas encore », RJ3
 - **Personnaliser Ren** (PR6, huit sur huit à la recommandation) : les couleurs sont dans le jeu (PR7, PR8 ; les yeux, PR9), à juger à son essai. **La seconde
   silhouette, plus féminine** (C5) : décidée en V1 sans bloquer la sortie (S1 à S7, Passe PR11 ; S1 remplace E4). La planche de design est
   faite et approuvée comme modèle (P1 à P3, trois sur trois : `ren-silhouette-2026-12-28-b2.png`, la ceinture et la garde à corriger aux poses). **Les dix armes en duel** sont
-  dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée et approuvée** (`hero-f-x2-v1`, Passes PR13 / PR14, dans `main`, lue par aucune page du jeu),
+  dans le jeu (Passe PR12, treize sur treize), à juger à son essai. **Sa feuille de ville est dessinée et approuvée** (`hero-f-x2-v1`, Passes PR13 / PR14, dans `main`, en production depuis la Passe PR17),
   ses deux fiches relues (quatre sur quatre, puis une sur une). **La course de Ren** redessinée et ses visages corrigés sont dans
   le jeu (`hero-x2-v5`, Passe PR15), à juger à son essai. Ensuite, chacune dans sa séance :
-  l'étape avant les couleurs et les phrases neutres sont construites (Passe PR17), **la fiche attend l'opérateur** (https://claude.ai/artifact/RscunCZJvcmVCe8MowRF2k), branche `claude/ren-choix-silhouette` à fusionner après elle ; puis l'essai de coupe borné. **Sa feuille de duel est approuvée** (`hero-f-x3-combat`, Passe PR16, cinq sur cinq, dans
-  `main`, lue par aucune page du jeu) : ses deux feuilles sont prêtes pour cette étape. Pas de jeu en ligne en V1.
+  l'étape avant les couleurs et les phrases neutres sont dans le jeu (Passe PR17, fiche neuf sur neuf), à juger à son essai ; puis l'essai de coupe borné. **Sa feuille de duel est approuvée** (`hero-f-x3-combat`, Passe PR16, cinq sur cinq, dans
+  `main`) : ses deux feuilles sont en production depuis la Passe PR17. Pas de jeu en ligne en V1.
 - **Trois outils de preuve périmés** (vus en Passe AL3, le jeu est bon) : `interfaces-proof` (« Se reposer »), `interfaces5-proof` (la croix
   d'avant les six places), `opening-flow skip` (son seuil d'images).
 - **Le journal** : environ 300 Ko de passes ici pour une règle d'archivage à 60 Ko (plus appliquée depuis AR2).

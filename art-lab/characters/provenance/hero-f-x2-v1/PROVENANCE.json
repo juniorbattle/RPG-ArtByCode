@@ -12,6 +12,12 @@
    "by": "operator (git user wonmii)",
    "decision": "the operator's two sheets, word for word: V1 « Bien ainsi », V2 « Bien ainsi », V3 « À retoucher (en note) », V4 « Oui, approuver » (https://claude.ai/artifact/CuYYxHL9sL8GLgfvqVg4ys), then, her faces retouched on every skin, R2 « Bien ainsi » (https://claude.ai/artifact/GHoKJ2dKE3PmsJoYpPmkK6) and, in the conversation, « fiche remplie good job » (journal Passe PR14)",
    "scope": "the town sheet of Ren's second silhouette (export SHA-256 7b5e72ca7e882d94b635148292fc330fd00f550b83f529d755f2766029854a86) and its colour maps (variants/hero-f.json, fingerprint 3ba100a5); the game does not change: V4's card said that she enters it only with her duel poses and the choice of silhouette at the start of a game, so runtimeUse stays \"lab\" until that task. Source rights: the generated sheets (tools/art-lab/gen-image.mjs with the operator's OpenAI account, OpenAI's terms); third-party rights not exhaustively verified; C2PA chunks present, not verified. Not declared a Gold Master."
+  },
+  {
+   "date": "2026-12-29",
+   "by": "operator (git user wonmii)",
+   "decision": "the operator's sheet https://claude.ai/artifact/RscunCZJvcmVCe8MowRF2k, J1 « Oui, dans le jeu » (journal Passe PR17)",
+   "scope": "runtimeUse production: offered by the choice of silhouette at the start of a new game"
   }
  ],
  "source": {

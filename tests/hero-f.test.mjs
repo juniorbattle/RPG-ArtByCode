@@ -74,7 +74,7 @@ test('any mix of his colours: her hair, her skin and her cloak take the ramps as
 });
 
 test('approved by the operator: the sheet and the maps he saw; the game reads them through its two doors alone (journal Passe PR17)', () => {
-  const m = json(`art-lab/characters/manifests/${ID}.manifest.json`); assert.equal(m.runtimeUse, 'lab');
+  const m = json(`art-lab/characters/manifests/${ID}.manifest.json`); assert.equal(m.runtimeUse, 'production');
   const maps = json('art-lab/characters/variants/hero-f.json'), sha = crypto.createHash('sha256').update(read(`art-lab/characters/exports/${ID}.png`)).digest('hex');
   assert.ok(m.approved && m.status === 'approved' && m.approval.by && m.approval.note.includes(sha), 'the approved sheet is the one in the repository');
   assert.ok(maps.approved && maps.approval.by && maps.approval.note.includes(maps.sheets[ID].fingerprint), 'the approved maps are the ones in the file');

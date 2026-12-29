@@ -186,7 +186,7 @@ test('without a state the duel as before: no tick, no state count; the game\'s r
 
 test('GE-8: the arena reads the states (the card, the words, the number of a tick, « Missed »), in both languages; the first duel\'s tutorial does not take a miss for a dodge', () => {
   for (const t of [H.AUTO_TEXTS_EN, H.AUTO_TEXTS_FR]) { assert.deepEqual(Object.keys(t.states).sort(), ['bleed', 'blind', 'burn', 'curse', 'paralysis', 'poison']); assert.ok(t.missed); assert.ok(t.ultMiss.missed); }
-  assert.deepEqual([H.AUTO_TEXTS_FR.states.poison, H.AUTO_TEXTS_FR.states.burn, H.AUTO_TEXTS_FR.states.blind, H.AUTO_TEXTS_FR.states.bleed, H.AUTO_TEXTS_FR.states.curse, H.AUTO_TEXTS_FR.states.paralysis, H.AUTO_TEXTS_FR.frozen, H.AUTO_TEXTS_FR.missed], ['Poison', 'Brûlure', 'Aveuglé', 'Saignement', 'Maudit', 'Paralysé', 'Figé', 'Manqué']);
+  assert.deepEqual([H.AUTO_TEXTS_FR.states.poison, H.AUTO_TEXTS_FR.states.burn, H.AUTO_TEXTS_FR.states.blind, H.AUTO_TEXTS_FR.states.bleed, H.AUTO_TEXTS_FR.states.curse, H.AUTO_TEXTS_FR.states.paralysis, H.AUTO_TEXTS_FR.frozen, H.AUTO_TEXTS_FR.missed], ['Poison', 'Brûlure', 'Aveuglement', 'Saignement', 'Malédiction', 'Paralysie', 'Immobile', 'Manqué']);
   // the replay: a duel with each state; its card's states as the script leaves them, a tick told with its damage, a miss told with its flag
   const blind = A({ id: 'sand', kind: 'skill', role: 'punish', charge: 1, power: 1, price: 0, cooldown: 3, inflict: { state: 'blind', chance: 1 } });
   const ren = fighter({ id: 'ren', hp: 5000, light: A({ charge: 1.2, power: 5, hits: [0.5, 0.5], inflict: { state: 'poison', chance: 1 } }) });
@@ -333,9 +333,9 @@ test('GC-4 / GC-5: the weapon families of the curse and the paralysis in a duel,
   }
   assert.deepEqual(SFX.sfxOf({ type: 'state', state: 'curse', who: 'ren' }, 5).map((c) => c.id), ['k_cry']);
   assert.deepEqual(SFX.sfxOf({ type: 'state', state: 'paralysis', who: 'foe' }, 5).map((c) => c.id), ['m_tempo']);
-  // the arena's words over the fighter, English and French (GC-5): Cursed, Paralysed and Frozen; Maudit, Paralysé, Figé
+  // the arena's words over the fighter, English and French (GC-5): Cursed, Paralysed and Frozen; in French, nouns, without a gender (journal Passe PR17, « Passer aux noms »)
   const src = joined('src/arena/AutoHud.ts');
-  assert.ok(src.includes("curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen'") && src.includes("curse: 'Maudit', paralysis: 'Paralysé' }, missed: 'Manqué', frozen: 'Figé'"));
+  assert.ok(src.includes("curse: 'Cursed', paralysis: 'Paralysed' }, missed: 'Missed', frozen: 'Frozen'") && src.includes("curse: 'Malédiction', paralysis: 'Paralysie' }, missed: 'Manqué', frozen: 'Immobile'"));
 });
 
 test('GC-1 / GC-3 / GC-5: the arena tells the curse, the paralysis and each frozen action; a card’s states are the script’s', () => {

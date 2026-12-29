@@ -12,6 +12,7 @@
 //   node tools/interfaces-proof.mjs <outDir>   (DEV server: named states; BASE_URL, CHROME_PATH as play-flow; W / H the window (1280 x 720 by default, 568 x 320 the phone),
 //   PAGE_LANG=fr the pages' texts checked against the French table, REDUCED=1 the game's reduced motion, MOTION=reduce the system's); exit 1 on a failure
 import { createRequire } from 'node:module';
+import { passSilhouette } from './second-silhouette.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -127,7 +128,7 @@ try {
     // the answer: yes, an arrow up then Enter
     await askName(); await page.keyboard.press('Enter'); await sleep(650); await page.keyboard.press('ArrowUp'); await sleep(100);
     // (the look's page stands between the answer and the game since journal Passe PR7: the save is still there until its Enter)
-    await page.keyboard.press('Enter'); await page.waitForSelector('.lk-root[data-painted]', { timeout: 30000 }); await sleep(600);
+    await page.keyboard.press('Enter'); await passSilhouette(page, false);
     check((await save(page)) === saved, 'the save is untouched until the look\'s page begins the game');
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), page.keyboard.press('Enter')]);
     await ready(page); await sleep(1000);
@@ -136,7 +137,7 @@ try {
     // without a save: straight in
     await page.evaluate(() => localStorage.clear());
     await title(); await askName();
-    await page.keyboard.press('Enter'); await page.waitForSelector('.lk-root[data-painted]', { timeout: 30000 }); await sleep(600);
+    await page.keyboard.press('Enter'); await passSilhouette(page, false);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), page.keyboard.press('Enter')]);
     await ready(page);
     check(await page.evaluate(() => __game.state().player.name) === 'Ada', 'with no save, Enter goes straight in (no question)');

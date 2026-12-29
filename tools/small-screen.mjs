@@ -66,7 +66,8 @@ const WALK = {"dialogue-mara":["ArrowDown","ArrowDown","ArrowDown","ArrowDown","
 const PAGES = [
   { name: 'title', query: 'title=1', open: '0', root: '#title-screen', wait: '#title-menu' },
   { name: 'title-name', query: 'title=1', open: "document.querySelector('#title-menu .pm-btn')?.click(); setTimeout(() => { const w = document.querySelector('#title-menu .warn'); if (w) w.textContent = 'Your saved game (Ren, day 10) will be erased. Replace it?'; }, 100)", root: '#title-screen', wait: '#title-menu' },
-  { name: 'title-look', query: 'title=1', open: "document.querySelector('#title-menu [data-id=new]').click(); document.querySelector('#title-menu .pm-btn.primary').click()", root: '.lk-root' },
+  { name: 'title-silhouette', query: 'title=1', open: "document.querySelector('#title-menu [data-id=new]').click(); document.querySelector('#title-menu .pm-btn.primary').click()", root: '.lk-root' },
+  { name: 'title-look', query: 'title=1', open: "document.querySelector('#title-menu [data-id=new]').click(); document.querySelector('#title-menu .pm-btn.primary').click()", root: '.lk-root', enters: 1 },
   { name: 'settings-graphics', state: quay, open: "__ui.openSettings('graphics')", root: '.pm-overlay' },
   { name: 'settings-sound', state: quay, open: "__ui.openSettings('sound')", root: '.pm-overlay' },
   { name: 'settings-controls', state: quay, open: "__ui.openSettings('controls')", root: '.pm-overlay' },

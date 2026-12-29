@@ -98,7 +98,8 @@ try {
     await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }))); await sleep(200);
     check(await page.$('.lk-root') !== null && (await save()) === null, 'a held Enter begins nothing');
     await page.keyboard.press('Escape');
-    if (SECOND) {
+    // (both of her sheets are in production since journal Passe PR17: the step is there whichever silhouette the proof plays)
+    {
       await page.waitForSelector('.lk-root[data-step=silhouette][data-painted]', { timeout: 30000 }); await sleep(450);
       check(await page.$eval('.ls-opt[aria-checked=true]', (x) => x.dataset.s) === SILHOUETTE, 'Esc on the colours comes back to the silhouettes, the one taken still marked');
       await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }))); await sleep(200);
@@ -185,7 +186,6 @@ try {
     await press(A);
     const toColours = async () => {
       await page.waitForSelector('.lk-root[data-painted]', { timeout: 90000 }); await sleep(450);
-      if (!SECOND) return;
       if (await page.$eval('.ls-opt[aria-checked=true]', (x) => x.dataset.s) !== SILHOUETTE) await press(RIGHT);
       check(await page.$eval('.ls-opt[aria-checked=true]', (x) => x.dataset.s) === SILHOUETTE, 'the D-pad takes the silhouette');
       await press(A); await page.waitForSelector('.lk-root[data-step=colours][data-painted]', { timeout: 90000 }); await sleep(450);
@@ -194,7 +194,7 @@ try {
     await press(RIGHT); await press(DOWN); await press(LEFT); await press(DOWN); await press(RIGHT); let v = await shown();
     check(v.chosen === 'brown.silver.amber.ivory', `the D-pad walks the rows and takes the colours (${v.chosen})`);
     await press(B_);
-    if (SECOND) { await page.waitForSelector('.lk-root[data-step=silhouette]', { timeout: 5000 }); await sleep(450); await press(B_); }
+    await page.waitForSelector('.lk-root[data-step=silhouette]', { timeout: 5000 }); await sleep(450); await press(B_);
     await page.waitForSelector('#title-name', { timeout: 5000 }).catch(() => {});
     check(!(await page.$('.lk-root')) && !!(await page.$('#title-name')), 'the pad\'s B goes back to the name');
     await page.evaluate(() => document.querySelector('#title-name').focus()); await press(A); await toColours(); v = await shown();

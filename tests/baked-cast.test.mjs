@@ -17,7 +17,8 @@ const SQUARES = [...['anwen', 'brann', 'cassius', 'corvin', 'hilde', 'ilse', 'li
   // the generic fighters' faces, a version 2 game's portraits only (journal Passes GA2, GA4)
   ...['aldric', 'corra', 'ambrose', 'lucan', 'piers', 'kell'].map((k) => `${k}-x2-v1`)];
 // the combat sheets stand in no town: src/arena/CombatCast.ts, a version 2 duel only (journal Passe CX2)
-const production = manifests.filter((m) => m.runtimeUse === 'production' && !SQUARES.includes(m.id) && !m.id.endsWith('-x3-combat')).map((m) => m.id).sort();
+// Ren's second silhouette is loaded by src/characters/HeroLookCast.ts alone, by a game that chose it (journal Passe PR17): never by the district's cast
+const production = manifests.filter((m) => m.runtimeUse === 'production' && !SQUARES.includes(m.id) && m.id !== 'hero-f-x2-v1' && !m.id.endsWith('-x3-combat')).map((m) => m.id).sort();
 
 const entry = (id, status, approved, runtimeUse) => ({ manifest: { id, status, approved, runtimeUse }, png: '', json: null, files: {}, replaces: [], scale: 1 });
 

@@ -101,6 +101,8 @@ try {
     await press(page, 0);
     // (Ren's colours come between since journal Passe PR7: A again begins, as they are)
     await page.waitForSelector('.lk-root[data-painted]', { timeout: 30000 }); await sleep(600);
+    // (the silhouette is asked first since journal Passe PR17: A keeps today's Ren)
+    if (await page.evaluate(() => document.querySelector('.lk-root').dataset.step === 'silhouette')) { await press(page, 0); await page.waitForSelector('.lk-root[data-step=colours][data-painted]', { timeout: 30000 }); await sleep(600); }
     check(await page.evaluate(() => document.querySelector('.lk .pm-foot .primary > span')?.textContent) === say('ui.title.enter', { name: 'Ren' }), 'the look\'s page says whose game begins');
     await press(page, 0);
     await page.waitForFunction(() => /name=Ren/.test(location.search), { timeout: 60000 }).catch(() => {});
