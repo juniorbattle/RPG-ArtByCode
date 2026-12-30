@@ -96,7 +96,7 @@ export class Playback {
     } else if (e.type === 'state') {
       const key = this.unit(e.side, e.i);
       if (e.what === 'break') { S.sign(key, 'break'); this.hold = Math.max(this.hold, HOLD.break); }
-      else if (e.what === 'ward') { const act = (e.side === 'P' ? this.shown.P[e.i] : this.shown.E[e.i]).act; S.sign(key, 'ward', act?.move ?? 'm_hide', e.until, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
+      else if (e.what === 'ward') { const act = (e.side === 'P' ? this.shown.P[e.i] : this.shown.E[e.i]).act; S.sign(key, 'ward', act?.move ?? (e as { move?: string }).move ?? 'm_hide', e.until, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
       else if (e.what === 'cut' || e.what === 'daze') { S.sign(key, e.what); this.hold = Math.max(this.hold, HOLD.sign); }
     } else if (e.type === 'switch') { S.seats(e.to, this.live.P.map((f) => f.i).filter((i) => i !== e.to)); S.sign(this.unit('P', e.to), 'enter'); this.hold = Math.max(this.hold, HOLD.switch); }
     this.onTold(e);

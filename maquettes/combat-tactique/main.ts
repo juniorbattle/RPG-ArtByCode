@@ -5,23 +5,39 @@ import { advance, alive, apply, front, refusal, start, threats, type Choice, typ
 import { Stage } from './stage';
 import { Playback } from './view';
 import { Hud } from './hud';
+import { ChainHud } from './chain-hud';
+import * as chain from './chain';
+import type { Action, Chain } from './chain';
 import { Input, type Cmd } from './input';
-import { WHY, clock } from './texts';
+import { CHAIN_WHY, WHY, clock } from './texts';
 
 /** The tactical fight's mock-up (journal Passe TM7; briefs/combat-tactique.md): a page of its own, /combat-tactique.html on the development server, no part of the game nor of its
  *  build. It reads src/ and changes nothing of it; it keeps nothing in the browser. Address: `essai=duel|equipe` starts at once, `reperage=0|1|2`, `graine=<n>`, `calme=1` the
- *  reduced motion, `son=0`. `window.__tac` drives it for the proofs. */
+ *  reduced motion, `regles=ligne` the first rules (the shared line of time; absent: « les enchaînements », journal Passe TM8), `son=0`. `window.__tac` drives it for the proofs. */
 const q = new URLSearchParams(location.search), driven = navigator.webdriver;
-const opt = { trial: (q.get('essai') === 'equipe' ? 'equipe' : 'duel') as Trial['id'], scout: (['0', '1', '2'].includes(q.get('reperage') ?? '') ? Number(q.get('reperage')) : 1) as Scout, calm: q.get('calme') === '1', sound: q.get('son') !== '0' && !(driven && q.get('son') !== '1') };
+const opt = { chain: q.get('regles') !== 'ligne', trial: (q.get('essai') === 'equipe' ? 'equipe' : 'duel') as Trial['id'], scout: (['0', '1', '2'].includes(q.get('reperage') ?? '') ? Number(q.get('reperage')) : 1) as Scout, calm: q.get('calme') === '1', sound: q.get('son') !== '0' && !(driven && q.get('son') !== '1') };
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 
 const black = document.createElement('div'); black.className = 't-black'; black.innerHTML = '<div class="t-load"><b>Combat tactique</b><span>Chargement…</span><i></i></div>';
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
+const INTRO1 = `<ul>${li('open', 'Une ligne de temps', 'montre quand chaque coup tombera. Ce qui est à gauche tombe d’abord.')}${li('swords', 'Préparer expose :', 'pas de garde pendant une préparation. Les coups qui touchent rapportent des PA.')}${li('defensive', 'La parade se calcule :', 'une garde prise juste avant un gros coup, dans la zone dorée.')}</ul>`;
+const INTRO2 = `<ul>${li('swords', 'Tu choisis deux actions,', 'elles partent d’un trait. Pas de retour en arrière.')}${li('open', 'Tu vois ses coups', 'et leur place : après ta 1re action, ou après ta 2e.')}${li('defensive', 'Tout a une suite :', 'ouvrir puis frapper, garder juste avant un gros coup, briser pour effacer le sien.')}</ul>`;
+const KNOWN2 = ['Ses gros coups restent sans nom ni dégâts.', 'Le nom de ses coups, et ce qui les arrête.', 'Leurs dégâts aussi.'];
+
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();
-  const input = new Input(), stage = new Stage(canvas), hud = new Hud(input, (w) => stage.face(w), (k, up) => stage.head(k, up));
-  hud.root.append(black);
+  const input = new Input(), stage = new Stage(canvas), made: { line?: Hud; chain?: ChainHud } = {}, face = (w: string): HTMLCanvasElement | null => stage.face(w), head = (k: string, up?: number): { x: number; y: number } => stage.head(k, up);
+  /** one interface a set of rules, the other out of the page */
+  let hud: Hud;
+  const use = (): void => {
+    const next = opt.chain ? (made.chain ??= new ChainHud(input, face, head)) : (made.line ??= new Hud(input, face, head)); input.chain = opt.chain; stage.lift = opt.chain ? 0.3 : 0.35;
+    if (hud === next) return; if (hud) { hud.show(false); hud.root.remove(); } hud = next; document.body.append(hud.root); hud.root.append(black);
+    hud.onHover = (i) => { if (ready && !page) sel = i; }; hud.onClick = (i) => { if (ready && !page) { sel = i; if (performance.now() - readyAt > 250) commit(); } };
+  };
+  let sel = 0, tgt = 0, ready = false, readyAt = 0, page: Page | null = null;
+  use(); hud = hud!;
   const calm = (): void => { stage.reduced = opt.calm; document.documentElement.classList.toggle('cdt-reduced', opt.calm); }; calm();
   await stage.load((_, k) => (black.querySelector('i') as HTMLElement).style.setProperty('--p', k.toFixed(2)));
   await stage.cast('duel', TRIALS.duel.heroes, TRIALS.duel.foes);
@@ -33,11 +49,29 @@ async function boot(): Promise<void> {
   stage.onSound = (e) => snd?.duelEvent(e);
 
   // ---------------------------------------------------------------- the fight
-  let s: State | null = null, pb: Playback | null = null, sel = 0, tgt = 0, ready = false, readyAt = 0, spent = 0, ended = false, seed = Number(q.get('graine')) || 0, page: Page | null = null;
+  let s: State | null = null, pb: Playback | null = null, spent = 0, ended = false, seed = Number(q.get('graine')) || 0;
   const choice = (): Choice | null => hud.tiles[sel]?.choice(tgt) ?? null;
   const aim = (): void => { if (s && !(s.E[tgt]?.hp > 0)) tgt = alive(s.E)[0]?.i ?? 0; };
+  /** the two actions of an exchange: the first is kept, the second plays them both */
+  const two = (): { s: Chain; hud: ChainHud } | null => (opt.chain && s ? { s: s as Chain, hud: hud as ChainHud } : null);
+  const pick = (): void => {
+    const X = two()!, L = X.hud.commands(X.s), was = hud.tiles[sel]?.id; hud.tiles = L; ready = true; readyAt = performance.now(); aim();
+    // the hand stays where it was when that can be done again, else on the plain attack
+    const can = (id: string | undefined): number => L.findIndex((t) => t.id === id && t.id !== 'annuler' && !chain.refusal(X.s, t.choice(tgt) as Action, X.hud.first));
+    sel = [was, 'attaque', ...L.map((t) => t.id)].map(can).find((i) => i >= 0) ?? 0;
+  };
+  const undo = (): void => { const X = two(); if (X?.hud.first && ready) { X.hud.first = null; hud.chosen(); pick(); } };
+  const commit2 = (): void => {
+    const X = two()!, t = hud.tiles[sel]; if (!t || !ready || !pb) return;
+    if (t.id === 'annuler') { undo(); return; }
+    const a = t.choice(tgt) as Action; if (chain.refusal(X.s, a, X.hud.first)) { hud.refuse(sel); stage.onSound({ type: 'refuse', who: 'ren' }); return; }
+    hud.chosen();
+    const one = X.hud.first; if (!one && !ChainHud.alone(X.s, a)) { X.hud.first = a; pick(); return; }
+    const pair: chain.Pair = one ? [one, a] : [a, null]; X.hud.leave(chain.fork(X.s), pair[0], pair[1]); X.hud.first = null; ready = false; chain.play(X.s, pair); pb.take();
+  };
   const open = (): void => {
     if (!s) return;
+    if (opt.chain) { (hud as ChainHud).first = null; pick(); return; }
     ready = true; readyAt = performance.now(); aim();
     const L = hud.commands(s), was = s.stop!.kind; hud.tiles = L;
     // the answer that costs nothing comes first at « il annonce » and « il réagit », the attack at « à toi »
@@ -46,18 +80,18 @@ async function boot(): Promise<void> {
   const play = async (id: Trial['id']): Promise<void> => {
     black.querySelector('.t-load')?.remove(); black.classList.remove('off'); await wait(opt.calm ? 60 : 280);
     close(); opt.trial = id; const T = TRIALS[id]; seed = Number(q.get('graine')) || 1 + Math.floor(Math.random() * 99999);
-    await stage.cast(id, T.heroes, T.foes);
-    s = start(T, seed, opt.scout); pb = new Playback(s, stage, { name: (f) => f.def.name, skip: () => `Passer ${input.cap('confirm')}` }); pb.onTold = (e) => hud.told(e);
-    advance(s); pb.take(); hud.build(s); hud.show(true); spent = 0; ended = false; ready = false; tgt = 0; Object.assign(window, { __tac: api });
+    await stage.cast(id, T.heroes, T.foes); use();
+    s = opt.chain ? chain.start(T, seed, opt.scout) : start(T, seed, opt.scout); pb = new Playback(s, stage, { name: (f) => f.def.name, skip: () => `Passer ${input.cap('confirm')}` }); pb.onTold = (e) => hud.told(e);
+    if (!opt.chain) advance(s); pb.take(); hud.build(s); hud.show(true); spent = 0; ended = false; ready = false; tgt = 0; Object.assign(window, { __tac: api });
     void sound(id === 'duel' ? 'duel' : 'rival');
     black.classList.add('off');
   };
   const commit = (): void => {
+    if (opt.chain) { commit2(); return; }
     const c = choice(); if (!s || !pb || !ready || !c) return;
     const no = refusal(s, c); if (no) { hud.refuse(sel); stage.onSound({ type: 'refuse', who: 'ren' }); return; }
     ready = false; hud.chosen(); apply(s, c); advance(s); pb.take();
   };
-  hud.onHover = (i) => { if (ready && !page) sel = i; }; hud.onClick = (i) => { if (ready && !page) { sel = i; if (performance.now() - readyAt > 250) commit(); } };
 
   const turn = (by: number): void => { if (!s) return; const L = alive(s.E).map((e) => e.i); tgt = L[(L.indexOf(tgt) + by + L.length) % L.length] ?? L[0]; };
   input.onCmd = (c: Cmd) => {
@@ -66,14 +100,15 @@ async function boot(): Promise<void> {
     if (c === 'pause') { pause(); return; }
     if (stage.playing()) { if (c === 'confirm') stage.skip(); return; }
     // a page that has just opened takes no press meant for the moment before
-    if (!ready || performance.now() - readyAt < 220) return;
-    if (c === 'confirm') commit();
+    if (!ready) return; const fresh = performance.now() - readyAt < 220; if (fresh && !opt.chain) return;
+    if (c === 'undo') { undo(); return; }
+    if (c === 'confirm') { if (!fresh) commit(); }
     else if (c === 'up' || c === 'down' || c === 'left' || c === 'right') sel = hud.step(sel, c);
     else if (c === 'target') turn(1); else if (c === 'target-') turn(-1);
     else {
       const i = hud.tiles.findIndex((t) => (c.startsWith('move') ? t.digit === Number(c.slice(4)) : t.cap === c));
       // the same shortcut again plays the choice it had put forward
-      if (i >= 0) { if (i === sel) commit(); else sel = i; }
+      if (i >= 0) { if (i !== sel) sel = i; else if (!fresh) commit(); }
     }
   };
   input.onDevice = () => { hud.refresh(); page?.draw(); };
@@ -119,19 +154,17 @@ async function boot(): Promise<void> {
     { html: `<b>Son : ${opt.sound ? 'oui' : 'non'}</b>`, act: () => { opt.sound = !opt.sound; if (opt.sound && s && !snd) void sound(opt.trial === 'duel' ? 'duel' : 'rival'); mute(); } },
   ];
   function menu(): void {
-    hud.show(false); s = null; pb = null; ready = false;
+    hud.show(false); s = null; pb = null; ready = false; s = null;
     open1(() => ({
-      head: `<h1>Combat tactique</h1><p class="c">Maquette à part du jeu. Le temps s’arrête à chacun de tes choix.</p>
-<ul><li>${icon('open')}<span><b>Une ligne de temps</b> montre quand chaque coup tombera, pour les deux camps. Ce qui est à gauche tombe d’abord.</span></li>
-<li>${icon('swords')}<span><b>Préparer expose</b> : pas de garde pendant une préparation. Les coups qui touchent rapportent des PA, les compétences en coûtent.</span></li>
-<li>${icon('defensive')}<span><b>La parade se calcule</b> : une garde prise juste avant un gros coup, dans la zone dorée. Aucun réflexe.</span></li></ul>`,
+      head: `<h1>Combat tactique</h1><p class="c">Maquette à part du jeu. Le temps s’arrête à chacun de tes choix.</p>${opt.chain ? INTRO2 : INTRO1}`,
       groups: [
         { title: 'Le combat', row: true, items: (['duel', 'equipe'] as const).map((id) => ({ html: `<b>${TRIALS[id].name}</b><small>${id === 'duel' ? 'Ren contre Rhosk' : 'Ren, Orla et Ilse contre Vessa, Rhosk et Marek'}</small>`, on: () => opt.trial === id, act: () => { opt.trial = id; } })) },
-        { title: 'Ce que tu sais des adversaires', row: true, items: SCOUTS.map((x, i) => ({ html: `<b>${x.name}</b><small>${x.what}</small>`, on: () => opt.scout === i, act: () => { opt.scout = i as Scout; } })) },
+        { title: 'Ce que tu sais des adversaires', row: true, items: SCOUTS.map((x, i) => ({ html: `<b>${x.name}</b><small>${opt.chain ? KNOWN2[i] : x.what}</small>`, on: () => opt.scout === i, act: () => { opt.scout = i as Scout; } })) },
+        { title: 'Les règles', row: true, items: [{ html: '<b>Enchaînements</b><small>Deux actions par échange, jouées d’un trait</small>', on: () => opt.chain, act: () => { opt.chain = true; } }, { html: '<b>Ligne de temps</b><small>Le premier essai, un choix à la fois</small>', on: () => !opt.chain, act: () => { opt.chain = false; } }] },
         { row: true, items: toggles() },
         { items: [{ html: `<b>Commencer ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
       ],
-    }), null, 7);
+    }), null, 9);
   }
   function pause(): void {
     open1(() => ({ thin: true, head: '<h1>Pause</h1>', groups: [{ items: [{ html: '<b>Reprendre</b>', act: () => close() }, ...toggles(), { html: '<b>Recommencer ce combat</b>', act: () => void play(opt.trial) }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }] }), () => close());
@@ -141,7 +174,7 @@ async function boot(): Promise<void> {
     const S = s!, win = S.over > 0;
     open1(() => ({
       head: `<h1>${win ? 'Victoire' : 'Défaite'}</h1><p class="c">${TRIALS[opt.trial].name}, adversaires ${SCOUTS[opt.scout].name.toLowerCase()}. Combat n° ${seed}.</p>
-<div class="t-figs"><div><b>${clock(spent)}</b><span>durée</span></div><div><b>${S.count}</b><span>choix</span></div><div><b>${S.parries}</b><span>parades</span></div><div><b>${S.breaks}</b><span>ruptures</span></div></div>`,
+<div class="t-figs"><div><b>${clock(spent)}</b><span>durée</span></div><div><b>${S.count}</b><span>${opt.chain ? 'enchaînements' : 'choix'}</span></div><div><b>${S.parries}</b><span>parades</span></div><div><b>${S.breaks}</b><span>ruptures</span></div></div>`,
       groups: [{ items: [{ html: '<b>Rejouer</b>', act: () => void play(opt.trial) }, { html: `<b>Essayer ${opt.trial === 'duel' ? 'le 3 contre 3' : 'le duel'}</b>`, act: () => void play(opt.trial === 'duel' ? 'equipe' : 'duel') }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }],
     }), null);
   }
@@ -169,7 +202,7 @@ async function boot(): Promise<void> {
   const loop = (t: number): void => { requestAnimationFrame(loop); if (api.held || !stage.cap.shouldRender(t)) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); stage.render(); };
   const api = {
     held: false, step: (secs: number, draw = true) => { for (let k = 0; k < secs - 1e-6; k += 1 / 60) step(1 / 60); if (draw) stage.render(); },
-    state: () => s, ready: () => ready, playback: () => pb, front: () => (s ? front(s).def.id : null), sel: () => hud.tiles[sel]?.id ?? null, tiles: () => hud.tiles.map((t) => ({ id: t.id, no: s ? refusal(s, t.choice(tgt)) : null, why: WHY })), tgt: () => tgt, page: () => page?.el.textContent ?? null, stage, hud, choose: (c: Choice) => { if (!s || !pb) return; ready = false; hud.chosen(); apply(s, c); advance(s); pb.take(); }, play,
+    state: () => s, ready: () => ready, playback: () => pb, front: () => (s ? front(s).def.id : null), sel: () => hud.tiles[sel]?.id ?? null, tiles: () => hud.tiles.map((t) => ({ id: t.id, no: !s || t.id === 'annuler' ? null : opt.chain ? chain.refusal(s as Chain, t.choice(tgt) as Action, (hud as ChainHud).first) : refusal(s, t.choice(tgt)), why: opt.chain ? CHAIN_WHY : WHY })), tgt: () => tgt, first: () => (opt.chain ? (hud as ChainHud).first : null), rules: () => (opt.chain ? 'enchainements' : 'ligne'), aimAt: (i: number) => { tgt = i; }, commit: () => commit(), hover: (i: number) => { sel = i; }, page: () => page?.el.textContent ?? null, stage, get hud() { return hud; }, choose: (c: Choice) => { if (!s || !pb) return; ready = false; hud.chosen(); apply(s, c); advance(s); pb.take(); }, play,
   };
   Object.assign(window, { __tac: api });
   requestAnimationFrame(loop);

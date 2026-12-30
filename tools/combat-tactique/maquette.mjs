@@ -1,6 +1,7 @@
 // Simulated players on the mock-up's OWN rules (maquettes/combat-tactique/rules.ts, journal Passe TM7), Node alone.
 //   node tools/combat-tactique/maquette.mjs [--trials=duel,equipe] [--bots=hasard,martele,tortue,attente,competences,lecteur,reflechi] [--games=40] [--from=1] [--scout=2]
 //     [--set=RULES.broken=5,FOES.rhosk.hp=640,MOVES.t4.dmg=84,TRIALS.equipe.hp=0.6] [--n=8] [--horizon=10] [--blur=0] [--jobs=8] [--moves] [--json=f]
+//   --regles=enchainements the second rules (chain.ts, journal Passe TM8; its bots hasard, martele, garde, competences, repond, lecteur, reflechi; --deep, --wide; CHAIN, TUNE, HABITS, CMOVES in --set)
 // per trial and bot: won, choices, seconds on the line, the shares of each action, the stops, parries and breaks; the length at 3, 4 and 6 s a choice.
 import path from 'node:path';
 import fs from 'node:fs';
@@ -12,8 +13,8 @@ import { createServer } from 'vite';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : process.argv.includes(`--${k}`) ? '1' : d; };
 const opt = {
-  trials: arg('trials', 'duel,equipe').split(','), bots: arg('bots', 'hasard,martele,tortue,attente,competences,repond,lecteur,reflechi').split(','),
-  games: +arg('games', 40), from: +arg('from', 1), scout: +arg('scout', 2), n: +arg('n', 8), horizon: +arg('horizon', 10), blur: +arg('blur', 0), set: arg('set', ''),
+  trials: arg('trials', 'duel,equipe').split(','), bots: arg('bots', arg('regles', '') ? 'hasard,martele,garde,competences,repond,lecteur,reflechi' : 'hasard,martele,tortue,attente,competences,repond,lecteur,reflechi').split(','),
+  games: +arg('games', 40), from: +arg('from', 1), scout: +arg('scout', 2), n: +arg('n', 8), horizon: +arg('horizon', 10), blur: +arg('blur', 0), set: arg('set', ''), chain: arg('regles', '') === 'enchainements', deep: +arg('deep', 3), wide: +arg('wide', 10),
 };
 /** changes laid over the data in memory */
 function lay(mods, set) {
@@ -29,9 +30,11 @@ if (process.send) {
     globalThis.__srv ??= await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-test', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
     if (!globalThis.__m) {
       const d = await globalThis.__srv.ssrLoadModule('/maquettes/combat-tactique/data.ts'), r = await globalThis.__srv.ssrLoadModule('/maquettes/combat-tactique/rules.ts'), b = await globalThis.__srv.ssrLoadModule('/maquettes/combat-tactique/bots.ts');
-      lay({ ...d, RULES: r.RULES }, o.set); globalThis.__m = { d, r, b };
+      const c = await globalThis.__srv.ssrLoadModule('/maquettes/combat-tactique/chain.ts'), cb = await globalThis.__srv.ssrLoadModule('/maquettes/combat-tactique/chain-bots.ts');
+      lay({ ...d, RULES: r.RULES, CHAIN: c.CHAIN, TUNE: c.TUNE, HABITS: c.HABITS, CMOVES: c.CMOVES }, o.set); globalThis.__m = { d, r, b, c, cb };
     }
-    const { r, b } = globalThis.__m, res = [];
+    const { r, b, c, cb } = globalThis.__m, res = [];
+    if (o.chain) { const bot = job.bot === 'reflechi' ? cb.thinker({ n: o.n, deep: o.deep, wide: o.wide, blur: o.blur }) : cb.CHAIN_BOTS[job.bot]; for (const seed of job.seeds) res.push(cb.playOut(c.start(job.trial, seed, o.scout), bot)); process.send({ job, res }); return; }
     const bot = job.bot === 'reflechi' ? b.thinker({ n: o.n, horizon: o.horizon, blur: o.blur }) : b.BOTS[job.bot];
     for (const seed of job.seeds) res.push(b.playOut(r.start(job.trial, seed, o.scout), bot));
     process.send({ job, res });

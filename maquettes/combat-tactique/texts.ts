@@ -39,3 +39,19 @@ export const HINTS = {
   call: 'Une alliée a assez de PA : appelle-la, elle frappe une fois pendant que tu continues.',
 } as const;
 export type HintId = keyof typeof HINTS;
+
+/** the second rules, « les enchaînements » (chain.ts, journal Passe TM8) */
+export const CHAIN_WHY = { arret: 'Pas maintenant', pa: 'Pas assez de PA', rien: 'Aucun coup ne suit cette action', attente: 'L’équipe vient d’agir : un échange d’attente', ko: 'Hors de combat', occupe: 'Déjà en action', cible: 'Cible déjà à terre', seul: 'Personne à appeler', rupture: 'En rupture : seule une alliée peut agir', deja: 'Déjà dans l’enchaînement' } as const;
+export const CHAIN_SHORT = { arret: 'impossible', pa: '', rien: 'rien ne suit', attente: 'au prochain tour', ko: 'hors de combat', occupe: 'en action', cible: 'à terre', seul: 'personne', rupture: 'en rupture', deja: 'déjà choisi' } as const;
+export const CHAIN_HINTS = {
+  start: 'Choisis deux actions : elles partent d’un trait. La suite se lit de gauche à droite.',
+  second: 'La 2e action complète l’enchaînement et le lance. Après, plus de retour en arrière.',
+  link: 'Deux coups qui touchent sans être interrompus : le second frappe 25 % plus fort.',
+  heavy: 'Gros coup : une garde juste avant devient une parade, et l’ouvre pour 2 coups.',
+  foeGuard: 'L’adversaire se garde : tes coups portent peu. Feinte et Tourbillon passent mieux.',
+  foeDodge: 'L’adversaire esquivera ton 1er coup : commence par une simple attaque, ou couvre-toi.',
+  charge: 'Il prépare un très gros coup pour le prochain échange. Brise-le ou efface-le avant.',
+  team: 'Une alliée qui entre après un coup qui touche frappe aussitôt ; sinon, elle se garde.',
+  open: 'Adversaire à découvert : tes prochains coups sont critiques.',
+} as const;
+export type ChainHint = keyof typeof CHAIN_HINTS;

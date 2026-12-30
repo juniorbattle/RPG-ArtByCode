@@ -90,9 +90,9 @@ const CSS = `
 .t-hint{display:none;align-items:center;min-width:0;padding:0 .8em;color:var(--ds-ivory);background:color-mix(in srgb,var(--ds-accent) 20%,var(--ds-ink));border:1px solid var(--ds-accent);border-radius:3px;font-size:1.04em;line-height:1.1}.t-row0.hinted .t-hint{display:flex}.t-row0.hinted .t-keys,.t-row0.hinted .t-stop span{display:none}.t-row0.hinted{justify-content:flex-start;gap:.7em}
 /* the pages: the start, the pause, the end */
 .t-page{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;background:radial-gradient(80% 90% at 50% 50%,color-mix(in srgb,var(--ds-ink) 58%,transparent),color-mix(in srgb,var(--ds-ink) 88%,transparent));opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}.t-page.on{opacity:1;visibility:visible;transition:opacity .25s}
-.t-box{width:min(52em,calc(100vw - 2em));max-height:calc(100vh - 1.5em);overflow:auto;padding:1.5em 2em 1.5em;background:color-mix(in srgb,var(--ds-ink) 93%,transparent);border:1px solid var(--ds-rim);border-radius:6px;box-shadow:var(--ds-liser)}
+.t-box{width:min(52em,calc(100vw - 2em));max-height:calc(100vh - 1.5em);overflow:auto;padding:1.1em 1.8em 1.2em;background:color-mix(in srgb,var(--ds-ink) 93%,transparent);border:1px solid var(--ds-rim);border-radius:6px;box-shadow:var(--ds-liser)}
 .t-box.thin{width:min(27em,calc(100vw - 2em))}
-.t-box h1{margin:0 0 .15em;font:400 2.3em/1.1 var(--ds-title);text-align:center;color:var(--ds-ivory)}.t-box h2{margin:1em 0 .4em;font:400 1.2em/1.2 var(--ds-title);color:var(--ds-accent)}.t-box p{margin:.3em 0;font-size:1.06em;line-height:1.4}.t-box p.c{text-align:center;color:var(--ds-muted)}
+.t-box h1{margin:0 0 .15em;font:400 2.3em/1.1 var(--ds-title);text-align:center;color:var(--ds-ivory)}.t-box h2{margin:.75em 0 .3em;font:400 1.2em/1.2 var(--ds-title);color:var(--ds-accent)}.t-box p{margin:.3em 0;font-size:1.06em;line-height:1.4}.t-box p.c{text-align:center;color:var(--ds-muted)}
 .t-box ul{margin:.5em 0 0;padding:0;list-style:none;display:grid;gap:.45em}.t-box li{display:grid;grid-template-columns:1.6em 1fr;font-size:1.06em;line-height:1.35}.t-box li .ds-ic{margin-top:.18em;color:var(--ds-accent)}
 .t-opts{margin-top:.6em;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.6em}
 .t-opt{display:block;width:100%;padding:.55em .8em;text-align:left;pointer-events:auto;background:color-mix(in srgb,var(--ds-ivory) 6%,var(--ds-ink));border:1px solid var(--ds-line);border-left:4px solid var(--ds-muted);border-radius:4px}.t-opt b{display:block;font:400 1.15em/1.25 var(--ds-title)}.t-opt small{font-size:1em;color:color-mix(in srgb,var(--ds-ivory) 78%,var(--ds-muted))}
@@ -106,27 +106,29 @@ ${PAD_CSS}
 `;
 
 export interface Tile { id: string; group: 'do' | 'def' | 'team'; cls: string; icon: IconName | null; face?: string; name: string; small: string; cost: number; cap: Cmd | null; digit?: number; choice: (tgt: number) => Choice }
-const ICON: Record<string, IconName> = { attaque: 'offensive', elan: 'swords', k_sunder: 'open', m_shoulder: 'open', k_feint: 'boost', t3: 'brk', b_daze: 'brk', c_topple: 'brk', t4: 'crown', m_smite: 'crown', m_aegis: 'ward', c_bash: 'ward', t1: 'offensive' };
-const el = (cls: string, html = ''): HTMLDivElement => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
-const gems = (n: number, kept = 0): string => `<span class="t-pa">${[0, 1, 2, 3].map((i) => `<i class="${i < n - kept ? 'on' : i < n ? 'kept' : ''}"></i>`).join('')}<b>${n}</b></span>`;
-const price = (n: number): string => (n ? `<span class="t-pa" aria-label="${n} PA">${'<i class="on"></i>'.repeat(n)}</span>` : '');
+export const ICON: Record<string, IconName> = { attaque: 'offensive', elan: 'swords', k_sunder: 'open', m_shoulder: 'open', k_feint: 'boost', t3: 'brk', b_daze: 'brk', c_topple: 'brk', t4: 'crown', m_smite: 'crown', m_aegis: 'ward', c_bash: 'ward', t1: 'offensive' };
+export const el = (cls: string, html = ''): HTMLDivElement => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+export const gems = (n: number, kept = 0): string => `<span class="t-pa">${[0, 1, 2, 3].map((i) => `<i class="${i < n - kept ? 'on' : i < n ? 'kept' : ''}"></i>`).join('')}<b>${n}</b></span>`;
+export const price = (n: number): string => (n ? `<span class="t-pa" aria-label="${n} PA">${'<i class="on"></i>'.repeat(n)}</span>` : '');
 
 export class Hud {
-  readonly root = el(''); private play = el('t-play off'); private top = el('t-top'); private heads = el('t-heads'); private foot = el('t-foot'); private hint = el('t-hint');
-  private stop = el('t-stop'); private line = el('t-line'); private say = el('t-say'); private deck = el('t-deck'); private keys = el('t-keys');
-  private cards = new Map<string, HTMLElement>(); private rows = new Map<string, { row: HTMLElement; track: HTMLElement; sig: string }>(); private over = new Map<string, HTMLElement>(); 
-  private cut = el('t-cut'); private parry: HTMLElement[] = []; private ghost = el('t-mark ghost', '<s></s>'); private ghostBar = el('t-bar');
-  private tilesEl: HTMLElement[] = []; tiles: Tile[] = []; private sig = ''; private W = 900; private span = 7;
-  private pops: Array<{ e: HTMLElement; key: string; t: number; n: number }> = [];
-  private scale = 1; private hinted = new Set<HintId>(); private hintNow: HintId | null = null;
+  readonly root = el(''); protected play = el('t-play off'); protected top = el('t-top'); protected heads = el('t-heads'); protected foot = el('t-foot'); protected hint = el('t-hint');
+  protected stop = el('t-stop'); protected line = el('t-line'); protected say = el('t-say'); protected deck = el('t-deck'); protected keys = el('t-keys');
+  protected cards = new Map<string, HTMLElement>(); protected rows = new Map<string, { row: HTMLElement; track: HTMLElement; sig: string }>(); protected over = new Map<string, HTMLElement>(); 
+  protected cut = el('t-cut'); protected parry: HTMLElement[] = []; protected ghost = el('t-mark ghost', '<s></s>'); protected ghostBar = el('t-bar');
+  protected tilesEl: HTMLElement[] = []; tiles: Tile[] = []; protected sig = ''; protected W = 900; protected span = 7;
+  protected pops: Array<{ e: HTMLElement; key: string; t: number; n: number }> = [];
+  protected scale = 1; protected hinted = new Set<HintId>(); protected hintNow: HintId | null = null;
   onHover: (i: number) => void = () => {}; onClick: (i: number) => void = () => {};
-  constructor(private input: Input, private face: (who: string) => HTMLCanvasElement | null, private head: (key: string, up?: number) => { x: number; y: number }) {
-    this.root.id = 'tac'; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+  constructor(protected input: Input, protected face: (who: string) => HTMLCanvasElement | null, protected head: (key: string, up?: number) => { x: number; y: number }) {
+    this.root.id = 'tac'; const st = document.createElement('style'); st.textContent = CSS + this.css(); document.head.append(st);
     const row0 = el('t-row0'); row0.append(this.stop, this.hint, this.keys); this.foot.append(row0, this.line, this.say, this.deck); this.play.append(this.heads, this.top, this.foot); this.root.append(this.play); document.body.append(this.root);
     const size = (): void => { document.documentElement.style.setProperty('--u', Math.max(1, Math.min(1.7, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3)); this.W = this.ghost.parentElement?.clientWidth ?? this.W; };
     size(); addEventListener('resize', () => { size(); this.sig = ''; });
   }
-  private portrait(who: string, mirror = false): HTMLCanvasElement { const c = document.createElement('canvas'), f = this.face(who); c.width = f?.width ?? 1; c.height = f?.height ?? 1; const x = c.getContext('2d')!; if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); } if (f) x.drawImage(f, 0, 0); return c; }
+  /** a second set of rules adds its own */
+  protected css(): string { return ''; }
+  protected portrait(who: string, mirror = false): HTMLCanvasElement { const c = document.createElement('canvas'), f = this.face(who); c.width = f?.width ?? 1; c.height = f?.height ?? 1; const x = c.getContext('2d')!; if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); } if (f) x.drawImage(f, 0, 0); return c; }
   show(on: boolean): void { this.play.classList.toggle('off', !on); }
 
   /** the fighters of a trial */
@@ -151,8 +153,8 @@ export class Hud {
     this.cut.style.left = 'calc(7.6em*1.06)'; this.line.append(this.cut);
     this.W = me.clientWidth;
   }
-  private x(t: number): number { return (Math.max(0, t) / this.span) * this.W; }
-  private at(e: HTMLElement, x: number): void { e.style.transform = `translateX(${x.toFixed(1)}px)`; }
+  protected x(t: number): number { return (Math.max(0, t) / this.span) * this.W; }
+  protected at(e: HTMLElement, x: number): void { e.style.transform = `translateX(${x.toFixed(1)}px)`; }
 
   /** the commands of the one in front, all of them: what cannot be done says why */
   commands(s: State): Tile[] {
@@ -167,7 +169,7 @@ export class Hud {
     return out;
   }
   /** the deck drawn for the choice at hand */
-  private draw(s: State): void {
+  protected draw(s: State): void {
     this.tiles = this.commands(s); this.deck.innerHTML = ''; this.deck.classList.toggle('team', s.P.length > 1); this.tilesEl = [];
     const G = { do: el('t-g do'), def: el('t-g def'), team: el('t-g team') };
     this.tiles.forEach((t, i) => {
@@ -205,7 +207,7 @@ export class Hud {
     this.pops = this.pops.filter((p) => p.t < 0.95);
     if (c.ready) this.hints(live, c, v);
   }
-  private header(s: State, ready: boolean): void {
+  protected header(s: State, ready: boolean): void {
     const st = s.stop, p = front(s), H = this.stop;
     H.className = `t-stop ${ready ? st?.kind ?? '' : 'run'}`;
     if (!ready || !st) { H.innerHTML = '<b>Action</b>'; return; }
@@ -216,7 +218,7 @@ export class Hud {
       : st.kind === 'menace' ? `${e!.def.name} : ${k?.move ? moveName(k.move) : k?.weight === 'lourd' ? 'un gros coup' : 'un coup vif'}, ${secs(p.act!.land - e!.act!.land)} avant ${moveName(p.act!.move)}. Continuer, ou renoncer pour te défendre ?`
         : `${e!.def.name} ${e!.hold?.k === 'esquive' ? 'va esquiver' : 'se garde'}. Continuer ${moveName(p.act!.move)}, ou changer (1 PA de plus) ?`;
   }
-  private card(pb: Playback, f: Fighter, c: { tgt: number; ready: boolean; choice: Choice | null }): void {
+  protected card(pb: Playback, f: Fighter, c: { tgt: number; ready: boolean; choice: Choice | null }): void {
     const e = this.cards.get(`${f.side}${f.i}`)!, s = pb.shown, t = pb.clock, lead = f.side === 'E' || f.i === s.front, kept = f.act ? MOVES[f.act.move].cost : 0, g = pb.gauge(f);
     e.classList.toggle('small', !lead); e.classList.toggle('dead', f.hp <= 0); e.style.order = f.side === 'P' ? (lead ? '0' : String(1 + f.i)) : '0';
     e.classList.toggle('aim', f.side === 'E' && s.E.length > 1 && c.ready && c.tgt === f.i && !!c.choice && 'tgt' in c.choice);
@@ -228,7 +230,7 @@ export class Hud {
     const tag = e.querySelector('.t-tag') as HTMLElement, st = f.hp <= 0 ? null : f.broken > t ? ['Rupture', 'arcane', f.broken] : f.open > t ? ['À découvert', 'accent', f.open] : f.ward > t ? ['Protection', 'guard', f.ward] : null;
     tag.classList.toggle('hide', !st); if (st) { tag.textContent = `${st[0]} ${secs((st[2] as number) - t)}`; tag.style.setProperty('--tc', `var(--ds-${st[1]})`); }
   }
-  private foeRow(s: State, e: Fighter, t: number, v: Preview | null): void {
+  protected foeRow(s: State, e: Fighter, t: number, v: Preview | null): void {
     const r = this.rows.get(`E${e.i}`)!, k = known(s, e), sig = `${k?.at ?? ''}|${k?.move}|${e.hold?.k}|${e.broken > t}|${e.open > t}|${e.hp > 0}|${s.front}|${k?.dmg}|${this.W}`;
     if (sig !== r.sig) {
       r.sig = sig; r.track.innerHTML = ''; r.row.classList.toggle('hide', e.hp <= 0 && s.E.length > 1);
@@ -248,7 +250,7 @@ export class Hud {
     for (const x of r.track.children as unknown as HTMLElement[]) { const to = Number(x.dataset.to); if (x.classList.contains('t-bar')) x.style.width = `${Math.min(this.W, this.x(to - t)).toFixed(1)}px`; else { const px = Math.min(this.W, this.x(to - t)); this.at(x, px); x.classList.toggle('left', px > this.W * 0.62); } }
     r.row.classList.toggle('thru', !!v?.before.some((b) => b.foe === e.i) || !!v?.meets && v.meets.blow.foe === e.i && v.meets.works === false);
   }
-  private mine(s: State, t: number, v: Preview | null, c: Choice | null, no: boolean): void {
+  protected mine(s: State, t: number, v: Preview | null, c: Choice | null, no: boolean): void {
     const r = this.rows.get('me')!, p = front(s), calls = s.P.filter((f) => f.i !== s.front && f.act), sig = `${s.front}|${p.act?.land}|${p.hold?.since}|${p.broken > t}|${calls.map((f) => f.act!.land)}|${p.open > t}`;
     if (sig !== r.sig) {
       r.sig = sig; for (const x of [...r.track.children]) if (!this.parry.includes(x as HTMLElement) && x !== this.ghost && x !== this.ghostBar) x.remove();
@@ -277,7 +279,7 @@ export class Hud {
       const px = Math.min(this.W, this.x(at - t)); this.at(this.ghost, px); this.ghostBar.style.width = `${px.toFixed(1)}px`; this.ghostBar.style.opacity = '.55'; this.at(this.cut, px);
     }
   }
-  private saying(s: State, c: { ready: boolean; choice: Choice | null; tgt: number }, v: Preview | null, no: ReturnType<typeof refusal>): void {
+  protected saying(s: State, c: { ready: boolean; choice: Choice | null; tgt: number }, v: Preview | null, no: ReturnType<typeof refusal>): void {
     if (!c.ready || !c.choice || !v) { if (this.say.dataset.s) { this.say.dataset.s = ''; this.say.innerHTML = ''; } return; }
     const ch = c.choice, sig = `${this.sig}|${JSON.stringify(ch)}`; if (this.say.dataset.s === sig) return; this.say.dataset.s = sig;
     const S: Array<[string, string]> = [], put = (cls: string, text: string): void => { S.push([cls, text]); }, p = front(s), many = s.E.length > 1;
@@ -312,7 +314,7 @@ export class Hud {
     }
     this.say.innerHTML = ''; for (const [cls, text] of S) if (text) { const b = document.createElement('span'); if (cls) b.className = cls; b.textContent = text; this.say.append(b); }
   }
-  private overheads(pb: Playback, c: { ready: boolean; tgt: number; choice: Choice | null }): void {
+  protected overheads(pb: Playback, c: { ready: boolean; tgt: number; choice: Choice | null }): void {
     const s = pb.shown, t = pb.clock, u = this.scale, aiming = c.ready && s.E.length > 1 && !!c.choice && 'tgt' in c.choice;
     for (const e of s.E) {
       const h = this.over.get(`E${e.i}`)!, k = e.hp > 0 && e.broken <= t ? known(s, e) : null, aim = aiming && c.tgt === e.i && e.hp > 0, blow = !!k?.blow, left = k ? k.at - t : 0; h.classList.toggle('hide', !blow && !aim); if (!blow && !aim) continue;
@@ -321,7 +323,7 @@ export class Hud {
       const at = this.head(`E${e.i}`); h.style.transform = `translate(${at.x.toFixed(1)}px,${Math.max(at.y - 6, 152 * u).toFixed(1)}px) translate(-50%,-100%)`;
     }
   }
-  private u(): number { return Number(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1; }
+  protected u(): number { return Number(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1; }
   /** what an event says over a fighter */
   told(e: Ev): void {
     const pop = (key: string, cls: string, text: string, small = ''): void => { const d = el(`t-pop ${cls}`); if (small) { const q = document.createElement('small'); q.textContent = small; d.append(q); } d.append(text); this.heads.append(d); this.pops.push({ e: d, key, t: 0, n: this.pops.filter((p) => p.key === key && p.t < 0.45).length }); };
@@ -335,7 +337,7 @@ export class Hud {
     else if (e.type === 'ko') pop(`${e.side}${e.i}`, 'word harm', 'K.O.');
   }
   /** the hint of the moment: one at a time, each once a fight, gone at the next choice */
-  private hints(s: State, c: { tgt: number }, v: Preview | null): void {
+  protected hints(s: State, c: { tgt: number }, v: Preview | null): void {
     if (this.hintNow) return;
     const p = front(s), T = threats(s), big = T.find((e) => MOVES[e.act!.move].weight === 'lourd'), kind = s.stop!.kind, mates = s.P.filter((f) => f.i !== s.front && f.hp > 0);
     const say = (id: HintId, when: boolean): boolean => { if (!when || this.hinted.has(id) || this.hintNow) return false; this.hinted.add(id); this.hintNow = id; this.hint.textContent = HINTS[id]; this.hint.parentElement!.classList.add('hinted'); return true; };
