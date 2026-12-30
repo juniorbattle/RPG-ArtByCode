@@ -67,7 +67,7 @@ const CSS = `
 .t-row.me .t-mark>s{background:var(--ds-accent)}.t-mark.ghost>s{background:transparent;border:2px solid var(--ds-accent)}.t-mark.ghost>span{color:var(--ds-accent)}
 .t-mark .t-mf{display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;border:1px solid var(--ds-accent);background:var(--ds-ink);overflow:hidden}
 .t-mark.mate{z-index:1}.t-mark.mate>.t-mf{margin-left:-.75em;border-width:2px;transform:none}
-.t-parry{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--ds-accent) 26%,transparent);border:1px solid var(--ds-accent);border-width:0 1px;overflow:hidden;will-change:transform}.t-parry b{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;line-height:1.1;color:var(--ds-accent)}
+.t-parry{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--ds-accent) 26%,transparent);border:1px solid var(--ds-accent);border-width:0 1px;overflow:hidden;will-change:transform}.t-parry b{white-space:nowrap;position:absolute;inset:0;display:grid;place-items:center;font-weight:600;line-height:1.1;color:var(--ds-accent)}
 .t-parry.lit{background:var(--ds-accent)}.t-parry.lit b{color:var(--ds-ink)}
 .t-cut{position:absolute;top:0;bottom:0;left:0;width:0;border-left:2px solid var(--ds-accent);will-change:transform;z-index:2}
 /* what the choice would do */
