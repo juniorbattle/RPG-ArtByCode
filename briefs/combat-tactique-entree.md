@@ -1,7 +1,7 @@
 # L'entrée du combat tactique dans le jeu (plan, Passe TM24, 2026-12-30)
 
-**Statut : préparé à la demande de l'opérateur (« Tu pourras preparer l'entree... »). Rien n'est commencé dans `src/`.** Les choix qui lui reviennent sont sur la fiche
-`briefs/fiche-combat-tactique-entree.html` (lien au journal, Passe TM24). Les règles : `briefs/combat-tactique.md` §§ 9 et 10 ; la maquette : `maquettes/combat-tactique/`.
+**Statut : approuvé par l'opérateur (fiche https://claude.ai/artifact/Vks68QujW45r4JPdyNM4Rw, relue neuf sur neuf, Passe TM25 ; ses choix mot pour mot au § 7). Rien n'est commencé dans `src/` : le lot E1 vient.**
+La fiche : `briefs/fiche-combat-tactique-entree.html`. Les règles : `briefs/combat-tactique.md` §§ 9 et 10 ; la maquette : `maquettes/combat-tactique/`.
 
 ## 1. Ce qui passe tel quel
 - **Le repérage** : ses trois paliers (`src/simulation/v2scout.ts`) sont ceux de la maquette : inconnus, observés, bien connus.
@@ -46,3 +46,16 @@ Une partie déjà commencée reste jouable : ses compétences, ses niveaux et so
 
 ## 6. Le risque principal
 E3 est le plus gros morceau, et c'est là que l'équilibre peut casser : 46 compétences dans des règles où la suite de coups multiplie tout. La mesure « aucune compétence ne domine à son prix » se fait par vagues d'une dizaine, pas à la fin.
+
+## 7. Ses choix (Passe TM25, relus le 2026-12-31, sans note)
+- EN-1 « Oui, amender avec ce texte (décision A3 : change le § 6.1 du contrat) » : fait.
+- EN-2 « ×1,2 à ×1,5, plus pour la finale et les boss (décision A3 : remplace « ×3 au plus ») ».
+- EN-3 « Plus vif que l’adversaire : une action de plus, tous les quelques échanges selon l’écart » : sa fréquence se mesure à E1 ; un point de Vivacité ne doit pas valoir plus qu'un point d'une autre statistique (VIV-1).
+- EN-4 « Six : quatre techniques, une super, une ultime » : KT-1 tient ; à mesurer à E1, revenir vers lui avec les chiffres si l'écran est trop chargé ou le combat trop facile.
+- EN-5 « Achetés chez Mara, dépensés quand on s’en sert, le premier sac offert ».
+- EN-6 « Maître Corvin, avec les autres compétences ».
+- EN-7 « Comme ton duel partout, 20 à 25 » (contre la recommandation, qui montait de 10 à 25 selon l'étape) : **20 à 25 échanges à chaque combat**, soit environ 10 minutes à son rythme (27 s par échange), et environ une heure pour les six combats du tournoi. Remplace les durées de DB5 et de SL1-2.
+- EN-8 « Le duel d’abord, puis l’équipe et ses boss sur une fiche à part ».
+- EN-9 « Le nouveau par une adresse à part, puis il remplace l’ancien d’un coup ».
+
+**Ce que EN-2 et EN-7 demandent ensemble** : 20 à 25 échanges avec une vie de ×1,2 à ×1,5 seulement ; la longueur se règle donc sur les dégâts des deux côtés, jamais sur la vie des rivaux.
