@@ -1,0 +1,178 @@
+import { fontsReady, installDesign } from '../../src/ui/design/system';
+import { icon } from '../../src/ui/design/icons';
+import { SCOUTS, TRIALS, type Scout, type Trial } from './data';
+import { advance, alive, apply, front, refusal, start, threats, type Choice, type State } from './rules';
+import { Stage } from './stage';
+import { Playback } from './view';
+import { Hud } from './hud';
+import { Input, type Cmd } from './input';
+import { WHY, clock } from './texts';
+
+/** The tactical fight's mock-up (journal Passe TM7; briefs/combat-tactique.md): a page of its own, /combat-tactique.html on the development server, no part of the game nor of its
+ *  build. It reads src/ and changes nothing of it; it keeps nothing in the browser. Address: `essai=duel|equipe` starts at once, `reperage=0|1|2`, `graine=<n>`, `calme=1` the
+ *  reduced motion, `son=0`. `window.__tac` drives it for the proofs. */
+const q = new URLSearchParams(location.search), driven = navigator.webdriver;
+const opt = { trial: (q.get('essai') === 'equipe' ? 'equipe' : 'duel') as Trial['id'], scout: (['0', '1', '2'].includes(q.get('reperage') ?? '') ? Number(q.get('reperage')) : 1) as Scout, calm: q.get('calme') === '1', sound: q.get('son') !== '0' && !(driven && q.get('son') !== '1') };
+const canvas = document.getElementById('view') as HTMLCanvasElement;
+
+const black = document.createElement('div'); black.className = 't-black'; black.innerHTML = '<div class="t-load"><b>Combat tactique</b><span>Chargement…</span><i></i></div>';
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+async function boot(): Promise<void> {
+  installDesign(null); await fontsReady();
+  const input = new Input(), stage = new Stage(canvas), hud = new Hud(input, (w) => stage.face(w), (k, up) => stage.head(k, up));
+  hud.root.append(black);
+  const calm = (): void => { stage.reduced = opt.calm; document.documentElement.classList.toggle('cdt-reduced', opt.calm); }; calm();
+  await stage.load((_, k) => (black.querySelector('i') as HTMLElement).style.setProperty('--p', k.toFixed(2)));
+  await stage.cast('duel', TRIALS.duel.heroes, TRIALS.duel.foes);
+
+  // the band's sounds, after the first gesture (the engine waits for it by itself); nothing is written in the browser's settings
+  let snd: { duelEvent(e: unknown): void; setScene(...a: unknown[]): void; settings: { muted: boolean } } | null = null;
+  const sound = async (piece: 'duel' | 'rival'): Promise<void> => { if (!opt.sound && !snd) return; snd ??= (await import('../../src/audio/Sound')).sound() as never; mute(); snd!.setScene('arena', 'night', false, 1842, { bout: piece, maxHp: { ren: 1, marek: 1 }, tiers: 6 }); };
+  const mute = (): void => { if (snd) { snd.settings.muted = !opt.sound; (snd as unknown as { apply(): void }).apply(); } };
+  stage.onSound = (e) => snd?.duelEvent(e);
+
+  // ---------------------------------------------------------------- the fight
+  let s: State | null = null, pb: Playback | null = null, sel = 0, tgt = 0, ready = false, readyAt = 0, spent = 0, ended = false, seed = Number(q.get('graine')) || 0, page: Page | null = null;
+  const choice = (): Choice | null => hud.tiles[sel]?.choice(tgt) ?? null;
+  const aim = (): void => { if (s && !(s.E[tgt]?.hp > 0)) tgt = alive(s.E)[0]?.i ?? 0; };
+  const open = (): void => {
+    if (!s) return;
+    ready = true; readyAt = performance.now(); aim();
+    const L = hud.commands(s), was = s.stop!.kind; hud.tiles = L;
+    // the answer that costs nothing comes first at « il annonce » and « il réagit », the attack at « à toi »
+    sel = Math.max(0, L.findIndex((t) => t.id === (was === 'main' ? 'attaque' : 'continuer')));
+  };
+  const play = async (id: Trial['id']): Promise<void> => {
+    black.querySelector('.t-load')?.remove(); black.classList.remove('off'); await wait(opt.calm ? 60 : 280);
+    close(); opt.trial = id; const T = TRIALS[id]; seed = Number(q.get('graine')) || 1 + Math.floor(Math.random() * 99999);
+    await stage.cast(id, T.heroes, T.foes);
+    s = start(T, seed, opt.scout); pb = new Playback(s, stage, { name: (f) => f.def.name, skip: () => `Passer ${input.cap('confirm')}` }); pb.onTold = (e) => hud.told(e);
+    advance(s); pb.take(); hud.build(s); hud.show(true); spent = 0; ended = false; ready = false; tgt = 0; Object.assign(window, { __tac: api });
+    void sound(id === 'duel' ? 'duel' : 'rival');
+    black.classList.add('off');
+  };
+  const commit = (): void => {
+    const c = choice(); if (!s || !pb || !ready || !c) return;
+    const no = refusal(s, c); if (no) { hud.refuse(sel); stage.onSound({ type: 'refuse', who: 'ren' }); return; }
+    ready = false; hud.chosen(); apply(s, c); advance(s); pb.take();
+  };
+  hud.onHover = (i) => { if (ready && !page) sel = i; }; hud.onClick = (i) => { if (ready && !page) { sel = i; if (performance.now() - readyAt > 250) commit(); } };
+
+  const turn = (by: number): void => { if (!s) return; const L = alive(s.E).map((e) => e.i); tgt = L[(L.indexOf(tgt) + by + L.length) % L.length] ?? L[0]; };
+  input.onCmd = (c: Cmd) => {
+    if (page) { page.cmd(c); return; }
+    if (!s || !pb) return;
+    if (c === 'pause') { pause(); return; }
+    if (stage.playing()) { if (c === 'confirm') stage.skip(); return; }
+    // a page that has just opened takes no press meant for the moment before
+    if (!ready || performance.now() - readyAt < 220) return;
+    if (c === 'confirm') commit();
+    else if (c === 'up' || c === 'down' || c === 'left' || c === 'right') sel = hud.step(sel, c);
+    else if (c === 'target') turn(1); else if (c === 'target-') turn(-1);
+    else {
+      const i = hud.tiles.findIndex((t) => (c.startsWith('move') ? t.digit === Number(c.slice(4)) : t.cap === c));
+      // the same shortcut again plays the choice it had put forward
+      if (i >= 0) { if (i === sel) commit(); else sel = i; }
+    }
+  };
+  input.onDevice = () => { hud.refresh(); page?.draw(); };
+
+  // ---------------------------------------------------------------- the pages
+  interface Page { el: HTMLElement; cmd(c: Cmd): void; draw(): void }
+  interface Item { html: string; cls?: string; on?: () => boolean; act: () => void }
+  function open1(build: () => { head: string; groups: Array<{ title?: string; row?: boolean; items: Item[] }>; foot?: string; thin?: boolean }, back: (() => void) | null, first = 0): void {
+    close(true); let at = first; const root = document.createElement('div'); root.className = 't-page';
+    const draw = (): void => {
+      const B = build(), box = document.createElement('div'); box.className = `t-box${B.thin ? ' thin' : ''}`; box.innerHTML = B.head; let n = 0;
+      for (const g of B.groups) {
+        if (g.title) box.insertAdjacentHTML('beforeend', `<h2>${g.title}</h2>`); const w = document.createElement('div'); if (g.row) w.className = 't-opts';
+        for (const it of g.items) { const b = document.createElement('button'), i = n++; b.type = 'button'; b.tabIndex = -1; b.className = `t-opt ${it.cls ?? ''}${it.on?.() ? ' on' : ''}${i === at ? ' sel' : ''}`; b.innerHTML = it.html; b.addEventListener('click', () => { at = i; it.act(); if (page?.el === root) draw(); }); w.append(b); }
+        box.append(w);
+      }
+      if (B.foot) box.insertAdjacentHTML('beforeend', B.foot);
+      root.replaceChildren(box); all = B.groups.flatMap((g) => g.items); rows = B.groups;
+    };
+    let all: Item[] = [], rows: Array<{ row?: boolean; items: Item[] }> = [];
+    draw(); hud.root.append(root); root.append(); if (hud.root.contains(black)) hud.root.append(black); void root.offsetWidth; root.classList.add('on'); input.menu = true;
+    const born = performance.now();
+    page = { el: root, draw, cmd(c) {
+      if (performance.now() - born < 250) return;
+      if (c === 'confirm') { all[at]?.act(); if (page?.el === root) draw(); return; }
+      if ((c === 'pause' || c === 'back') && back) { back(); return; }
+      if (c !== 'up' && c !== 'down' && c !== 'left' && c !== 'right') return;
+      // a row is walked left and right, the groups up and down
+      let r = 0, k = at; while (k >= rows[r].items.length) { k -= rows[r].items.length; r++; }
+      const startOf = (i: number): number => rows.slice(0, i).reduce((u, g) => u + g.items.length, 0);
+      if (rows[r].row && (c === 'left' || c === 'right')) at = startOf(r) + Math.max(0, Math.min(rows[r].items.length - 1, k + (c === 'right' ? 1 : -1)));
+      else if (c === 'down' || c === 'up') {
+        const by = c === 'down' ? 1 : -1;
+        if (!rows[r].row && k + by >= 0 && k + by < rows[r].items.length) at += by;
+        else if (rows[r + by]) { const to = rows[r + by], on = to.items.findIndex((i) => i.on?.()); at = startOf(r + by) + (to.row ? (on >= 0 ? on : Math.min(k, to.items.length - 1)) : by > 0 ? 0 : to.items.length - 1); }
+      }
+      draw();
+    } };
+  }
+  function close(keep = false): void { if (page) { const e = page.el; page = null; e.classList.remove('on'); setTimeout(() => e.remove(), 260); } if (!keep) input.menu = false; }
+  const toggles = (): Item[] => [
+    { html: `<b>Mouvement réduit : ${opt.calm ? 'oui' : 'non'}</b>`, act: () => { opt.calm = !opt.calm; calm(); } },
+    { html: `<b>Son : ${opt.sound ? 'oui' : 'non'}</b>`, act: () => { opt.sound = !opt.sound; if (opt.sound && s && !snd) void sound(opt.trial === 'duel' ? 'duel' : 'rival'); mute(); } },
+  ];
+  function menu(): void {
+    hud.show(false); s = null; pb = null; ready = false;
+    open1(() => ({
+      head: `<h1>Combat tactique</h1><p class="c">Maquette à part du jeu. Le temps s’arrête à chacun de tes choix.</p>
+<ul><li>${icon('open')}<span><b>Une ligne de temps</b> montre quand chaque coup tombera, pour les deux camps. Ce qui est à gauche tombe d’abord.</span></li>
+<li>${icon('swords')}<span><b>Préparer expose</b> : pas de garde pendant une préparation. Les coups qui touchent rapportent des PA, les compétences en coûtent.</span></li>
+<li>${icon('defensive')}<span><b>La parade se calcule</b> : une garde prise juste avant un gros coup, dans la zone dorée. Aucun réflexe.</span></li></ul>`,
+      groups: [
+        { title: 'Le combat', row: true, items: (['duel', 'equipe'] as const).map((id) => ({ html: `<b>${TRIALS[id].name}</b><small>${id === 'duel' ? 'Ren contre Rhosk' : 'Ren, Orla et Ilse contre Vessa, Rhosk et Marek'}</small>`, on: () => opt.trial === id, act: () => { opt.trial = id; } })) },
+        { title: 'Ce que tu sais des adversaires', row: true, items: SCOUTS.map((x, i) => ({ html: `<b>${x.name}</b><small>${x.what}</small>`, on: () => opt.scout === i, act: () => { opt.scout = i as Scout; } })) },
+        { row: true, items: toggles() },
+        { items: [{ html: `<b>Commencer ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
+      ],
+    }), null, 7);
+  }
+  function pause(): void {
+    open1(() => ({ thin: true, head: '<h1>Pause</h1>', groups: [{ items: [{ html: '<b>Reprendre</b>', act: () => close() }, ...toggles(), { html: '<b>Recommencer ce combat</b>', act: () => void play(opt.trial) }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }] }), () => close());
+  }
+  const leave = async (): Promise<void> => { black.classList.remove('off'); await wait(opt.calm ? 60 : 280); close(); await stage.cast('duel', TRIALS.duel.heroes, TRIALS.duel.foes); menu(); black.classList.add('off'); };
+  function end(): void {
+    const S = s!, win = S.over > 0;
+    open1(() => ({
+      head: `<h1>${win ? 'Victoire' : 'Défaite'}</h1><p class="c">${TRIALS[opt.trial].name}, adversaires ${SCOUTS[opt.scout].name.toLowerCase()}. Combat n° ${seed}.</p>
+<div class="t-figs"><div><b>${clock(spent)}</b><span>durée</span></div><div><b>${S.count}</b><span>choix</span></div><div><b>${S.parries}</b><span>parades</span></div><div><b>${S.breaks}</b><span>ruptures</span></div></div>`,
+      groups: [{ items: [{ html: '<b>Rejouer</b>', act: () => void play(opt.trial) }, { html: `<b>Essayer ${opt.trial === 'duel' ? 'le 3 contre 3' : 'le duel'}</b>`, act: () => void play(opt.trial === 'duel' ? 'equipe' : 'duel') }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }],
+    }), null);
+  }
+
+  // ---------------------------------------------------------------- the clock of the page
+  const step = (dt: number): void => {
+    if (!page) input.poll(dt); else input.poll(dt);
+    const held = !!page && !ended;
+    if (s && pb) {
+      if (!held) {
+        if (!ended) spent += dt;
+        pb.update(dt);
+        if (!ready && !ended && pb.idle && pb.clock >= s.t - 1e-9) { if (s.over) { ended = true; over = 1.5; } else open(); }
+      }
+      const T = threats(pb.shown)[0];
+      stage.closerTo = ready ? 0 : opt.trial === 'duel' ? 0.5 : 0.8; stage.leanTo = ready || !T ? 0 : 0.15;
+      hud.frame(pb, held ? 0 : dt, { ready: ready && !page, sel, tgt, choice: ready ? choice() : null });
+    }
+    if (over > 0) { over -= dt; if (over <= 0) { hud.show(false); end(); } }
+    stage.update(held ? 0 : dt, pb?.clock ?? 0);
+  };
+  let over = 0, last = performance.now();
+  const loop = (t: number): void => { requestAnimationFrame(loop); if (api.held || !stage.cap.shouldRender(t)) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); stage.render(); };
+  const api = {
+    held: false, step: (secs: number, draw = true) => { for (let k = 0; k < secs - 1e-6; k += 1 / 60) step(1 / 60); if (draw) stage.render(); },
+    state: () => s, ready: () => ready, playback: () => pb, front: () => (s ? front(s).def.id : null), sel: () => hud.tiles[sel]?.id ?? null, tiles: () => hud.tiles.map((t) => ({ id: t.id, no: s ? refusal(s, t.choice(tgt)) : null, why: WHY })), tgt: () => tgt, page: () => page?.el.textContent ?? null, stage, hud, choose: (c: Choice) => { if (!s || !pb) return; ready = false; hud.chosen(); apply(s, c); advance(s); pb.take(); }, play,
+  };
+  Object.assign(window, { __tac: api });
+  requestAnimationFrame(loop);
+  black.querySelector('.t-load')?.remove();
+  if (q.has('essai')) await play(opt.trial); else { menu(); black.classList.add('off'); }
+  Object.assign(window, { __ready: true });
+}
+boot().catch((e) => { console.error(e); const l = black.querySelector('.t-load span'); if (l) l.textContent = 'La page n’a pas pu se charger sur ce navigateur.'; });

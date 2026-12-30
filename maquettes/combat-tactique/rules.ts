@@ -38,7 +38,7 @@ export type Side = 'P' | 'E';
 export interface Act { readonly move: string; readonly start: number; readonly land: number; readonly tgt: number }
 export interface Hold { readonly k: 'garde' | 'esquive'; readonly since: number }
 export interface Fighter {
-  readonly def: FighterDef | FoeDef; readonly side: Side; readonly i: number;
+  def: FighterDef | FoeDef; readonly side: Side; readonly i: number;
   max: number; hp: number; pa: number;
   gauge: number; gaugeAt: number;
   act: Act | null; hold: Hold | null;
@@ -63,6 +63,8 @@ export type Ev = { t: number } & (
   | { type: 'ko'; side: Side; i: number }
   | { type: 'end'; win: boolean }
 );
+/** what the page plays between two stops: the events, and the fight as it stood after each */
+export type Told = Ev | { t: number; type: 'snap'; s: State };
 export interface State {
   t: number; r: number;
   readonly trial: Trial; readonly scout: Scout; readonly seed: number;
@@ -74,7 +76,7 @@ export interface State {
   /** 0 while it lasts, 1 won, -1 lost */
   over: 0 | 1 | -1;
   /** what happened, for the page (null in a simulated future) */
-  log: Ev[] | null;
+  log: Ev[] | null; trace: Told[] | null;
   count: number; tally: Record<string, number>;
   parries: number; breaks: number;
 }
@@ -97,13 +99,13 @@ export function start(trial: Trial | Trial['id'], seed: number, scout: Scout = 1
     t: 0, r: (Math.imul(seed, 2654435761) >>> 0) || 1, trial: T, scout, seed,
     P: T.heroes.map((h, i) => make(HEROES[h], 'P', i, HEROES[h].hp)),
     E: T.foes.map((f, i) => make(FOES[f], 'E', i, Math.round(FOES[f].hp * T.hp))),
-    front: 0, relayAt: 0, hitAt: -9, stop: null, over: 0, log: [], count: 0, tally: {}, parries: 0, breaks: 0,
+    front: 0, relayAt: 0, hitAt: -9, stop: null, over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0,
   };
   s.E.forEach((e, i) => { e.free = 0.4 + 1.2 * i; });
   return s;
 }
 /** a copy to try a future on: nothing done to it touches the fight (acts and holds are never written in place) */
-export const fork = (s: State, r?: number): State => ({ ...s, r: r ?? s.r, log: null, tally: {}, P: s.P.map((f) => ({ ...f })), E: s.E.map((f) => ({ ...f })) });
+export const fork = (s: State, r?: number): State => ({ ...s, r: r ?? s.r, log: null, trace: null, tally: {}, P: s.P.map((f) => ({ ...f })), E: s.E.map((f) => ({ ...f })) });
 
 export const front = (s: State): Fighter => s.P[s.front];
 export const alive = (l: Fighter[]): Fighter[] => l.filter((f) => f.hp > 0);
@@ -116,7 +118,8 @@ export function gaugeOf(s: State, f: Fighter, t = s.t): number {
   return Math.max(0, f.gauge - (t - f.gaugeAt) * rest);
 }
 const cool = (s: State, f: Fighter): void => { f.gauge = gaugeOf(s, f); f.gaugeAt = s.t; };
-const say = (s: State, e: Record<string, unknown>): void => { if (s.log) s.log.push({ t: s.t, ...e } as unknown as Ev); };
+const say = (s: State, e: Record<string, unknown>): void => { const ev = { t: s.t, ...e } as unknown as Ev; s.log?.push(ev); s.trace?.push(ev); };
+const snap = (s: State): void => { s.trace?.push({ t: s.t, type: 'snap', s: fork(s) }); };
 const slow = (s: State, f: Fighter): number => (f.side === 'E' ? s.trial.slow : 1);
 const power = (s: State, f: Fighter): number => f.def.atk * (f.side === 'E' ? s.trial.dmg : 1);
 const costOf = (s: State, c: Choice): number => {
@@ -238,6 +241,7 @@ function enter(s: State, to: number, how: 'frappe' | 'garde' | 'place' | 'ko'): 
 /** play on to the player's next choice or to the end */
 export function advance(s: State): State {
   for (let n = 0; n < 5000; n++) {
+    snap(s);
     if (s.stop || s.over) return s;
     if (!s.E.some((e) => e.hp > 0)) { s.over = 1; say(s, { type: 'end', win: true }); return s; }
     if (front(s).hp <= 0) {
