@@ -2913,6 +2913,20 @@ trop grand pour notre heros et ses adversaires... » ; « globalement c'est sati
 
 **Pensée** : le doute ne plaît que s'il se lit. Deux coups possibles et une raison de pencher pour l'un, c'est une énigme ; un tirage caché, c'est de la malchance.
 
+## Passe TM10 (contrôle) — La maquette vérifiée à part de la séance qui l'a construite (2026-12-29)
+
+- [OK] **Le jeu ne change pas** : de `7c6540d` à `fee2386`, aucun fichier de `src/`, `index.html`, `package.json` ni `vite.config.ts` ; `dist` sans mot de la maquette. La page en ligne est celle de `main` (page.js et index.html : même SHA-256).
+- [OK] **Jouée** sur deux tirages neufs : duel à la fausse manette (graine 77, 17 échanges, victoire), 3 contre 3 au clavier (graine 91, 23 échanges, victoire), 0 erreur ; 23 tests sur 23 ; sept images regardées.
+- [?] **Le repérage compte peu en duel** (240 combats par case, graines 1001 à 1240 ; réfléchir en équipe : 160) : contre un inconnu puis un adversaire observé, réfléchir 85 → 89 %, juger à peu près 69 → 73 %, répondre aux coups 61 → 64 %. En 3 contre 3 il compte :
+  90 → 100 %, 45 → 99 %, 69 → 79 %. « Bien connus » n'ajoute rien de mesurable à « observés » (90 et 100 % pour qui réfléchit, le seul joueur simulé qui se sert du coup le plus probable). À la Passe TM9, réfléchir contre un inconnu tombait de 95 à 68 % en duel.
+- [KO] **Les joueurs simulés de `bots.ts` voient le coup caché d'un inconnu** : `look` et `dream` lisent le vrai coup, leurs chiffres au repérage 0 sont trop bons (duel : 91, 78 et 70 %). Ceux d'au-dessus viennent d'un essai hors dépôt qui remplace chaque gros coup inconnu, dans ce
+  que voit le joueur simulé, par un gros coup de cet adversaire tiré au sort. À corriger dans `bots.ts` avant tout nouveau réglage du repérage.
+- [KO] La carte d'un adversaire en garde dit « Se garde » même quand il frappe dans le même échange (`hud.ts`, la posture passe avant le nombre de coups) ; la suite de l'échange, elle, montre le coup.
+- [?] Un duel fait 13 échanges pour qui réfléchit : environ 1 min 35 à 6 s par échange (hypothèse), sous les « 2 et 5 min » demandées pour un combat de base.
+- Rien corrigé ici : à reprendre avec les retours de son quatrième essai.
+
+**Pensée** : un joueur simulé qui lit l'état du combat sait ce que l'écran cache ; avant de mesurer ce que vaut une information, lui bander les yeux.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2922,6 +2936,7 @@ trop grand pour notre heros et ses adversaires... » ; « globalement c'est sati
 ### 1. L'essai de l'opérateur
 
 - **Le système de combat** (Passes TM1 à TM10) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés) ;
+  au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
