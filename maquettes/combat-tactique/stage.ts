@@ -192,7 +192,7 @@ export class Stage {
     for (const u of this.units.values()) if (u.side === 'P') { const [x, z] = u.i === front ? P.front : P.bench[bench.indexOf(u.i)] ?? P.front; u.homeX = x; u.homeZ = z; }
   }
   /** an ally called from the reserve runs in beside the front, then back */
-  callIn(key: string, on: boolean, bench: number[]): void { const u = this.units.get(key)!, P = PLACES[this.place]; if (on) { u.homeX = P.front[0] - 1.35; u.homeZ = P.front[1] - 0.75; } else { const [x, z] = P.bench[bench.indexOf(u.i)] ?? P.front; u.homeX = x; u.homeZ = z; } }
+  callIn(key: string, on: boolean, bench: number[]): void { const u = this.units.get(key)!, P = PLACES[this.place]; if (on) { u.homeX = P.front[0] - 1.95; u.homeZ = P.front[1] - 0.8; } else { const [x, z] = P.bench[bench.indexOf(u.i)] ?? P.front; u.homeX = x; u.homeZ = z; } }
 
   /** how far a body has to go so that its frame's blade reaches its target (m) */
   private reach(u: Unit, clip: string): number { return (u.set.set.reach[`${u.seat}/${clip}`] ?? 20) * PIXEL_WORLD * CHAR; }

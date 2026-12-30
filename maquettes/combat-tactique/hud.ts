@@ -20,7 +20,7 @@ const CSS = `
 .t-side{display:flex;gap:.6em;align-items:flex-start}.t-side.r{justify-content:flex-end}
 .t-card{position:relative;display:grid;grid-template-columns:auto 1fr;column-gap:.6em;align-items:center;width:21em;padding:.45em .7em .5em .5em;background:var(--ds-plate);border:1px solid var(--ds-rim);border-radius:4px;box-shadow:var(--ds-liser);transition:opacity .25s,border-color .2s}
 .t-card.small{width:10.4em}.t-side.team .t-card:not(.small){width:15.5em}.t-side.r.many .t-card{width:11.4em}
-.t-card.dead{opacity:.45}.t-card.aim{border-color:var(--ds-harm)}.t-card.aim::after{content:'';position:absolute;left:50%;bottom:-.62em;width:.7em;height:.7em;margin-left:-.35em;transform:rotate(45deg);background:var(--ds-harm-fill);border:1px solid var(--ds-ivory)}
+.t-card.dead{opacity:.45}.t-card.aim{border-color:var(--ds-harm)}
 .t-medal{display:grid;place-items:center;width:3.6em;height:3.6em;border-radius:50%;border:2px solid var(--side);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--side) 34%,transparent),var(--ds-ink) 78%);overflow:hidden}
 .t-card.small .t-medal,.many .t-medal{width:2.7em;height:2.7em}
 .t-medal canvas,.t-lab canvas,.t-tile canvas{display:block;width:88%;height:88%;image-rendering:pixelated}
@@ -67,7 +67,7 @@ const CSS = `
 .t-row.me .t-mark>s{background:var(--ds-accent)}.t-mark.ghost>s{background:transparent;border:2px solid var(--ds-accent)}.t-mark.ghost>span{color:var(--ds-accent)}
 .t-mark .t-mf{display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;border:1px solid var(--ds-accent);background:var(--ds-ink);overflow:hidden}
 .t-mark.mate{z-index:1}.t-mark.mate>.t-mf{margin-left:-.75em;border-width:2px;transform:none}
-.t-parry{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--ds-accent) 26%,transparent);border:1px solid var(--ds-accent);border-width:0 1px;overflow:hidden;will-change:transform}.t-parry b{position:absolute;left:0;right:0;bottom:0;text-align:center;font-weight:600;line-height:1.1;color:var(--ds-accent)}
+.t-parry{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--ds-accent) 26%,transparent);border:1px solid var(--ds-accent);border-width:0 1px;overflow:hidden;will-change:transform}.t-parry b{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;line-height:1.1;color:var(--ds-accent)}
 .t-parry.lit{background:var(--ds-accent)}.t-parry.lit b{color:var(--ds-ink)}
 .t-cut{position:absolute;top:0;bottom:0;left:0;width:0;border-left:2px solid var(--ds-accent);will-change:transform;z-index:2}
 /* what the choice would do */
@@ -79,8 +79,8 @@ const CSS = `
 .t-tile{--tint:var(--ds-harm-fill);position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr 1fr;align-items:center;column-gap:.45em;min-width:0;padding:.2em .5em;text-align:left;pointer-events:auto;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 26%,var(--ds-ink)),color-mix(in srgb,var(--tint) 7%,var(--ds-ink)));border:1px solid color-mix(in srgb,var(--tint) 60%,transparent);border-left:4px solid var(--tint);border-radius:4px}
 .t-tile.ultime{--tint:var(--ds-accent)}.t-tile.super{--tint:var(--ds-arcane-fill)}.t-tile.def{--tint:var(--ds-guard-fill)}.t-tile.go{--tint:var(--ds-heal-fill)}.t-tile.base{--tint:color-mix(in srgb,var(--ds-ivory) 62%,var(--ds-ink))}
 .t-tile>.ds-ic,.t-tile>.t-mf{grid-row:1/3;width:1.35em;height:1.35em;color:color-mix(in srgb,var(--tint) 45%,var(--ds-ivory))}.t-tile>.t-mf{display:grid;place-items:center;width:2.3em;height:2.3em;border-radius:50%;border:1px solid var(--tint);background:var(--ds-ink);overflow:hidden}
-.t-tile>b{grid-column:2/4;font-weight:600;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:1.7em}.t-tile>small{font-size:1em;line-height:1.05;color:color-mix(in srgb,var(--ds-ivory) 80%,var(--ds-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-tile>.t-pa{justify-self:end}
-.t-g.do .t-tile>b{padding-right:.85em}.t-tile>kbd{position:absolute;right:.3em;top:.25em;font-size:.94em!important}.t-tile>.dg{position:absolute;right:.5em;top:.22em;color:var(--ds-muted)}
+.t-tile>b{grid-column:2/4;font-weight:600;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-tile.cap>b{padding-right:1.6em}.t-g.team .t-tile{column-gap:.35em;padding-left:.35em}.t-g.team .t-tile>.t-mf{width:1.95em;height:1.95em}.t-tile>small{font-size:1em;line-height:1.05;color:color-mix(in srgb,var(--ds-ivory) 80%,var(--ds-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-tile>.t-pa{justify-self:end}
+.t-tile.num>b{padding-right:.85em}.t-tile>kbd{position:absolute;right:.3em;top:.25em;font-size:.94em!important}.t-tile>.dg{position:absolute;right:.5em;top:.22em;color:var(--ds-muted)}
 .t-tile.off{filter:saturate(.25);background:var(--ds-ink);border-color:var(--ds-line);border-left-color:var(--ds-muted)}.t-tile.off>*{opacity:.62}
 .t-tile.sel{outline:3px solid var(--ds-accent);outline-offset:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 58%,var(--ds-ink)),color-mix(in srgb,var(--tint) 24%,var(--ds-ink)))}
 .t-deck.wait .t-tile{pointer-events:none}.t-deck.wait{opacity:.4;transition:opacity .15s}
@@ -115,7 +115,7 @@ export class Hud {
   readonly root = el(''); private play = el('t-play off'); private top = el('t-top'); private heads = el('t-heads'); private foot = el('t-foot'); private hint = el('t-hint');
   private stop = el('t-stop'); private line = el('t-line'); private say = el('t-say'); private deck = el('t-deck'); private keys = el('t-keys');
   private cards = new Map<string, HTMLElement>(); private rows = new Map<string, { row: HTMLElement; track: HTMLElement; sig: string }>(); private over = new Map<string, HTMLElement>(); 
-  private cut = el('t-cut'); private parry: HTMLElement[] = []; private ghost = el('t-mark ghost', '<s></s><span></span>'); private ghostBar = el('t-bar');
+  private cut = el('t-cut'); private parry: HTMLElement[] = []; private ghost = el('t-mark ghost', '<s></s>'); private ghostBar = el('t-bar');
   private tilesEl: HTMLElement[] = []; tiles: Tile[] = []; private sig = ''; private W = 900; private span = 7;
   private pops: Array<{ e: HTMLElement; key: string; t: number; n: number }> = [];
   private scale = 1; private hinted = new Set<HintId>(); private hintNow: HintId | null = null;
@@ -159,8 +159,8 @@ export class Hud {
     const p = front(s), kind = s.stop?.kind ?? 'main', out: Tile[] = [];
     movesOf(p).forEach((id, i) => { const m = MOVES[id], prep = m.prep * (p.haste && isBlow(m) ? RULES.relayHaste : 1); out.push({ id, group: 'do', cls: m.ward ? 'def' : m.rank, icon: ICON[id] ?? 'offensive', name: m.name, small: secs(prep) + (m.gain ? ` · +${m.gain} PA` : ''), cost: m.cost, cap: null, digit: i + 1, choice: (tgt) => ({ k: 'coup', move: id, tgt }) }); });
     out.push(kind === 'main' ? { id: 'attendre', group: 'do', cls: 'go', icon: 'moon', name: 'Attendre', small: 'une annonce', cost: 0, cap: 'wait', choice: () => ({ k: 'attendre' }) } : { id: 'continuer', group: 'do', cls: 'go', icon: 'play', name: 'Continuer', small: moveName(p.act?.move ?? ''), cost: 0, cap: 'wait', choice: () => ({ k: 'continuer' }) });
-    out.push({ id: 'garde', group: 'def', cls: 'def', icon: 'defensive', name: 'Garde', small: 'maintenant', cost: RULES.guardCost, cap: 'guard', choice: () => ({ k: 'garde' }) });
-    out.push({ id: 'esquive', group: 'def', cls: 'def', icon: 'dodge', name: 'Esquive', small: 'maintenant', cost: RULES.dodgeCost, cap: 'dodge', choice: () => ({ k: 'esquive' }) });
+    out.push({ id: 'garde', group: 'def', cls: 'def', icon: 'defensive', name: 'Garde', small: 'aussitôt', cost: RULES.guardCost, cap: 'guard', choice: () => ({ k: 'garde' }) });
+    out.push({ id: 'esquive', group: 'def', cls: 'def', icon: 'dodge', name: 'Esquive', small: 'aussitôt', cost: RULES.dodgeCost, cap: 'dodge', choice: () => ({ k: 'esquive' }) });
     const mates = s.P.filter((f) => f.i !== s.front);
     mates.forEach((f, n) => out.push({ id: `relais${n}`, group: 'team', cls: 'go', icon: null, face: f.def.id, name: `${f.def.name} entre`, small: f.hp <= 0 ? 'hors de combat' : s.t < s.relayAt - 1e-9 ? `dans ${secs(s.relayAt - s.t)}` : HOW_SHORT[relayEffect(s)], cost: 0, cap: n ? 'mate2' : 'mate1', choice: () => ({ k: 'relais', to: f.i }) }));
     mates.forEach((f, n) => { const m = MOVES[f.def.call!]; out.push({ id: `appel${n}`, group: 'team', cls: m.rank === 'technique' ? '' : m.rank, icon: null, face: f.def.id, name: `${f.def.name} frappe`, small: CALL_WORD[f.def.call!] ?? m.name, cost: m.cost, cap: n ? 'call2' : 'call1', choice: (tgt) => ({ k: 'appel', to: f.i, tgt }) }); });
@@ -171,8 +171,8 @@ export class Hud {
     this.tiles = this.commands(s); this.deck.innerHTML = ''; this.deck.classList.toggle('team', s.P.length > 1); this.tilesEl = [];
     const G = { do: el('t-g do'), def: el('t-g def'), team: el('t-g team') };
     this.tiles.forEach((t, i) => {
-      const b = document.createElement('button'), no = refusal(s, t.choice(alive(s.E)[0]?.i ?? 0)), c0 = t.choice(0), who = c0.k === 'appel' ? s.P[c0.to] : front(s), why = no && no !== 'arret' && !/^dans|^hors/.test(t.small) ? (no === 'pa' ? `${who.pa} PA sur ${t.cost + (s.stop?.kind === 'reaction' && c0.k !== 'appel' ? RULES.changeCost : 0)}` : WHY_SHORT[no] ?? WHY[no]) : t.small;
-      b.type = 'button'; b.tabIndex = -1; b.className = `t-tile ${t.cls}${no ? ' off' : ''}`; b.setAttribute('aria-disabled', String(!!no)); b.dataset.id = t.id;
+      const b = document.createElement('button'), no = refusal(s, t.choice(alive(s.E)[0]?.i ?? 0)), c0 = t.choice(0), who = c0.k === 'appel' ? s.P[c0.to] : front(s), why = no && no !== 'arret' && !/^dans|^hors/.test(t.small) ? (no === 'pa' ? `${who.pa} sur ${t.cost + (s.stop?.kind === 'reaction' && c0.k !== 'appel' ? RULES.changeCost : 0)}` : WHY_SHORT[no] ?? WHY[no]) : t.small;
+      b.type = 'button'; b.tabIndex = -1; b.className = `t-tile ${t.cls}${no ? ' off' : ''}${t.cap && this.input.cap(t.cap) ? ' cap' : t.digit && !this.input.pad ? ' num' : ''}`; b.setAttribute('aria-disabled', String(!!no)); b.dataset.id = t.id;
       b.innerHTML = `${t.icon ? icon(t.icon) : '<span class="t-mf"></span>'}<b></b><small></small>${t.group === 'team' && t.cost ? `<span class="t-pa one">${t.cost}<i class="on"></i></span>` : price(t.cost)}${t.cap ? this.input.cap(t.cap) : t.digit && !this.input.pad ? `<span class="dg">${t.digit}</span>` : ''}`;
       b.querySelector('b')!.textContent = t.name; b.querySelector('small')!.textContent = why; if (t.face) b.querySelector('.t-mf')!.append(this.portrait(t.face));
       b.addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) this.onHover(i); }); b.addEventListener('click', () => this.onClick(i));
@@ -201,7 +201,7 @@ export class Hud {
     for (const e of s.E) this.foeRow(s, e, t, v);
     this.mine(s, t, v, c.choice, !!no); this.saying(live, c, v, no);
     this.scale = this.u(); this.overheads(pb, c);
-    for (const p of this.pops) { p.t += dt; const h = this.head(p.key), k = p.t / 0.95, u = this.scale, y = Math.max(h.y + 26 * u, 190 * u) - p.n * 34 * u - 40 * u * (1 - Math.pow(1 - Math.min(1, k), 3)); p.e.style.transform = `translate(${h.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; p.e.style.opacity = String(k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3)); if (k >= 1) p.e.remove(); }
+    for (const p of this.pops) { p.t += dt; const h = this.head(p.key), k = p.t / 0.95, u = this.scale, y = Math.max(h.y + 74 * u, 236 * u) - p.n * 34 * u - 40 * u * (1 - Math.pow(1 - Math.min(1, k), 3)); p.e.style.transform = `translate(${h.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; p.e.style.opacity = String(k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3)); if (k >= 1) p.e.remove(); }
     this.pops = this.pops.filter((p) => p.t < 0.95);
     if (c.ready) this.hints(live, c, v);
   }
@@ -266,14 +266,15 @@ export class Hud {
     this.parry.forEach((z, i) => {
       const e = Z[i], to = e ? e.act!.land - t : 0, from = Math.max(0, to - RULES.parry), on = !!e && from < this.span && p.broken <= t; z.classList.toggle('hide', !on); if (!on) return;
       this.at(z, this.x(from)); z.style.width = `${Math.max(2, Math.min(this.W, this.x(to)) - this.x(from)).toFixed(1)}px`; (z.firstElementChild as HTMLElement).textContent = known(s, e)!.guard === null ? 'Parade ?' : 'Parade';
+      // no word where the line already says the player's own blow
+      const own = p.act ? this.x(p.act.land - t) : -999; (z.firstElementChild as HTMLElement).style.visibility = this.x(from) < own + 170 * this.scale && this.x(to) > own - 10 ? 'hidden' : '';
       z.classList.toggle('lit', v?.parryNext?.foe === e.i || !!v?.meets?.parry && v.meets.blow.foe === e.i);
     });
     // where the choice at hand would land
     const on = !!v && !no && !!c && (c.k !== 'attendre') && !(c.k === 'relais' && !v.meets), at = v?.meets ? v.meets.blow.at : v?.at ?? 0;
     this.ghost.classList.toggle('hide', !on || c?.k === 'continuer'); this.ghostBar.classList.toggle('hide', !on || c?.k === 'continuer'); this.cut.classList.toggle('hide', !on);
     if (on) {
-      const px = Math.min(this.W, this.x(at - t)); this.at(this.ghost, px); this.ghost.classList.toggle('left', px > this.W * 0.7); this.ghostBar.style.width = `${px.toFixed(1)}px`; this.ghostBar.style.opacity = '.55'; this.at(this.cut, px);
-      this.ghost.querySelector('span')!.textContent = c!.k === 'coup' ? moveName(c!.move) : c!.k === 'appel' ? moveName(s.P[c!.to].def.call!) : c!.k === 'garde' ? 'Garde' : c!.k === 'esquive' ? 'Esquive' : c!.k === 'relais' ? `${s.P[c!.to].def.name} en garde` : '';
+      const px = Math.min(this.W, this.x(at - t)); this.at(this.ghost, px); this.ghostBar.style.width = `${px.toFixed(1)}px`; this.ghostBar.style.opacity = '.55'; this.at(this.cut, px);
     }
   }
   private saying(s: State, c: { ready: boolean; choice: Choice | null; tgt: number }, v: Preview | null, no: ReturnType<typeof refusal>): void {

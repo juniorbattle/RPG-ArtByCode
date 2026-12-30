@@ -13,7 +13,7 @@ export const WHY: Record<Refusal, string> = {
   arret: 'Pas à ce moment-là', pa: 'Pas assez de PA', rien: 'Aucun coup annoncé', attente: 'Relais pas encore prêt', ko: 'Hors de combat', occupe: 'Déjà en action', cible: 'Cible déjà à terre', annonce: 'Un coup est déjà annoncé', seul: 'Personne à appeler',
 };
 /** the same on a command's narrow second line */
-export const WHY_SHORT: Partial<Record<Refusal, string>> = { rien: 'rien ne vient', ko: 'hors de combat', occupe: 'déjà en action', annonce: 'impossible', seul: 'personne' };
+export const WHY_SHORT: Partial<Record<Refusal, string>> = { rien: 'rien ne vient', ko: 'hors de combat', occupe: 'en action', annonce: 'impossible', seul: 'personne' };
 /** what a called ally's blow is for, in one word */
 export const CALL_WORD: Record<string, string> = { k_feint: 'efface', m_shoulder: 'ouvre', m_smite: 'achève' };
 export const HOW_SHORT = { frappe: 'en frappant', garde: 'en garde', place: 'prend la place' } as const;

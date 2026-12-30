@@ -160,10 +160,12 @@ async function boot(): Promise<void> {
       stage.closerTo = ready ? 0 : opt.trial === 'duel' ? 0.5 : 0.8; stage.leanTo = ready || !T ? 0 : 0.15;
       hud.frame(pb, held ? 0 : dt, { ready: ready && !page, sel, tgt, choice: ready ? choice() : null });
     }
+    // an ultimate's cinematic has the whole screen
+    const cine = stage.playing(); if (cine !== cined) { cined = cine; if (s && !ended) hud.show(!cine); }
     if (over > 0) { over -= dt; if (over <= 0) { hud.show(false); end(); } }
     stage.update(held ? 0 : dt, pb?.clock ?? 0);
   };
-  let over = 0, last = performance.now();
+  let over = 0, cined = false, last = performance.now();
   const loop = (t: number): void => { requestAnimationFrame(loop); if (api.held || !stage.cap.shouldRender(t)) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); stage.render(); };
   const api = {
     held: false, step: (secs: number, draw = true) => { for (let k = 0; k < secs - 1e-6; k += 1 / 60) step(1 / 60); if (draw) stage.render(); },
