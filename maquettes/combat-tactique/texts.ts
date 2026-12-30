@@ -21,6 +21,7 @@ export const HINTS = {
   learn: 'Il observe : après une garde, il cherche à la percer ; si rien ne te couvre, il frappe plus fort.',
   stop: 'Bien vu : une action de plus. Choisis-la, puis la suite de l’échange.',
   heavy: 'Gros coup : une garde juste avant le pare et te donne une riposte. Encaissé, il coûte une action.',
+  guard: 'La garde est gratuite : si elle arrête le coup, elle rapporte 1 PA, comme une attaque qui touche.',
   order: 'L’ordre change à chaque échange : regarde où tombent ses coups avant de choisir.',
   foeGuard: 'L’adversaire se garde : tes coups portent peu. Feinte et Tourbillon passent mieux.',
   foeDodge: 'L’adversaire esquivera ton 1er coup : commence par une simple attaque, ou couvre-toi.',

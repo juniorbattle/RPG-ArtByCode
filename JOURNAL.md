@@ -2960,6 +2960,23 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : ce qu'on sait d'un adversaire doit changer le combat, pas la couleur d'un mot. Une information qui ne change aucun choix n'en est pas une.
 
+## Passe TM13 — La garde réussie rapporte 1 PA, l'esquive reste à 2 (2026-12-30)
+
+**Sa demande**, mot pour mot : « autre ajustement, garde ne retira plus 1AP mais en gagnera plutot 1 ainsi attaque et garde permettent gagner 1 AP par action reussi tandis que l'esquive restera a 2AP voir 3AP ? qu'en penses tu ? ».
+
+- [OK] **La garde** est gratuite et rapporte 1 PA dès qu'elle arrête un coup (gardé ou paré) : une fois par garde même si deux coups se suivent, rien si le coup la traverse ; en équipe, à celui qui s'interpose (`RULES.guardCost` 0, `guardGain` 1).
+  L'écran l'annonce quand c'est certain, et la garde ne pose plus la question des PA.
+- [OK] **L'esquive : 2 PA, pas 3**, mesuré (40 duels, graines 101 à 140, observés ; avec la garde nouvelle, esquive 2 / 3 PA) : répondre aux coups 85 / 45 %, juger à peu près 75 / 48 %, lire l'échange 83 / 40 %, réfléchir 95 / 93 %. L'esquive est la seule réponse au brise-garde : à 3 PA, on la
+  voit venir sans pouvoir la payer. Son prix est `RULES.dodgeCost`.
+- [OK] **Toujours se garder ne gagne toujours rien** (0 % en duel et en équipe) : l'adversaire apprend et traverse, et chaque coup gardé remplit la jauge.
+- [?] **Le combat devient un peu plus facile** (observés, avant / après) : duel, répondre 70 / 85 %, réfléchir 90 / 95 % ; 3 contre 3, répondre 78 / 100 %, juger à peu près 73 / 92 %. Mesuré sans l'appliquer : les adversaires du 3 contre 3 à ×1,2 la vie de l'équipe (sa règle, `TRIALS.equipe.hp` 0,98) : répondre et juger à peu près
+  92 %, 22 à 31 échanges au lieu de 17 à 24. À régler avec les coups destructeurs et les soins, qui changeront tout cela.
+- [OK] **Essayé** : trois combats entiers dans Chrome, 0 erreur, les mêmes choix rejoués donnent le même combat : duel au clavier (11 échanges), 3 contre 3 à la manette (18), 3 contre 3 bien connu au clavier en 680 × 825 (15). La page mise à jour jouée depuis ses seuls fichiers.
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json`. `build`, `art:validate`, tous les tests (26 pour la maquette).
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille.
+
+**Pensée** : quand se défendre nourrit l'attaque, la garde n'est plus un tour perdu ; il faut alors que l'adversaire sache la percer, sinon elle devient la seule réponse.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2968,7 +2985,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM12) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; après son essai, les soins et les coups destructeurs) ;
+- **Le système de combat** (Passes TM1 à TM13) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; après son essai, les soins et les coups destructeurs) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

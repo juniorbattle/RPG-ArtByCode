@@ -1,6 +1,6 @@
 /** Simulated players (journal Passes TM9 and TM10): the simple ways that must lose, the one who answers what it sees, those who weigh the exchange at hand, the one who thinks further. They see what a player sees: a doubtful blow is one of its two to them too, and one of opponents nobody has watched is any blow. */
 import { MOVES, type FoeDef } from './data';
-import { actions, alive, comes, foresee, fork, gaugeOf, give, hidden, look, maybe, play, type Action, type Ev, type Look, type Place, type State } from './rules';
+import { RULES, actions, alive, comes, foresee, fork, gaugeOf, give, hidden, look, maybe, play, type Action, type Ev, type Look, type Place, type State } from './rules';
 
 export type Bot = (s: State) => Action[];
 const weakest = (s: State): number => [...alive(s.E)].sort((a, b) => a.hp - b.hp)[0]?.i ?? 0;
@@ -23,9 +23,10 @@ export function worth(s: State, L: Look): number {
     for (const e of c.ev as Ev[]) {
       if (e.type === 'blow') { const g = (e.side === 'P' ? s.E : s.P)[e.tgt], d = Math.min(about(s, e), g.hp) / g.max; u += e.side === 'P' ? (d / s.E.length) * 1.6 + e.gain * 0.02 : (-d / s.P.length) * 1.3; if (e.res === 'parade') u += 0.06; }
       else if (e.type === 'state') { if (e.what === 'break') u += e.side === 'E' ? 0.12 : -0.2; else if (e.what === 'open' && e.side === 'E') u += 0.03; else if (e.what === 'cut') u += 0.04; }
+      else if (e.type === 'gain') u += e.n * 0.02;
       else if (e.type === 'ko') u += e.side === 'E' ? 0.2 : -0.35;
     }
-    if (c.side === 'P' && c.a) u -= (c.a.k === 'coup' ? MOVES[c.a.move].cost : c.a.k === 'garde' ? 1 : 2) * 0.012;
+    if (c.side === 'P' && c.a) u -= (c.a.k === 'coup' ? MOVES[c.a.move].cost : c.a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost) * 0.012;
   }
   return u;
 }

@@ -144,6 +144,7 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 
 - **En équipe, chaque place est à qui tu veux.** Plus de front, de réserve, de relais ni d'appel : les six combattants sont en ligne, tous peuvent être visés. Chaque héros a ses PA et ses compétences ; celui qui n'a rien fait regagne 1 PA.
 - **La garde couvre l'équipe** : qui se garde s'interpose et prend le coup, à sa propre garde (Ilse arrête 80 %, Orla 55 %). L'esquive ne vaut que pour soi. L'Égide protège tout le monde trois échanges.
+- **La garde rapporte** (Passe TM13, sa demande) : gratuite, elle donne 1 PA dès qu'elle arrête un coup, comme une attaque qui touche ; l'esquive coûte 2 PA (à 3, le brise-garde n'a plus de réponse).
 - **Le coup adverse est incertain** : l'un de deux, montrés ensemble, révélé quand il part. L'écran ne promet que ce qui est sûr. Le très gros coup, lui, s'annonce un échange avant.
 - **L'adversaire apprend** : après une garde il cherche à la traverser, après une esquive il frappe vite, si rien ne couvrait il frappe fort.
 - **Une parade sur un coup incertain** arrête l'échange, le temps de choisir la riposte et la suite.

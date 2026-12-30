@@ -6,7 +6,9 @@
 import { FOES, HEROES, MOVES, TRIALS, type FighterDef, type FoeDef, type HeroDef, type MoveDef, type Scout, type Step, type Trial } from './data';
 
 export const RULES = {
-  paMax: 4, paStart: 2, guardCost: 1, dodgeCost: 2,
+  paMax: 4, paStart: 2,
+  /** a guard costs nothing and, once it stops a blow, gives a point as a blow that lands does (once a guard, whatever the blows it holds); a dodge is paid */
+  guardCost: 0, guardGain: 1, dodgeCost: 2,
   /** each blow that lands after another, with none taken between, is this much stronger, up to so many */
   link: 0.25, linkMax: 3,
   /** a critical hit: on an open fighter (counted in blows) or a broken one; the point it gives */
@@ -21,7 +23,7 @@ export const RULES = {
   guardGauge: 1.6, foeGauge: 1.2,
   /** a gauge: full it breaks; it empties with the seconds */
   gauge: 100, decay: 1.2,
-  /** the points a hero starts an exchange with at least: a guard can always be paid; what one who did nothing in it earns */
+  /** the points a hero starts an exchange with at least; what one who did nothing in it earns */
   floor: 1, rest: 1,
   /** an opponent answers what it has just seen: a blow that goes through after a guard, a quick one after a dodge, a great one when nobody covered: so many times likelier */
   learn: 2.2, bold: 1.5,
@@ -33,7 +35,7 @@ export const RULES = {
 
 export type Side = 'P' | 'E';
 export interface Act { readonly move: string; readonly start: number; readonly land: number; readonly tgt: number }
-export interface Hold { readonly k: 'garde' | 'esquive'; readonly since: number }
+export interface Hold { readonly k: 'garde' | 'esquive'; readonly since: number; /** it has given its point */ readonly paid?: boolean }
 export interface Fighter {
   def: FighterDef; readonly side: Side; readonly i: number;
   max: number; hp: number; pa: number; gauge: number; gaugeAt: number;
@@ -53,6 +55,8 @@ export type Ev = { t: number } & (
   | { type: 'hold'; side: Side; i: number; k: Hold['k'] }
   /** a hero on guard steps before the one aimed at */
   | { type: 'cover'; i: number; who: number }
+  /** a guard that stopped a blow gives a point */
+  | { type: 'gain'; side: Side; i: number; n: number }
   | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; hid?: 'garde' | 'esquive' | 'rien'; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
   | { type: 'state'; side: Side; i: number; what: 'open' | 'cut' | 'break' | 'ward'; move?: string }
   /** a place earned, a place lost */
@@ -214,6 +218,8 @@ function ready(L: Look, f: Fighter, move: string, wait: number, tgt: number, dou
 
 /** what a blow is worth to the player's look: the blow itself, or the least of the two it may be */
 type Worth = ReturnType<typeof weigh> & { top?: number; ways?: HitResult[]; hid?: 'garde' | 'esquive' | 'rien' };
+/** the point a guard gives when it stops a blow */
+function kept(L: Look, g: Fighter): void { if (g.side !== 'P' || g.hold?.k !== 'garde' || g.hold.paid) return; g.hold = { ...g.hold, paid: true }; const n = Math.min(RULES.paMax - g.pa, RULES.guardGain); if (n > 0) { g.pa += n; say(L, { type: 'gain', side: 'P', i: g.i, n }); } }
 function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: Worth = weigh(L.s, f, MOVES[move], g, link), great = heavy(move)): HitResult {
   const { s, run } = L, m = MOVES[move], other = f.side === 'P';
   g.gauge = gaugeOf(s, g); g.gaugeAt = s.t;
@@ -221,11 +227,12 @@ function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: 
   f.pa += gain; g.hp = Math.max(0, g.hp - w.dmg); if (w.crit && g.broken <= 0) g.open--;
   if (other) run.dmg += w.dmg;
   say(L, { type: 'blow', side: f.side, i: f.i, tgt: g.i, move, res: w.res, dmg: w.dmg, top: w.top, ways: w.ways, hid: w.hid, crit: w.crit, gain, warded: w.warded, gauge: Math.min(RULES.gauge, g.gauge + w.gauge), link });
+  if (w.res === 'garde' || w.res === 'parade') kept(L, g);
   const opens = (who: Fighter, n: number): void => { if (who.open < n) { who.open = n; say(L, { type: 'state', side: who.side, i: who.i, what: 'open' }); } };
   if (w.res === 'esquive') { g.hold = null; if (g.side === 'P') opens(f, RULES.dodgeOpen); return w.res; }
   if (w.res === 'parade') { g.hold = null; s.parries++; opens(f, RULES.parryOpen); earn(L, 'parade'); return w.res; }
   if (g.side === 'P' && w.res === 'touche') { g.hold = null; run.link = 0; if (great && g.ward <= 0) run.lost++; }
-  if (w.res === 'doute') run.link = 0;
+  if (w.res === 'doute') { run.link = 0; if (w.ways?.every((x) => x === 'garde' || x === 'parade')) kept(L, g); }
   if (g.hp <= 0) { g.act = null; g.hold = null; say(L, { type: 'ko', side: g.side, i: g.i }); if (g.side === 'E') { s.charged[g.i] = null; s.plans[g.i] = { stance: null, charge: null }; } return w.res; }
   if (g.broken > 0) return w.res;
   g.gauge += w.gauge;

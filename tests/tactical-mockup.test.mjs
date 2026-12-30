@@ -103,8 +103,17 @@ test('a guard is for the blow that comes right after, and holds for the two that
 test('the points: two to start, one a plain blow that lands, one more on a critical hit, four at most, one at least at the start of an exchange', () => {
   const s = fight('P P'); assert.equal(front(s).pa, 2); s.E[0].open = 1; play(s, [hit(), hit()]); assert.equal(front(s).pa, 4);
   const L = look(fight('P P')); assert.equal(refusal(L, hit('k_feint')), 'pa'); assert.equal(refusal(give(L, hit()), hit('k_feint')), null, 'the first one’s point counts'); assert.throws(() => foresee(fight('P'), [hit('t4')]), /pa/);
-  const z = fight('P P attaque'); front(z).pa = 0; play(z, [hit(), G]); assert.equal(front(z).pa, 1); const n = fight('P attaque'); front(n).pa = 1; play(n, [G]); assert.equal(front(n).pa, RULES.floor);
+  const z = fight('P P attaque'); front(z).pa = 0; play(z, [hit(), G]); assert.equal(front(z).pa, 2, 'one for the blow, one for the guard'); const n = fight('P attaque'); front(n).pa = 0; play(n, [hit('attaque')]); assert.equal(front(n).pa, RULES.floor);
   const twice = fight('P P'); front(twice).pa = 4; assert.equal(refusal(give(look(twice), hit('k_sunder')), hit('k_sunder')), 'deja');
+});
+
+test('a guard costs nothing and gives a point once it stops a blow, as a blow that lands: once a guard, none when the blow goes through or never comes, foreseen only when it is certain; a dodge costs two', () => {
+  const after = (seq, given, pa = 1, trial = 'duel') => { const s = fight(seq, trial); front(s).pa = pa; const L = play(s, given); return [evs(L, 'gain').length, front(s).pa]; };
+  assert.deepEqual(after('P attaque', [G]), [1, 2]); assert.deepEqual(after('P attaque attaque', [G]), [1, 2]); assert.deepEqual(after('P b_crack', [G]), [0, 1]); assert.deepEqual(after('P attaque', [G], 4), [0, 4]); assert.equal(refusal(Object.assign(look(fight('P attaque'))), G), null);
+  const p = fight('P elan'); front(p).pa = 0; const L = play(p, [G, hit()]); assert.equal(shape(L), 'P elan parade'); assert.equal(evs(L, 'gain').length, 1);
+  assert.equal(evs(foresee(fight('P attaque|elan'), [G]), 'gain').length, 1, 'stopped either way'); assert.equal(evs(foresee(fight('P elan|b_crack'), [G]), 'gain').length, 0); assert.equal(evs(foresee(fight('P attaque', 'duel', 0), [G]), 'gain').length, 0);
+  const c = fight('P elan>1 P P', 'equipe'); c.P[2].pa = 0; assert.equal(evs(play(c, [{ k: 'garde', by: 2 }, hit(), hit(), hit()]), 'gain')[0].i, 2, 'the one who steps in earns it');
+  const d = fight('P attaque'); front(d).pa = 2; play(d, [E]); assert.equal(front(d).pa, RULES.floor); front(d).pa = 1; assert.equal(refusal(look(Object.assign(fight('P attaque'), { P: d.P })), E), 'pa');
 });
 
 test('opening, erasing, holding still; an opponent on guard, dodging, warded', () => {
