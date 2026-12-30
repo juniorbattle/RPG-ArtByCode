@@ -1,7 +1,7 @@
 # Le combat tactique, du duel à l'équipe (proposition, Passe TM4, 2026-12-29)
 
-**Statut : validé pour l'essai par l'opérateur (Passe TM6, « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin »). À construire d'abord en
-maquette, à part du jeu ; les règles s'adaptent après son essai.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
+**Statut : validé pour l'essai par l'opérateur (Passe TM6, « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin »). La maquette
+est construite, à part du jeu (Passe TM7, § 7) ; les règles s'adaptent après son essai.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
 Le combat du jeu reste celui de `briefs/combat-atb-pa.md`. Le § 6.1 du contrat projet est amendé sur l'arrêt du temps (carte T1, décision A3, Passe TM6).
 
 ## 1. Ce que l'opérateur demande
@@ -88,3 +88,22 @@ les statistiques du jeu n'y sont ; « trois alliés qui jouent en même temps »
 T1 « Oui, avec la ligne de temps (décision A3 : change le § 6.1 du contrat) » ; T2 « Par le calcul, sans réflexe » ; T3 « Presque aucun hasard, le critique se mérite » ;
 T4 « Un au front, avec relais et appel » ; T5 « Un duel et un 3 contre 3 ». Il ajoute : « j'ai rempli la fiche mais validons definitivmement ».
 Puis, sur les §§ 2 bis et 3 : « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin » (Passe TM6).
+
+## 7. La maquette (Passe TM7)
+Page : https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (privée) ; au serveur de développement, `/combat-tactique.html`. Règles : `maquettes/combat-tactique/rules.ts` et `data.ts`.
+Duel : Ren contre Rhosk. 3 contre 3 : Ren, Orla et Ilse contre Vessa, Rhosk et Marek. Noms et prix des compétences : ceux du jeu. « Élan » est le mot de cette
+spécification, sans équivalent dans le jeu ; « Attaque » est l'attaque simple.
+
+**Règles précisées ou ajoutées en construisant, à confirmer par son essai** (la raison à côté) :
+- Un critique rapporte 1 PA de plus et pèse × 1,5 sur la jauge : sans cela, l'attaque et l'élan faisaient 50 à 60 % des choix.
+- La rupture dure 6 s, la parade laisse à découvert 4 s, l'esquive 2 s ; la garde devient une parade dans les 0,7 s d'avant un gros coup.
+- L'équipier qui entre en garde ne paie pas de PA, et sa garde peut être une parade. Il entre en garde si un coup tombe dans les 2,2 s. Attente : 3 s.
+- L'appel est possible à « à toi » et à « il annonce ». Le Tourbillon de Ren touche tous les adversaires.
+- « Attendre » n'est pas possible quand un coup est déjà annoncé : la parade doit venir de la suite d'actions, pas d'une attente jusqu'à la zone dorée.
+
+**Joueurs simulés sur ces règles** (adversaires observés) :
+- Duel : celui qui réfléchit gagne 96 % (83 % contre des inconnus, 100 % bien connus), avec un jugement flou 88 % ; répondre coup par coup 55 % ; frapper sans arrêt, toujours
+  garder, toujours attendre, vider ses compétences : 0 %.
+- 3 contre 3 : celui qui réfléchit 100 %, jugement flou 88 % ; répondre coup par coup 0 %, les quatre façons simples 0 %.
+- Attaque et élan : 47 à 49 % des choix en duel, 37 à 40 % en équipe.
+- Durée à 4 s par choix (hypothèse, pas une mesure sur une personne) : duel environ 3 min, 3 contre 3 de 3 min 30 à 5 min.

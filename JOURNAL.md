@@ -2814,6 +2814,31 @@ combattant d'equipe ( du moins pour lequipe du protagoniste ) un peu comme un db
 - [?] **Écart consigné** : le combat du jeu suit toujours l'ancien texte (le temps court, l'attaque simple part seule), jusqu'à l'essai de la maquette.
 - **Suite** : la maquette (un duel, un 3 contre 3 avec le changement de combattant), à part du jeu, dans sa propre séance.
 
+## Passe TM7 — La maquette jouable du combat tactique : un duel et un 3 contre 3, à part du jeu (2026-12-29)
+
+**Demande** : la suite de la Passe TM6, une page à part que l'opérateur essaie seul depuis un lien. Lu avant : `AGENTS.md`, `briefs/combat-tactique.md`, et de ce journal les
+Passes TM1 à TM6, HD1 à HD4, « À reprendre » et les principes seulement (506 Ko : pas lu en entier).
+
+- [OK] **Les règles** (`maquettes/combat-tactique/rules.ts`, pures, pour N combattants ; 24 tests) : trois arrêts et eux seuls, rien ne part sans le joueur, l'aperçu qui dit ce que la
+  règle fera, la parade par le calcul, les trois effets du changement d'équipier, l'appel, le remplacement au K.O., le même combat rejoué à l'identique.
+- [OK] **La page** (`/combat-tactique.html`) : l'arène de nuit, les feuilles de combat approuvées, « L'éclat », les cinématiques d'ultime (passables), le style « HD-2D Ennobli ». La ligne
+  de temps a une rangée par adversaire et une pour le joueur, la même seconde à la même colonne ; la zone de parade y est dorée. Clavier, souris, manette (symboles
+  PlayStation) ; un raccourci met un choix en avant, seule la confirmation le joue.
+- [OK] **Joués en entier dans Chrome**, choix du joueur simulé passés par de vraies touches ou une fausse manette : duel au clavier en 1280 × 720 (deux fois), duel à la manette en
+  1920 × 1080 en mouvement réduit, 3 contre 3 au clavier en 1280 × 720 et à la manette en 1920 × 1080. 34 à 56 choix ; chaque choix une pression confirmée, 0 erreur ; la page et
+  les règles d'accord à la fin. Entre deux choix, 1,0 à 1,4 s d'action (médiane), 44 à 60 s d'action par combat.
+- [OK] **Joueurs simulés et durées** : `briefs/combat-tactique.md` § 7. Réfléchir gagne 96 % du duel, les quatre façons simples 0 %. Durée supposée à 4 s par choix.
+- [OK] **Le jeu ne change pas** : aucun fichier de `src/`, `index.html`, `vite.config.ts` ni `package.json` touché ; `dist` ne contient aucun mot de la maquette. `typecheck`, `build`,
+  `art:validate`, 1303 tests sur 1303.
+- [OK] **La page privée** : https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL, 154 fichiers, 9,7 Mo. Vue en ligne jusqu'à son écran de départ (le volet de l'application ne permet pas d'y
+  jouer) ; les mêmes fichiers joués en local, son compris, sans erreur.
+- [KO] Corrigés en regardant les images : combattants cachés par le bandeau du bas (l'image relevée par l'objectif), indications sur les visages (passées dans la ligne du titre),
+  un aperçu qui promettait d'effacer un coup déjà tombé.
+- [?] **Restent faibles** : le 3 contre 3 se gagne à tous les coups quand on y joue bien ; attaque et élan font encore près de la moitié des choix du duel ; Safari et une vraie manette pas
+  essayés, le son pas écouté.
+- **Règles ajoutées en construisant** : `briefs/combat-tactique.md` § 7, à confirmer par son essai.
+- **Pensée** : la preuve qui joue avec de vraies touches a trouvé moins de défauts que les images regardées une à une ; les deux sont nécessaires.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2822,7 +2847,7 @@ combattant d'equipe ( du moins pour lequipe du protagoniste ) un peu comme un db
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM6) : validé pour l'essai (`briefs/combat-tactique.md`). La maquette (duel et 3 contre 3) se construit dans sa propre séance ;
+- **Le système de combat** (Passes TM1 à TM7) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` § 7) ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),
