@@ -2927,6 +2927,15 @@ trop grand pour notre heros et ses adversaires... » ; « globalement c'est sati
 
 **Pensée** : un joueur simulé qui lit l'état du combat sait ce que l'écran cache ; avant de mesurer ce que vaut une information, lui bander les yeux.
 
+## Passe TM11 — Sa règle pour les points de vie, avant son quatrième essai (2026-12-30)
+
+**Ses réponses** au compte rendu de la Passe TM10, mot pour mot : sur l'arrêt pour la riposte, « c'est bien csa » ; sur les deux coups possibles, « j'aime aussi cela » ; sur les points de vie du duel, « c'est mieux. visions entre x1,2 - x1,5
+environ sauf evenement speciaux ou on peut comprendre une vie consequente d'un ennemie » ; sur les joueurs simulés, « c'est deja bien » ; puis « Je vais par la suite tester cela et te faire un feeback ».
+
+- [OK] **La règle retenue pour le combat tactique** : un adversaire a environ 1,2 à 1,5 fois la vie du héros ; au-delà, seulement pour un événement spécial que le joueur comprend. Écrite au § 10 de `briefs/combat-tactique.md`.
+- [OK] La maquette la suit déjà en duel (×1,5) ; elle n'est pas modifiée avant son essai. Le 3 contre 3 (2310 contre 2430 en tout) est en dessous : à régler selon son retour.
+- [?] Le jeu garde son plafond de ×3 (Passe JR5, décision A3) : sa réponse porte sur la maquette, rien n'y est changé.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2935,7 +2944,7 @@ trop grand pour notre heros et ses adversaires... » ; « globalement c'est sati
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM10) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés) ;
+- **Le système de combat** (Passes TM1 à TM11) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

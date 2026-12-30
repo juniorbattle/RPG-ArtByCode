@@ -149,5 +149,6 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 - **Une parade sur un coup incertain** arrête l'échange, le temps de choisir la riposte et la suite.
 - **Le repérage** : inconnus, les gros coups restent cachés tant qu'on ne les a pas vus ; observés, les deux noms et ce qui les arrête ; bien connus, les dégâts et le plus probable.
 - **Les points de vie** : ×1,5 en duel, à égalité en 3 contre 3. La difficulté vient des coups et du doute, plus des barres.
+  **Sa règle (Passe TM11)** : « entre x1,2 - x1,5 environ sauf evenement speciaux ou on peut comprendre une vie consequente d'un ennemie ».
 
 À confirmer par son essai : l'écart entre un coup à lui et un coup à nous (il en donne moins, ils pèsent plus) ; si le doute se lit bien ; si trois héros sous la main gardent le rythme.
