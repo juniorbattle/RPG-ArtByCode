@@ -54,8 +54,8 @@ export interface Fighter {
   open: number; broken: number; ward: number;
   /** an opponent's place in its habit */
   habit: number;
-  /** a hero's item: how many times it still serves; exchanges a slow care, a boost still last, what they give */
-  uses: number; regen: { readonly x: number; readonly n: number } | null; boost: { readonly x: number; readonly n: number } | null;
+  /** exchanges a slow care, a boost still last, what they give */
+  regen: { readonly x: number; readonly n: number } | null; boost: { readonly x: number; readonly n: number } | null;
 }
 /** `doute`: foreseen only, the two blows it may be do not end the same */
 export type HitResult = 'touche' | 'garde' | 'parade' | 'esquive' | 'doute';
@@ -92,6 +92,8 @@ export interface State {
   /** what each hero has brought */
   readonly load: Load | null;
   P: Fighter[]; E: Fighter[];
+  /** the items left in the bag, everyone's */
+  bag: Readonly<Record<string, number>>;
   round: number; seq: Place[]; plans: Plan[];
   /** a great blow charged, by opponent; opponents held still for the next exchange; an action lost carried over to the next exchange */
   charged: Array<string | null>; still: number[]; dazed: boolean;
@@ -126,7 +128,7 @@ export interface Run {
 export interface Look { s: State; run: Run; done: boolean; blind: boolean }
 
 const rnd = (s: State): number => { s.r = (Math.imul(s.r, 1664525) + 1013904223) >>> 0; let x = s.r; x ^= x >>> 15; x = Math.imul(x, 2246822519); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
-const make = (def: FighterDef, side: Side, i: number, hp: number): Fighter => ({ def, side, i, max: hp, hp, pa: side === 'P' ? RULES.paStart : 0, gauge: 0, gaugeAt: 0, act: null, hold: null, open: 0, broken: 0, ward: 0, habit: 0, uses: MOVES[(def as HeroDef).item ?? '']?.uses ?? 0, regen: null, boost: null });
+const make = (def: FighterDef, side: Side, i: number, hp: number): Fighter => ({ def, side, i, max: hp, hp, pa: side === 'P' ? RULES.paStart : 0, gauge: 0, gaugeAt: 0, act: null, hold: null, open: 0, broken: 0, ward: 0, habit: 0, regen: null, boost: null });
 const copy = (r: Run): Run => ({ ...r, q: [...r.q], cells: r.cells.map((c) => ({ ...c, ev: [...c.ev] })), used: [...r.used], may: [...r.may], want: r.want && [...r.want] });
 /** a copy to try a future on: nothing done to it touches the fight (acts, holds, places and plans are never written in place) */
 export const fork = (s: State, r = s.r): State => ({ ...s, r, log: null, trace: null, tally: {}, P: s.P.map((f) => ({ ...f })), E: s.E.map((f) => ({ ...f })), seq: [...s.seq], plans: [...s.plans], charged: [...s.charged], still: [...s.still], cur: s.cur && copy(s.cur) });
@@ -135,16 +137,17 @@ export const able = (f: Fighter): boolean => f.hp > 0 && f.broken <= 0;
 export const alive = (l: Fighter[]): Fighter[] => l.filter((f) => f.hp > 0);
 export const isBlow = (m: MoveDef): boolean => !m.ward && !m.care;
 export const heavy = (id: string): boolean => MOVES[id].weight === 'lourd';
-export const kitOf = (f: Fighter): string[] => ['attaque', ...(f.def as HeroDef).kit, ...((f.def as HeroDef).item ? [(f.def as HeroDef).item!] : [])];
+export const kitOf = (f: Fighter): string[] => ['attaque', ...(f.def as HeroDef).kit];
+export const isItem = (id: string): boolean => MOVES[id]?.rank === 'objet';
 export const gaugeOf = (s: State, f: Fighter, t = s.t): number => Math.max(0, f.gauge - (t - f.gaugeAt) * RULES.decay);
 const snap = (s: State): void => { s.trace?.push({ t: s.t, type: 'snap', s: fork(s) }); };
 
 export function start(trial: Trial | Trial['id'], seed: number, scout: Scout = 1, load: Load | null = null): State {
-  const T = typeof trial === 'string' ? TRIALS[trial] : trial, hero = (h: string): HeroDef => { const g = load?.[h]; if (g && !fits(h, g)) throw new Error(`rules: ${h} cannot bring this`); return g ? { ...HEROES[h], kit: g.kit, item: g.item } : HEROES[h]; };
+  const T = typeof trial === 'string' ? TRIALS[trial] : trial, hero = (h: string): HeroDef => { const g = load?.[h]; if (g && !fits(h, g)) throw new Error(`rules: ${h} cannot bring this`); return g ? { ...HEROES[h], kit: g.kit } : HEROES[h]; };
   const s: State = {
     t: 0, r: (Math.imul(seed, 2654435761) >>> 0) || 1, trial: T, scout, seed, load,
     P: T.heroes.map((h, i) => make(hero(h), 'P', i, HEROES[h].hp)), E: T.foes.map((f, i) => make(FOES[f], 'E', i, Math.round((FOES[f].hp * T.hp) / 10) * 10)),
-    round: 0, seq: [], plans: [], charged: T.foes.map(() => null), still: [], dazed: false, cur: null, mood: { garde: true, parade: true, esquive: true }, over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0, longest: 0,
+    bag: T.bag, round: 0, seq: [], plans: [], charged: T.foes.map(() => null), still: [], dazed: false, cur: null, mood: { garde: true, parade: true, esquive: true }, over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0, longest: 0,
   };
   plan(s); return s;
 }
@@ -298,7 +301,7 @@ function act(L: Look, a: Action): Look {
     const m = MOVES[a.move]; if (m.rank !== 'base') run.used.push(`${p.i}${a.move}`);
     ready(L, p, a.move, wait, a.tgt); p.act = null; p.pa -= m.cost;
     // a hero's ward covers the whole line
-    if (m.ward) for (const x of alive(s.P)) { x.ward = RULES.shieldFor; say(L, { type: 'state', side: 'P', i: x.i, what: 'ward', move: x === p ? a.move : undefined }); } else if (m.care) { if (m.uses) p.uses--; tend(L, p, m, a.tgt); } else hit(L, p, a.move, a.tgt);
+    if (m.ward) for (const x of alive(s.P)) { x.ward = RULES.shieldFor; say(L, { type: 'state', side: 'P', i: x.i, what: 'ward', move: x === p ? a.move : undefined }); } else if (m.care) { if (isItem(m.id)) s.bag = { ...s.bag, [m.id]: s.bag[m.id] - 1 }; tend(L, p, m, a.tgt); } else hit(L, p, a.move, a.tgt);
   }
   snap(s);
   // what it has just brought down gives a place at once
@@ -360,8 +363,8 @@ export function refusal(L: Look, a: Action): Refusal | null {
   const { s, run } = L; if (L.done || s.over) return 'arret';
   const p = s.P[a.by]; if (!p) return 'arret'; if (p.hp <= 0) return 'ko'; if (p.broken > 0) return 'rupture';
   if (a.k === 'coup') {
-    const m = MOVES[a.move]; if (!kitOf(p).includes(a.move)) return 'arret'; if (run.used.includes(`${p.i}${a.move}`)) return 'deja';
-    if (m.uses && p.uses <= 0) return 'vide';
+    const m = MOVES[a.move]; if (isItem(a.move) ? !(a.move in s.bag) : !kitOf(p).includes(a.move)) return 'arret'; if (run.used.includes(`${p.i}${a.move}`)) return 'deja';
+    if (isItem(a.move) && s.bag[a.move] <= 0) return 'vide';
     if (isBlow(m) && !m.all && !(s.E[a.tgt]?.hp > 0)) return 'cible';
     // a care that would change nothing now; after a blow nobody has announced, nothing is sure
     if (m.care) { const T = reached(s, p, m, a.tgt); if (!T.length) return 'cible'; if (T.every((g) => idle(s, g, m)) && !(hidden(s) && run.cells.some((c) => c.side === 'E'))) return 'inutile'; }
@@ -377,7 +380,7 @@ export const comes = (L: Look): (Place & { side: 'E' }) | null => nextBlow(L, 1)
 export function actions(L: Look): Action[] {
   const s = L.s, out: Action[] = [], foes = alive(s.E).map((e) => e.i), add = (a: Action): void => { if (!refusal(L, a)) out.push(a); };
   for (const p of s.P) if (able(p)) {
-    for (const move of kitOf(p)) { const m = MOVES[move]; for (const tgt of m.care ? (m.care.who === 'allie' ? alive(s.P).map((x) => x.i) : [p.i]) : !isBlow(m) || m.all ? foes.slice(0, 1) : foes) add({ k: 'coup', by: p.i, move, tgt }); }
+    for (const move of [...kitOf(p), ...Object.keys(s.bag)]) { const m = MOVES[move]; for (const tgt of m.care ? (m.care.who === 'allie' ? alive(s.P).map((x) => x.i) : [p.i]) : !isBlow(m) || m.all ? foes.slice(0, 1) : foes) add({ k: 'coup', by: p.i, move, tgt }); }
     for (const k of ['garde', 'parade', 'esquive'] as const) add({ k, by: p.i });
   }
   return out;

@@ -39,10 +39,11 @@ try {
       window.step = (s) => T.step(s, false);
       window.till = (max = 20) => { for (let i = 0; i < max * 60 && !T.ready(); i++) T.step(1 / 60, false); };
       window.sel = (k) => { T.hud.onHover(T.hud.tiles.findIndex((t) => t.id === k)); T.step(1 / 60, false); };
-      window.one = (k, tgt) => { if (tgt !== undefined) { T.aimAt(tgt); T.tend(tgt); } T.hover(T.hud.tiles.findIndex((t) => t.id === k)); T.commit(); T.step(1 / 60, false); };
+      window.sac = (on) => { if (T.hud.bag !== on) { T.hover(T.hud.tiles.findIndex((t) => t.id === (on ? 'sac' : 'fermer'))); T.commit(); T.step(1 / 60, false); } };
+      window.one = (k, tgt) => { window.sac(k in T.state().bag); if (tgt !== undefined) { T.aimAt(tgt); T.tend(tgt); } T.hover(T.hud.tiles.findIndex((t) => t.id === k)); T.commit(); T.step(1 / 60, false); };
       window.x = (...ks) => { window.till(); for (const k of ks) if (T.ready()) window.one(k); };
       window.hero = (i) => { T.hero(i); T.step(1 / 60, false); };
-      window.give = (a) => { T.hero(a.by); if (a.tgt !== undefined) { T.aimAt(a.tgt); T.tend(a.tgt); } T.hover(T.hud.tiles.findIndex((x) => { const y = x.choice(a.tgt ?? 0); return y && y.k === a.k && y.move === a.move; })); T.commit(); T.step(1 / 60, false); };
+      window.give = (a) => { T.hero(a.by); window.sac(a.move in T.state().bag); if (a.tgt !== undefined) { T.aimAt(a.tgt); T.tend(a.tgt); } T.hover(T.hud.tiles.findIndex((x) => { const y = x.choice(a.tgt ?? 0); return y && y.k === a.k && y.move === a.move; })); T.commit(); T.step(1 / 60, false); };
       window.auto = (n, bot = 'lecteur') => { for (let i = 0; i < n; i++) { window.till(); if (T.state().over) return; for (const a of BOTS[bot](T.state())) window.give(a); } };
       window.pa = (n) => { const s = T.state(); s.P.forEach((f) => { f.pa = n; }); T.playback().shown.P.forEach((f) => { f.pa = n; }); T.hud.refresh(); T.step(1 / 60, false); };
     });
@@ -57,8 +58,8 @@ try {
     if (pad) await page.evaluateOnNewDocument(fakePad);
     await page.goto(`${BASE}combat-tactique.html?graine=${seed}&reperage=${scout}${calm ? '&calme=1' : ''}`, { waitUntil: 'load' });
     await ready(); await sleep(500);
-    const BTN = { confirm: 0, guard: 2, dodge: 3, 'hero-': 4, hero: 5, parry: 6, target: 7, pause: 9, undo: 1, up: 12, down: 13, left: 14, right: 15 };
-    const KEY = { confirm: 'Enter', guard: 'KeyG', parry: 'KeyR', dodge: 'KeyE', 'hero-': 'KeyA', hero: 'KeyZ', target: 'Tab', pause: 'Escape', undo: 'Backspace', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+    const BTN = { confirm: 0, guard: 2, dodge: 3, 'hero-': 4, hero: 5, parry: 6, target: 7, pause: 9, bag: 8, undo: 1, up: 12, down: 13, left: 14, right: 15 };
+    const KEY = { confirm: 'Enter', guard: 'KeyG', parry: 'KeyR', dodge: 'KeyE', 'hero-': 'KeyA', hero: 'KeyZ', target: 'Tab', pause: 'Escape', bag: 'KeyO', undo: 'Backspace', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
     const press = async (c) => { if (pad) { await page.evaluate(async (k) => { const beat = () => new Promise((r) => { let n = 6; const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); }); window.__padSet(k, true); await beat(); window.__padSet(k, false); await beat(); }, BTN[c]); } else { await page.keyboard.press(c.startsWith('move') ? `Digit${c.slice(4)}` : KEY[c]); await sleep(40); } };
     const shot = (name) => page.screenshot({ path: path.join(out, `${id}-${dev}-${W}${calm ? '-calme' : ''}-${name}.png`) });
     // the start page: the fight chosen, then « Commencer » (the control in focus when the page opens)
@@ -70,18 +71,20 @@ try {
       const kit = () => page.evaluate(() => JSON.stringify(window.__tac.load())), basic = await kit(), sel = () => page.evaluate(() => document.querySelector('.t-page.on .t-opt.sel').innerText.replace(/\s+/g, ' ')), text = () => page.evaluate(() => document.querySelector('.t-warn').textContent);
       const to = async (name) => { for (const d of [...Array(6).fill('up'), ...Array(8).fill('down')]) { for (let i = 0; i < 5; i++) await press('left'); for (let i = 0; i < 5; i++) { if ((await sel()).includes(name)) return; await press('right'); } await press(d); } throw new Error(`not reached: ${name}`); };
       await to('Second souffle'); await press('confirm'); check((await text()).startsWith('Les quatre places') && (await kit()) === basic, 'the preparation: a fifth skill is refused, and says why');
-      await to('Feinte'); await press('confirm'); await to('Second souffle'); await press('confirm'); await to('Fiole'); await press('confirm'); await sleep(100); await shot('0-preparation-2');
-      const L = JSON.parse(await kit()).ren; check(!L.kit.includes('k_feint') && L.kit.includes('n_wind') && L.item === 'fiole', `the preparation: a care in place of a skill, another item (${L.kit.join(' ')} + ${L.item})`);
+      await to('Feinte'); await press('confirm'); await to('Second souffle'); await press('confirm'); await sleep(100); await shot('0-preparation-2');
+      const L = JSON.parse(await kit()).ren; check(!L.kit.includes('k_feint') && L.kit.includes('n_wind'), `the preparation: a care in place of a skill (${L.kit.join(' ')})`);
       if (process.env.KIT === 'soins') { for (const x of ['Brèche', 'Tourbillon', 'Estoc', 'Remède', 'Sursis', 'Veillée']) { await to(x); await press('confirm'); } await sleep(100); await shot('0-preparation-soins'); check(JSON.parse(await kit()).ren.kit.join() === 'n_wind,q_remedy,c_brink,m_prayer', 'the preparation: nothing but cares, allowed'); }
       if (!process.env.KIT) { await to('Équipement conseillé'); await press('confirm'); check((await kit()) === basic, 'the preparation: the advised equipment back'); }
       await to('Combattre'); loaded = JSON.parse(await kit()); await press('confirm');
     }
     await page.waitForFunction((w) => window.__tac.state()?.trial.id === w && window.__tac.ready(), { timeout: 60000 }, id);
     {
-      const start = Date.now(), log = [], times = [], sizes = {}; let wrong = 0, cared = 0, cine = false, stops = 0; const at = () => page.evaluate(() => ({ sel: window.__tac.sel(), given: window.__tac.given(), ally: window.__tac.ally(), count: window.__tac.state().count, cur: !!window.__tac.state().cur }));
+      const start = Date.now(), log = [], times = [], sizes = {}; let wrong = 0, cared = 0, bags = 0, cine = false, stops = 0; const at = () => page.evaluate(() => ({ sel: window.__tac.sel(), given: window.__tac.given(), ally: window.__tac.ally(), count: window.__tac.state().count, cur: !!window.__tac.state().cur }));
       /** one action through the keys: the target, the way to its command (its own key one time in two), then the confirm */
       const give = async (c, mouse) => {
         for (let k = 0; k < 6 && (await page.evaluate(() => window.__tac.who())) !== c.by; k++) await press(c.by ? 'hero-' : 'hero');
+        // an item is in the bag: opened by its key, closed again by the way back
+        if (await page.evaluate((c) => c.move in window.__tac.state().bag && !window.__tac.hud.bag, c)) { await press('bag'); await sleep(260); await press('bag'); await sleep(260); if (!(await page.evaluate(() => window.__tac.hud.bag))) wrong++; bags++; if (bags === 1) await shot('sac'); }
         const w = await page.evaluate((c) => { const T = window.__tac, n = T.hud.tiles.findIndex((x) => { const y = x.choice(c.tgt ?? 0); return y && y.k === c.k && y.move === c.move; }), y = T.hud.tiles[n]?.choice(-1, -2); return { n, care: c.k === 'coup' && y?.tgt !== -1, ally: y?.tgt === -2, id: T.hud.tiles[n]?.id, cap: T.hud.tiles[n]?.cap ?? `move${T.hud.tiles[n]?.digit}` }; }, c);
         if (w.n < 0) throw new Error(`no command for ${JSON.stringify(c)}`);
         for (let k = 0; !w.care && c.tgt !== undefined && k < 6 && (await page.evaluate(() => window.__tac.tgt())) !== c.tgt; k++) await press('target');
@@ -117,7 +120,7 @@ try {
       await sleep(500); await shot('fin');
       const end = await page.evaluate(async (L, load) => { const s = window.__tac.state(), C = await import('/maquettes/combat-tactique/rules.ts'), D = await import('/maquettes/combat-tactique/data.ts'), z = C.start(D.TRIALS[s.trial.id], Number(new URLSearchParams(location.search).get('graine')), Number(new URLSearchParams(location.search).get('reperage')), load); for (const p of L) C.play(z, p); const sum = (x) => JSON.stringify([x.t, x.over, x.count, x.P.map((f) => [f.hp, f.pa]), x.E.map((f) => [f.hp, f.pa])]); return { over: s.over, count: s.count, same: sum(z) === sum(s), text: document.querySelector('.t-page.on')?.innerText.replace(/\s+/g, ' ') }; }, log, loaded);
       check(end.over !== 0, `${id}, ${dev}, ${W} x ${H}${calm ? ', mouvement réduit' : ''}: a whole fight to its end (${end.text})`);
-      check(end.count === log.length - stops && !wrong, `each action the one asked, each exchange played once (${end.count} exchanges, ${wrong} wrong; ${stops} stopped for a riposte, ${cared} cares for another chosen; actions given at once: ${Object.entries(sizes).map(([k, v]) => `${k} ×${v}`).join(', ')})`); check(end.same, 'the same exchanges give the same fight');
+      check(end.count === log.length - stops && !wrong, `each action the one asked, each exchange played once (${end.count} exchanges, ${wrong} wrong; ${stops} stopped for a choice, the bag opened ${bags} times, ${cared} cares for another chosen; actions given at once: ${Object.entries(sizes).map(([k, v]) => `${k} ×${v}`).join(', ')})`); check(end.same, 'the same exchanges give the same fight');
       const run = times.slice(1, -1).sort((x, y) => x - y); console.log(`    an exchange on screen: median ${(run[run.length >> 1] / 1000).toFixed(1)} s, longest ${(run.at(-1) / 1000).toFixed(1)} s, sum ${(run.reduce((u, x) => u + x, 0) / 1000).toFixed(0)} s; real ${((Date.now() - start) / 1000).toFixed(0)} s`);
       await press('confirm'); await page.waitForFunction(() => window.__tac.state()?.count === 0 && window.__tac.ready(), { timeout: 60000 }).then(() => check(true, '« Rejouer » opens a new fight'), () => check(false, '« Rejouer » opens a new fight'));
     }

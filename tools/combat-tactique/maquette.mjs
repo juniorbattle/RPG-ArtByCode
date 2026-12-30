@@ -1,6 +1,6 @@
 // Simulated players on the mock-up's own rules (maquettes/combat-tactique/rules.ts, journal Passes TM9 and TM10), Node alone.
 //   node tools/combat-tactique/maquette.mjs [--trials=duel,equipe] [--bots=hasard,martele,garde,competences,repond,flou,lecteur,reflechi] [--games=40] [--from=1] [--scout=1]
-//     [--set=RULES.link=0.25,FOES.rhosk.hp=640,MOVES.t4.dmg=84,TRIALS.equipe.dmg=8] [--load=ren:k_sunder+t4+q_remedy@baume;ilse:m_aegis@] [--n=4] [--deep=3] [--wide=7] [--jobs=8] [--moves] [--json=f]
+//     [--set=RULES.link=0.25,FOES.rhosk.hp=640,MOVES.t4.dmg=84,TRIALS.equipe.dmg=8] [--load=ren:k_sunder+t4+q_remedy;ilse:m_aegis] [--n=4] [--deep=3] [--wide=7] [--jobs=8] [--moves] [--json=f]
 // per trial and bot: won, exchanges, actions given an exchange and how many had 1, 2, 3 or 4, the length at 4, 6 and 8 s an exchange, the shares of each action, parries, breaks, the longest chain, the stops in the middle of an exchange, each hero's share.
 import path from 'node:path';
 import fs from 'node:fs';
@@ -15,8 +15,8 @@ const opt = {
   trials: arg('trials', 'duel,equipe').split(','), bots: arg('bots', 'hasard,martele,garde,competences,repond,flou,lecteur,reflechi').split(','),
   games: +arg('games', 40), from: +arg('from', 1), scout: +arg('scout', 1), n: +arg('n', 4), set: arg('set', ''), load: arg('load', ''), deep: +arg('deep', 3), wide: +arg('wide', 7),
 };
-/** what the heroes bring: `ren:k_sunder+t4+q_remedy@baume;ilse:m_aegis@`, the others as they are */
-const loadOf = (basic, text) => { const L = basic(); for (const one of text.split(';').filter(Boolean)) { const [who, rest] = one.split(':'), [kit, item] = rest.split('@'); L[who] = { kit: kit.split('+').filter(Boolean), item: item || null }; } return L; };
+/** what the heroes bring: `ren:k_sunder+t4+q_remedy;ilse:m_aegis`, the others as they are */
+const loadOf = (basic, text) => { const L = basic(); for (const one of text.split(';').filter(Boolean)) { const [who, kit] = one.split(':'); L[who] = { kit: kit.split('+').filter(Boolean) }; } return L; };
 /** changes laid over the data in memory */
 function lay(mods, set) {
   for (const one of set.split(',').filter(Boolean)) {

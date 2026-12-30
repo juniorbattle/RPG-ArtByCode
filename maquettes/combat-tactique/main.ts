@@ -21,7 +21,7 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 /** what the heroes bring, kept from one fight to the next as long as the page is open */
 const load: Record<string, Gear> = basic();
 const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
-const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. La garde retient, la parade arrête, mais rarement une super ou une ultime.')}${li('heal', 'Avant de te battre, prépare-toi :', 'par héros, quatre places de compétences ou de soins, et un objet.')}</ul>`;
+const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. La garde retient, la parade arrête, mais rarement une super ou une ultime.')}${li('heal', 'Avant de te battre, prépare-toi :', 'par héros, quatre places de compétences ou de soins. Les objets sont dans un sac commun.')}</ul>`;
 
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();
@@ -54,16 +54,19 @@ async function boot(): Promise<void> {
     sel = [was, 'attaque', ...hud.tiles.map((t) => t.id)].map(can).find((i) => i >= 0) ?? 0;
   };
   /** another hero takes the hand; the next one is the one on the right on the screen, nearer the middle */
-  const hero = (to: number): void => { if (!s || !hud.at || to === who || !hud.at.s.P[to] || !able(hud.at.s.P[to])) return; hud.chosen(); const at = readyAt; pick(hud.given, to); readyAt = at; };
+  const hero = (to: number): void => { if (!s || !hud.at || to === who || !hud.at.s.P[to] || !able(hud.at.s.P[to])) return; hud.chosen(); const at = readyAt, bag = hud.bag; pick(hud.given, to); if (bag) sack(true); readyAt = at; };
+  /** the bag opened on its first item that serves, or closed on its own command */
+  const sack = (on: boolean): void => { hud.sack(on); const L = hud.at!, first = on ? hud.tiles.findIndex((t) => { const a = t.choice(tgt, hud.ally); return a?.k === 'coup' && !refusal(L, a); }) : hud.tiles.findIndex((t) => t.id === 'sac'); sel = first >= 0 ? first : 0; };
   /** the command under the hand is a care that goes to one of the heroes */
   const tending = (): boolean => { const a = hud.tiles[sel]?.choice(tgt, hud.ally); return !!s && s.P.length > 1 && a?.k === 'coup' && MOVES[a.move].care?.who === 'allie'; };
   const next = (by: number): void => { const L = (hud.at?.s ?? s)?.P.filter(able).map((p) => p.i) ?? []; if (L.length > 1) hero(L[(L.indexOf(who) - by + L.length) % L.length]); };
-  const undo = (): void => { if (ready && hud.given.length) { hud.chosen(); pick(hud.given.slice(0, -1), hud.given.at(-1)!.by); } };
+  const undo = (): void => { if (ready && hud.bag) { hud.chosen(); sack(false); return; } if (ready && hud.given.length) { hud.chosen(); pick(hud.given.slice(0, -1), hud.given.at(-1)!.by); } };
   /** the action under the hand is given; the one that fills the last place plays the exchange */
   const commit = (): void => {
     const t = hud.tiles[sel]; if (!t || !ready || !s || !pb || !hud.at) return;
-    const a = t.choice(tgt, hud.ally); if (!a) { undo(); return; }
-    if (refusal(hud.at, a)) { hud.refuse(sel); stage.onSound({ type: 'refuse', who: 'ren' }); return; }
+    if (t.does === 'sac' && t.left) { hud.chosen(); sack(true); readyAt = performance.now(); return; }
+    const a = t.choice(tgt, hud.ally); if (!a && t.does !== 'sac') { undo(); return; }
+    if (!a || refusal(hud.at, a)) { hud.refuse(sel); stage.onSound({ type: 'refuse', who: 'ren' }); return; }
     hud.chosen(); const given = [...hud.given, a]; if (!give(hud.at, a).done) { pick(given); return; }
     const was = fork(s); ready = false; pb.acting = -1; const L = run(s, given); hud.leave(was, L.run.cells, s.cur ? [...s.cur.q] : []); pb.take();
   };
@@ -149,11 +152,11 @@ async function boot(): Promise<void> {
       ],
     }), null, 7);
   }
-  /** what each hero brings: four places, their own skills or cares, and an item. A press puts one in or takes it out */
+  /** what each hero brings: four places, their own skills or cares. A press puts one in or takes it out. The bag is everyone's, and nothing is to be chosen there */
   function prepare(back: () => void): void {
     const T = TRIALS[opt.trial]; let at = T.heroes[0], warn = ''; const mine = (): boolean => !!page?.el.querySelector('.t-prep');
     if (T.heroes.length > 1) void stage.faces(T.heroes).then(() => { if (mine()) page!.draw(); });
-    const card = (id: string, on: boolean): string => { const m = MOVES[id]; return `<b>${icon(iconOf(id))}${m.name}${m.uses ? `<span class="t-n">×${m.uses}</span>` : price(m.cost)}</b><small>${m.what}</small>`; };
+    const card = (id: string, on: boolean): string => { const m = MOVES[id]; return `<b>${icon(iconOf(id))}${m.name}${price(m.cost)}</b><small>${m.what}</small>`; };
     const tone = (id: string): string => `pick c-${toneOf(id)}`;
     const swap = (id: string): void => {
       const g = load[at], has = g.kit.includes(id); warn = '';
@@ -162,7 +165,7 @@ async function boot(): Promise<void> {
       else load[at] = { ...g, kit: [...g.kit, id] };
     };
     const one = (id: string): Item => ({ html: card(id, load[at].kit.includes(id)), cls: tone(id), on: () => load[at].kit.includes(id), act: () => swap(id) });
-    const slot = (id: string | null | undefined, bag = false): string => (id ? `<div class="c-${toneOf(id)}${bag ? ' bag' : ''}">${icon(iconOf(id))}<b>${MOVES[id].name}</b></div>` : `<div class="free${bag ? ' bag' : ''}"><b>${bag ? 'Aucun objet' : 'Place libre'}</b></div>`);
+    const slot = (id: string | undefined, n = 0): string => (id ? `<div class="c-${toneOf(id)}${n ? ' bag' : ''}">${icon(iconOf(id))}<b>${MOVES[id].name}</b>${n ? `<small>${MOVES[id].short}</small><span class="t-n">×${n}</span>` : ''}</div>` : '<div class="free"><b>Place libre</b></div>');
     open1(() => {
       const H = HEROES[at], g = load[at];
       return {
@@ -170,14 +173,13 @@ async function boot(): Promise<void> {
         head: `<h1>Préparation</h1>`,
         groups: [
           ...(T.heroes.length > 1 ? [{ row: true, cls: 'heroes', items: T.heroes.map((h): Item => ({ html: `<b>${HEROES[h].name}</b>`, cls: 'hero', face: h, on: () => at === h, act: () => { at = h; warn = ''; } })) }] : []),
-          { title: `Les compétences de ${H.name} <small>${g.kit.length} place${g.kit.length > 1 ? 's' : ''} sur ${PLACES_KIT}</small>`, pre: `<div class="t-prep">${Array.from({ length: PLACES_KIT }, (_, i) => slot(g.kit[i])).join('')}${slot(g.item, true)}</div>`, row: true, items: H.own.map(one) },
+          { title: `Les compétences de ${H.name} <small>${g.kit.length} place${g.kit.length > 1 ? 's' : ''} sur ${PLACES_KIT}</small>`, pre: `<div class="t-prep">${Array.from({ length: PLACES_KIT }, (_, i) => slot(g.kit[i])).join('')}</div>`, row: true, items: H.own.map(one) },
           { title: `Les soins <small>ouverts à tous, à toi de choisir</small>`, row: true, items: SOINS.map(one) },
-          { title: 'L’objet <small>un seul, aucun PA, compté pour le combat</small>', row: true, items: OBJETS.map((id): Item => ({ html: card(id, g.item === id), cls: tone(id), on: () => load[at].item === id, act: () => { warn = ''; load[at] = { ...load[at], item: load[at].item === id ? null : id }; } })) },
-          { row: true, cls: 'last', items: [{ html: `<b>${input.cap('back')} Retour</b>`, act: back }, { html: '<b>Équipement conseillé</b>', act: () => { load[at] = basic()[at]; warn = ''; } }, { html: `<b>Combattre ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
+          { title: `${T.heroes.length > 1 ? 'Le sac de l’équipe' : 'Ton sac'} <small>rien à choisir : l’action « Objets » l’ouvre pendant le combat</small>`, pre: `<div class="t-prep sack">${OBJETS.map((id) => slot(id, T.bag[id])).join('')}</div>`, row: true, cls: 'last', items: [{ html: `<b>${input.cap('back')} Retour</b>`, act: back }, { html: '<b>Équipement conseillé</b>', act: () => { load[at] = basic()[at]; warn = ''; } }, { html: `<b>Combattre ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
         ],
         foot: `<p class="t-warn">${warn}</p>`,
       };
-    }, back, (T.heroes.length > 1 ? T.heroes.length : 0) + HEROES[at].own.length + SOINS.length + OBJETS.length + 2);
+    }, back, (T.heroes.length > 1 ? T.heroes.length : 0) + HEROES[at].own.length + SOINS.length + 2);
   }
   function pause(): void {
     open1(() => ({ thin: true, head: '<h1>Pause</h1>', groups: [{ items: [{ html: '<b>Reprendre</b>', act: () => close() }, ...toggles(), { html: '<b>Recommencer ce combat</b>', act: () => void play(opt.trial) }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }] }), () => close());

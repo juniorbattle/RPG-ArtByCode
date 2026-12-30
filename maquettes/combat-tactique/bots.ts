@@ -1,6 +1,6 @@
 /** Simulated players (journal Passes TM9 and TM10): the simple ways that must lose, the one who answers what it sees, those who weigh the exchange at hand, the one who thinks further. They see what a player sees: a doubtful blow is one of its two to them too, and one of opponents nobody has watched is any blow. */
 import { MOVES, type FoeDef } from './data';
-import { COVER, RULES, actions, alive, comes, foresee, fork, gaugeOf, give, hidden, isBlow, look, maybe, play, type Action, type Ev, type Look, type Place, type State } from './rules';
+import { COVER, RULES, able, actions, alive, comes, foresee, fork, gaugeOf, give, hidden, isBlow, isItem, look, maybe, play, type Action, type Ev, type Look, type Place, type State } from './rules';
 
 export type Bot = (s: State) => Action[];
 const weakest = (s: State): number => [...alive(s.E)].sort((a, b) => a.hp - b.hp)[0]?.i ?? 0;
@@ -38,7 +38,7 @@ export function beam(s: State, wide: number, value: (L: Look, given: Action[]) =
   let open: Try[] = [{ given: [], L: first, u: 0 }]; const done: Try[] = [];
   while (open.length) {
     const next: Try[] = [];
-    for (const t of open) { const A = actions(t.L); for (const a of only >= 0 && t.L.s.E[only].hp > 0 ? aimed(A, only) : A) { const L = give(t.L, a), given = [...t.given, a]; (L.done ? done : next).push({ given, L, u: value(L, given) }); } }
+    for (const t of open) { const by = t.L.s.P.find(able)?.i, A = actions(t.L).filter((a) => a.k !== 'coup' || !isItem(a.move) || a.by === by); for (const a of only >= 0 && t.L.s.E[only].hp > 0 ? aimed(A, only) : A) { const L = give(t.L, a), given = [...t.given, a]; (L.done ? done : next).push({ given, L, u: value(L, given) }); } }
     open = next.sort((a, b) => b.u - a.u).slice(0, wide);
   }
   return done.sort((a, b) => b.u - a.u).slice(0, wide);

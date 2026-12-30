@@ -1,14 +1,14 @@
 import { BTN, Repeater, edges, navDir, ownPresses, padFamily, type Btn, type Dir, type PadFamily, type PadSnapshot } from '../../src/input/pad';
 import { capOf } from '../../src/input/glyphs';
 /** The mock-up's commands (journal Passe TM7), keyboard and pad: a shortcut only puts the choice forward, « confirm » plays it. Nothing repeats but the arrows. */
-export type Cmd = 'confirm' | 'undo' | 'back' | 'pause' | 'guard' | 'parry' | 'dodge' | 'hero-' | 'hero' | 'target' | 'target-' | `move${number}` | Dir;
+export type Cmd = 'confirm' | 'undo' | 'back' | 'pause' | 'bag' | 'guard' | 'parry' | 'dodge' | 'hero-' | 'hero' | 'target' | 'target-' | `move${number}` | Dir;
 
-const KEYS: Record<string, Cmd> = { Enter: 'confirm', ' ': 'confirm', Escape: 'pause', Backspace: 'undo', g: 'guard', r: 'parry', e: 'dodge', a: 'hero-', z: 'hero', Tab: 'target', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const KEYS: Record<string, Cmd> = { Enter: 'confirm', ' ': 'confirm', Escape: 'pause', Backspace: 'undo', g: 'guard', r: 'parry', e: 'dodge', o: 'bag', a: 'hero-', z: 'hero', Tab: 'target', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 /** the round button takes the last action back */
-const PAD: Partial<Record<Btn, Cmd>> = { [BTN.A]: 'confirm', [BTN.B]: 'undo', [BTN.X]: 'guard', [BTN.Y]: 'dodge', [BTN.LB]: 'hero-', [BTN.RB]: 'hero', [BTN.LT]: 'parry', [BTN.RT]: 'target', [BTN.START]: 'pause' };
+const PAD: Partial<Record<Btn, Cmd>> = { [BTN.A]: 'confirm', [BTN.B]: 'undo', [BTN.X]: 'guard', [BTN.Y]: 'dodge', [BTN.LB]: 'hero-', [BTN.RB]: 'hero', [BTN.LT]: 'parry', [BTN.RT]: 'target', [BTN.START]: 'pause', [BTN.VIEW]: 'bag' };
 /** the cap a command shows: the key, or the pad's button */
 const CAP: Partial<Record<Cmd, { key: string; btn: Btn }>> = {
-  confirm: { key: 'Entrée', btn: BTN.A }, pause: { key: 'Échap', btn: BTN.START }, guard: { key: 'G', btn: BTN.X }, parry: { key: 'R', btn: BTN.LT }, dodge: { key: 'E', btn: BTN.Y },
+  confirm: { key: 'Entrée', btn: BTN.A }, pause: { key: 'Échap', btn: BTN.START }, guard: { key: 'G', btn: BTN.X }, parry: { key: 'R', btn: BTN.LT }, dodge: { key: 'E', btn: BTN.Y }, bag: { key: 'O', btn: BTN.VIEW },
   'hero-': { key: 'A', btn: BTN.LB }, hero: { key: 'Z', btn: BTN.RB }, target: { key: 'Tab', btn: BTN.RT }, back: { key: 'Échap', btn: BTN.B }, undo: { key: 'Retour', btn: BTN.B },
 };
 export class Input {

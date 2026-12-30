@@ -9,7 +9,7 @@ Node seul, rien dans `src/` ne le lit, nombres inventés. Il compare des règles
 La page `/combat-tactique.html` (serveur de développement), à part du jeu et de son build ; ses sources : `maquettes/combat-tactique/` (`rules.ts` et `data.ts` les règles, pures ;
 `bots.ts` les joueurs simulés ; `stage.ts` l'arène, `view.ts` ce qui se joue entre deux arrêts, `hud.ts`, `input.ts`, `texts.ts`, `main.ts`). Elle lit `src/` et n'y change rien.
 Adresse : `essai=duel|equipe`, `reperage=0|1|2`, `graine=<n>`, `calme=1`, `son=0`. Types : `npx tsc -p maquettes/combat-tactique`. Tests : `tests/tactical-mockup.test.mjs`.
-- `node tools/combat-tactique/maquette.mjs --trials=duel --bots=repond,reflechi --games=40 --scout=1 [--moves] [--set=TRIALS.duel.dmg=6,RULES.link=0.25]` : les joueurs simulés sur ces règles ; `--load="ren:k_sunder+t4+q_remedy@baume;ilse:m_aegis@"` change ce que les héros emportent (Passe TM16 ; le joueur `soigne` se soigne dès qu'il peut).
+- `node tools/combat-tactique/maquette.mjs --trials=duel --bots=repond,reflechi --games=40 --scout=1 [--moves] [--set=TRIALS.duel.dmg=6,RULES.link=0.25]` : les joueurs simulés sur ces règles ; `--load="ren:k_sunder+t4+q_remedy;ilse:m_aegis"` change ce que les héros emportent (Passe TM16 ; le joueur `soigne` se soigne dès qu'il peut).
 - `node tools/combat-tactique/page.mjs play <dossier> duel|equipe keys|pad [graine] [repérage]` : un combat entier dans un navigateur, vraies touches ou fausse manette
   (`W`, `H`, `CALME=1`, `BASE_URL`). Ne pas modifier les sources pendant ce temps : la page se recharge.
 - `page.mjs shots <dossier> "<adresse>" "nom|js"` : des images ; `x('attaque','garde')` plusieurs actions, `one('garde')` une seule, `hero(1)` un autre héros, `auto(3)` trois échanges, `step(1.2)` le temps.

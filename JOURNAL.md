@@ -3082,6 +3082,27 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : nommer le coup (« Coup fort ») plutôt que sa famille (« gros coup ») : le mot vague faisait croire à une règle bien plus forte.
 
+## Passe TM20 — La garde retient, la parade arrête (à 3 PA), les PA gagnés en vert (2026-12-30)
+
+**Ses mots** : sur « la garde riposte de temps en temps », « non c'etait dans l'ancien cas mais dans notre cas plus besoin car nous avons a present garde et parade distinct » ; puis « et donc la parade agit sur les coups forts et leger ....le joueur peux tenter une parade sur une competences super ou ultime mais les chances de reussite sont tres basses » ; et « l'indication d'un gain de AP doit se faire dans la meme logique que les autres depenses donc au lieu d'un carre jaune... un carre vert avec un + peut etre ? ».
+
+- [KO] **La riposte de garde de TM19 venait d'une phrase mal lue** : ses « chances de rispotes par moment » parlaient de l'ancienne garde. Retirée entièrement.
+- [OK] **La parade** arrête un coup léger ou fort et donne une action de plus ; sur une super ou une ultime, 1 chance sur 10 (`RULES.parryGreat`), tirée seulement quand le coup part : l'écran dit « 10 % », jamais le résultat.
+- [OK] **Son prix, 3 PA** (sa phrase de TM19 : « elle doit etre a 3AP » si elle peut tout contrer). Mesuré en duel observé, joueur qui réfléchit : à 1 PA, 75 % des duels finis au-dessus de 80 % de vie ; à 3 PA, environ un tiers. Elle ouvre l'adversaire un coup au lieu de deux. Coups adverses en équipe 6,6 → 8.
+- [OK] **PA gagnés** (sa question, confirmée) : une attaque simple qui porte et une garde qui tient rendent 1 PA chacune ; aussi un critique, un héros resté au repos, et 1 PA au moins à chaque échange. Un carré vert avec un + partout où un coût se lit : la commande, la suite d'actions, au-dessus du héros.
+
+## Passe TM21 — L'action « Objets » ouvre le sac (2026-12-30)
+
+**Ses mots** : « on va travailler l'action item qui permet d'ouvrir la section de nos objets utilisable en combat au lieiu d'avoir seulement 1 seul des objets... ».
+
+- [OK] **Un sac commun à l'équipe** remplace l'objet de chaque héros. « Objets » (touche O ou 6, bouton Affichage de la manette) l'ouvre à la place des compétences ; « Fermer » (Retour, bouton rond) y revient. Ouvrir ne coûte rien ; un objet ne coûte aucun PA, seulement sa place. Garde, parade, esquive et changement de héros restent sous la main, sac ouvert.
+- [OK] **Contenu, proposé par l'agent** : en duel un de chaque ; à trois, deux de chaque (`TRIALS.*.bag`). Deux baumes en duel : environ un duel sur deux fini presque intact, donc un seul. La préparation montre le sac, rien à y choisir.
+- [OK] **Mesuré** (victoires, joueur qui voit mal / qui réfléchit) : duel observé 73 % / 93 %, bien connu 91 % / 100 %, inconnu 56 % / 83 % ; 3 contre 3 observé 68 % pour celui qui voit mal. Aucune recette répétée sans réfléchir (garder, parer, soigner, dépenser) ne gagne un combat.
+- [OK] **Éprouvé** : 1 694 combats au hasard sans erreur, 1 058 situations sans fuite d’information, 40 combats au hasard à l’écran (1280 et 680 de large) et 814 touches au hasard sans blocage ; un duel entier au clavier et un 3 contre 3 entier à la manette simulée (sac ouvert 4 et 6 fois), rejoués à l’identique ; essais de la maquette 39 sur 39.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille. **Le jeu ne change pas** (aucun fichier de `src/`).
+
+**Pensée** : une phrase au conditionnel passé (« si on adaptait… on aurait ») parle de ce qui aurait pu être, pas d'une demande ; la redire en une ligne avant de construire.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3090,7 +3111,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM19) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; en TM19, ni super ni ultime ne se pare, la garde riposte 1 fois sur 4 et « Bien connus » reste plus abordable, à sa demande ; son nouvel essai ensuite) ;
+- **Le système de combat** (Passes TM1 à TM21) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; en TM19, ni super ni ultime ne se pare (revu en TM20 : 1 chance sur 10, la parade arrête légers et forts à 3 PA, la garde ne riposte plus) ; en TM21, l’action « Objets » ouvre un sac commun ; son nouvel essai ensuite) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

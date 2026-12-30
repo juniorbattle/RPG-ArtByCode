@@ -257,36 +257,44 @@ test('well known: no doubt is left, the page foresees the whole exchange and not
   }
 }));
 
-test('the preparation: four places a hero, their own skills or cares as the player likes, one item; what is brought is what the fight offers', () => {
-  const kits = (kit, item = null) => ({ ren: { kit, item } }), can = (kit, item, who = 'ren') => D.fits(who, { kit, item: item ?? null });
-  assert.equal(D.PLACES_KIT, 4); assert.equal(D.SOINS.length, 4); assert.equal(D.OBJETS.length, 4); assert.ok(D.SOINS.every((m) => MOVES[m].care)); assert.ok(D.OBJETS.every((m) => MOVES[m].care && MOVES[m].uses > 0 && MOVES[m].cost === 0));
+test('the preparation: four places a hero, their own skills or cares as the player likes; what is brought is what the fight offers', () => {
+  const kits = (kit) => ({ ren: { kit } }), can = (kit, who = 'ren') => D.fits(who, { kit });
+  assert.equal(D.PLACES_KIT, 4); assert.equal(D.SOINS.length, 4); assert.equal(D.OBJETS.length, 4); assert.ok(D.SOINS.every((m) => MOVES[m].care)); assert.ok(D.OBJETS.every((m) => MOVES[m].care && X.isItem(m) && MOVES[m].cost === 0));
   for (const [id, g] of Object.entries(D.basic())) assert.ok(D.fits(id, g), id); assert.notEqual(D.basic().ren, D.basic().ren);
-  assert.ok(can(['k_sunder', 'q_remedy', 'c_brink'], 'sels')); assert.ok(can([])); assert.ok(can([...D.SOINS], 'baume'), 'nothing but cares: the player decides'); assert.ok(!can(['k_sunder', 'k_feint', 't3', 't4', 'q_remedy']), 'five skills'); assert.ok(!can(['t3', 't3'])); assert.ok(!can(['m_aegis']), 'another hero’s'); assert.ok(!can([], 'q_remedy')); assert.ok(can(['m_aegis'], null, 'ilse'));
-  const s = start('duel', 3, 1, kits(['t4', 'q_remedy'], 'fiole')); assert.deepEqual(X.kitOf(front(s)), ['attaque', 't4', 'q_remedy', 'fiole']); assert.throws(() => start('duel', 3, 1, kits(['m_aegis'])));
+  assert.ok(can(['k_sunder', 'q_remedy', 'c_brink'])); assert.ok(can([])); assert.ok(can([...D.SOINS]), 'nothing but cares: the player decides'); assert.ok(!can(['k_sunder', 'k_feint', 't3', 't4', 'q_remedy']), 'five skills'); assert.ok(!can(['t3', 't3'])); assert.ok(!can(['m_aegis']), 'another hero’s'); assert.ok(!can(['baume']), 'an item takes no place: it is in the bag'); assert.ok(can(['m_aegis'], 'ilse'));
+  const s = start('duel', 3, 1, kits(['t4', 'q_remedy'])); assert.deepEqual(X.kitOf(front(s)), ['attaque', 't4', 'q_remedy']); assert.throws(() => start('duel', 3, 1, kits(['m_aegis'])));
   const back = start('duel', 3, 1, D.basic()), none = start('duel', 3, 1); for (let i = 0; i < 6 && !back.over; i++) { play(back, B.BOTS.repond(back)); play(none, B.BOTS.repond(none)); } assert.deepEqual(back.P, none.P);
 });
 
 test('each care and each item does what its card says, for whom it says, at the moment of its place; the blow that follows still lands', () => {
-  const ALL = { ren: { kit: ['k_sunder', 't3', 'q_remedy', 'c_brink'], item: 'baume' }, orla: { kit: ['k_cry', 'm_prayer', 'n_wind'], item: 'sels' }, ilse: { kit: ['m_aegis', 'q_remedy'], item: 'huile' } };
-  const team = (seq, load = ALL) => { const s = fight(seq, 'equipe'), z = start('equipe', 1, 1, load); s.P.forEach((p, i) => { p.def = z.P[i].def; p.uses = z.P[i].uses; p.pa = 4; p.hp = Math.round(p.max / 2); }); return s; };
+  const ALL = { ren: { kit: ['k_sunder', 't3', 'q_remedy', 'c_brink'] }, orla: { kit: ['k_cry', 'm_prayer', 'n_wind'] }, ilse: { kit: ['m_aegis', 'q_remedy'] } };
+  const team = (seq, load = ALL) => { const s = fight(seq, 'equipe'), z = start('equipe', 1, 1, load); s.P.forEach((p, i) => { p.def = z.P[i].def; p.pa = 4; p.hp = Math.round(p.max / 2); }); return s; };
   const one = (seq, a, more = []) => { const s = team(seq); const was = s.P.map((p) => p.hp), L = play(s, [a, ...more]); return { s, L, up: s.P.map((p, i) => p.hp - was[i]), C: evs(L, 'care') }; };
   let r = one('P', hit('q_remedy', 1)); assert.deepEqual(r.up, [0, Math.round(r.s.P[1].max * 0.25), 0]); assert.equal(r.s.P[0].pa, 1); assert.ok(RULES.low > 0.3 && RULES.low < 0.4);
   r = one('P', hit('c_brink')); assert.deepEqual(r.up, [Math.round(r.s.P[0].max * 0.12), 0, 0]); { const s = team('P'); s.P[0].hp = 100; play(s, [hit('c_brink')]); assert.equal(s.P[0].hp, 100 + Math.round(s.P[0].max * 0.4)); }
   { const s = team('P'), was = s.P.map((p) => p.hp); play(s, [hit('m_prayer', 1, 1)]); const step = s.P.map((p, i) => p.hp - was[i]); step.forEach((x, i) => assert.equal(x, Math.round(s.P[i].max * MOVES.m_prayer.care.regen))); assert.deepEqual(s.P.map((p) => p.regen?.n), [2, 2, 2]); }
   { const s = team('P'); s.P[2].gauge = 90; s.P[2].gaugeAt = s.t; const L = play(s, [hit('n_wind', 2, 1)]); assert.ok(X.gaugeOf(s, s.P[2]) <= 20); assert.equal(evs(L, 'care')[0].by, 1); }
-  { const s = team('P P'); s.P[2].broken = 2; s.P[2].gauge = 0; const L = play(s, [hit('sels', 2, 1), hit('attaque', 0, 2)]); assert.equal(s.P[2].broken, 0, 'on their feet again'); assert.equal(blows(L, 'P').length, 1, 'and able to act at once'); assert.equal(s.P[1].uses, 1); }
-  { const s = team('P'); s.P[1].pa = 1; s.P[0].def = { ...s.P[0].def, item: 'fiole' }; play(s, [hit('fiole', 1)]); assert.equal(s.P[1].pa, 4, 'two points, then the rest of who did not act'); assert.equal(s.P[0].pa, 4, 'an item costs no point'); }
+  { const s = team('P P'); s.P[2].broken = 2; s.P[2].gauge = 0; const L = play(s, [hit('sels', 2, 1), hit('attaque', 0, 2)]); assert.equal(s.P[2].broken, 0, 'on their feet again'); assert.equal(blows(L, 'P').length, 1, 'and able to act at once'); assert.equal(s.bag.sels, D.TRIALS.equipe.bag.sels - 1); }
+  { const s = team('P'); s.P[1].pa = 1; s.P[0].def = { ...s.P[0].def }; play(s, [hit('fiole', 1)]); assert.equal(s.P[1].pa, 4, 'two points, then the rest of who did not act'); assert.equal(s.P[0].pa, 4, 'an item costs no point'); }
   const dmg = (first) => { const s = team('P P'); return blows(play(s, [first, hit('attaque', 0, 0)]), 'P')[0].dmg; }, plain = dmg(hit('m_aegis', 0, 2)); assert.ok(Math.abs(dmg(hit('k_cry', 1, 1)) / plain - 1.25) < 0.05); assert.ok(Math.abs(dmg(hit('huile', 0, 2)) / plain - 1.4) < 0.05); assert.ok(Math.abs(dmg(hit('huile', 1, 2)) / plain - 1) < 0.02, 'only for whom it is given');
   // the place of a care is no guard: the great blow that follows lands in full, and takes more than it gave
   r = one('P m_cleave', hit('q_remedy', 0)); assert.ok(r.up[0] < 0, String(r.up)); assert.equal(blows(r.L, 'E')[0].res, 'touche');
 });
 
 test('an item is counted, a care that would change nothing is refused and says why; nothing brings back a hero out of the fight', () => {
-  const s = fight('P P P'), p = front(s); assert.equal(p.def.item, 'baume'); assert.equal(refusal(look(s), hit('baume')), 'inutile'); p.hp = 300; assert.equal(refusal(look(s), hit('baume')), null);
-  play(s, [hit('baume'), hit(), hit()]); assert.equal(p.uses, 1); s.cur = null; s.seq = [{ side: 'P', n: 0 }]; p.hp = 200; play(s, [hit('baume')]); assert.equal(p.uses, 0); p.hp = 200; assert.equal(refusal(look(s), hit('baume')), 'vide');
+  const s = fight('P P P'), p = front(s); assert.equal(refusal(look(s), hit('baume')), 'inutile'); p.hp = 300; assert.equal(refusal(look(s), hit('baume')), null);
+  play(s, [hit('baume'), hit(), hit()]); assert.equal(s.bag.baume, D.TRIALS.duel.bag.baume - 1); s.bag = { ...s.bag, baume: 1 }; s.cur = null; s.seq = [{ side: 'P', n: 0 }]; p.hp = 200; play(s, [hit('baume')]); assert.equal(s.bag.baume, 0); s.cur = null; s.seq = [{ side: 'P', n: 0 }]; p.hp = 200; assert.equal(refusal(look(s), hit('baume')), 'vide');
   const t = fight('P', 'equipe'); t.P[2].pa = 4; t.P[1].hp = 0; assert.equal(refusal(look(t), hit('q_remedy', 1, 2)), 'cible'); t.P[1].hp = 100; assert.equal(refusal(look(t), hit('q_remedy', 1, 2)), null); t.P[2].broken = 1; assert.equal(refusal(look(t), hit('q_remedy', 1, 2)), 'rupture', 'never in a break');
   // whoever is not watched: after a blow, nothing is sure, and nothing is said
   const d = fight('P attaque P', 'duel', 0); assert.equal(refusal(look(d), hit('baume')), 'inutile'); assert.equal(refusal(give(look(d), hit()), hit('baume')), null);
+});
+
+test('the bag is everyone’s: any hero takes any of its items, what one takes the others no longer have, and trying an exchange takes nothing', () => {
+  for (const id of ['duel', 'equipe']) assert.deepEqual(Object.keys(D.TRIALS[id].bag), [...D.OBJETS]);
+  const s = pfight('P P P', 'equipe'); s.P.forEach((p) => { p.hp = 300; p.pa = 1; }); s.P[1].gauge = 50; const n = { ...s.bag };
+  for (const by of [0, 1, 2]) for (const m of D.OBJETS) assert.equal(refusal(look(s), hit(m, 1, by)), null, `${m} ${by}`);
+  const F = foresee(s, [hit('baume', 1, 0), hit('baume', 2, 1), hit('fiole', 0, 2)]); assert.equal(F.s.bag.baume, n.baume - 2); assert.deepEqual(s.bag, n); const third = give(give(look(s), hit('baume', 1, 0)), hit('baume', 2, 1)); if (n.baume === 2) assert.equal(refusal(third, hit('baume', 0, 2)), 'vide'); assert.equal(refusal(give(look(s), hit('baume', 1, 0)), hit('baume', 2, 0)), 'deja');
+  play(s, [hit('baume', 1, 0), hit('baume', 2, 1), hit('fiole', 0, 2)]); assert.deepEqual(s.bag, { ...n, baume: n.baume - 2, fiole: n.fiole - 1 }); assert.deepEqual(D.TRIALS.equipe.bag, n, 'the next fight has its own');
 });
 
 test('the great blow announced an exchange before takes 70 % of the health of whoever it reaches, a guard lets a quarter of it through, a parry seldom answers it, nothing given back is worth as much', () => odds(0, () => {
@@ -302,23 +310,23 @@ test('the great blow announced an exchange before takes 70 % of the health of wh
 test('any equipment: no fight without an end, no value out of its bounds, every place can be filled, the same choices give the same fight', () => {
   let r = 77; const d = (n) => ((r = (Math.imul(r, 1103515245) + 12345) >>> 0) >>> 9) % n;
   for (let k = 0; k < 240; k++) {
-    const load = Object.fromEntries(['ren', 'orla', 'ilse'].map((h) => { const all = [...HEROES[h].own, ...D.SOINS], kit = []; for (let n = d(5); n > 0; n--) kit.push(all.splice(d(all.length), 1)[0]); return [h, { kit, item: d(5) ? D.OBJETS[d(4)] : null }]; }));
+    const load = Object.fromEntries(['ren', 'orla', 'ilse'].map((h) => { const all = [...HEROES[h].own, ...D.SOINS], kit = []; for (let n = d(5); n > 0; n--) kit.push(all.splice(d(all.length), 1)[0]); return [h, { kit }]; }));
     const trial = k % 2 ? 'duel' : 'equipe', bot = ['hasard', 'soigne', 'flou', 'garde'][d(4)], s = start(trial, 1 + d(99999), d(3), load), z = start(trial, s.seed, s.scout, load), tag = `${trial} ${s.seed} ${bot} ${JSON.stringify(load)}`; s.log = null;
     while (!s.over) {
       assert.ok(s.count < 400, tag); const g = B.BOTS[bot](s); play(s, g); play(z, g);
-      for (const f of [...s.P, ...s.E]) { assert.ok(Number.isInteger(f.hp) && f.hp >= 0 && f.hp <= f.max, tag); assert.ok(Number.isInteger(f.pa) && f.pa >= 0 && f.pa <= RULES.paMax, tag); assert.ok(f.gauge >= 0 && f.gauge < RULES.gauge && f.uses >= 0, tag); }
+      for (const f of [...s.P, ...s.E]) { assert.ok(Number.isInteger(f.hp) && f.hp >= 0 && f.hp <= f.max, tag); assert.ok(Number.isInteger(f.pa) && f.pa >= 0 && f.pa <= RULES.paMax, tag); assert.ok(f.gauge >= 0 && f.gauge < RULES.gauge, tag); } for (const n of Object.values(s.bag)) assert.ok(n >= 0, tag);
     }
     assert.deepEqual([z.P, z.E, z.over], [s.P, s.E, s.over], tag);
   }
 });
 
 test('nothing but cares is allowed and does not pay: it never beats a mixed equipment, and caring without end never wins', () => {
-  const kits = { ren: { kit: ['t3', 't4', 'q_remedy', 'c_brink'], item: 'baume' }, orla: { kit: ['c_topple', 'b_daze', 'm_prayer', 'q_remedy'], item: 'baume' }, ilse: { kit: ['m_aegis', 'm_smite', 'q_remedy', 'm_prayer'], item: 'baume' } };
+  const kits = { ren: { kit: ['t3', 't4', 'q_remedy', 'c_brink'] }, orla: { kit: ['c_topple', 'b_daze', 'm_prayer', 'q_remedy'] }, ilse: { kit: ['m_aegis', 'm_smite', 'q_remedy', 'm_prayer'] } };
   const win = (trial, bot, load, n) => { let w = 0; for (let i = 0; i < n; i++) w += B.playOut(start(trial, 401 + i, 1, load), B.BOTS[bot]).win ? 1 : 0; return w / n; };
   for (const load of [null, kits]) for (const trial of ['duel', 'equipe']) assert.ok(win(trial, 'soigne', load, 12) <= 0.09, trial);
-  const full = Object.fromEntries(['ren', 'orla', 'ilse'].map((h) => [h, { kit: [...D.SOINS], item: 'baume' }])); assert.equal(win('duel', 'soigne', full, 15) + win('equipe', 'soigne', full, 10), 0);
-  const f = win('duel', 'flou', full, 60), x = win('duel', 'flou', { ren: { kit: ['k_feint', 't4', 'q_remedy', 'n_wind'], item: 'baume' } }, 60); assert.ok(f + 0.1 < x, `only cares ${f}, mixed ${x}`);
-  const a = win('duel', 'flou', { ren: { kit: ['k_sunder', 'k_feint', 't3', 't4'], item: null } }, 40), b = win('duel', 'flou', { ren: { kit: ['k_sunder', 'k_feint', 't4', 'c_brink'], item: 'baume' } }, 40); assert.ok(Math.abs(a - b) < 0.3, `${a} ${b}`);
+  const full = Object.fromEntries(['ren', 'orla', 'ilse'].map((h) => [h, { kit: [...D.SOINS] }])); assert.equal(win('duel', 'soigne', full, 15) + win('equipe', 'soigne', full, 10), 0);
+  const f = win('duel', 'flou', full, 60), x = win('duel', 'flou', { ren: { kit: ['k_feint', 't4', 'q_remedy', 'n_wind'] } }, 60); assert.ok(f + 0.1 < x, `only cares ${f}, mixed ${x}`);
+  const a = win('duel', 'flou', { ren: { kit: ['k_sunder', 'k_feint', 't3', 't4'] } }, 40), b = win('duel', 'flou', { ren: { kit: ['k_sunder', 'k_feint', 't4', 'c_brink'] } }, 40); assert.ok(Math.abs(a - b) < 0.3, `${a} ${b}`);
 });
 
 test('knowing the opponents is worth it: the same player wins more often watched than unknown, and more again well known', () => {
