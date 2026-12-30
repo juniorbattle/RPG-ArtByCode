@@ -39,10 +39,10 @@ try {
       window.step = (s) => T.step(s, false);
       window.till = (max = 20) => { for (let i = 0; i < max * 60 && !T.ready(); i++) T.step(1 / 60, false); };
       window.sel = (k) => { T.hud.onHover(T.hud.tiles.findIndex((t) => t.id === k)); T.step(1 / 60, false); };
-      window.one = (k, tgt) => { if (tgt !== undefined) T.aimAt(tgt); T.hover(T.hud.tiles.findIndex((t) => t.id === k)); T.commit(); T.step(1 / 60, false); };
+      window.one = (k, tgt) => { if (tgt !== undefined) { T.aimAt(tgt); T.tend(tgt); } T.hover(T.hud.tiles.findIndex((t) => t.id === k)); T.commit(); T.step(1 / 60, false); };
       window.x = (...ks) => { window.till(); for (const k of ks) if (T.ready()) window.one(k); };
       window.hero = (i) => { T.hero(i); T.step(1 / 60, false); };
-      window.give = (a) => { T.hero(a.by); if (a.tgt !== undefined) T.aimAt(a.tgt); T.hover(T.hud.tiles.findIndex((x) => { const y = x.choice(a.tgt ?? 0); return y && y.k === a.k && y.move === a.move; })); T.commit(); T.step(1 / 60, false); };
+      window.give = (a) => { T.hero(a.by); if (a.tgt !== undefined) { T.aimAt(a.tgt); T.tend(a.tgt); } T.hover(T.hud.tiles.findIndex((x) => { const y = x.choice(a.tgt ?? 0); return y && y.k === a.k && y.move === a.move; })); T.commit(); T.step(1 / 60, false); };
       window.auto = (n, bot = 'lecteur') => { for (let i = 0; i < n; i++) { window.till(); if (T.state().over) return; for (const a of BOTS[bot](T.state())) window.give(a); } };
       window.pa = (n) => { const s = T.state(); s.P.forEach((f) => { f.pa = n; }); T.playback().shown.P.forEach((f) => { f.pa = n; }); T.hud.refresh(); T.step(1 / 60, false); };
     });
@@ -53,7 +53,7 @@ try {
       console.log(name, JSON.stringify(await page.evaluate(() => { const T = window.__tac, s = T.state(); return s ? { t: +s.t.toFixed(2), seq: s.seq.map((c) => (c.side === 'P' ? 'P' : c.move)).join(' '), sel: T.sel(), ready: T.ready() } : T.page()?.slice(0, 60); })));
     }
   } else {
-    const [id, dev, seed = '5', scout = '1'] = rest, pad = dev === 'pad', t0 = Date.now();
+    let loaded = null; const [id, dev, seed = '5', scout = '1'] = rest, pad = dev === 'pad', t0 = Date.now();
     if (pad) await page.evaluateOnNewDocument(fakePad);
     await page.goto(`${BASE}combat-tactique.html?graine=${seed}&reperage=${scout}${calm ? '&calme=1' : ''}`, { waitUntil: 'load' });
     await ready(); await sleep(500);
@@ -64,21 +64,33 @@ try {
     // the start page: the fight chosen, then « Commencer » (the control in focus when the page opens)
     await shot('0-depart');
     if (id === 'equipe') { for (const k of ['up', 'up', 'up', 'right', 'confirm', 'down', 'down', 'down']) await press(k); }
-    await press('confirm');
+    await press('confirm'); await sleep(700); await shot('0-preparation');
+    // the preparation: the command in focus is « Combattre »; first one care taken out and put back, a third one refused
+    {
+      const kit = () => page.evaluate(() => JSON.stringify(window.__tac.load())), basic = await kit(), sel = () => page.evaluate(() => document.querySelector('.t-page.on .t-opt.sel').innerText.replace(/\s+/g, ' ')), text = () => page.evaluate(() => document.querySelector('.t-warn').textContent);
+      const to = async (name) => { for (const d of [...Array(6).fill('up'), ...Array(8).fill('down')]) { for (let i = 0; i < 5; i++) await press('left'); for (let i = 0; i < 5; i++) { if ((await sel()).includes(name)) return; await press('right'); } await press(d); } throw new Error(`not reached: ${name}`); };
+      await to('Second souffle'); await press('confirm'); check((await text()).startsWith('Les quatre places') && (await kit()) === basic, 'the preparation: a fifth skill is refused, and says why');
+      await to('Feinte'); await press('confirm'); await to('Second souffle'); await press('confirm'); await to('Fiole'); await press('confirm'); await sleep(100); await shot('0-preparation-2');
+      const L = JSON.parse(await kit()).ren; check(!L.kit.includes('k_feint') && L.kit.includes('n_wind') && L.item === 'fiole', `the preparation: a care in place of a skill, another item (${L.kit.join(' ')} + ${L.item})`);
+      if (process.env.KIT !== 'soin') { await to('Équipement conseillé'); await press('confirm'); check((await kit()) === basic, 'the preparation: the advised equipment back'); }
+      await to('Combattre'); loaded = JSON.parse(await kit()); await press('confirm');
+    }
     await page.waitForFunction((w) => window.__tac.state()?.trial.id === w && window.__tac.ready(), { timeout: 60000 }, id);
     {
-      const start = Date.now(), log = [], times = [], sizes = {}; let wrong = 0, cine = false, stops = 0; const at = () => page.evaluate(() => ({ sel: window.__tac.sel(), given: window.__tac.given(), count: window.__tac.state().count, cur: !!window.__tac.state().cur }));
+      const start = Date.now(), log = [], times = [], sizes = {}; let wrong = 0, cared = 0, cine = false, stops = 0; const at = () => page.evaluate(() => ({ sel: window.__tac.sel(), given: window.__tac.given(), ally: window.__tac.ally(), count: window.__tac.state().count, cur: !!window.__tac.state().cur }));
       /** one action through the keys: the target, the way to its command (its own key one time in two), then the confirm */
       const give = async (c, mouse) => {
         for (let k = 0; k < 6 && (await page.evaluate(() => window.__tac.who())) !== c.by; k++) await press(c.by ? 'hero-' : 'hero');
-        const w = await page.evaluate((c) => { const T = window.__tac, n = T.hud.tiles.findIndex((x) => { const y = x.choice(c.tgt ?? 0); return y && y.k === c.k && y.move === c.move; }); return { n, id: T.hud.tiles[n]?.id, cap: T.hud.tiles[n]?.cap ?? `move${T.hud.tiles[n]?.digit}` }; }, c);
+        const w = await page.evaluate((c) => { const T = window.__tac, n = T.hud.tiles.findIndex((x) => { const y = x.choice(c.tgt ?? 0); return y && y.k === c.k && y.move === c.move; }), y = T.hud.tiles[n]?.choice(-1, -2); return { n, care: c.k === 'coup' && y?.tgt !== -1, ally: y?.tgt === -2, id: T.hud.tiles[n]?.id, cap: T.hud.tiles[n]?.cap ?? `move${T.hud.tiles[n]?.digit}` }; }, c);
         if (w.n < 0) throw new Error(`no command for ${JSON.stringify(c)}`);
-        for (let k = 0; c.tgt !== undefined && k < 6 && (await page.evaluate(() => window.__tac.tgt())) !== c.tgt; k++) await press('target');
+        for (let k = 0; !w.care && c.tgt !== undefined && k < 6 && (await page.evaluate(() => window.__tac.tgt())) !== c.tgt; k++) await press('target');
         if (mouse) { const xy = await page.evaluate((id) => { const r = document.querySelector(`#tac .t-tile[data-id="${id}"]`).getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; }, w.id), was = await at(); await page.mouse.move(xy[0] - 9, xy[1]); await page.mouse.move(...xy); await sleep(300); const on = await at(); check(on.sel === w.id && on.count === was.count && JSON.stringify(on.given) === JSON.stringify(was.given), 'the mouse: a hover shows the choice and plays nothing'); await page.mouse.click(...xy); await sleep(60); return; }
         const way = await page.evaluate((n) => { const T = window.__tac, from = T.hud.tiles.findIndex((x) => x.id === T.sel()), prev = new Map([[from, null]]), Q = [from]; while (Q.length) { const i = Q.shift(); if (i === n) break; for (const d of ['up', 'down', 'left', 'right']) { const j = T.hud.step(i, d); if (!prev.has(j)) { prev.set(j, [i, d]); Q.push(j); } } } if (!prev.has(n)) return null; const w = []; for (let i = n; prev.get(i); i = prev.get(i)[0]) w.unshift(prev.get(i)[1]); return w; }, w.n);
         if (!way) throw new Error(`the arrows do not reach ${w.id}`);
         if (way.length && ((pad ? BTN : KEY)[w.cap] !== undefined || (!pad && w.cap.startsWith('move'))) && log.length % 2) await press(w.cap); else for (const d of way) await press(d);
-        if ((await at()).sel !== w.id) wrong++; return () => press('confirm');
+        if ((await at()).sel !== w.id) wrong++;
+        // a care: its hero, once its command is under the hand
+        if (w.ally && id === 'equipe') { for (let k = 0; k < 4 && (await at()).ally !== c.tgt; k++) await press('target'); if ((await at()).ally !== c.tgt) wrong++; cared++; } return () => press('confirm');
       };
       for (;;) {
         const t = Date.now(); let over = false, shots = 0;
@@ -102,9 +114,9 @@ try {
         await sleep(60); if ((await at()).count !== from.count + (from.cur ? 0 : 1)) wrong++; log.push(acts); sizes[acts.length] = (sizes[acts.length] ?? 0) + 1; if (log.length > 90) throw new Error('a fight without end');
       }
       await sleep(500); await shot('fin');
-      const end = await page.evaluate(async (L) => { const s = window.__tac.state(), C = await import('/maquettes/combat-tactique/rules.ts'), D = await import('/maquettes/combat-tactique/data.ts'), z = C.start(D.TRIALS[s.trial.id], Number(new URLSearchParams(location.search).get('graine')), Number(new URLSearchParams(location.search).get('reperage'))); for (const p of L) C.play(z, p); const sum = (x) => JSON.stringify([x.t, x.over, x.count, x.P.map((f) => [f.hp, f.pa]), x.E.map((f) => [f.hp, f.pa])]); return { over: s.over, count: s.count, same: sum(z) === sum(s), text: document.querySelector('.t-page.on')?.innerText.replace(/\s+/g, ' ') }; }, log);
+      const end = await page.evaluate(async (L, load) => { const s = window.__tac.state(), C = await import('/maquettes/combat-tactique/rules.ts'), D = await import('/maquettes/combat-tactique/data.ts'), z = C.start(D.TRIALS[s.trial.id], Number(new URLSearchParams(location.search).get('graine')), Number(new URLSearchParams(location.search).get('reperage')), load); for (const p of L) C.play(z, p); const sum = (x) => JSON.stringify([x.t, x.over, x.count, x.P.map((f) => [f.hp, f.pa]), x.E.map((f) => [f.hp, f.pa])]); return { over: s.over, count: s.count, same: sum(z) === sum(s), text: document.querySelector('.t-page.on')?.innerText.replace(/\s+/g, ' ') }; }, log, loaded);
       check(end.over !== 0, `${id}, ${dev}, ${W} x ${H}${calm ? ', mouvement réduit' : ''}: a whole fight to its end (${end.text})`);
-      check(end.count === log.length - stops && !wrong, `each action the one asked, each exchange played once (${end.count} exchanges, ${wrong} wrong; ${stops} stopped for a riposte; actions given at once: ${Object.entries(sizes).map(([k, v]) => `${k} ×${v}`).join(', ')})`); check(end.same, 'the same exchanges give the same fight');
+      check(end.count === log.length - stops && !wrong, `each action the one asked, each exchange played once (${end.count} exchanges, ${wrong} wrong; ${stops} stopped for a riposte, ${cared} cares for another chosen; actions given at once: ${Object.entries(sizes).map(([k, v]) => `${k} ×${v}`).join(', ')})`); check(end.same, 'the same exchanges give the same fight');
       const run = times.slice(1, -1).sort((x, y) => x - y); console.log(`    an exchange on screen: median ${(run[run.length >> 1] / 1000).toFixed(1)} s, longest ${(run.at(-1) / 1000).toFixed(1)} s, sum ${(run.reduce((u, x) => u + x, 0) / 1000).toFixed(0)} s; real ${((Date.now() - start) / 1000).toFixed(0)} s`);
       await press('confirm'); await page.waitForFunction(() => window.__tac.state()?.count === 0 && window.__tac.ready(), { timeout: 60000 }).then(() => check(true, '« Rejouer » opens a new fight'), () => check(false, '« Rejouer » opens a new fight'));
     }

@@ -1,10 +1,10 @@
 import { fontsReady, installDesign } from '../../src/ui/design/system';
 import { icon } from '../../src/ui/design/icons';
-import { SCOUTS, TRIALS, type Scout, type Trial } from './data';
+import { HEROES, MOVES, OBJETS, PLACES_KIT, SCOUTS, SOINS, SOINS_MAX, TRIALS, basic, type Gear, type Scout, type Trial } from './data';
 import { able, alive, fork, give, look, play as run, refusal, start, type Action, type State } from './rules';
 import { Stage } from './stage';
 import { Playback } from './view';
-import { Hud } from './hud';
+import { Hud, iconOf, price, toneOf } from './hud';
 import { Input, type Cmd } from './input';
 import { clock } from './texts';
 
@@ -18,15 +18,17 @@ const canvas = document.getElementById('view') as HTMLCanvasElement;
 const black = document.createElement('div'); black.className = 't-black'; black.innerHTML = '<div class="t-load"><b>Combat tactique</b><span>Chargement…</span><i></i></div>';
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/** what the heroes bring, kept from one fight to the next as long as the page is open */
+const load: Record<string, Gear> = basic();
 const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
-const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('swords', 'À trois,', 'chaque action revient à qui tu veux, et une garde couvre toute l’équipe.')}</ul>`;
+const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('heal', 'Avant de te battre, prépare-toi :', 'quatre places de compétences par héros, dont deux soins au plus, et un objet.')}</ul>`;
 
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();
   const input = new Input(), stage = new Stage(canvas), hud = new Hud(input, (w) => stage.face(w), (k, up) => stage.head(k, up)); stage.lift = 0.3; hud.root.append(black);
   let sel = 0, tgt = 0, ready = false, readyAt = 0, page: Page | null = null;
   let who = 0; hud.onHero = (i) => { if (ready && !page) hero(i); };
-  hud.onHover = (i) => { if (ready && !page) sel = i; }; hud.onClick = (i) => { if (ready && !page) { sel = i; if (performance.now() - readyAt > 250) commit(); } };
+  hud.onHover = (i) => { if (ready && !page) sel = i; }; hud.onCard = (side, i) => { if (!ready || page || !s) return; const f = s[side as 'P' | 'E'][i]; if (!(f?.hp > 0)) return; if (side === 'E') tgt = i; else if (tending()) hud.ally = i; else hero(i); }; hud.onClick = (i) => { if (ready && !page) { sel = i; if (performance.now() - readyAt > 250) commit(); } };
   const calm = (): void => { stage.reduced = opt.calm; document.documentElement.classList.toggle('cdt-reduced', opt.calm); }; calm();
   await stage.load((_, k) => (black.querySelector('i') as HTMLElement).style.setProperty('--p', k.toFixed(2)));
   await stage.cast('duel', TRIALS.duel.heroes, TRIALS.duel.foes);
@@ -43,17 +45,21 @@ async function boot(): Promise<void> {
   const pick = (given: Action[], to = who): void => {
     if (!s) return; const was = hud.tiles[sel]?.id, P = given.reduce((L, a) => give(L, a), look(s)).s.P; who = P[to] && able(P[to]) ? to : P.find(able)?.i ?? to;
     hud.open(s, given, who); ready = true; readyAt = performance.now(); pb!.acting = s.P.length > 1 ? who : -1; const L = hud.at!, up = alive(L.s.E); if (!(L.s.E[tgt]?.hp > 0)) tgt = up[0]?.i ?? 0;
-    const can = (id: string | undefined): number => hud.tiles.findIndex((t) => { const a = t.id === id ? t.choice(tgt) : null; return !!a && !refusal(L, a); });
+    // a care goes first to whoever is the worse for wear
+    if (!given.length) hud.ally = alive(L.s.P).reduce((b, p) => (p.hp / p.max < b.hp / b.max ? p : b)).i; else if (!(L.s.P[hud.ally]?.hp > 0)) hud.ally = who;
+    const can = (id: string | undefined): number => hud.tiles.findIndex((t) => { const a = t.id === id ? t.choice(tgt, hud.ally) : null; return !!a && !refusal(L, a); });
     sel = [was, 'attaque', ...hud.tiles.map((t) => t.id)].map(can).find((i) => i >= 0) ?? 0;
   };
   /** another hero takes the hand; the next one is the one on the right on the screen, nearer the middle */
   const hero = (to: number): void => { if (!s || !hud.at || to === who || !hud.at.s.P[to] || !able(hud.at.s.P[to])) return; hud.chosen(); const at = readyAt; pick(hud.given, to); readyAt = at; };
+  /** the command under the hand is a care that goes to one of the heroes */
+  const tending = (): boolean => { const a = hud.tiles[sel]?.choice(tgt, hud.ally); return !!s && s.P.length > 1 && a?.k === 'coup' && MOVES[a.move].care?.who === 'allie'; };
   const next = (by: number): void => { const L = (hud.at?.s ?? s)?.P.filter(able).map((p) => p.i) ?? []; if (L.length > 1) hero(L[(L.indexOf(who) - by + L.length) % L.length]); };
   const undo = (): void => { if (ready && hud.given.length) { hud.chosen(); pick(hud.given.slice(0, -1), hud.given.at(-1)!.by); } };
   /** the action under the hand is given; the one that fills the last place plays the exchange */
   const commit = (): void => {
     const t = hud.tiles[sel]; if (!t || !ready || !s || !pb || !hud.at) return;
-    const a = t.choice(tgt); if (!a) { undo(); return; }
+    const a = t.choice(tgt, hud.ally); if (!a) { undo(); return; }
     if (refusal(hud.at, a)) { hud.refuse(sel); stage.onSound({ type: 'refuse', who: 'ren' }); return; }
     hud.chosen(); const given = [...hud.given, a]; if (!give(hud.at, a).done) { pick(given); return; }
     const was = fork(s); ready = false; pb.acting = -1; const L = run(s, given); hud.leave(was, L.run.cells, s.cur ? [...s.cur.q] : []); pb.take();
@@ -62,12 +68,12 @@ async function boot(): Promise<void> {
     black.querySelector('.t-load')?.remove(); black.classList.remove('off'); await wait(opt.calm ? 60 : 280);
     close(); opt.trial = id; const T = TRIALS[id]; seed = Number(q.get('graine')) || 1 + Math.floor(Math.random() * 99999);
     await stage.cast(id, T.heroes, T.foes);
-    s = start(T, seed, opt.scout); pb = new Playback(s, stage, { name: (f) => f.def.name, skip: () => `Passer ${input.cap('confirm')}` }); pb.onTold = (e) => hud.told(e);
+    s = start(T, seed, opt.scout, load); pb = new Playback(s, stage, { name: (f) => f.def.name, skip: () => `Passer ${input.cap('confirm')}` }); pb.onTold = (e) => hud.told(e);
     pb.take(); hud.build(s); hud.show(true); spent = 0; ended = false; ready = false; tgt = who = 0; Object.assign(window, { __tac: api });
     void sound(id === 'duel' ? 'duel' : 'rival');
     black.classList.add('off');
   };
-  const turn = (by: number): void => { if (!s) return; const L = alive((hud.at?.s ?? s).E).map((e) => e.i); tgt = L[(L.indexOf(tgt) + by + L.length) % L.length] ?? L[0]; };
+  const turn = (by: number): void => { if (!s) return; if (tending()) { const P = alive((hud.at?.s ?? s).P).map((p) => p.i); hud.ally = P[(P.indexOf(hud.ally) + by + P.length) % P.length] ?? P[0]; return; } const L = alive((hud.at?.s ?? s).E).map((e) => e.i); tgt = L[(L.indexOf(tgt) + by + L.length) % L.length] ?? L[0]; };
   input.onCmd = (c: Cmd) => {
     if (page) { page.cmd(c); return; }
     if (!s || !pb) return;
@@ -90,18 +96,18 @@ async function boot(): Promise<void> {
 
   // ---------------------------------------------------------------- the pages
   interface Page { el: HTMLElement; cmd(c: Cmd): void; draw(): void }
-  interface Item { html: string; cls?: string; on?: () => boolean; act: () => void }
-  function open1(build: () => { head: string; groups: Array<{ title?: string; row?: boolean; items: Item[] }>; foot?: string; thin?: boolean }, back: (() => void) | null, first = 0): void {
+  interface Item { html: string; face?: string; cls?: string; on?: () => boolean; act: () => void }
+  function open1(build: () => { head: string; groups: Array<{ title?: string; row?: boolean; cls?: string; /** under its title */ pre?: string; items: Item[] }>; foot?: string; thin?: boolean; wide?: boolean }, back: (() => void) | null, first = 0): void {
     close(true); let at = first; const root = document.createElement('div'); root.className = 't-page';
     const draw = (): void => {
-      const B = build(), box = document.createElement('div'); box.className = `t-box${B.thin ? ' thin' : ''}`; box.innerHTML = B.head; let n = 0;
+      const B = build(), box = document.createElement('div'); box.className = `t-box${B.thin ? ' thin' : ''}${B.wide ? ' wide' : ''}`; box.innerHTML = B.head; let n = 0;
       for (const g of B.groups) {
-        if (g.title) box.insertAdjacentHTML('beforeend', `<h2>${g.title}</h2>`); const w = document.createElement('div'); if (g.row) w.className = 't-opts';
-        for (const it of g.items) { const b = document.createElement('button'), i = n++; b.type = 'button'; b.tabIndex = -1; b.className = `t-opt ${it.cls ?? ''}${it.on?.() ? ' on' : ''}${i === at ? ' sel' : ''}`; b.innerHTML = it.html; b.addEventListener('click', () => { at = i; it.act(); if (page?.el === root) draw(); }); w.append(b); }
+        if (g.title) box.insertAdjacentHTML('beforeend', `<h2>${g.title}</h2>${g.pre ?? ''}`); const w = document.createElement('div'); if (g.row) w.className = `t-opts ${g.cls ?? ''}`;
+        for (const it of g.items) { const b = document.createElement('button'), i = n++; b.type = 'button'; b.tabIndex = -1; b.className = `t-opt ${it.cls ?? ''}${it.on?.() ? ' on' : ''}${i === at ? ' sel' : ''}`; b.innerHTML = it.html; if (it.face) b.querySelector('b')?.prepend(hud.portrait(it.face)); b.addEventListener('click', () => { at = i; it.act(); if (page?.el === root) draw(); }); w.append(b); }
         box.append(w);
       }
       if (B.foot) box.insertAdjacentHTML('beforeend', B.foot);
-      root.replaceChildren(box); all = B.groups.flatMap((g) => g.items); rows = B.groups;
+      root.replaceChildren(box); if (page?.el === root || !root.isConnected) box.querySelector('.t-opt.sel')?.scrollIntoView({ block: 'nearest' }); all = B.groups.flatMap((g) => g.items); rows = B.groups;
     };
     let all: Item[] = [], rows: Array<{ row?: boolean; items: Item[] }> = [];
     draw(); hud.root.append(root); root.append(); if (hud.root.contains(black)) hud.root.append(black); void root.offsetWidth; root.classList.add('on'); input.menu = true;
@@ -136,9 +142,40 @@ async function boot(): Promise<void> {
         { title: 'Le combat', row: true, items: (['duel', 'equipe'] as const).map((id) => ({ html: `<b>${TRIALS[id].name}</b><small>${id === 'duel' ? 'Ren contre Rhosk' : 'Ren, Orla et Ilse contre Vessa, Rhosk et Marek'}</small>`, on: () => opt.trial === id, act: () => { opt.trial = id; } })) },
         { title: 'Ce que tu sais des adversaires', row: true, items: SCOUTS.map((x, i) => ({ html: `<b>${x.name}</b><small>${x.what}</small>`, on: () => opt.scout === i, act: () => { opt.scout = i as Scout; } })) },
         { row: true, items: toggles() },
-        { items: [{ html: `<b>Commencer ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
+        { items: [{ html: `<b>Commencer ${input.cap('confirm')}</b>`, cls: 'go', act: () => prepare(menu) }] },
       ],
     }), null, 7);
+  }
+  /** what each hero brings: four places, their own skills or cares, and an item. A press puts one in or takes it out */
+  function prepare(back: () => void): void {
+    const T = TRIALS[opt.trial]; let at = T.heroes[0], warn = ''; const mine = (): boolean => !!page?.el.querySelector('.t-prep');
+    if (T.heroes.length > 1) void stage.faces(T.heroes).then(() => { if (mine()) page!.draw(); });
+    const card = (id: string, on: boolean): string => { const m = MOVES[id]; return `<b>${icon(iconOf(id))}${m.name}${m.uses ? `<span class="t-n">×${m.uses}</span>` : price(m.cost)}</b><small>${m.what}</small>`; };
+    const tone = (id: string): string => `pick c-${toneOf(id)}`;
+    const swap = (id: string): void => {
+      const g = load[at], has = g.kit.includes(id); warn = '';
+      if (has) load[at] = { ...g, kit: g.kit.filter((m) => m !== id) };
+      else if (SOINS.includes(id) && g.kit.filter((m) => SOINS.includes(m)).length >= SOINS_MAX) warn = `${SOINS_MAX === 2 ? 'Deux' : SOINS_MAX} soins au plus par héros : retires-en un d’abord.`;
+      else if (g.kit.length >= PLACES_KIT) warn = 'Les quatre places sont prises : retire d’abord une compétence.';
+      else load[at] = { ...g, kit: [...g.kit, id] };
+    };
+    const one = (id: string): Item => ({ html: card(id, load[at].kit.includes(id)), cls: tone(id), on: () => load[at].kit.includes(id), act: () => swap(id) });
+    const slot = (id: string | null | undefined, bag = false): string => (id ? `<div class="c-${toneOf(id)}${bag ? ' bag' : ''}">${icon(iconOf(id))}<b>${MOVES[id].name}</b></div>` : `<div class="free${bag ? ' bag' : ''}"><b>${bag ? 'Aucun objet' : 'Place libre'}</b></div>`);
+    open1(() => {
+      const H = HEROES[at], g = load[at], n = g.kit.filter((m) => SOINS.includes(m)).length;
+      return {
+        wide: true,
+        head: `<h1>Préparation</h1>`,
+        groups: [
+          ...(T.heroes.length > 1 ? [{ row: true, cls: 'heroes', items: T.heroes.map((h): Item => ({ html: `<b>${HEROES[h].name}</b>`, cls: 'hero', face: h, on: () => at === h, act: () => { at = h; warn = ''; } })) }] : []),
+          { title: `Les compétences de ${H.name} <small>${g.kit.length} place${g.kit.length > 1 ? 's' : ''} sur ${PLACES_KIT}</small>`, pre: `<div class="t-prep">${Array.from({ length: PLACES_KIT }, (_, i) => slot(g.kit[i])).join('')}${slot(g.item, true)}</div>`, row: true, items: H.own.map(one) },
+          { title: `Les soins <small>ouverts à tous, ${n} sur ${SOINS_MAX} au plus</small>`, row: true, items: SOINS.map(one) },
+          { title: 'L’objet <small>un seul, aucun PA, compté pour le combat</small>', row: true, items: OBJETS.map((id): Item => ({ html: card(id, g.item === id), cls: tone(id), on: () => load[at].item === id, act: () => { warn = ''; load[at] = { ...load[at], item: load[at].item === id ? null : id }; } })) },
+          { row: true, cls: 'last', items: [{ html: `<b>${input.cap('back')} Retour</b>`, act: back }, { html: '<b>Équipement conseillé</b>', act: () => { load[at] = basic()[at]; warn = ''; } }, { html: `<b>Combattre ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
+        ],
+        foot: `<p class="t-warn">${warn}</p>`,
+      };
+    }, back, (T.heroes.length > 1 ? T.heroes.length : 0) + HEROES[at].own.length + SOINS.length + OBJETS.length + 2);
   }
   function pause(): void {
     open1(() => ({ thin: true, head: '<h1>Pause</h1>', groups: [{ items: [{ html: '<b>Reprendre</b>', act: () => close() }, ...toggles(), { html: '<b>Recommencer ce combat</b>', act: () => void play(opt.trial) }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }] }), () => close());
@@ -149,7 +186,7 @@ async function boot(): Promise<void> {
     open1(() => ({
       head: `<h1>${win ? 'Victoire' : 'Défaite'}</h1><p class="c">${TRIALS[opt.trial].name}, adversaires ${SCOUTS[opt.scout].name.toLowerCase()}. Combat n° ${seed}.</p>
 <div class="t-figs"><div><b>${clock(spent)}</b><span>durée</span></div><div><b>${S.count}</b><span>échanges</span></div><div><b>${S.parries}</b><span>parade${S.parries > 1 ? 's' : ''}</span></div><div><b>${S.breaks}</b><span>rupture${S.breaks > 1 ? 's' : ''}</span></div><div><b>${S.longest}</b><span>plus longue suite</span></div></div>`,
-      groups: [{ items: [{ html: '<b>Rejouer</b>', act: () => void play(opt.trial) }, { html: `<b>Essayer ${opt.trial === 'duel' ? 'le 3 contre 3' : 'le duel'}</b>`, act: () => void play(opt.trial === 'duel' ? 'equipe' : 'duel') }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }],
+      groups: [{ items: [{ html: '<b>Rejouer</b>', act: () => void play(opt.trial) }, { html: '<b>Changer l’équipement</b>', act: () => prepare(end) }, { html: `<b>Essayer ${opt.trial === 'duel' ? 'le 3 contre 3' : 'le duel'}</b>`, act: () => { opt.trial = opt.trial === 'duel' ? 'equipe' : 'duel'; prepare(menu); } }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }],
     }), null);
   }
 
@@ -175,7 +212,7 @@ async function boot(): Promise<void> {
   const loop = (t: number): void => { requestAnimationFrame(loop); if (api.held || !stage.cap.shouldRender(t)) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); stage.render(); };
   const api = {
     held: false, step: (secs: number, draw = true) => { for (let k = 0; k < secs - 1e-6; k += 1 / 60) step(1 / 60); if (draw) stage.render(); },
-    state: () => s, ready: () => ready, playback: () => pb, who: () => who, hero: (i: number) => hero(i), sel: () => hud.tiles[sel]?.id ?? null, given: () => hud.given, tgt: () => tgt, aimAt: (i: number) => { tgt = i; }, commit: () => commit(), undo: () => undo(), hover: (i: number) => { sel = i; }, page: () => page?.el.textContent ?? null, stage, hud, play,
+    state: () => s, ready: () => ready, playback: () => pb, who: () => who, hero: (i: number) => hero(i), sel: () => hud.tiles[sel]?.id ?? null, given: () => hud.given, tgt: () => tgt, aimAt: (i: number) => { tgt = i; }, ally: () => hud.ally, load: () => load, tend: (i: number) => { hud.ally = i; }, commit: () => commit(), undo: () => undo(), hover: (i: number) => { sel = i; }, page: () => page?.el.textContent ?? null, stage, hud, play,
   };
   Object.assign(window, { __tac: api });
   requestAnimationFrame(loop);

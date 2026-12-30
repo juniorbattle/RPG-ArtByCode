@@ -3011,6 +3011,26 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : une information qui manque au début du combat est une énigme ; si elle manque jusqu'au bout, c'est une loterie.
 
+## Passe TM16 — La préparation : quatre places, quatre soins au choix, un objet ; les gros coups annoncés deviennent destructeurs (2026-12-30)
+
+**Ses mots** : « excellent sommes nous bons pour les competences de soin ? et ou items de soin/buff etc... », puis, sur la proposition : « Oui tu peux construire mais structure davantage cet aspect car ca reste flou on doit avoir 3-4 competences de soins que le joueur decide ou non d'equiper et donc notre emplacement de item ».
+
+- [OK] **Une page « Préparation » avant chaque combat** : par héros, quatre places de compétences et un emplacement d'objet. On y met les siennes ou des soins ; un appui met ou retire, un refus dit pourquoi, « Équipement conseillé » remet le départ. Le choix reste d'un combat à l'autre tant que la page est ouverte (rien n'est gardé dans le navigateur). Accessible aussi depuis la fin d'un combat.
+- [OK] **Quatre soins**, ouverts à tous, au prix du jeu (3 PA), un usage chacun : Remède (25 % de la vie d'un héros), Sursis (pour soi : 12 %, 40 % sous un tiers de la vie), Veillée d'armes (l'équipe, 6 % à la fin de trois échanges), Second souffle (vide 70 de la jauge d'un héros, 8 % de vie). En plus, Cri de guerre pour Orla (l'équipe frappe un quart plus fort, deux échanges).
+- [OK] **Quatre objets** (une idée nouvelle : le jeu n'a aucun objet utilisable en combat), aucun PA mais une place, comptés pour le combat : Baume ×2 (18 % de vie), Fiole d'élan ×2 (2 PA), Sels ×2 (vide la jauge ou relève d'une rupture), Huile de lame ×1 (+40 % de dégâts, deux échanges).
+- [OK] **Le risque est le moment choisi**, comme il l'a demandé : un soin prend la place d'une garde ou d'un coup, il est impossible en rupture, et rend moins que ce qu'un gros coup annoncé enlève.
+- [OK] **Coups annoncés destructeurs** : Taille du Nord (Rhosk) et Chute de fer (Marek) enlèvent 70 % de la vie de qui les reçoit et remplissent fort sa jauge ; ils mettent K.O. un héros déjà entamé. Annoncés un échange avant ; une garde juste avant les pare. Avant : 39 % (Ren, duel) et 60 % (3 contre 3).
+- [KO] puis corrigé, **sans limite de soins** : quatre soins sur un héros gagnaient 85 à 95 % des duels en 40 échanges, et un 3 contre 3 en durait 140. D'où deux soins au plus par héros (`SOINS_MAX`, une constante, une valeur de départ à lui confirmer). Veillée d'armes ramenée de 8 à 6 %.
+- [OK] **Force des adversaires rehaussée** pour compenser (`TRIALS` : dégâts 6 → 6,6 en duel, 9,2 → 10 à trois) ; leur vie ne bouge pas (×1,5 et ×1,2).
+- [OK] **Mesuré** (graines 201 et suivantes, 30 à 60 combats), équipement conseillé, juger à peu près : inconnus / observés / bien connus, duel 68 / 82 / 100 %, 3 contre 3 52 / 72 / 100 % ; réfléchir, duel 93 / 93 / 100 %. Se soigner dès que possible, se garder ou frapper sans arrêt : 0 %. Un soin ou un objet à la place d'une compétence : 70 à 87 % en duel (78 % sans rien) ; à trois 72 à 98 %, les équipes chargées de soins gagnant un peu plus et plus lentement (40 échanges contre 30).
+- [OK] **À l'écran** : dessins et sons du jeu pour chaque soin (`src/arena/fx/supports.ts`, lu tel quel), les PV rendus en vert, le héros visé sur sa carte (Tab, RT ou un clic), ce que le soin donnera dans la suite d'actions. Contre des inconnus, après un « ? », la suite ne dit pas combien un soin rendra : ce serait révéler le coup.
+- [OK] **Essayé** : cinq combats entiers dans Chrome, 0 erreur, les mêmes choix rejoués donnent le même combat : duel au clavier contre un inconnu (23 échanges, perdu) et contre un observé (11), à la manette simulée en 1366 × 768 contre un bien connu (9) ; 3 contre 3 au clavier (25 échanges, 12 soins donnés à un autre héros), à la manette simulée en 680 × 825 et mouvement réduit contre des inconnus (21, 6 soins). La préparation y est jouée à chaque fois : un refus, un soin mis à la place d’une compétence, un autre objet, le retour au conseillé.
+- [OK] **Contrôles** : 35 tests pour la maquette, aucune fuite d'information (556 états), la page mise à jour jouée depuis ses seuls fichiers.
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json`.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille.
+
+**Pensée** : un soin sans limite ne rend pas le combat plus facile, il le rend plus long ; c'est la place prise, pas les PV rendus, qui fait la décision.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3019,7 +3039,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM15) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; après son essai, les soins et les coups destructeurs) ;
+- **Le système de combat** (Passes TM1 à TM16) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; à lui confirmer : deux soins au plus par héros) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

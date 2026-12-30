@@ -1,11 +1,11 @@
 /** Simulated players (journal Passes TM9 and TM10): the simple ways that must lose, the one who answers what it sees, those who weigh the exchange at hand, the one who thinks further. They see what a player sees: a doubtful blow is one of its two to them too, and one of opponents nobody has watched is any blow. */
 import { MOVES, type FoeDef } from './data';
-import { RULES, actions, alive, comes, foresee, fork, gaugeOf, give, hidden, look, maybe, play, type Action, type Ev, type Look, type Place, type State } from './rules';
+import { RULES, actions, alive, comes, foresee, fork, gaugeOf, give, hidden, isBlow, look, maybe, play, type Action, type Ev, type Look, type Place, type State } from './rules';
 
 export type Bot = (s: State) => Action[];
 const weakest = (s: State): number => [...alive(s.E)].sort((a, b) => a.hp - b.hp)[0]?.i ?? 0;
 /** the actions aimed at one opponent only */
-const aimed = (L: Action[], w: number): Action[] => L.filter((a) => a.k !== 'coup' || a.tgt === w || MOVES[a.move].all);
+const aimed = (L: Action[], w: number): Action[] => L.filter((a) => a.k !== 'coup' || a.tgt === w || MOVES[a.move].all || !isBlow(MOVES[a.move]));
 /** what a blow takes, as far as one can tell: halfway between the two it may be */
 const about = (s: State, e: Ev & { type: 'blow' }): number => (e.hid ? s.P[e.tgt].max * GUESS[e.hid] : e.top === undefined ? e.dmg : (e.dmg + e.top) / 2);
 /** the share of its health a hero may lose to a blow it knows nothing of, by what it does about it */
@@ -24,6 +24,7 @@ export function worth(s: State, L: Look): number {
       if (e.type === 'blow') { const g = (e.side === 'P' ? s.E : s.P)[e.tgt], d = Math.min(about(s, e), g.hp) / g.max; u += e.side === 'P' ? (d / s.E.length) * 1.6 + e.gain * 0.02 : (-d / s.P.length) * 1.3; if (e.res === 'parade') u += 0.06; }
       else if (e.type === 'state') { if (e.what === 'break') u += e.side === 'E' ? 0.12 : -0.2; else if (e.what === 'open' && e.side === 'E') u += 0.03; else if (e.what === 'cut') u += 0.04; }
       else if (e.type === 'gain') u += e.n * 0.02;
+      else if (e.type === 'care') { const g = L.s.P[e.i]; u += (e.hp / g.max / s.P.length) * 1.3 * (g.hp - e.hp < g.max * 0.45 ? 1.25 : 0.7) + e.pa * 0.02 + (e.gauge / s.P.length) * 0.0015 + (e.raised ? 0.15 : 0) + ((MOVES[e.move].care!.boost ?? 0) * 0.3 + (MOVES[e.move].care!.regen ?? 0) * 2.2) / s.P.length; }
       else if (e.type === 'ko') u += e.side === 'E' ? 0.2 : -0.35;
     }
     if (c.side === 'P' && c.a) u -= (c.a.k === 'coup' ? MOVES[c.a.move].cost : c.a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost) * 0.012;
@@ -42,13 +43,15 @@ export function beam(s: State, wide: number, value: (L: Look, given: Action[]) =
   }
   return done.sort((a, b) => b.u - a.u).slice(0, wide);
 }
-const taken = (L: Look): number => L.run.cells.reduce((u, c) => u + (c.ev as Ev[]).reduce((v, e) => v - (e.type === 'blow' ? (e.side === 'E' ? about(L.s, e) : -0.2 * e.dmg) : 0), 0), 0);
+const taken = (L: Look): number => L.run.cells.reduce((u, c) => u + (c.ev as Ev[]).reduce((v, e) => v - (e.type === 'blow' ? (e.side === 'E' ? about(L.s, e) : -0.2 * e.dmg) : e.type === 'care' ? -0.8 * e.hp : 0), 0), 0);
 export const BOTS: Record<string, Bot> = {
   hasard: (s) => { let n = 0; return each(s, (_, A) => A[(dice(s, ++n) >>> 5) % A.length]); },
   martele: (s) => each(s, (_, A) => named(aimed(A, weakest(s)), 'attaque') ?? A[0]),
   // guards whenever it can, attacks else
   garde: (s) => each(s, (L, A) => A.find((a) => a.k === 'garde' && a.by === comes(L)?.tgt) ?? named(A, 'garde') ?? named(aimed(A, weakest(s)), 'attaque') ?? A[0]),
   competences: (s) => each(s, (_, A) => { const M = aimed(A, weakest(s)), v = (a: Action): number => (a.k === 'coup' ? MOVES[a.move].cost + 0.1 : 0); return (M.length ? M : A).reduce((b, a) => (v(a) > v(b) ? a : b)); }),
+  // cares as soon as it can, guards else, attacks when nothing else is left
+  soigne: (s) => each(s, (L, A) => A.find((a) => a.k === 'coup' && !!MOVES[a.move].care) ?? A.find((a) => a.k === 'garde' && a.by === comes(L)?.tgt) ?? named(A, 'garde') ?? named(aimed(A, weakest(s)), 'attaque') ?? A[0]),
   // answers each blow by the guard or the dodge that fits, strikes with what is left, never looks further
   repond: (s) => beam(s, 3, taken, weakest(s))[0].given,
   // weighs the exchange with an uncertain judgement: nearer to a person

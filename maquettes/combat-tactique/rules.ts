@@ -3,7 +3,7 @@
  *  blows, most often: what the page foresees is only what is certain, the rest is seen when the blow leaves. What happens makes the exchange longer or shorter: a parry, a break, a K.O. give a
  *  place at once, a great blow taken costs the next one; a place earned that nobody could foresee stops the exchange for its choice (`State.cur`). Pure and deterministic: a state, a seed, no
  *  DOM, no clock, no Math.random; for any number of fighters on each side. */
-import { FOES, HEROES, MOVES, TRIALS, type FighterDef, type FoeDef, type HeroDef, type MoveDef, type Scout, type Step, type Trial } from './data';
+import { FOES, HEROES, MOVES, TRIALS, fits, type FighterDef, type FoeDef, type HeroDef, type Load, type MoveDef, type Scout, type Step, type Trial } from './data';
 
 export const RULES = {
   paMax: 4, paStart: 2,
@@ -25,6 +25,8 @@ export const RULES = {
   gauge: 100, decay: 1.2,
   /** the points a hero starts an exchange with at least; what one who did nothing in it earns */
   floor: 1, rest: 1,
+  /** a last chance: under this share of its health; how many exchanges a slow care, a boost last */
+  low: 1 / 3, regenFor: 3, boostFor: 2,
   /** an opponent answers what it has just seen: a blow that goes through after a guard, a quick one after a dodge, a great one when nobody covered: so many times likelier */
   learn: 2.2, bold: 1.5,
   /** opponents nobody has watched are read in the fight itself: after so many exchanges they are as those one has watched */
@@ -46,6 +48,8 @@ export interface Fighter {
   open: number; broken: number; ward: number;
   /** an opponent's place in its habit */
   habit: number;
+  /** a hero's item: how many times it still serves; exchanges a slow care, a boost still last, what they give */
+  uses: number; regen: { readonly x: number; readonly n: number } | null; boost: { readonly x: number; readonly n: number } | null;
 }
 /** `doute`: foreseen only, the two blows it may be do not end the same */
 export type HitResult = 'touche' | 'garde' | 'parade' | 'esquive' | 'doute';
@@ -55,6 +59,8 @@ export type Ev = { t: number } & (
   | { type: 'beat'; n: number; side: Side }
   | { type: 'prepare'; side: Side; i: number; move: string; land: number; tgt: number; doubt?: boolean }
   | { type: 'hold'; side: Side; i: number; k: Hold['k'] }
+  /** a care or an item has done this to a hero; `tick`: a slow care at the end of an exchange; `first`: the first hero it reaches, the one it is drawn on */
+  | { type: 'care'; side: Side; i: number; by: number; move: string; hp: number; gauge: number; pa: number; raised: boolean; first: boolean; tick: boolean }
   /** a hero on guard steps before the one aimed at */
   | { type: 'cover'; i: number; who: number }
   /** a guard that stopped a blow gives a point */
@@ -77,6 +83,8 @@ export interface Plan { stance: Step['stance'] | null; charge: string | null }
 export interface State {
   t: number; r: number;
   readonly trial: Trial; /** what is known now: it grows once, in a fight against opponents nobody has watched */ scout: Scout; readonly seed: number;
+  /** what each hero has brought */
+  readonly load: Load | null;
   P: Fighter[]; E: Fighter[];
   round: number; seq: Place[]; plans: Plan[];
   /** a great blow charged, by opponent; opponents held still for the next exchange; an action lost carried over to the next exchange */
@@ -112,24 +120,24 @@ export interface Run {
 export interface Look { s: State; run: Run; done: boolean; blind: boolean }
 
 const rnd = (s: State): number => { s.r = (Math.imul(s.r, 1664525) + 1013904223) >>> 0; let x = s.r; x ^= x >>> 15; x = Math.imul(x, 2246822519); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
-const make = (def: FighterDef, side: Side, i: number, hp: number): Fighter => ({ def, side, i, max: hp, hp, pa: side === 'P' ? RULES.paStart : 0, gauge: 0, gaugeAt: 0, act: null, hold: null, open: 0, broken: 0, ward: 0, habit: 0 });
+const make = (def: FighterDef, side: Side, i: number, hp: number): Fighter => ({ def, side, i, max: hp, hp, pa: side === 'P' ? RULES.paStart : 0, gauge: 0, gaugeAt: 0, act: null, hold: null, open: 0, broken: 0, ward: 0, habit: 0, uses: MOVES[(def as HeroDef).item ?? '']?.uses ?? 0, regen: null, boost: null });
 const copy = (r: Run): Run => ({ ...r, q: [...r.q], cells: r.cells.map((c) => ({ ...c, ev: [...c.ev] })), used: [...r.used], may: [...r.may], want: r.want && [...r.want] });
 /** a copy to try a future on: nothing done to it touches the fight (acts, holds, places and plans are never written in place) */
 export const fork = (s: State, r = s.r): State => ({ ...s, r, log: null, trace: null, tally: {}, P: s.P.map((f) => ({ ...f })), E: s.E.map((f) => ({ ...f })), seq: [...s.seq], plans: [...s.plans], charged: [...s.charged], still: [...s.still], cur: s.cur && copy(s.cur) });
 /** a hero who can act */
 export const able = (f: Fighter): boolean => f.hp > 0 && f.broken <= 0;
 export const alive = (l: Fighter[]): Fighter[] => l.filter((f) => f.hp > 0);
-export const isBlow = (m: MoveDef): boolean => !m.ward;
+export const isBlow = (m: MoveDef): boolean => !m.ward && !m.care;
 export const heavy = (id: string): boolean => MOVES[id].weight === 'lourd';
-export const kitOf = (f: Fighter): string[] => ['attaque', ...(f.def as HeroDef).kit];
+export const kitOf = (f: Fighter): string[] => ['attaque', ...(f.def as HeroDef).kit, ...((f.def as HeroDef).item ? [(f.def as HeroDef).item!] : [])];
 export const gaugeOf = (s: State, f: Fighter, t = s.t): number => Math.max(0, f.gauge - (t - f.gaugeAt) * RULES.decay);
 const snap = (s: State): void => { s.trace?.push({ t: s.t, type: 'snap', s: fork(s) }); };
 
-export function start(trial: Trial | Trial['id'], seed: number, scout: Scout = 1): State {
-  const T = typeof trial === 'string' ? TRIALS[trial] : trial;
+export function start(trial: Trial | Trial['id'], seed: number, scout: Scout = 1, load: Load | null = null): State {
+  const T = typeof trial === 'string' ? TRIALS[trial] : trial, hero = (h: string): HeroDef => { const g = load?.[h]; if (g && !fits(h, g)) throw new Error(`rules: ${h} cannot bring this`); return g ? { ...HEROES[h], kit: g.kit, item: g.item } : HEROES[h]; };
   const s: State = {
-    t: 0, r: (Math.imul(seed, 2654435761) >>> 0) || 1, trial: T, scout, seed,
-    P: T.heroes.map((h, i) => make(HEROES[h], 'P', i, HEROES[h].hp)), E: T.foes.map((f, i) => make(FOES[f], 'E', i, Math.round((FOES[f].hp * T.hp) / 10) * 10)),
+    t: 0, r: (Math.imul(seed, 2654435761) >>> 0) || 1, trial: T, scout, seed, load,
+    P: T.heroes.map((h, i) => make(hero(h), 'P', i, HEROES[h].hp)), E: T.foes.map((f, i) => make(FOES[f], 'E', i, Math.round((FOES[f].hp * T.hp) / 10) * 10)),
     round: 0, seq: [], plans: [], charged: T.foes.map(() => null), still: [], dazed: false, cur: null, mood: { garde: true, esquive: true }, over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0, longest: 0,
   };
   plan(s); return s;
@@ -185,9 +193,10 @@ export function weigh(s: State, f: Fighter, m: MoveDef, g: Fighter, link = 0): {
   if (m.bash && f.ward > 0) x *= m.bash;
   if (h?.k === 'garde' && !m.pierce) { res = 'garde'; y = g.side === 'P' ? RULES.guardGauge : RULES.foeGauge; }
   const warded = g.ward > 0 && (g.side === 'P' || !m.pierce); if (warded) x *= 1 - (g.side === 'P' ? RULES.shield : RULES.ward);
-  x *= 1 + RULES.link * Math.min(RULES.linkMax, link);
+  x *= (1 + RULES.link * Math.min(RULES.linkMax, link)) * (1 + (f.boost?.x ?? 0));
   const crit = (down || g.open > 0) && res === 'touche'; if (crit) x *= RULES.crit;
   const cut = res !== 'garde' ? 1 : g.side === 'P' ? 1 - g.def.cut : m.breaker ? RULES.foeBreaker : RULES.foeGuard;
+  if (m.crush) return { res, dmg: Math.round(g.max * m.crush * (warded ? 1 - RULES.shield : 1)), gauge: down ? 0 : m.gauge * f.def.brk * (warded ? 1 - RULES.shield : 1), crit, warded };
   return { res, dmg: Math.round(m.dmg * f.def.atk * (f.side === 'E' ? s.trial.dmg : 1) * x * cut * (crit ? m.exploit ?? 1 : 1)), gauge: down ? 0 : m.gauge * f.def.brk * x * y * (f.side === 'P' ? s.trial.brk : 1), crit, warded };
 }
 
@@ -276,13 +285,27 @@ function act(L: Look, a: Action): Look {
     const m = MOVES[a.move]; if (m.rank !== 'base') run.used.push(`${p.i}${a.move}`);
     ready(L, p, a.move, wait, a.tgt); p.act = null; p.pa -= m.cost;
     // a hero's ward covers the whole line
-    if (m.ward) for (const x of alive(s.P)) { x.ward = RULES.shieldFor; say(L, { type: 'state', side: 'P', i: x.i, what: 'ward', move: x === p ? a.move : undefined }); } else hit(L, p, a.move, a.tgt);
+    if (m.ward) for (const x of alive(s.P)) { x.ward = RULES.shieldFor; say(L, { type: 'state', side: 'P', i: x.i, what: 'ward', move: x === p ? a.move : undefined }); } else if (m.care) { if (m.uses) p.uses--; tend(L, p, m, a.tgt); } else hit(L, p, a.move, a.tgt);
   }
   snap(s);
   // what it has just brought down gives a place at once
   if (s.E.some((e, i) => was.hp[i] && e.hp <= 0)) earn(L, 'ko'); else if (s.E.some((e, i) => !was.broken[i] && e.broken > 0)) earn(L, 'rupture');
   snap(s); return flow(L);
 }
+/** the heroes a care reaches */
+const reached = (s: State, p: Fighter, m: MoveDef, tgt: number): Fighter[] => (m.care!.who === 'equipe' ? alive(s.P) : m.care!.who === 'soi' ? [p] : s.P[tgt]?.hp > 0 ? [s.P[tgt]] : []);
+/** a care, a boost or an item */
+function tend(L: Look, p: Fighter, m: MoveDef, tgt: number): void {
+  const { s } = L, c = m.care!; let first = true;
+  for (const g of reached(s, p, m, tgt)) {
+    const hp = Math.min(g.max - g.hp, Math.round(g.max * (c.low && g.hp < g.max * RULES.low ? c.low : c.hp ?? 0))), was = gaugeOf(s, g), left = Math.max(0, was - (c.gauge ?? 0)), pa = Math.min(RULES.paMax - g.pa, c.pa ?? 0), raised = !!c.raise && g.broken > 0;
+    g.hp += hp; if (c.gauge) { g.gauge = left; g.gaugeAt = s.t; } g.pa += pa; if (raised) g.broken = 0;
+    if (c.regen) g.regen = { x: c.regen, n: RULES.regenFor }; if (c.boost && (g.boost?.x ?? 0) <= c.boost) g.boost = { x: c.boost, n: RULES.boostFor };
+    say(L, { type: 'care', side: 'P', i: g.i, by: p.i, move: m.id, hp, gauge: Math.round(was - left), pa, raised, first, tick: false }); first = false;
+  }
+}
+/** it would change nothing for them now */
+const idle = (s: State, g: Fighter, m: MoveDef): boolean => { const c = m.care!; return !((c.hp && g.hp < g.max) || (c.regen && !g.regen) || (c.gauge && gaugeOf(s, g) >= 1) || (c.raise && g.broken > 0) || (c.pa && g.pa < RULES.paMax) || (c.boost && (g.boost?.x ?? 0) < c.boost)); };
 function hit(L: Look, f: Fighter, move: string, tgt: number): void {
   const { s, run } = L, m = MOVES[move], T = m.all ? alive(s.E) : [s.E[tgt]?.hp > 0 ? s.E[tgt] : alive(s.E)[0]].filter(Boolean), link = run.link;
   let ok = false; for (const g of T) ok = strike(L, f, move, g, link) === 'touche' || ok;
@@ -316,14 +339,17 @@ function answer(L: Look, c: Place & { side: 'E' }): void {
   snap(s);
 }
 
-export type Refusal = 'arret' | 'pa' | 'rien' | 'vise' | 'ko' | 'cible' | 'rupture' | 'deja';
+export type Refusal = 'arret' | 'pa' | 'rien' | 'vise' | 'ko' | 'cible' | 'rupture' | 'deja' | 'vide' | 'inutile';
 /** why this action cannot fill the place at hand */
 export function refusal(L: Look, a: Action): Refusal | null {
   const { s, run } = L; if (L.done || s.over) return 'arret';
   const p = s.P[a.by]; if (!p) return 'arret'; if (p.hp <= 0) return 'ko'; if (p.broken > 0) return 'rupture';
   if (a.k === 'coup') {
     const m = MOVES[a.move]; if (!kitOf(p).includes(a.move)) return 'arret'; if (run.used.includes(`${p.i}${a.move}`)) return 'deja';
+    if (m.uses && p.uses <= 0) return 'vide';
     if (isBlow(m) && !m.all && !(s.E[a.tgt]?.hp > 0)) return 'cible';
+    // a care that would change nothing now; after a blow nobody has announced, nothing is sure
+    if (m.care) { const T = reached(s, p, m, a.tgt); if (!T.length) return 'cible'; if (T.every((g) => idle(s, g, m)) && !(hidden(s) && run.cells.some((c) => c.side === 'E'))) return 'inutile'; }
     return m.cost > p.pa ? 'pa' : null;
   }
   // a guard is for the blow that comes right after, whoever it aims at; a dodge for one's own
@@ -336,7 +362,7 @@ export const comes = (L: Look): (Place & { side: 'E' }) | null => nextBlow(L, 1)
 export function actions(L: Look): Action[] {
   const s = L.s, out: Action[] = [], foes = alive(s.E).map((e) => e.i), add = (a: Action): void => { if (!refusal(L, a)) out.push(a); };
   for (const p of s.P) if (able(p)) {
-    for (const move of kitOf(p)) { const m = MOVES[move]; for (const tgt of !isBlow(m) || m.all ? foes.slice(0, 1) : foes) add({ k: 'coup', by: p.i, move, tgt }); }
+    for (const move of kitOf(p)) { const m = MOVES[move]; for (const tgt of m.care ? (m.care.who === 'allie' ? alive(s.P).map((x) => x.i) : [p.i]) : !isBlow(m) || m.all ? foes.slice(0, 1) : foes) add({ k: 'coup', by: p.i, move, tgt }); }
     add({ k: 'garde', by: p.i }); add({ k: 'esquive', by: p.i });
   }
   return out;
@@ -357,8 +383,8 @@ export function play(s: State, given: readonly Action[]): Look {
     if (c.bonus) w = L.run.want![0]?.bonus === c.bonus ? L.run.want!.shift() : undefined;
     else { while (L.run.want!.length && L.run.want![0].n !== c.n) L.run.want!.shift(); w = L.run.want!.shift(); }
     if (!w) { L.run.want = null; s.cur = L.run; snap(s); return L; }
-    // a guard or a dodge for a blow that never comes is given all the same, for nothing
-    const no = refusal(L, w.a); if (no && no !== 'rien') { L.run.want!.unshift(w); L.run.lost = 1; L = flow(L); } else L = act(L, w.a);
+    // a guard or a dodge for a blow that never comes, a care nobody needs any more: given all the same, for nothing
+    const no = refusal(L, w.a); if (no && no !== 'rien' && no !== 'inutile') { L.run.want!.unshift(w); L.run.lost = 1; L = flow(L); } else L = act(L, w.a);
   }
   s.longest = Math.max(s.longest, L.run.hits); finish(s, L); return L;
 }
@@ -367,7 +393,9 @@ function finish(s: State, L: Look): void {
   const done = L.run.cells.flatMap((c) => (c.side === 'P' && c.a ? [c.a] : []));
   s.t += RULES.breath; s.round++; s.dazed = L.run.lost > 0; if (done.length) s.mood = { garde: done.some((a) => a.k === 'garde'), esquive: done.some((a) => a.k === 'esquive') };
   if (!alive(s.E).length || !alive(s.P).length) { s.over = alive(s.P).length ? 1 : -1; tell({ type: 'end', win: s.over > 0 }); snap(s); return; }
-  for (const f of [...s.P, ...s.E]) { if (f.side === 'P') { f.hold = null; if (f.hp > 0) f.pa = Math.max(RULES.floor, Math.min(RULES.paMax, f.pa + (s.P.length > 1 && !done.some((a) => a.by === f.i) ? RULES.rest : 0))); } f.act = null; if (f.broken > 0) f.broken--; if (f.ward > 0) f.ward--; }
+  for (const f of [...s.P, ...s.E]) { if (f.side === 'P') { f.hold = null;
+    if (f.hp > 0 && f.regen) { const hp = Math.min(f.max - f.hp, Math.round(f.max * f.regen.x)); f.hp += hp; f.regen = f.regen.n > 1 ? { ...f.regen, n: f.regen.n - 1 } : null; if (hp) tell({ type: 'care', side: 'P', i: f.i, by: f.i, move: 'm_prayer', hp, gauge: 0, pa: 0, raised: false, first: false, tick: true }); }
+    if (f.boost) f.boost = f.boost.n > 1 ? { ...f.boost, n: f.boost.n - 1 } : null; if (f.hp > 0) f.pa = Math.max(RULES.floor, Math.min(RULES.paMax, f.pa + (s.P.length > 1 && !done.some((a) => a.by === f.i) ? RULES.rest : 0))); } f.act = null; if (f.broken > 0) f.broken--; if (f.ward > 0) f.ward--; }
   if (hidden(s) && s.count >= RULES.read) { s.scout = 1; tell({ type: 'read' }); }
   plan(s); s.still = []; snap(s);
   // all broken: the opponents play this one alone

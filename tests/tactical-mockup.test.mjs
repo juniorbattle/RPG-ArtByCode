@@ -24,7 +24,7 @@ test('every skill is the game’s, by its name and its price', async () => {
   const { AUTO_PRICE } = await load('/src/combat/autoData.ts'), fr = await load('/src/narrative/text/fr-texts.ts');
   const table = Object.values(fr).find((v) => v && typeof v === 'object' && 'skill.c_topple' in v);
   for (const m of Object.values(MOVES)) {
-    if (m.rank === 'base' ) continue;
+    if (m.rank === 'base' || m.rank === 'objet') continue;
     assert.equal(m.cost, AUTO_PRICE[m.id], `${m.id}: price`);
     assert.equal(table[`skill.${m.id}`] ?? table[Object.keys(table).find((k) => k.startsWith('=') && table[k] === m.name)], m.name, `${m.id}: name`);
   }
@@ -232,6 +232,55 @@ test('well known: no doubt is left, the page foresees the whole exchange and not
     const s = start(trial, seed, 2), w = start(trial, seed, 1); assert.deepEqual(s.seq.map((c) => [c.side, c.move, c.tgt]), w.seq.map((c) => [c.side, c.move, c.tgt]));
     while (!s.over && s.count < 120) { assert.ok(s.seq.every((c) => !c.maybe)); const g = B.BOTS.repond(s), F = foresee(s, g).run.cells; assert.deepEqual(play(s, g).run.cells, F); assert.equal(s.cur, null); }
   }
+});
+
+test('the preparation: four places a hero, their own skills or cares, two cares at most, one item; what is brought is what the fight offers', () => {
+  const kits = (kit, item = null) => ({ ren: { kit, item } }), can = (kit, item, who = 'ren') => D.fits(who, { kit, item: item ?? null });
+  assert.equal(D.PLACES_KIT, 4); assert.equal(D.SOINS_MAX, 2); assert.equal(D.SOINS.length, 4); assert.equal(D.OBJETS.length, 4); assert.ok(D.SOINS.every((m) => MOVES[m].care)); assert.ok(D.OBJETS.every((m) => MOVES[m].care && MOVES[m].uses > 0 && MOVES[m].cost === 0));
+  for (const [id, g] of Object.entries(D.basic())) assert.ok(D.fits(id, g), id); assert.notEqual(D.basic().ren, D.basic().ren);
+  assert.ok(can(['k_sunder', 'q_remedy', 'c_brink'], 'sels')); assert.ok(can([])); assert.ok(!can(['q_remedy', 'c_brink', 'm_prayer']), 'three cares'); assert.ok(!can(['k_sunder', 'k_feint', 't3', 't4', 'q_remedy']), 'five skills'); assert.ok(!can(['t3', 't3'])); assert.ok(!can(['m_aegis']), 'another hero’s'); assert.ok(!can([], 'q_remedy')); assert.ok(can(['m_aegis'], null, 'ilse'));
+  const s = start('duel', 3, 1, kits(['t4', 'q_remedy'], 'fiole')); assert.deepEqual(X.kitOf(front(s)), ['attaque', 't4', 'q_remedy', 'fiole']); assert.throws(() => start('duel', 3, 1, kits(['m_aegis'])));
+  const back = start('duel', 3, 1, D.basic()), none = start('duel', 3, 1); for (let i = 0; i < 6 && !back.over; i++) { play(back, B.BOTS.repond(back)); play(none, B.BOTS.repond(none)); } assert.deepEqual(back.P, none.P);
+});
+
+test('each care and each item does what its card says, for whom it says, at the moment of its place; the blow that follows still lands', () => {
+  const ALL = { ren: { kit: ['k_sunder', 't3', 'q_remedy', 'c_brink'], item: 'baume' }, orla: { kit: ['k_cry', 'm_prayer', 'n_wind'], item: 'sels' }, ilse: { kit: ['m_aegis', 'q_remedy'], item: 'huile' } };
+  const team = (seq, load = ALL) => { const s = fight(seq, 'equipe'), z = start('equipe', 1, 1, load); s.P.forEach((p, i) => { p.def = z.P[i].def; p.uses = z.P[i].uses; p.pa = 4; p.hp = Math.round(p.max / 2); }); return s; };
+  const one = (seq, a, more = []) => { const s = team(seq); const was = s.P.map((p) => p.hp), L = play(s, [a, ...more]); return { s, L, up: s.P.map((p, i) => p.hp - was[i]), C: evs(L, 'care') }; };
+  let r = one('P', hit('q_remedy', 1)); assert.deepEqual(r.up, [0, Math.round(r.s.P[1].max * 0.25), 0]); assert.equal(r.s.P[0].pa, 1); assert.ok(RULES.low > 0.3 && RULES.low < 0.4);
+  r = one('P', hit('c_brink')); assert.deepEqual(r.up, [Math.round(r.s.P[0].max * 0.12), 0, 0]); { const s = team('P'); s.P[0].hp = 100; play(s, [hit('c_brink')]); assert.equal(s.P[0].hp, 100 + Math.round(s.P[0].max * 0.4)); }
+  { const s = team('P'), was = s.P.map((p) => p.hp); play(s, [hit('m_prayer', 1, 1)]); const step = s.P.map((p, i) => p.hp - was[i]); step.forEach((x, i) => assert.equal(x, Math.round(s.P[i].max * MOVES.m_prayer.care.regen))); assert.deepEqual(s.P.map((p) => p.regen?.n), [2, 2, 2]); }
+  { const s = team('P'); s.P[2].gauge = 90; s.P[2].gaugeAt = s.t; const L = play(s, [hit('n_wind', 2, 1)]); assert.ok(X.gaugeOf(s, s.P[2]) <= 20); assert.equal(evs(L, 'care')[0].by, 1); }
+  { const s = team('P P'); s.P[2].broken = 2; s.P[2].gauge = 0; const L = play(s, [hit('sels', 2, 1), hit('attaque', 0, 2)]); assert.equal(s.P[2].broken, 0, 'on their feet again'); assert.equal(blows(L, 'P').length, 1, 'and able to act at once'); assert.equal(s.P[1].uses, 1); }
+  { const s = team('P'); s.P[1].pa = 1; s.P[0].def = { ...s.P[0].def, item: 'fiole' }; play(s, [hit('fiole', 1)]); assert.equal(s.P[1].pa, 4, 'two points, then the rest of who did not act'); assert.equal(s.P[0].pa, 4, 'an item costs no point'); }
+  const dmg = (first) => { const s = team('P P'); return blows(play(s, [first, hit('attaque', 0, 0)]), 'P')[0].dmg; }, plain = dmg(hit('m_aegis', 0, 2)); assert.ok(Math.abs(dmg(hit('k_cry', 1, 1)) / plain - 1.25) < 0.05); assert.ok(Math.abs(dmg(hit('huile', 0, 2)) / plain - 1.4) < 0.05); assert.ok(Math.abs(dmg(hit('huile', 1, 2)) / plain - 1) < 0.02, 'only for whom it is given');
+  // the place of a care is no guard: the great blow that follows lands in full, and takes more than it gave
+  r = one('P m_cleave', hit('q_remedy', 0)); assert.ok(r.up[0] < 0, String(r.up)); assert.equal(blows(r.L, 'E')[0].res, 'touche');
+});
+
+test('an item is counted, a care that would change nothing is refused and says why; nothing brings back a hero out of the fight', () => {
+  const s = fight('P P P'), p = front(s); assert.equal(p.def.item, 'baume'); assert.equal(refusal(look(s), hit('baume')), 'inutile'); p.hp = 300; assert.equal(refusal(look(s), hit('baume')), null);
+  play(s, [hit('baume'), hit(), hit()]); assert.equal(p.uses, 1); s.cur = null; s.seq = [{ side: 'P', n: 0 }]; p.hp = 200; play(s, [hit('baume')]); assert.equal(p.uses, 0); p.hp = 200; assert.equal(refusal(look(s), hit('baume')), 'vide');
+  const t = fight('P', 'equipe'); t.P[2].pa = 4; t.P[1].hp = 0; assert.equal(refusal(look(t), hit('q_remedy', 1, 2)), 'cible'); t.P[1].hp = 100; assert.equal(refusal(look(t), hit('q_remedy', 1, 2)), null); t.P[2].broken = 1; assert.equal(refusal(look(t), hit('q_remedy', 1, 2)), 'rupture', 'never in a break');
+  // whoever is not watched: after a blow, nothing is sure, and nothing is said
+  const d = fight('P attaque P', 'duel', 0); assert.equal(refusal(look(d), hit('baume')), 'inutile'); assert.equal(refusal(give(look(d), hit()), hit('baume')), null);
+});
+
+test('the great blow announced an exchange before takes 70 % of the health of whoever it reaches, a guard parries it, nothing given back is worth as much', () => {
+  for (const [m, by] of [['m_cleave', 1], ['m_ironfall', 2]]) for (const i of [0, 1, 2]) {
+    const s = fight(`P ${m}@${by}>${i}`, 'equipe'), max = s.P[i].max, L = play(s, [hit()]); assert.equal(blows(L, 'E')[0].dmg, Math.round(max * 0.7)); assert.equal(s.P[i].hp, max - Math.round(max * 0.7));
+    const z = fight(`P ${m}@${by}>${i}`, 'equipe'), R = play(z, [{ k: 'garde', by: 0 }, hit()]); assert.equal(blows(R, 'E')[0].res, 'parade'); assert.equal(z.P[i].hp, max);
+    const k = fight(`P ${m}@${by}>${i}`, 'equipe'); k.P[i].hp = Math.round(max * 0.6); play(k, [hit('attaque', 0, (i + 1) % 3)]); assert.equal(k.P[i].hp, 0, 'and knocks out whoever is already hurt');
+  }
+  for (const c of Object.values(MOVES).filter((m) => m.care?.hp)) assert.ok(Math.max(c.care.hp, c.care.low ?? 0) < 0.7, c.id);
+  for (const id of ['rhosk', 'marek']) for (const st of FOES[id].habit) if (st.charge) assert.ok(MOVES[st.charge].crush, id);
+});
+
+test('caring without end never wins, whatever is brought; bringing cares wins about as often as striking', () => {
+  const kits = { ren: { kit: ['t3', 't4', 'q_remedy', 'c_brink'], item: 'baume' }, orla: { kit: ['c_topple', 'b_daze', 'm_prayer', 'q_remedy'], item: 'baume' }, ilse: { kit: ['m_aegis', 'm_smite', 'q_remedy', 'm_prayer'], item: 'baume' } };
+  const win = (trial, bot, load, n) => { let w = 0; for (let i = 0; i < n; i++) w += B.playOut(start(trial, 401 + i, 1, load), B.BOTS[bot]).win ? 1 : 0; return w / n; };
+  for (const load of [null, kits]) for (const trial of ['duel', 'equipe']) assert.ok(win(trial, 'soigne', load, 12) <= 0.09, trial);
+  const a = win('duel', 'flou', { ren: { kit: ['k_sunder', 'k_feint', 't3', 't4'], item: null } }, 40), b = win('duel', 'flou', { ren: kits.ren }, 40); assert.ok(Math.abs(a - b) < 0.3, `${a} ${b}`);
 });
 
 test('knowing the opponents is worth it: the same player wins more often watched than unknown, and more again well known', () => {

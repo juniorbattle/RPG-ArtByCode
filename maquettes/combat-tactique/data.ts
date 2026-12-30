@@ -5,7 +5,10 @@
 
 /** how a blow weighs: a quick one is stopped by a guard, a heavy one is parried by it, and costs an action to whoever takes it */
 export type Weight = 'vif' | 'lourd';
-export type Rank = 'base' | 'technique' | 'super' | 'ultime';
+export type Rank = 'base' | 'technique' | 'super' | 'ultime' | 'objet';
+/** what a care or an item does, to oneself, to one of the heroes, or to all of them: health given back (a share of the whole, `low` under a third of it), a little at the end of each of
+ *  the next exchanges, the gauge emptied by so much, a broken hero on their feet again, points, stronger blows for two exchanges */
+export interface Care { who: 'soi' | 'allie' | 'equipe'; hp?: number; low?: number; regen?: number; gauge?: number; raise?: boolean; pa?: number; boost?: number }
 
 export interface MoveDef {
   id: string; name: string; rank: Rank;
@@ -22,6 +25,10 @@ export interface MoveDef {
   all?: boolean;
   /** no blow: a protection */
   ward?: boolean;
+  /** no blow either: a care, a boost, an item; how many times an item serves in a fight */
+  care?: Care; uses?: number; short?: string;
+  /** takes this share of its target's whole health, whoever they are: the great blow announced an exchange before */
+  crush?: number;
   /** what it does, in a few words */
   what: string;
 }
@@ -42,13 +49,24 @@ export const MOVES: Record<string, MoveDef> = Object.fromEntries([
   M({ id: 'm_aegis', name: 'Égide', rank: 'technique', cost: 2, dmg: 0, gauge: 0, weight: 'vif', ward: true, what: 'Protège toute l’équipe, trois échanges : un gros coup n’y coûte plus d’action.' }),
   M({ id: 'c_bash', name: 'Choc du rempart', rank: 'technique', cost: 2, dmg: 18, gauge: 16, weight: 'vif', bash: 2.4, what: 'Bien plus fort sous une protection.' }),
   M({ id: 'm_smite', name: 'Frappe du Temple', rank: 'ultime', cost: 4, dmg: 72, gauge: 20, weight: 'lourd', exploit: 1.45, what: 'Terrible sur un adversaire ouvert ou en rupture.' }),
+  M({ id: 'k_cry', name: 'Cri de guerre', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'equipe', boost: 0.25 }, short: 'équipe, +25 %', what: 'Les coups de l’équipe frappent un quart plus fort, deux échanges.' }),
+  // the four cares, open to every hero: one wound, one's own last chance, everyone's wear, the gauge
+  M({ id: 'q_remedy', name: 'Remède', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.25 }, short: '+25 % de vie', what: 'Rend tout de suite un quart de sa vie à un héros.' }),
+  M({ id: 'c_brink', name: 'Sursis', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'soi', hp: 0.12, low: 0.4 }, short: '12 ou 40 %', what: 'Pour soi seul : un peu de vie, beaucoup sous un tiers de la vie.' }),
+  M({ id: 'm_prayer', name: 'Veillée d’armes', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'equipe', regen: 0.06 }, short: 'équipe, 3 × 6 %', what: 'Rend un peu de vie à toute l’équipe à la fin de trois échanges.' }),
+  M({ id: 'n_wind', name: 'Second souffle', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.08, gauge: 70 }, short: 'vide la jauge', what: 'Vide presque toute la jauge d’un héros, et rend un peu de vie.' }),
+  // the four items: no point to pay, a place to give, counted
+  M({ id: 'baume', name: 'Baume', rank: 'objet', cost: 0, uses: 2, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.18 }, short: '+18 % de vie', what: 'Rend un peu de vie à un héros.' }),
+  M({ id: 'fiole', name: 'Fiole d’élan', rank: 'objet', cost: 0, uses: 2, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', pa: 2 }, short: 'rend 2 PA', what: 'Rend 2 PA à un héros.' }),
+  M({ id: 'sels', name: 'Sels', rank: 'objet', cost: 0, uses: 2, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', gauge: 100, raise: true }, short: 'jauge, rupture', what: 'Vide la jauge d’un héros, ou le relève d’une rupture.' }),
+  M({ id: 'huile', name: 'Huile de lame', rank: 'objet', cost: 0, uses: 1, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', boost: 0.4 }, short: '+40 % de dégâts', what: 'Les coups d’un héros frappent bien plus fort, deux échanges.' }),
   // the opponents'
   M({ id: 'elan', name: 'Coup fort', rank: 'base', cost: 0, dmg: 29, gauge: 18, weight: 'lourd', what: 'Un gros coup sans détour.' }),
-  M({ id: 'm_cleave', name: 'Taille du Nord', rank: 'super', cost: 3, dmg: 52, gauge: 44, weight: 'lourd', undodge: true, breaker: true, what: 'Ne s’esquive pas.' }),
+  M({ id: 'm_cleave', name: 'Taille du Nord', rank: 'super', cost: 3, dmg: 0, crush: 0.7, gauge: 60, weight: 'lourd', undodge: true, breaker: true, what: 'Enlève 70 % de la vie. Ne s’esquive pas.' }),
   M({ id: 'b_crack', name: 'Brise-garde', rank: 'super', cost: 3, dmg: 40, gauge: 30, weight: 'lourd', pierce: true, what: 'Traverse la garde.' }),
   M({ id: 'm_hide', name: 'Peau d’ours', rank: 'technique', cost: 2, dmg: 0, gauge: 0, weight: 'vif', ward: true, what: 'Le protège deux échanges.' }),
   M({ id: 't2', name: 'Fente', rank: 'technique', cost: 2, dmg: 30, gauge: 14, weight: 'lourd', pierce: true, what: 'Traverse la garde.' }),
-  M({ id: 'm_ironfall', name: 'Chute de Fer', rank: 'ultime', cost: 4, dmg: 58, gauge: 40, weight: 'lourd', breaker: true, what: 'Le plus lourd de tous.' }),
+  M({ id: 'm_ironfall', name: 'Chute de Fer', rank: 'ultime', cost: 4, dmg: 0, crush: 0.7, gauge: 60, weight: 'lourd', breaker: true, what: 'Enlève 70 % de la vie.' }),
   M({ id: 'm_bulwark', name: 'Porte de Fer', rank: 'technique', cost: 2, dmg: 0, gauge: 0, weight: 'vif', ward: true, what: 'Le protège deux échanges.' }),
   M({ id: 'b_rend', name: 'Fend-armure', rank: 'super', cost: 3, dmg: 36, gauge: 26, weight: 'lourd', pierce: true, what: 'Traverse la garde.' }),
 ].map((m) => [m.id, m]));
@@ -59,15 +77,27 @@ export interface FighterDef {
   /** damage dealt, weight on a gauge, share of a blow its guard stops */
   atk: number; brk: number; cut: number;
 }
-export interface HeroDef extends FighterDef {
-  /** what it brings beside the attack */
-  kit: readonly string[];
+/** the places a hero fills before a fight: four skills at most, one's own or cares, and one item */
+export const PLACES_KIT = 4;
+/** the cares among them: two at most, else a fight never ends */
+export const SOINS_MAX = 2;
+export const SOINS: readonly string[] = ['q_remedy', 'c_brink', 'm_prayer', 'n_wind'];
+export const OBJETS: readonly string[] = ['baume', 'fiole', 'sels', 'huile'];
+export interface Gear { kit: readonly string[]; item: string | null }
+export type Load = Readonly<Record<string, Gear>>;
+export interface HeroDef extends FighterDef, Gear {
+  /** its own skills, the ones nobody else can bring; `kit`: what it brings beside the attack */
+  own: readonly string[];
 }
 export const HEROES: Record<string, HeroDef> = {
-  ren: { id: 'ren', name: 'Ren', hp: 800, atk: 0.9, brk: 1, cut: 0.6, kit: ['k_sunder', 'k_feint', 't3', 't4'] },
-  orla: { id: 'orla', name: 'Orla', hp: 750, atk: 0.85, brk: 1.5, cut: 0.55, kit: ['m_shoulder', 'c_topple', 'b_daze'] },
-  ilse: { id: 'ilse', name: 'Ilse', hp: 880, atk: 0.8, brk: 0.9, cut: 0.8, kit: ['m_aegis', 'c_bash', 'm_smite'] },
+  ren: { id: 'ren', name: 'Ren', hp: 800, atk: 0.9, brk: 1, cut: 0.6, own: ['k_sunder', 'k_feint', 't3', 't4'], kit: ['k_sunder', 'k_feint', 't3', 't4'], item: 'baume' },
+  orla: { id: 'orla', name: 'Orla', hp: 750, atk: 0.85, brk: 1.5, cut: 0.55, own: ['m_shoulder', 'c_topple', 'b_daze', 'k_cry'], kit: ['m_shoulder', 'c_topple', 'b_daze', 'k_cry'], item: 'fiole' },
+  ilse: { id: 'ilse', name: 'Ilse', hp: 880, atk: 0.8, brk: 0.9, cut: 0.8, own: ['m_aegis', 'c_bash', 'm_smite'], kit: ['m_aegis', 'c_bash', 'm_smite', 'q_remedy'], item: 'sels' },
 };
+/** what each brings when nothing has been changed */
+export const basic = (): Record<string, Gear> => Object.fromEntries(Object.values(HEROES).map((h) => [h.id, { kit: [...h.kit], item: h.item }]));
+/** what a hero may bring */
+export const fits = (id: string, g: Gear): boolean => g.kit.length <= PLACES_KIT && new Set(g.kit).size === g.kit.length && g.kit.filter((m) => SOINS.includes(m)).length <= SOINS_MAX && g.kit.every((m) => HEROES[id].own.includes(m) || SOINS.includes(m)) && (g.item === null || OBJETS.includes(g.item));
 
 /** an exchange an opponent leads: the order of the places (« P » one of the player's, else its own blow, « a/b » one of the two), what it does meanwhile, a great blow it charges, which
  *  lands in its next one */
@@ -86,8 +116,8 @@ export const FOES: Record<string, FoeDef> = {
 
 export interface Trial { id: 'duel' | 'equipe'; name: string; heroes: readonly string[]; foes: readonly string[]; /** the opponents' damage, and what the heroes' blows weigh on their gauges, against the sheet above */ dmg: number; brk: number; /** the opponents' health */ hp: number }
 export const TRIALS: Record<Trial['id'], Trial> = {
-  duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 6, brk: 0.9, hp: 1 },
-  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 9.2, brk: 0.6, hp: 0.98 },
+  duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 6.6, brk: 0.9, hp: 1 },
+  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 10, brk: 0.6, hp: 0.98 },
 };
 
 /** what the player knows of the opponents (the scouting, § 2 point 10) */

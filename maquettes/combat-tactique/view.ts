@@ -10,7 +10,7 @@ const PACE = { base: 2.1, far: 3.4, near: 1.5 };
 /** a run-up starts this long before its blow (s of the line) */
 export const RUN = 0.5;
 /** the moment left to see an impact (s of the screen) */
-const HOLD = { blow: 0.26, crit: 0.4, break: 0.55, ko: 0.9, sign: 0.12, reveal: 0.16 };
+const HOLD = { blow: 0.26, crit: 0.4, break: 0.55, ko: 0.9, sign: 0.12, care: 0.45, reveal: 0.16 };
 
 export class Playback {
   shown: State; clock = 0; hold = 0;
@@ -98,7 +98,8 @@ export class Playback {
       if (e.what === 'break') { S.sign(key, 'break'); this.hold = Math.max(this.hold, HOLD.break); }
       else if (e.what === 'ward' && e.move) { S.sign(key, 'ward', e.move, e.t + 999, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
       else if (e.what === 'cut') { S.sign(key, 'cut'); this.hold = Math.max(this.hold, HOLD.sign); }
-    } else if (e.type === 'read') this.hold = Math.max(this.hold, HOLD.break);
+    } else if (e.type === 'care') { if (e.first) { const by = S.units.get(this.unit('P', e.by)); if (by && by.key !== this.unit('P', e.i)) by.after = { clip: 'skillDef', t: 0, hold: 0.5 }; S.sign(this.unit('P', e.i), 'care', e.move); } this.hold = Math.max(this.hold, HOLD.care); }
+    else if (e.type === 'read') this.hold = Math.max(this.hold, HOLD.break);
     else if (e.type === 'cover') { S.cover(this.unit('P', e.i), this.unit('P', e.who)); S.sign(this.unit('P', e.i), 'enter'); this.covering = e.i; }
     this.onTold(e);
   }

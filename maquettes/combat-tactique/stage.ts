@@ -28,6 +28,8 @@ import { FX_PALETTES } from '../../src/arena/fx/fxPalettes';
 import { eclatTint } from '../../src/arena/fx/eclat';
 import type { EclatShape } from '../../src/arena/fx/eclatShapes';
 import { createGuards, type Guards, type HeldWard } from '../../src/arena/fx/guards';
+import { createSupports, type Supports } from '../../src/arena/fx/supports';
+import { SUPPORT_OF } from '../../src/arena/fx/supportShapes';
 import { GUARD_OF } from '../../src/arena/fx/guardShapes';
 import { RECIPES, blowRecipe, cineRecipe, eclatsOf, recipeOf, type FxRecipe } from '../../src/arena/fx/fxRecipes';
 import { MOVES } from './data';
@@ -54,6 +56,8 @@ async function source(seat: Seat, who: string): Promise<SheetSource> {
   return { seat, id, png: bytes, json: meta, sha256: want, runtimeUse: manifest.runtimeUse, ...(skin ? { recolor: (frame: string, rgba: Uint8Array) => { const n = at.get(frame); return n === undefined ? rgba : skin(n, rgba); } } : {}) };
 }
 
+/** a care or an item is drawn, and heard, as the game's own support nearest to it */
+const LOOK: Record<string, string> = { baume: 'q_remedy', fiole: 'k_focus', sels: 'n_wind', huile: 's1' };
 const CHAR = 1.42, FIGURE = 2.75;
 const NIGHT_MOON = new THREE.Color(0.27, 0.37, 0.58), rad = THREE.MathUtils.degToRad;
 const MOON_DIR = new THREE.Vector3(Math.sin(rad(4)) * Math.cos(rad(6.5)), Math.sin(rad(6.5)), -Math.cos(rad(4)) * Math.cos(rad(6.5))).normalize();
@@ -96,7 +100,7 @@ export class Stage {
   private casts = new Map<string, Cast>(); private portraits = new Map<string, HTMLCanvasElement>();
   units = new Map<string, Unit>(); place: PlaceId = 'duel';
   time = 0; reduced = false; private lite = false;
-  private engine!: FxEngine; private director!: FxDirector; private guards!: Guards; private slots: Slot[] = [];
+  private engine!: FxEngine; private director!: FxDirector; private guards!: Guards; private supports!: Supports; private cared: Partial<Record<Seat, string>> = {}; private slots: Slot[] = [];
   private seatOf: Record<Seat, string> = { ren: '', marek: '' };
   private flashEl = overlay(''); private flash = { t: 0, dur: 0, peak: 0 };
   private shake = 0; private punch = { t: 0, dur: 0, x: 0, amount: 0 }; private slowLeft = 0; private fxScale = 1; private lean = 0; leanTo = 0; private closer = 0; closerTo = 0;
@@ -145,6 +149,7 @@ export class Stage {
     };
     this.engine = new FxEngine(this.scene, this.camera, hooks); this.director = new FxDirector(this.engine);
     this.guards = createGuards(this.scene, this.lights, FX_EXPOSURE, ['m_aegis', 'm_hide', 'm_bulwark'], (seat) => { const u = this.units.get(this.seatOf[seat]); return u ? u.set.sheets.behind(u.seat, u.actor.anim as string) * PIXEL_WORLD * CHAR : 0; });
+    this.supports = createSupports(this.scene, this.lights, FX_EXPOSURE, ['k_cry', 'q_remedy', 'c_brink', 'm_prayer', 'n_wind', 'k_focus', 's1'], (seat) => { const u = this.units.get(this.cared[seat] ?? ''); return u ? u.set.sheets.behind(u.seat, u.actor.anim as string) * PIXEL_WORLD * CHAR : 0; });
     this.engine.warm(new THREE.Vector3(0, -3, 0), eclatsOf(Object.keys(MOVES).filter((m) => recipeOf(m))));
   }
 
@@ -163,6 +168,8 @@ export class Stage {
     }
     const cast = { set, sheets, sprites }; this.casts.set(id, cast); return cast;
   }
+  /** the faces of fighters not on the floor yet */
+  async faces(who: readonly string[]): Promise<void> { await Promise.all(who.filter((w) => !this.portraits.has(w)).map(async (w) => { const box = { portraits: {} } as unknown as ArenaSpriteSet; await bakedFaces(box, w); if (box.portraits.marek) this.portraits.set(w, box.portraits.marek); })); }
   face(who: string): HTMLCanvasElement | null { return this.portraits.get(who) ?? null; }
 
   /** the fighters of a trial on their places */
@@ -182,7 +189,7 @@ export class Stage {
     this.render(); this.engine.settle();
   }
   clear(): void {
-    this.cine?.dispose(); this.cine = null; this.engine.clear(); this.guards.clear(); this.flash.dur = 0; this.flashEl.style.opacity = '0'; this.shake = 0; this.punch.dur = 0; this.slowLeft = 0; this.fxScale = 1; this.leanTo = this.closerTo = 0;
+    this.cine?.dispose(); this.cine = null; this.engine.clear(); this.guards.clear(); this.supports.clear(); this.cared = {}; this.flash.dur = 0; this.flashEl.style.opacity = '0'; this.shake = 0; this.punch.dur = 0; this.slowLeft = 0; this.fxScale = 1; this.leanTo = this.closerTo = 0;
     for (const s of this.slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; }
   }
 
@@ -194,7 +201,7 @@ export class Stage {
 
   /** how far a body has to go so that its frame's blade reaches its target (m) */
   private reach(u: Unit, clip: string): number { return (u.set.set.reach[`${u.seat}/${clip}`] ?? 20) * PIXEL_WORLD * CHAR; }
-  private clipOf(move: string): 'strike' | 'heavy' | 'skillOff' | 'skillDef' { const m = MOVES[move]; return m?.ward ? 'skillDef' : move === 'attaque' ? 'strike' : move === 'elan' ? 'heavy' : 'skillOff'; }
+  private clipOf(move: string): 'strike' | 'heavy' | 'skillOff' | 'skillDef' { const m = MOVES[move]; return m?.ward || m?.care ? 'skillDef' : move === 'attaque' ? 'strike' : move === 'elan' ? 'heavy' : 'skillOff'; }
   private hitFrame(clip: string): number { return clip === 'strike' ? 1 : 2; }
 
   /** a blow lands: its drawing, the light, the one struck thrown back; the striker follows through (`drawn`: its drawing already started, ahead of it) */
@@ -223,10 +230,11 @@ export class Stage {
   leadOf(move: string): number { return MOVES[move]?.cost > 0 ? recipeOf(move)?.lead ?? 0 : 0; }
   ahead(from: string, to: string, move: string): void { const r = recipeOf(move); if (r) this.play(r, this.units.get(from)!, this.units.get(to)!); }
   /** what a fighter does on itself, or a state that takes hold of it */
-  sign(key: string, what: 'break' | 'ward' | 'open' | 'cut' | 'daze' | 'prepare' | 'enter', move?: string, until = 0, t = 0): void {
+  sign(key: string, what: 'break' | 'ward' | 'care' | 'open' | 'cut' | 'daze' | 'prepare' | 'enter', move?: string, until = 0, t = 0): void {
     const u = this.units.get(key)!;
     if (what === 'break') { this.play(RECIPES.break, u, u); u.after = { clip: 'hit', t: 0, hold: 0.5 }; this.shake = Math.max(this.shake, 1.2); this.onSound({ type: 'break', who: u.seat }); }
     else if (what === 'ward' && move) { this.seatOf[u.seat] = key; const shape = GUARD_OF[move]; if (shape) this.guards.cast(shape, u.seat); const r = recipeOf(move); if (r) this.play(r, u, u); u.ward = { id: move, since: t, until, hit: -9, end: null }; u.after = { clip: 'skillDef', t: 0, hold: 0.6 }; this.onSound({ type: 'effect', who: u.seat, action: move, family: 'defensive' }); }
+    else if (what === 'care' && move) { const look = LOOK[move] ?? move, shape = SUPPORT_OF[look]; this.cared[u.seat] = key; if (shape) this.supports.cast(shape, u.seat); this.onSound({ type: 'effect', who: u.seat, action: look, family: 'support' }); }
     else if (what === 'cut' || what === 'daze') { this.play(cineRecipe('glint', 'ice'), u, u); u.after = { clip: 'hit', t: 0, hold: 0.45 }; this.onSound({ type: 'stun', who: u.seat }); }
     else if (what === 'enter') this.play(cineRecipe('dust', 'gold'), u, u);
     else if (what === 'prepare' && move && MOVES[move].cost > 0) { this.play(RECIPES[MOVES[move].rank === 'ultime' ? 'charge3' : MOVES[move].rank === 'super' ? 'charge2' : 'charge1'], u, this.units.get(u.side === 'P' ? 'E0' : 'P0') ?? u); }
@@ -326,6 +334,7 @@ export class Stage {
     let g: [number, number, number] = [1, 1, 1];
     if (u.lit) { u.lit.t += dt * this.fxScale; g = eclatTint(u.lit.shape, u.lit.element, u.lit.t, this.reduced) ?? g; if (u.lit.t > 1.5) u.lit = null; }
     for (const seat of ['ren', 'marek'] as Seat[]) if (this.seatOf[seat] === u.key) { const w = this.guards.tint(seat); if (w) g = [g[0] * w[0], g[1] * w[1], g[2] * w[2]]; }
+    if (this.cared[u.seat] === u.key) { const w = this.supports.tint(u.seat); if (w) g = [g[0] * w[0], g[1] * w[1], g[2] * w[2]]; }
     const f = u.flash, back = Math.abs(a.pos.x) > 2.6 ? 1 + 0.5 * Math.min(1, (Math.abs(a.pos.x) - 2.6) / 1.2) : 1; a.tint = [(1 + 0.35 * f) * g[0] * u.dim * back, (1 + 0.3 * f) * g[1] * u.dim * back, (1 + 0.22 * f) * g[2] * u.dim * back];
     if (p.k === 'broken' && !u.after) a.tint = [a.tint[0] * 0.8, a.tint[1] * 0.78, a.tint[2] * 0.95];
     u.set.sheets.show(a, u.seat, frame);
@@ -340,6 +349,8 @@ export class Stage {
     if (this.slowLeft > 0) { this.slowLeft -= dt; if (this.slowLeft <= 0) this.fxScale = 1; }
     this.engine.reduced = this.reduced; this.engine.pointScale = this.post.height * 0.83; this.engine.update(dt * this.fxScale);
     const seat = (s: Seat): Unit => this.units.get(this.seatOf[s]) ?? [...this.units.values()].find((u) => u.seat === s)!;
+    const near = (s: Seat): Actor => (this.units.get(this.cared[s] ?? '') ?? seat(s)).actor;
+    if (this.units.size) this.supports.update(dt * this.fxScale, { ren: near('ren'), marek: near('marek') }, this.camera, this.reduced, this.alone);
     if (this.units.size) this.guards.update(dt * this.fxScale, { ren: seat('ren').actor, marek: seat('marek').actor }, this.camera, this.reduced, this.alone, { t: clock, wards: { ren: seat('ren').ward, marek: seat('marek').ward } });
     for (const s of this.slots) { if (s.dur <= 0) continue; s.t += dt * this.fxScale; const k = s.t / s.dur, v = k >= 1 ? 0 : k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 1.6); s.src.scale = s.src.targetScale = v; if (k >= 1) s.dur = 0; }
     if (this.flash.dur > 0) { this.flash.t += dt; const k = this.flash.t / this.flash.dur; this.flashEl.style.opacity = String(k >= 1 || this.reduced ? 0 : this.flash.peak * (1 - k)); if (k >= 1) this.flash.dur = 0; }

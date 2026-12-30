@@ -11,7 +11,7 @@ try {
   page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname === '/favicon.ico') return r.respond({ status: 204 }); if (/^(data|blob):/.test(u.protocol)) return r.continue(); const f = path.join(dir, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)); if (u.host !== 'localhost' || !fs.existsSync(f)) { bad.push(r.url()); return r.respond({ status: 404 }); } got.add(path.extname(f)); return r.respond({ status: 200, contentType: TYPE[path.extname(f)], body: fs.readFileSync(f) }); });
   page.on('pageerror', (e) => bad.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' || /audio|decode/i.test(m.text())) bad.push(m.text()); });
   await page.goto('http://localhost/?son=1&graine=3'); await page.waitForFunction('window.__ready === true', { timeout: 60000 }); await sleep(500);
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter'); await sleep(900); await page.keyboard.press('Enter'); // the start, then the preparation
   const ready = (n) => page.waitForFunction((k) => window.__tac.ready() && window.__tac.state().count >= k, { timeout: 30000 }, n);
   for (let i = 0; i < 3; i++) { await ready(i); for (let k = 0; k < 6 && (await page.evaluate((n) => window.__tac.ready() && window.__tac.state().count === n, i)); k++) { await sleep(280); await page.keyboard.press('Enter'); await sleep(40); } }
   await ready(3); if (png) await page.screenshot({ path: png });
