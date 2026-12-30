@@ -31,6 +31,7 @@ const CSS = `
 .t-hp{position:relative;height:.62em;margin-top:.32em;background:var(--ds-trough);border:1px solid var(--ds-rim)}.t-hp i,.t-hp u{position:absolute;inset:0 auto 0 0;display:block}.t-hp i{background:var(--ds-ivory)}.r .t-hp i{background:var(--ds-harm-fill)}.t-hp u{background:var(--ds-harm-fill);transition:width .6s .25s}.r .t-hp u{background:var(--ds-ivory)}
 .t-meta{display:flex;align-items:center;gap:.5em;margin-top:.35em;min-height:1.25em;font-size:1em;white-space:nowrap}
 .t-pa{display:flex;gap:.36em;align-items:center}.t-pa i{display:block;width:.62em;height:.62em;transform:rotate(45deg);border:1px solid var(--ds-accent);background:color-mix(in srgb,var(--ds-ink) 60%,transparent)}.t-pa i.on{background:linear-gradient(135deg,var(--ds-ivory) 0 28%,var(--ds-accent) 28%)}.t-pa i.kept{background:color-mix(in srgb,var(--ds-accent) 34%,transparent)}
+.t-pa.gain::before{content:none!important}.t-pa.gain{gap:.5em;padding:0 .12em}.t-pa.gain i{position:relative;width:.86em;height:.86em;border-color:var(--ds-heal);background:var(--ds-heal-fill)}.t-pa.gain i::before,.t-pa.gain i::after{content:'';position:absolute;left:50%;top:50%;width:.62em;height:.17em;background:var(--ds-ivory);transform:translate(-50%,-50%) rotate(45deg)}.t-pa.gain i::after{transform:translate(-50%,-50%) rotate(-45deg)}.t-pop .t-pa.gain{display:inline-flex;margin-left:.15em}.t-pop .t-pa.gain i{border-width:2px}.t-cell .t-pa.gain{display:inline-flex;height:1.1em}
 .t-pa b{margin-left:.25em;font-weight:600}.t-meta .pl{margin-left:-.25em;color:var(--ds-muted)}
 .t-gauge{position:relative;height:.42em;margin-top:.18em;background:var(--ds-trough);border:1px solid var(--ds-rim)}.t-gauge i{position:absolute;inset:0 auto 0 0;background:var(--ds-arcane-fill)}.t-gauge.hot i{background:var(--ds-arcane)}.t-gauge.hot{box-shadow:0 0 0 2px var(--ds-arcane-fill)}
 .t-tag{position:absolute;left:.6em;bottom:-1.35em;padding:.08em .5em;font-weight:600;background:var(--ds-ink);border:1px solid var(--tc,var(--ds-accent));color:var(--tc,var(--ds-accent));border-radius:3px;white-space:nowrap}
@@ -139,13 +140,15 @@ ${PAD_CSS}
 #tac kbd.pad{min-width:28px;line-height:26px}
 `;
 
-export interface Tile { id: string; group: 'do' | 'def'; cls: string; icon: IconName; name: string; small: string; more?: string; cost: number; cap: Cmd | null; digit?: number; /** an item: how many are left */ left?: number; choice: (tgt: number, ally?: number) => Action | null }
+export interface Tile { id: string; group: 'do' | 'def'; cls: string; icon: IconName; name: string; small: string; /** the points it gives when it lands, or holds a blow */ gain?: number; cost: number; cap: Cmd | null; digit?: number; /** an item: how many are left */ left?: number; choice: (tgt: number, ally?: number) => Action | null }
 const ICON: Record<string, IconName> = { attaque: 'offensive', elan: 'swords', k_sunder: 'open', m_shoulder: 'open', k_feint: 'boost', t3: 'brk', b_daze: 'brk', c_topple: 'brk', t4: 'crown', m_smite: 'crown', m_aegis: 'ward', c_bash: 'ward', k_cry: 'boost', q_remedy: 'heal', c_brink: 'heart', m_prayer: 'support', n_wind: 'dawn', baume: 'heal', fiole: 'star', sels: 'dawn', huile: 'swords' };
 export const iconOf = (id: string): IconName => ICON[id] ?? 'offensive';
 /** the colour of a skill's card */
 export const toneOf = (id: string): string => { const m = MOVES[id]; return m.rank === 'objet' ? 'objet' : m.ward ? 'def' : m.care ? (m.care.boost ? 'super' : 'soin') : m.rank; };
 const el = (cls: string, html = ''): HTMLDivElement => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 const gems = (n: number): string => `<span class="t-pa">${[0, 1, 2, 3].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>${n}</b></span>`;
+/** the points an action gives, drawn as the ones it costs: a green square with a plus for each */
+export const gain = (n: number): string => (n ? `<span class="t-pa gain" aria-label="rapporte ${n} PA">${'<i></i>'.repeat(n)}</span>` : '');
 export const price = (n: number): string => (n ? `<span class="t-pa" data-n="${n}" aria-label="${n} PA">${'<i class="on"></i>'.repeat(n)}</span>` : '');
 const ST: Record<string, { icon: IconName; text: string }> = { garde: { icon: 'defensive', text: 'Se garde' }, esquive: { icon: 'dodge', text: 'Esquive le 1er coup' }, ward: { icon: 'ward', text: 'Se protège' } };
 /** the drawing of each way to meet a blow, on the commands and on the blows it answers */
@@ -204,10 +207,10 @@ export class Hud {
   /** the hero's commands, all of them: what cannot be done says why */
   commands(): Tile[] {
     const p = this.at!.s.P[this.who], by = p.i, out: Tile[] = [];
-    kitOf(p).forEach((id, i) => { const m = MOVES[id]; out.push({ id, group: 'do', cls: toneOf(id), icon: iconOf(id), left: m.uses ? p.uses : undefined, name: m.name, small: m.ward ? 'protège' : m.care ? m.short! : `${Math.round(m.dmg * p.def.atk)} dégâts`, more: m.gain ? `, +${m.gain} PA` : undefined, cost: m.cost, cap: null, digit: i + 1, choice: (tgt, ally = by) => ({ k: 'coup', by, move: id, tgt: !m.care ? tgt : m.care.who === 'allie' ? ally : by }) }); });
+    kitOf(p).forEach((id, i) => { const m = MOVES[id]; out.push({ id, group: 'do', cls: toneOf(id), icon: iconOf(id), left: m.uses ? p.uses : undefined, name: m.name, small: m.ward ? 'protège' : m.care ? m.short! : `${Math.round(m.dmg * p.def.atk)} dégâts`, gain: m.gain, cost: m.cost, cap: null, digit: i + 1, choice: (tgt, ally = by) => ({ k: 'coup', by, move: id, tgt: !m.care ? tgt : m.care.who === 'allie' ? ally : by }) }); });
     if (this.given.length) out.push({ id: 'annuler', group: 'do', cls: 'go', icon: 'exit', name: 'Reprendre', small: 'la dernière', cost: 0, cap: 'undo', choice: () => null });
-    const how = (k: Cover, cap: Cmd, small: string): void => { out.push({ id: k, group: 'def', cls: 'def', icon: BY[k], name: COVERS[k].name, small, cost: COVER[k], cap, choice: () => ({ k, by }) }); };
-    how('garde', 'guard', `retient ${Math.round(p.def.cut * 100)} %`); how('parade', 'parry', 'Coup fort'); how('esquive', 'dodge', 'évite');
+    const how = (k: Cover, cap: Cmd, small: string): void => { out.push({ id: k, group: 'def', cls: 'def', icon: BY[k], name: COVERS[k].name, small, cost: COVER[k], gain: k === 'garde' ? RULES.guardGain : undefined, cap, choice: () => ({ k, by }) }); };
+    how('garde', 'guard', `retient ${Math.round(p.def.cut * 100)} %`); how('parade', 'parry', 'arrête'); how('esquive', 'dodge', 'évite');
     return out;
   }
   /** the deck drawn for the choice at hand */
@@ -217,8 +220,8 @@ export class Hud {
     this.tiles.forEach((t, i) => {
       const a = t.choice(aim, this.ally), no = a ? refusal(L, a) : null, who = L.s.P[this.who], why = no === 'pa' ? `${who.pa} sur ${t.cost}` : no ? WHY_SHORT[no] : t.small, cap = t.cap ? this.input.cap(t.cap) : '';
       const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = `t-tile ${t.cls}${no ? ' off' : ''}${cap ? ' cap' : t.digit && !this.input.pad ? ' num' : ''}`; b.setAttribute('aria-disabled', String(!!no)); b.dataset.id = t.id;
-      b.innerHTML = `${icon(t.icon)}<b></b><small></small>${t.left === undefined ? price(t.cost) : `<span class="t-n">×${t.left}</span>`}${cap || (t.digit && !this.input.pad ? `<span class="dg">${t.digit}</span>` : '')}`;
-      b.querySelector('b')!.textContent = t.name; b.querySelector('small')!.textContent = why; if (!no && t.more) { const u = document.createElement('u'); u.textContent = t.more; b.querySelector('small')!.append(u); }
+      b.innerHTML = `${icon(t.icon)}<b></b><small></small>${t.left === undefined ? (t.gain ? gain(t.gain) : price(t.cost)) : `<span class="t-n">×${t.left}</span>`}${cap || (t.digit && !this.input.pad ? `<span class="dg">${t.digit}</span>` : '')}`;
+      b.querySelector('b')!.textContent = t.name; b.querySelector('small')!.textContent = why;
       b.addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) this.onHover(i); }); b.addEventListener('click', () => this.onClick(i));
       G[t.group].append(b); this.tilesEl.push(b);
     });
@@ -287,7 +290,7 @@ export class Hud {
   // ---------------------------------------------------------------- the exchange, place by place
   private cell(cls: string, face: HTMLElement | string, name: string, sub: Array<[string, string]>, after = ''): HTMLElement {
     const d = el(`t-cell ${cls}`, '<span></span><b></b><small></small>'), sp = d.querySelector('span')!; if (typeof face === 'string') sp.innerHTML = face; else sp.append(face);
-    d.querySelector('b')!.textContent = name; if (after) d.querySelector('b')!.insertAdjacentHTML('beforeend', after); const q = d.querySelector('small')!; sub.forEach(([c, t]) => { const x = document.createElement('span'); if (c) x.className = c; x.textContent = t; q.append(x); }); return d;
+    d.querySelector('b')!.textContent = name; if (after) d.querySelector('b')!.insertAdjacentHTML('beforeend', after); const q = d.querySelector('small')!; sub.forEach(([c, t]) => { const x = document.createElement('span'); if (c) x.className = c; if (c === 'pa') x.innerHTML = gain(Number(t)); else x.textContent = t; q.append(x); }); return d;
   }
   private next(c: State['seq'][number]): Cell { return c.side === 'P' ? { side: 'P', bonus: c.bonus, a: null, lost: false, ev: [] } : { side: 'E', i: c.i, move: c.move, tgt: c.tgt, maybe: c.maybe, p: c.p, erased: !!c.gone, ev: [] }; }
   /** the strip while choosing: what has been played when the exchange has stopped, what is given, what is under the hand, what is still to come */
@@ -322,11 +325,11 @@ export class Hud {
     if (all(L, 'ko').some((e) => e.side === 'E')) sub.push(['g', 'K.O.']);
     // what a care gives, unless a blow nobody can judge may come before it
     const T = all(L, 'care'), M = a.k === 'coup' && MOVES[a.move].care ? MOVES[a.move] : null;
-    if (M) { const hp = T.reduce((u, e) => u + e.hp, 0); if (sure) { if (hp) sub.push(['v', `+${hp} PV`]); if (T.some((e) => e.pa)) sub.push(['g', `+${T[0].pa} PA`]); if (T.some((e) => e.raised)) sub.push(['v', 'relève']); if (T.some((e) => e.gauge)) sub.push(['v', 'jauge vidée']); } if (!sub.length) sub.push([T.length || !sure ? 'v' : 'm', T.length || !sure ? M.short! : 'pour rien']); }
+    if (M) { const hp = T.reduce((u, e) => u + e.hp, 0); if (sure) { if (hp) sub.push(['v', `+${hp} PV`]); if (T.some((e) => e.pa)) sub.push(['pa', String(T[0].pa)]); if (T.some((e) => e.raised)) sub.push(['v', 'relève']); if (T.some((e) => e.gauge)) sub.push(['v', 'jauge vidée']); } if (!sub.length) sub.push([T.length || !sure ? 'v' : 'm', T.length || !sure ? M.short! : 'pour rien']); }
     if (S.some((e) => e.what === 'break')) sub.push(['a', 'rupture']); else { if (S.some((e) => e.what === 'cut')) sub.push(['g', 'efface']); if (S.some((e) => e.what === 'open')) sub.push(['g', 'ouvre']); }
     if (link) sub.push(['g', `suite ×${(1 + RULES.link * Math.min(RULES.linkMax, link)).toFixed(2).replace('.', ',').replace(/0$/, '')}`]);
-    const gain = B.reduce((u, e) => u + e.gain, 0); if (gain) sub.push(['g', `+${gain} PA`]); if (B.some((e) => e.crit)) sub.push(['g', 'critique']);
-    if (!sub.length) sub.push(['m', a.k === 'garde' ? (team ? (innerWidth <= 860 ? 'couvre tous' : 'couvre l’équipe') : 'reçoit ce qui suit') : a.k === 'parade' ? 'pari sur ce qui suit' : a.k === 'esquive' ? 'évite ce qui suit' : 'protège l’équipe']);
+    const earned = B.reduce((u, e) => u + e.gain, 0); if (earned) sub.push(['pa', String(earned)]); if (B.some((e) => e.crit)) sub.push(['g', 'critique']);
+    if (!sub.length) sub.push(['m', a.k === 'garde' ? (team ? (innerWidth <= 860 ? 'couvre tous' : 'couvre l’équipe') : 'reçoit ce qui suit') : a.k === 'parade' ? 'arrête ce qui suit' : a.k === 'esquive' ? 'évite ce qui suit' : 'protège l’équipe']);
     const d = this.cell(`p set${won}`, face(a), called(a), sub);
     if (team && M && M.care!.who === 'allie' && (a as { tgt: number }).tgt !== a.by) { const i = document.createElement('i'); i.append(this.portrait(s.P[(a as { tgt: number }).tgt].def.id)); d.classList.add('to'); d.append(i); }
     return d;
@@ -337,7 +340,7 @@ export class Hud {
     const b = all(c.ev, 'blow')[0], none = c.erased || (!b && x.at !== 'next'), who = all(c.ev, 'cover')[0]?.i ?? c.tgt, sub: Array<[string, string]> = [];
     const like = lean(s, c), can = (x.seen ? [c.move] : [...maybe(s, c)]).sort((p, q) => Number(q === like) - Number(p === like)), K = can.map((m) => seen(s, c, m));
     // what answers it
-    const cant = (k: (typeof K)[number]): string => `<span class="by">${k.guard ? icon(BY.garde) : ''}${k.parry ? icon(BY.parade) : ''}${k.dodge ? icon(BY.esquive) : ''}</span>`;
+    const cant = (k: (typeof K)[number]): string => `<span class="by">${k.guard ? icon(BY.garde) : ''}${icon(BY.parade)}${k.parry ? '' : '<span class="o">10 %</span>'}${k.dodge ? icon(BY.esquive) : ''}</span>`;
     const D = K.map((k) => k.dmg), low = Math.min(...D), top = Math.max(...D), cost = low === top ? `−${low}` : `−${low} à ${top}`;
     if (none) sub.push(['g', 'effacé']);
     else if (!b) sub.push(['h', cost]);
@@ -348,12 +351,12 @@ export class Hud {
       const W = [...new Set(b.ways ?? [b.res])]; if (W.length > 1 || W[0] !== 'touche') sub.push([W.includes('touche') ? 'h' : W.includes('garde') && W.length === 1 ? 's' : 'g', W.map((w) => WAY[w]).join(s.P.length > 1 && innerWidth <= 860 ? '/' : ' ou ')]); if (W.length === 1 && W[0] === 'parade') sub.push(['g', 'à découvert']);
       if (W.length === 1 && W[0] === 'garde') { const n = b.top ?? b.dmg; sub.push(['h', n === b.dmg ? `−${n}` : `−${b.dmg} à ${n}`]); }
       if (W.length === 1 && W[0] === 'touche') { sub.push(['h', K.length === 1 ? `−${b.dmg}` : cost]); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (b.warded) sub.push(['s', 'protégé']); else if (K.some((k) => k.heavy)) sub.push(['h', K.every((k) => k.heavy) ? 'coûte une action' : '']); }
+      if (b.luck) sub.unshift(['g', 'paré : 10 %']);
       const alarm: [string, string] | null = all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P') ? ['a', 'ta rupture'] : b.risk === 'ko' ? ['h', 'K.O. ?'] : b.risk ? ['a', 'rupture ?'] : null;
       // where a cell is narrow, what matters most takes the line
       if (alarm) { if (s.P.length > 1 && innerWidth <= 1100) sub.length = 0; sub.push(alarm); }
     }
-    if (x.seen) for (const e of all(c.ev, 'blow')) if (e.side === 'P') sub.push(['g', `riposte −${e.dmg}`]);
-    const pa = all(c.ev, 'gain').reduce((u, e) => u + e.n, 0); if (pa) sub.push(['g', `+${pa} PA`]);
+    const pa = all(c.ev, 'gain').reduce((u, e) => u + e.n, 0); if (pa) sub.push(['pa', String(pa)]);
     const d = this.cell(none ? 'none' : c.maybe && !x.seen ? `may${like ? ' like' : ''}` : '', this.portrait(s.E[c.i].def.id, true), moveName(K[0].move), sub.filter(([, w]) => w), cant(K[0]));
     if (K[1] && !none) d.querySelector('small')!.insertAdjacentHTML('afterbegin', `<span class="or">ou ${moveName(K[1].move)}${cant(K[1])}</span>`);
     if (s.P.length > 1 && !none) { const i = document.createElement('i'); i.append(this.portrait(s.P[who].def.id)); d.classList.add('to'); d.append(i); }
@@ -373,7 +376,7 @@ export class Hud {
       put('n', `${team ? `${s.P[a.by].def.name} : ` : ''}${m ? m.name : COVERS[(a as { k: Cover }).k].name}`);
       if (no) put('h', WHY[no]);
       if (m && isBlow(m) && s.E.length > 1 && !m.all) put('', `sur ${s.E[tgt].def.name}`); if (m && team && m.care?.who === 'allie' && a.k === 'coup') { const g = s.P[a.tgt]; put('v', `pour ${g.i === a.by ? 'soi' : g.def.name}`); }
-      const cost = m ? m.cost : COVER[(a as { k: Cover }).k]; if (cost) put('g', `${cost} PA`); if (m?.uses && !no) put('g', `encore ${this.at!.s.P[a.by].uses}, aucun PA`);
+      const cost = m ? m.cost : COVER[(a as { k: Cover }).k]; if (cost) put('g', `${cost} PA`); const back = m ? m.gain : a.k === 'garde' ? RULES.guardGain : 0; if (back) { const w = document.createElement('span'); w.innerHTML = gain(back); this.say.append(w); } if (m?.uses && !no) put('g', `encore ${this.at!.s.P[a.by].uses}, aucun PA`);
       const cover = !no && !hidden(s) && (a.k === 'garde' || a.k === 'parade') && blow && blow.tgt !== a.by ? s.P[blow.tgt] : null; if (cover) put('s', `s’interpose pour ${cover.def.name}`);
       put('m', a.k === 'coup' ? m!.what : COVERS[a.k].what);
     }
@@ -395,31 +398,29 @@ export class Hud {
     const fresh = this.alarmSig.split('|')[0] !== String(s.round); this.alarmSig = sig; this.run.left = 0; this.combo.classList.remove('on', 'up'); A.className = `t-alarm${g.off ? ' off' : ''}${fresh ? ' new' : ''}`;
     const of = (hold: Cover | null): string => { const p = s.P[g.tgt], w = weigh(s, e, m, { ...p, hold: hold && { k: hold, since: 0 } }); return team && g.soon ? `${Math.round((100 * w.dmg) / p.max)} %` : String(w.dmg); }, whom = team && !g.soon ? s.P[g.tgt].def.name : '';
     const chip = (i: IconName, text: string, ok = true): string => `<span class="${ok ? '' : 'x'}">${icon(i)}${text}</span>`, wipe = [...new Set(s.P.filter((p) => p.hp > 0).flatMap((p) => kitOf(p).filter((x) => MOVES[x].erase)))];
-    A.innerHTML = `<div><b>${m.name}</b><em>${g.off ? 'empêché' : g.soon ? 'au prochain échange' : 'dans cet échange'}</em></div>${g.off ? '<p>Cette action l’arrête.</p>' : `<p>${e.def.name} ${g.soon ? 'le prépare' : 'le lance'}${whom ? ` sur ${whom}` : ''} : <u>−${of(null)}</u>${team && g.soon ? ' de la vie d’un héros' : ` PV sur ${s.P[g.tgt].max}`}${g.soon ? '.<span class="pre"> Pour l’empêcher :</span>' : '.'}</p><div class="how">${wipe.map((x) => chip(iconOf(x), `${moveName(x)} l’efface`)).join('')}${chip('brk', `une rupture l’arrête (jauge ${Math.round(gaugeOf(L.s, L.s.E[g.i]))} %)`)}${g.soon ? '' : `${chip(BY.garde, `garde : −${of('garde')}`)}${m.undodge ? '' : chip(BY.esquive, 'esquive : l’évite')}`}</div>`}`;
+    A.innerHTML = `<div><b>${m.name}</b><em>${g.off ? 'empêché' : g.soon ? 'au prochain échange' : 'dans cet échange'}</em></div>${g.off ? '<p>Cette action l’arrête.</p>' : `<p>${e.def.name} ${g.soon ? 'le prépare' : 'le lance'}${whom ? ` sur ${whom}` : ''} : <u>−${of(null)}</u>${team && g.soon ? ' de la vie d’un héros' : ` PV sur ${s.P[g.tgt].max}`}${g.soon ? '.<span class="pre"> Pour l’empêcher :</span>' : '.'}</p><div class="how">${wipe.map((x) => chip(iconOf(x), `${moveName(x)} l’efface`)).join('')}${chip('brk', `une rupture l’arrête (jauge ${Math.round(gaugeOf(L.s, L.s.E[g.i]))} %)`)}${g.soon ? '' : `${chip(BY.garde, `garde : −${of('garde')}`)}${m.undodge ? '' : chip(BY.esquive, 'esquive : l’évite')}${chip(BY.parade, 'parade : 1 chance sur 10', false)}`}</div>`}`;
   }
 
   // ---------------------------------------------------------------- what happens, said large
-  private pop(key: string, cls: string, text: string, small = ''): void { const d = el(`t-pop ${cls}`); if (small) { const q = document.createElement('small'); q.textContent = small; d.append(q); } d.append(text); this.heads.append(d); const taken = this.pops.filter((p) => p.key === key && p.t < 0.8), n = Math.max(0, ...taken.map((p) => p.n + p.h)); this.pops.push({ e: d, key, t: 0, n: n > 5 ? 0 : n, h: cls === 'crit' ? 2.2 : small ? 1.6 : 1 }); }
+  private pop(key: string, cls: string, text: string, small = ''): void { const d = el(`t-pop ${cls}`); if (small) { const q = document.createElement('small'); q.textContent = small; d.append(q); } if (cls === 'word pa') d.innerHTML = gain(Number(text)); else d.append(text); this.heads.append(d); const taken = this.pops.filter((p) => p.key === key && p.t < 0.8), n = Math.max(0, ...taken.map((p) => p.n + p.h)); this.pops.push({ e: d, key, t: 0, n: n > 5 ? 0 : n, h: cls === 'crit' ? 2.2 : small ? 1.6 : 1 }); }
   /** the counter of the chain: `why` a word under it */
   private tally(why = '', cut = false): void { const C = this.combo, R = this.run; C.querySelector('b')!.textContent = cut ? 'Coupé' : R.n > 1 ? `${R.n} coups` : why.split(' : ')[0]; C.querySelector('span')!.textContent = cut || R.n < 2 ? '' : String(R.dmg); C.querySelector('small')!.textContent = R.n > 1 || cut ? why : why.split(' : ')[1] ?? ''; C.style.setProperty('--k', String(1 + Math.min(4, Math.max(0, R.n - 2)) * 0.12)); C.className = `t-combo on${cut ? ' cut' : ''}`; void C.offsetWidth; C.classList.add('up'); R.left = 1.5; }
   private count(dt: number): void { if (this.run.left > 0) { this.run.left -= dt; if (this.run.left <= 0) this.combo.classList.remove('on', 'up'); } }
   told(e: Ev): void {
     const T = this.sum, R = this.run;
     if (e.type === 'beat') this.now = e.n;
-    else if (e.type === 'prepare' && e.move === 'riposte') this.pop(`P${e.i}`, 'word gold', 'Riposte !');
     else if (e.type === 'blow') {
       const to = `${e.side === 'P' ? 'E' : 'P'}${e.tgt}`;
       if (e.res === 'parade') this.pop(to, 'word gold', 'Parade !'); else if (e.res === 'esquive') this.pop(to, 'word guard', 'Esquive'); else this.pop(to, e.crit ? 'crit' : e.side === 'E' ? 'harm' : '', String(e.dmg), e.crit ? 'Critique' : e.res === 'garde' ? 'Garde' : '');
-      if (e.gain) this.pop(`${e.side}${e.i}`, 'word gold', `+${e.gain} PA`);
-      if (e.move === 'riposte') T.dmg += e.dmg;
-      else if (e.side === 'P') { if (e.res === 'touche') { if (!e.link && R.n) { if (!(MOVES[e.move].all && R.n === 1)) { R.n = 0; R.dmg = 0; } } if (!MOVES[e.move].all || !R.n || e.link >= R.n) R.n = e.link + 1; R.dmg += e.dmg; T.hits++; if (R.n > 1) this.tally(e.crit ? 'critique' : ''); } T.dmg += e.dmg; }
+      if (e.gain) this.pop(`${e.side}${e.i}`, 'word pa', String(e.gain));
+      if (e.side === 'P') { if (e.res === 'touche') { if (!e.link && R.n) { if (!(MOVES[e.move].all && R.n === 1)) { R.n = 0; R.dmg = 0; } } if (!MOVES[e.move].all || !R.n || e.link >= R.n) R.n = e.link + 1; R.dmg += e.dmg; T.hits++; if (R.n > 1) this.tally(e.crit ? 'critique' : ''); } T.dmg += e.dmg; }
       else { T.got += e.dmg; if (e.res === 'touche') { const was = R.n; R.n = 0; R.dmg = 0; if (heavy(e.move) && !e.warded) this.tally(was > 1 ? 'le gros coup arrête ta suite' : 'une action perdue', true); } }
     } else if (e.type === 'bonus') { if (e.why === 'parade') T.words.push('parade'); this.tally(`${e.why === 'parade' ? 'Parade !' : e.why === 'rupture' ? 'Rupture !' : 'K.O. !'} : une action de plus`); }
     else if (e.type === 'read') { this.read = true; R.n = 0; R.dmg = 0; this.tally(`Jeu percé à jour : ${this.cards.size > 2 ? 'leurs' : 'ses'} coups possibles s’affichent`); }
     else if (e.type === 'lost') this.pop(`P${e.i}`, 'word harm', 'Action perdue');
     else if (e.type === 'state') { const k = `${e.side}${e.i}`; if (e.what === 'break') { this.pop(k, 'word arc', 'Rupture !'); if (e.side === 'E') T.words.push('rupture'); } else if (e.what === 'cut') this.pop(k, 'word gold', 'Coup effacé'); else if (e.what === 'ward' && e.side === 'P') e.move && this.pop(k, 'word guard', 'Protection'); else if (e.what === 'open') this.pop(k, 'word gold', 'À découvert'); }
-    else if (e.type === 'care') { const k = `P${e.i}`, m = MOVES[e.move], c = m.care!; if (e.hp) this.pop(k, 'heal', `+${e.hp}`, e.tick ? '' : m.name); else if (e.first && !e.pa) this.pop(k, 'word heal', m.name); if (e.pa) this.pop(k, 'word gold', `+${e.pa} PA`); if (e.raised) this.pop(k, 'word heal', 'Debout !'); else if (e.gauge) this.pop(k, 'word heal', 'Jauge vidée'); if (c.boost && !e.first) this.pop(k, 'word gold', 'Renfort'); }
-    else if (e.type === 'gain') this.pop(`P${e.i}`, 'word gold', `+${e.n} PA`);
+    else if (e.type === 'care') { const k = `P${e.i}`, m = MOVES[e.move], c = m.care!; if (e.hp) this.pop(k, 'heal', `+${e.hp}`, e.tick ? '' : m.name); else if (e.first && !e.pa) this.pop(k, 'word heal', m.name); if (e.pa) this.pop(k, 'word pa', String(e.pa)); if (e.raised) this.pop(k, 'word heal', 'Debout !'); else if (e.gauge) this.pop(k, 'word heal', 'Jauge vidée'); if (c.boost && !e.first) this.pop(k, 'word gold', 'Renfort'); }
+    else if (e.type === 'gain') this.pop(`P${e.i}`, 'word pa', String(e.n));
     else if (e.type === 'cover') this.pop(`P${e.i}`, 'word guard', 'S’interpose');
     else if (e.type === 'prepare') { if (e.side === 'E' && e.doubt) this.pop(`E${e.i}`, heavy(e.move) ? 'word harm' : 'word', moveName(e.move)); }
     else if (e.type === 'ko') { this.pop(`${e.side}${e.i}`, 'word harm', 'K.O.'); if (e.side === 'E') T.words.push('K.O.'); }

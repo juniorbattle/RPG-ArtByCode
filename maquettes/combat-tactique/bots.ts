@@ -9,7 +9,7 @@ const aimed = (L: Action[], w: number): Action[] => L.filter((a) => a.k !== 'cou
 /** what a blow takes, as far as one can tell: halfway between the two it may be */
 const about = (s: State, e: Ev & { type: 'blow' }): number => (e.hid ? s.P[e.tgt].max * GUESS[e.hid] : e.top === undefined ? e.dmg : (e.dmg + e.top) / 2);
 /** the share of its health a hero may lose to a blow it knows nothing of, by what it does about it */
-const GUESS = { rien: 0.26, garde: 0.13, parade: 0.21, esquive: 0.08 };
+const GUESS = { rien: 0.26, garde: 0.13, parade: 0.08, esquive: 0.08 };
 /** fills the places one by one */
 const each = (s: State, choose: (L: Look, A: Action[]) => Action): Action[] => { let L = look(s); const out: Action[] = []; while (!L.done) { const a = choose(L, actions(L)); out.push(a); L = give(L, a); } return out; };
 const named = (A: Action[], k: string): Action | undefined => A.find((a) => a.k === k || (a.k === 'coup' && a.move === k));

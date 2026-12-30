@@ -8,8 +8,8 @@ export const of = (name: string): string => (/^[AEIOUYÉÈH]/i.test(name) ? `d�
 
 /** the three ways to meet a blow: their names, what each does, in full */
 export const COVERS: Record<Cover, { name: string; what: string }> = {
-  garde: { name: 'Garde', what: 'Gratuite, +1 PA : retient une bonne part du coup, et riposte 1 fois sur 4. Remplit ta jauge.' },
-  parade: { name: 'Parade', what: 'Annule un Coup fort et te donne une action de plus. Rien d’autre : ni super, ni ultime.' },
+  garde: { name: 'Garde', what: 'Gratuite : retient une bonne part du coup, mais remplit ta jauge.' },
+  parade: { name: 'Parade', what: 'Arrête un coup, léger ou fort, et te donne une action de plus. Super ou ultime : 1 chance sur 10.' },
   esquive: { name: 'Esquive', what: 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' },
 };
 
@@ -24,19 +24,19 @@ export const HINTS = {
   second: 'Rien n’est encore joué : tu peux reprendre une action. Après la dernière, plus de retour.',
   bonus: 'Cette action te donne une place de plus : profites-en, l’adversaire est mal en point.',
   link: 'Chaque coup qui en suit un autre frappe plus fort, tant que rien ne te touche.',
-  doubt: 'Coup incertain, l’un des deux. Garde sûre ou parade risquée : les icônes disent ce qui l’arrête.',
+  doubt: 'Coup incertain, l’un des deux : les icônes disent ce qui arrête chacun.',
   dark: 'Rien ne dit quel coup va tomber : regarde son corps, retiens ses habitudes, garde-toi à temps.',
   read: 'Son jeu se dévoile : deux coups possibles à chaque fois, et ce qui les arrête.',
-  learn: 'Il observe : après une garde, il la traverse ; après une parade, il frappe vite ; sinon, fort.',
+  learn: 'Il observe : après une garde, il la traverse ; après une parade, il tente une super ; sinon, fort.',
   stop: 'Bien vu : une action de plus. Choisis-la, puis la suite de l’échange.',
-  heavy: 'Coup fort : pare-le, tu gagnes une action. Encaissé, il t’en coûte une.',
+  heavy: 'Coup fort : une parade te donne une action de plus. Encaissé, il t’en coûte une.',
   guard: 'La garde est gratuite et rapporte 1 PA, mais une partie du coup passe et ta jauge monte.',
   worn: 'La garde use : chaque coup gardé remplit bien plus ta jauge. Pleine, c’est la rupture.',
   order: 'L’ordre change à chaque échange : regarde où tombent ses coups avant de choisir.',
   foeGuard: 'L’adversaire se garde : tes coups portent peu. Feinte et Tourbillon passent mieux.',
   foeDodge: 'L’adversaire esquivera ton 1er coup : commence par une simple attaque, ou couvre-toi.',
   charge: 'Tu as cet échange pour l’empêcher : efface son coup ou brise-le. Sinon, garde-toi au prochain.',
-  great: 'Une super ou une ultime ne se pare pas : garde-toi juste avant qu’il tombe, ou empêche-le.',
+  great: 'Une super ou une ultime se pare 1 fois sur 10 : empêche-la, ou garde-toi.',
   team: 'Chaque action revient à qui tu veux : change de héros avant de la choisir.',
   cover: 'Une garde ou une parade couvre toute l’équipe : qui la fait s’interpose.',
   open: 'Adversaire à découvert : tes prochains coups sont critiques.',

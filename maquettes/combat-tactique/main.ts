@@ -21,7 +21,7 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 /** what the heroes bring, kept from one fight to the next as long as the page is open */
 const load: Record<string, Gear> = basic();
 const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
-const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. La garde tient et riposte parfois ; la parade n’arrête qu’un Coup fort, jamais une super ni une ultime.')}${li('heal', 'Avant de te battre, prépare-toi :', 'par héros, quatre places de compétences ou de soins, et un objet.')}</ul>`;
+const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. La garde retient, la parade arrête, mais rarement une super ou une ultime.')}${li('heal', 'Avant de te battre, prépare-toi :', 'par héros, quatre places de compétences ou de soins, et un objet.')}</ul>`;
 
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();
