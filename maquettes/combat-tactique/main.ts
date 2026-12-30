@@ -9,10 +9,10 @@ import { Input, type Cmd } from './input';
 import { clock } from './texts';
 
 /** The tactical fight's mock-up (journal Passes TM7 to TM10; briefs/combat-tactique.md): a page of its own, /combat-tactique.html on the development server, no part of the game nor of its
- *  build. It reads src/ and changes nothing of it; it keeps nothing in the browser. Address: `essai=duel|equipe` starts at once, `reperage=0|1|2`, `graine=<n>`, `calme=1` the
+ *  build. It reads src/ and changes nothing of it; it keeps nothing in the browser. Address: `essai=duel|equipe|boss` starts at once, `reperage=0|1|2`, `graine=<n>`, `calme=1` the
  *  reduced motion, `son=0`. `window.__tac` drives it for the proofs. */
 const q = new URLSearchParams(location.search), driven = navigator.webdriver;
-const opt = { trial: (q.get('essai') === 'equipe' ? 'equipe' : 'duel') as Trial['id'], scout: (['0', '1', '2'].includes(q.get('reperage') ?? '') ? Number(q.get('reperage')) : 1) as Scout, calm: q.get('calme') === '1', sound: q.get('son') !== '0' && !(driven && q.get('son') !== '1') };
+const opt = { trial: (q.get('essai')! in TRIALS ? q.get('essai') : 'duel') as Trial['id'], scout: (['0', '1', '2'].includes(q.get('reperage') ?? '') ? Number(q.get('reperage')) : 1) as Scout, calm: q.get('calme') === '1', sound: q.get('son') !== '0' && !(driven && q.get('son') !== '1') };
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 
 const black = document.createElement('div'); black.className = 't-black'; black.innerHTML = '<div class="t-load"><b>Combat tactique</b><span>Chargement…</span><i></i></div>';
@@ -145,12 +145,12 @@ async function boot(): Promise<void> {
     open1(() => ({
       head: `<h1>Combat tactique</h1><p class="c">Maquette à part du jeu. Un arrêt par échange, puis tout s’enchaîne.</p>${INTRO}`,
       groups: [
-        { title: 'Le combat', row: true, items: (['duel', 'equipe'] as const).map((id) => ({ html: `<b>${TRIALS[id].name}</b><small>${id === 'duel' ? 'Ren contre Rhosk' : 'Ren, Orla et Ilse contre Vessa, Rhosk et Marek'}</small>`, on: () => opt.trial === id, act: () => { opt.trial = id; } })) },
+        { title: 'Le combat', row: true, items: (['duel', 'equipe', 'boss'] as const).map((id) => ({ html: `<b>${TRIALS[id].name}</b><small>${{ duel: 'Ren contre Rhosk', equipe: 'Ren, Orla et Ilse contre Vessa, Rhosk et Marek', boss: 'Les trois contre un colosse, qui enrage à mi-vie' }[id]}</small>`, on: () => opt.trial === id, act: () => { opt.trial = id; } })) },
         { title: 'Ce que tu sais des adversaires', row: true, items: SCOUTS.map((x, i) => ({ html: `<b>${x.name}</b><small>${x.what}</small>`, on: () => opt.scout === i, act: () => { opt.scout = i as Scout; } })) },
         { row: true, items: toggles() },
         { items: [{ html: `<b>Commencer ${input.cap('confirm')}</b>`, cls: 'go', act: () => prepare(menu) }] },
       ],
-    }), null, 7);
+    }), null, 8);
   }
   /** what each hero brings: four places, their own skills or cares. A press puts one in or takes it out. The bag is everyone's, and nothing is to be chosen there */
   function prepare(back: () => void): void {
@@ -190,7 +190,7 @@ async function boot(): Promise<void> {
     open1(() => ({
       head: `<h1>${win ? 'Victoire' : 'Défaite'}</h1><p class="c">${TRIALS[opt.trial].name}, adversaires ${SCOUTS[opt.scout].name.toLowerCase()}. Combat n° ${seed}.</p>
 <div class="t-figs"><div><b>${clock(spent)}</b><span>durée</span></div><div><b>${S.count}</b><span>échanges</span></div><div><b>${S.parries}</b><span>parade${S.parries > 1 ? 's' : ''}</span></div><div><b>${S.breaks}</b><span>rupture${S.breaks > 1 ? 's' : ''}</span></div><div><b>${S.longest}</b><span>plus longue suite</span></div></div>`,
-      groups: [{ items: [{ html: '<b>Rejouer</b>', act: () => void play(opt.trial) }, { html: '<b>Changer l’équipement</b>', act: () => prepare(end) }, { html: `<b>Essayer ${opt.trial === 'duel' ? 'le 3 contre 3' : 'le duel'}</b>`, act: () => { opt.trial = opt.trial === 'duel' ? 'equipe' : 'duel'; prepare(menu); } }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }],
+      groups: [{ items: [{ html: '<b>Rejouer</b>', act: () => void play(opt.trial) }, { html: '<b>Changer l’équipement</b>', act: () => prepare(end) }, ...(['duel', 'equipe', 'boss'] as const).filter((id) => id !== opt.trial).map((id) => ({ html: `<b>Essayer le ${id === 'duel' ? 'duel' : TRIALS[id].name}</b>`, act: () => { opt.trial = id; prepare(menu); } })), { html: '<b>Revenir au début</b>', act: () => void leave() }] }],
     }), null);
   }
 
@@ -204,7 +204,7 @@ async function boot(): Promise<void> {
         pb.update(dt);
         if (!ready && !ended && pb.idle && pb.clock >= s.t - 1e-9) { if (s.over) { ended = true; over = 1.5; } else pick([]); }
       }
-      stage.closerTo = ready ? 0 : opt.trial === 'duel' ? 0.5 : 0.8; stage.leanTo = ready ? 0 : 0.15;
+      hud.watch(!ready);
       if (ready && !page) { aura -= dt; const g = aura <= 0 && hud.at ? hud.great(s, hud.at) : null; if (aura <= 0) aura = 1.7; if (g && !g.off) stage.sign(`E${g.i}`, 'prepare', g.move); }
       hud.frame(pb, held ? 0 : dt, { ready: ready && !page, sel, tgt });
     }

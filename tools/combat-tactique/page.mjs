@@ -1,7 +1,7 @@
 // The tactical mock-up in a real browser (journal Passes TM7 to TM10; /combat-tactique.html on a DEV server; BASE_URL, CHROME_PATH; Chrome muted; W / H the window, CALME=1 the reduced motion; KIT=soin / soins the fight with one care / with nothing but cares).
 //   node tools/combat-tactique/page.mjs shots <outDir> "<query>" "name|js or seconds;..." ...   the page's own loop held, stepped at 1/60 s: `step(2)`, `till()` to the next choice,
 //     `one('garde')` an action, `hero(1)` another hero, `x('attaque','garde')` several in a row, `auto(3)` whole exchanges by a simulated player, any js
-//   node tools/combat-tactique/page.mjs play <outDir> <duel|equipe> <keys|pad> [seed] [scout]     a whole fight in real time from the start page to its end, every choice through real keys or a
+//   node tools/combat-tactique/page.mjs play <outDir> <duel|equipe|boss> <keys|pad> [seed] [scout]     a whole fight in real time from the start page to its end, every choice through real keys or a
 //     fake PlayStation pad, the choices those of the simulated player who reads (bots.ts); the fight replayed in the page from the same choices must end the same; every page error a failure
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -64,7 +64,7 @@ try {
     const shot = (name) => page.screenshot({ path: path.join(out, `${id}-${dev}-${W}${calm ? '-calme' : ''}-${name}.png`) });
     // the start page: the fight chosen, then « Commencer » (the control in focus when the page opens)
     await shot('0-depart');
-    if (id === 'equipe') { for (const k of ['up', 'up', 'up', 'right', 'confirm', 'down', 'down', 'down']) await press(k); }
+    if (id !== 'duel') { for (const k of ['up', 'up', 'up', 'right', ...(id === 'boss' ? ['right'] : []), 'confirm', 'down', 'down', 'down']) await press(k); }
     await press('confirm'); await sleep(700); await shot('0-preparation');
     // the preparation: the command in focus is « Combattre »; first one care taken out and put back, a third one refused
     {
@@ -78,6 +78,8 @@ try {
       await to('Combattre'); loaded = JSON.parse(await kit()); await press('confirm');
     }
     await page.waitForFunction((w) => window.__tac.state()?.trial.id === w && window.__tac.ready(), { timeout: 60000 }, id);
+    // the exchange as one passage of arms (journal Passe TM24): each blow told, how far apart its two fighters stand; at a choice, everybody back at its place; the commands shown only then
+    await page.evaluate(async () => { const all = Object.values((await import('/maquettes/combat-tactique/data.ts')).MOVES).filter((m) => m.all).map((m) => m.id), S = window.__tac.stage, R = (window.__arms = { far: [], gap: [], n: 0, shown: 0, hid: 0 }), blow = S.blow.bind(S); S.blow = (b, d) => { const x = (k) => S.units.get(k).actor.pos.x; R.n++; const g = Math.abs(x(b.from) - x(b.to)); if (all.includes(b.move)) R.wide = Math.max(R.wide ?? 0, g); else R.gap.push(g); if (getComputedStyle(document.querySelector('.t-deck')).opacity > 0.5) R.shown++; blow(b, d); }; });
     {
       const start = Date.now(), log = [], times = [], sizes = {}; let wrong = 0, cared = 0, bags = 0, cine = false, stops = 0; const at = () => page.evaluate(() => ({ sel: window.__tac.sel(), given: window.__tac.given(), ally: window.__tac.ally(), count: window.__tac.state().count, cur: !!window.__tac.state().cur }));
       /** one action through the keys: the target, the way to its command (its own key one time in two), then the confirm */
@@ -94,7 +96,7 @@ try {
         if (way.length && ((pad ? BTN : KEY)[w.cap] !== undefined || (!pad && w.cap.startsWith('move'))) && log.length % 2) await press(w.cap); else for (const d of way) await press(d);
         if ((await at()).sel !== w.id) wrong++;
         // a care: its hero, once its command is under the hand
-        if (w.ally && id === 'equipe') { for (let k = 0; k < 4 && (await at()).ally !== c.tgt; k++) await press('target'); if ((await at()).ally !== c.tgt) wrong++; cared++; } return () => press('confirm');
+        if (w.ally && id !== 'duel') { for (let k = 0; k < 4 && (await at()).ally !== c.tgt; k++) await press('target'); if ((await at()).ally !== c.tgt) wrong++; cared++; } return () => press('confirm');
       };
       for (;;) {
         const t = Date.now(); let over = false, shots = 0;
@@ -105,6 +107,7 @@ try {
           if (Date.now() - t > 30000) throw new Error('nothing for 30 s'); await sleep(40);
         }
         times.push(Date.now() - t); if (over) break;
+        await sleep(450); await page.evaluate(() => { const T = window.__tac; for (const u of T.stage.units.values()) if (Math.abs(u.x - u.homeX) > 0.3 || Math.abs(u.homeX) < 1.6) window.__arms.far.push(u.key); });
         const from = await at(); if (from.cur) { stops++; if (stops < 3) await shot(`riposte-${stops}`); }
         const acts = await page.evaluate(async () => (await import('/maquettes/combat-tactique/bots.ts')).thinker({ n: 3, deep: 2, wide: 6 })(window.__tac.state())), n = log.length;
         await sleep(200); if (n % 4 === 0) await shot(`choix-${String(n).padStart(2, '0')}-1`);
@@ -121,6 +124,7 @@ try {
       const end = await page.evaluate(async (L, load) => { const s = window.__tac.state(), C = await import('/maquettes/combat-tactique/rules.ts'), D = await import('/maquettes/combat-tactique/data.ts'), z = C.start(D.TRIALS[s.trial.id], Number(new URLSearchParams(location.search).get('graine')), Number(new URLSearchParams(location.search).get('reperage')), load); for (const p of L) C.play(z, p); const sum = (x) => JSON.stringify([x.t, x.over, x.count, x.P.map((f) => [f.hp, f.pa]), x.E.map((f) => [f.hp, f.pa])]); return { over: s.over, count: s.count, same: sum(z) === sum(s), text: document.querySelector('.t-page.on')?.innerText.replace(/\s+/g, ' ') }; }, log, loaded);
       check(end.over !== 0, `${id}, ${dev}, ${W} x ${H}${calm ? ', mouvement réduit' : ''}: a whole fight to its end (${end.text})`);
       check(end.count === log.length - stops && !wrong, `each action the one asked, each exchange played once (${end.count} exchanges, ${wrong} wrong; ${stops} stopped for a choice, the bag opened ${bags} times, ${cared} cares for another chosen; actions given at once: ${Object.entries(sizes).map(([k, v]) => `${k} ×${v}`).join(', ')})`); check(end.same, 'the same exchanges give the same fight');
+      const A = await page.evaluate(() => window.__arms), g = [...A.gap].sort((x, y) => x - y); check(A.n > 0 && g.at(-1) < 3.4 && !A.shown && !A.far.length, `one passage of arms: ${A.n} blows, their fighters ${g[g.length >> 1].toFixed(1)} m apart (${g.at(-1).toFixed(1)} at most), the commands away at each, everybody back at its place at each choice`);
       const run = times.slice(1, -1).sort((x, y) => x - y); console.log(`    an exchange on screen: median ${(run[run.length >> 1] / 1000).toFixed(1)} s, longest ${(run.at(-1) / 1000).toFixed(1)} s, sum ${(run.reduce((u, x) => u + x, 0) / 1000).toFixed(0)} s; real ${((Date.now() - start) / 1000).toFixed(0)} s`);
       await press('confirm'); await page.waitForFunction(() => window.__tac.state()?.count === 0 && window.__tac.ready(), { timeout: 60000 }).then(() => check(true, '« Rejouer » opens a new fight'), () => check(false, '« Rejouer » opens a new fight'));
     }

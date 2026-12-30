@@ -172,4 +172,8 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 - **Un sac commun** (Passe TM21), ouvert par l'action « Objets » : aucun PA, une place, **un objet de chaque, une seule fois par combat, à effet fort** (Passe TM23 : « il faut que cela donne un montant/effet gratifiant »). Baume (la moitié de la vie), Fiole d'élan (tous les PA), Sels (relève d'une rupture, vide la jauge, 20 % de vie), Huile de lame (coups × 2, deux échanges).
 - **Coups annoncés destructeurs** : 70 % de la vie, un K.O. sur un héros entamé. Une parade n'y peut rien ; gardés, il en passe un quart (Passe TM18). Un encart les annonce pendant les deux échanges : nom, moment, PV en jeu, ce qui les arrête.
 
+**L'échange se regarde** (Passe TM24, « donne cette sensation simulation avant de repartir a une nouvelle selection action ») : les commandes s'effacent, les combattants se rejoignent et restent au contact, celui qui frappe fait reculer l'autre, puis chacun bondit à sa place.
+
+**3 contre 1** (Passe TM24, « face a un big boss ») : les mêmes règles ; deux coups par échange, sur des héros différents ; à mi-vie il enrage une fois, frappe jusqu'à trois fois et ne se garde plus.
+
 À confirmer par son essai : l'écart entre un coup à lui et un coup à nous (il en donne moins, ils pèsent plus) ; si le doute se lit bien ; si trois héros sous la main gardent le rythme.

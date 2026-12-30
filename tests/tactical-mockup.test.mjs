@@ -356,3 +356,14 @@ test('the words: nothing genders the player, nothing is left of the first rules'
   assert.doesNotMatch(src, /Ligne de temps|regles=|Tu es (prêt|blessé|battu)[^e]/); assert.equal(fs.existsSync(new URL('../maquettes/combat-tactique/chain.ts', import.meta.url)), false);
   assert.ok(actions(look(fight('P'))).length > 1); assert.ok(fork);
 });
+
+test('TM25: three against one, a boss: longer exchanges with several blows, a change of habit once at half its health, no new rule, won by who thinks', () => {
+  const T = D.TRIALS.boss, F = D.FOES.boss; assert.deepEqual([T.heroes.length, T.foes.length], [3, 1]); assert.ok(F.rage.every((r) => !r.stance), 'enraged, it covers itself no more');
+  for (let seed = 1; seed <= 20; seed++) for (const scout of [0, 1, 2]) {
+    const s = start('boss', seed, scout); let rages = 0, n = 0, most = 0;
+    while (!s.over && n++ < 200) { assert.ok(s.seq.length <= 7 && s.seq.filter((c) => c.side === 'E').length <= 3 && s.seq.some((c) => c.side === 'P')); most = Math.max(most, s.seq.filter((c) => c.side === 'E').length); play(s, B.BOTS.flou(s)); assert.equal(s.E[0].mad, s.E[0].mad && s.E[0].hp <= s.E[0].max / 2); }
+    rages = s.log.filter((e) => e.type === 'state' && e.what === 'rage').length; assert.ok(s.over); assert.ok(most >= 2); assert.ok(rages <= 1); if (s.over > 0 && s.log.filter((e) => e.type === 'blow' && e.side === 'P').at(-1).dmg < s.E[0].max / 2) assert.equal(rages, 1);
+  }
+  const win = (bot, n) => Array.from({ length: n }, (_, i) => B.playOut(start('boss', 501 + i, 1), B.BOTS[bot]).win).filter(Boolean).length / n;
+  const [a, b, c] = [win('martele', 15), win('garde', 15), win('repond', 40)]; assert.ok(a <= 0.07 && b <= 0.07 && c >= 0.6 && c <= 0.95, `${a} ${b} ${c}`);
+});

@@ -51,8 +51,8 @@ export interface Fighter {
   act: Act | null; hold: Hold | null;
   /** blows that will still find it open; exchanges left broken, protected */
   open: number; broken: number; ward: number;
-  /** an opponent's place in its habit */
-  habit: number;
+  /** an opponent's place in its habit; a boss under half its health */
+  habit: number; mad: boolean;
   /** exchanges a slow care, a boost still last, what they give */
   regen: { readonly x: number; readonly n: number } | null; boost: { readonly x: number; readonly n: number } | null;
 }
@@ -71,7 +71,7 @@ export type Ev = { t: number } & (
   /** a guard that stopped a blow gives a point */
   | { type: 'gain'; side: Side; i: number; n: number }
   | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; hid?: Cover | 'rien'; /** foreseen only: what may happen, and is not certain */ risk?: 'ko' | 'rupture'; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
-  | { type: 'state'; side: Side; i: number; what: 'open' | 'cut' | 'break' | 'ward'; move?: string }
+  | { type: 'state'; side: Side; i: number; what: 'open' | 'cut' | 'break' | 'ward' | 'rage'; move?: string }
   /** a place earned, a place lost */
   | { type: 'bonus'; why: Bonus } | { type: 'lost'; side: Side; i: number }
   | { type: 'ko'; side: Side; i: number }
@@ -127,7 +127,7 @@ export interface Run {
 export interface Look { s: State; run: Run; done: boolean; blind: boolean }
 
 const rnd = (s: State): number => { s.r = (Math.imul(s.r, 1664525) + 1013904223) >>> 0; let x = s.r; x ^= x >>> 15; x = Math.imul(x, 2246822519); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
-const make = (def: FighterDef, side: Side, i: number, hp: number): Fighter => ({ def, side, i, max: hp, hp, pa: side === 'P' ? RULES.paStart : 0, gauge: 0, gaugeAt: 0, act: null, hold: null, open: 0, broken: 0, ward: 0, habit: 0, regen: null, boost: null });
+const make = (def: FighterDef, side: Side, i: number, hp: number): Fighter => ({ def, side, i, max: hp, hp, pa: side === 'P' ? RULES.paStart : 0, gauge: 0, gaugeAt: 0, act: null, hold: null, open: 0, broken: 0, ward: 0, habit: 0, mad: false, regen: null, boost: null });
 const copy = (r: Run): Run => ({ ...r, q: [...r.q], cells: r.cells.map((c) => ({ ...c, ev: [...c.ev] })), used: [...r.used], may: [...r.may], want: r.want && [...r.want] });
 /** a copy to try a future on: nothing done to it touches the fight (acts, holds, places and plans are never written in place) */
 export const fork = (s: State, r = s.r): State => ({ ...s, r, log: null, trace: null, tally: {}, P: s.P.map((f) => ({ ...f })), E: s.E.map((f) => ({ ...f })), seq: [...s.seq], plans: [...s.plans], charged: [...s.charged], still: [...s.still], cur: s.cur && copy(s.cur) });
@@ -163,17 +163,20 @@ function plan(s: State): void {
   s.plans = s.E.map(() => ({ stance: null, charge: null }));
   const up = s.E.filter((e) => e.hp > 0 && e.broken <= 0 && !s.still.includes(e.i)), due = up.find((e) => s.charged[e.i]);
   const turn = up.length ? [...up].sort((a, b) => ((a.i - s.round + 99 * s.E.length) % s.E.length) - ((b.i - s.round + 99 * s.E.length) % s.E.length)) : [];
-  const aims = new Map<number, number>(), of = (e: Fighter): number => { if (!aims.has(e.i)) aims.set(e.i, aim(s, e)); return aims.get(e.i)!; };
+  const aims = new Map<number, number>(), of = (e: Fighter): number => { if (!aims.has(e.i) || (e.def as FoeDef).rage) aims.set(e.i, aim(s, e)); return aims.get(e.i)!; };
   const lean = (id: string): number => { const m = MOVES[id], M = s.mood; return (M.garde && m.pierce) || (M.esquive && m.undodge) || (M.esquive && m.weight === 'vif') || (M.parade && grand(m)) ? RULES.learn : !M.garde && !M.parade && !M.esquive && m.weight === 'lourd' ? RULES.bold : 1; };
   const blow = (e: Fighter, x: string): Place => { const [a, b] = x.split('/'); if (!b) return { side: 'E', i: e.i, move: a, tgt: of(e) }; const p = lean(a) / (lean(a) + lean(b)); const move = rnd(s) < p ? a : b, tgt = of(e); return s.scout >= 2 ? { side: 'E', i: e.i, move, tgt } : { side: 'E', i: e.i, move, tgt, maybe: [a, b], p }; };
+  // a boss, once: half its health gone, it changes its habit
+  for (const e of s.E) if ((e.def as FoeDef).rage && !e.mad && e.hp > 0 && e.hp <= e.max / 2) { e.mad = true; e.habit = 0; say({ type: 'state', side: 'E', i: e.i, what: 'rage' }); }
+  const alone = (due?.def as FoeDef | undefined)?.due;
   let seq: Place[] = [{ side: 'P' }, { side: 'P' }, { side: 'P' }];
   if (due) {
     const other = turn.find((e) => e !== due), big = s.charged[due.i]!;
-    seq = other ? [{ side: 'P' }, blow(other, 'attaque'), { side: 'P' }, blow(due, big)] : [{ side: 'P' }, { side: 'P' }, blow(due, big)];
+    seq = alone ? alone.split(' ').map((x): Place => (x === 'P' ? { side: 'P' } : blow(due, x === '*' ? big : x))) : other ? [{ side: 'P' }, blow(other, 'attaque'), { side: 'P' }, blow(due, big)] : [{ side: 'P' }, { side: 'P' }, blow(due, big)];
     s.charged[due.i] = null;
   } else if (turn.length) {
-    const e = turn[0], d = e.def as FoeDef; let st = d.habit[e.habit % d.habit.length];
-    if (rnd(s) < d.stray) st = d.habit[Math.floor(rnd(s) * d.habit.length)]; else e.habit++;
+    const e = turn[0], d = e.def as FoeDef, H = e.mad ? d.rage! : d.habit; let st = H[e.habit % H.length];
+    if (rnd(s) < d.stray) st = H[Math.floor(rnd(s) * H.length)]; else e.habit++;
     let n = 0; seq = st.seq.map((x): Place => (x === 'P' ? { side: 'P' } : blow(n++ && turn[1] && x === 'attaque' ? turn[1] : e, x)));
     s.plans[e.i] = { stance: st.stance ?? null, charge: st.charge ?? null }; s.charged[e.i] = st.charge ?? null;
   }

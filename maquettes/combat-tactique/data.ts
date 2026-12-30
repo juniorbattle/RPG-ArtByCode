@@ -101,7 +101,7 @@ export const fits = (id: string, g: Gear): boolean => g.kit.length <= PLACES_KIT
  *  lands in its next one */
 export interface Step { seq: readonly string[]; stance?: 'garde' | 'esquive' | 'ward'; charge?: string }
 /** an opponent: its habit (the exchanges it leads, in this order, round and round), how often it strays from it, whom it goes for, its protection's name */
-export interface FoeDef extends FighterDef { habit: readonly Step[]; stray: number; aim: 'faible' | 'fort' | 'hasard'; veil: string }
+export interface FoeDef extends FighterDef { /** a boss: what it does once half its health is gone; the exchange its great blow (*) comes in; whose sheet it wears, how much taller */ rage?: readonly Step[]; due?: string; body?: string; big?: number; habit: readonly Step[]; stray: number; aim: 'faible' | 'fort' | 'hasard'; veil: string }
 const S = (seq: string, more: Omit<Step, 'seq'> = {}): Step => ({ seq: seq.split(' '), ...more });
 export const FOES: Record<string, FoeDef> = {
   // heavy and slow: two actions before its blow, three while it charges; it breaks a guard it has seen
@@ -110,12 +110,18 @@ export const FOES: Record<string, FoeDef> = {
   vessa: { id: 'vessa', name: 'Vessa', hp: 760, atk: 0.85, brk: 0.8, cut: 0.5, stray: 0.25, aim: 'faible', veil: 'm_hide', habit: [S('P attaque P P', { stance: 'esquive' }), S('P attaque/elan attaque P'), S('P t2/elan P'), S('P attaque P attaque/t2'), S('P P t2/attaque', { stance: 'esquive' }), S('P elan/t2 attaque'), S('P attaque P elan/attaque')] },
   // closed: on guard, then the heaviest blow of all
   marek: { id: 'marek', name: 'Marek', hp: 1000, atk: 1, brk: 1.1, cut: 0.7, stray: 0.15, aim: 'hasard', veil: 'm_bulwark', habit: [S('P P elan/attaque'), S('P P attaque/b_rend', { stance: 'garde' }), S('P P P', { charge: 'm_ironfall' }), S('P elan/b_rend P'), S('P P', { stance: 'ward' }), S('P attaque/elan P', { stance: 'garde' })] },
+  // alone against three (journal Passe TM25): longer exchanges, two blows in most of them, each on whoever it likes; under half its health it stops covering itself and strikes more. A stand-in
+  // for the trial: Marek's approved sheet, taller
+  boss: { id: 'boss', name: 'Colosse', body: 'marek', big: 1.5, hp: 2300, atk: 1, brk: 1, cut: 0.7, stray: 0.15, aim: 'hasard', veil: 'm_bulwark', due: 'P attaque P *',
+    habit: [S('P attaque/elan P P b_rend/elan'), S('P elan/b_crack P attaque P'), S('P P b_crack/attaque P elan', { stance: 'garde' }), S('P P P', { charge: 'm_ironfall' }), S('P b_rend/elan P attaque/elan P'), S('P attaque/b_crack P', { stance: 'ward' })],
+    rage: [S('P attaque/elan P elan/b_crack P attaque'), S('P attaque P P', { charge: 'm_ironfall' }), S('attaque P b_rend/elan P P elan/b_crack'), S('P elan/b_crack P attaque/elan P'), S('P attaque P P', { charge: 'm_cleave' })] },
 };
 
-export interface Trial { id: 'duel' | 'equipe'; name: string; heroes: readonly string[]; foes: readonly string[]; /** the opponents' damage, and what the heroes' blows weigh on their gauges, against the sheet above */ dmg: number; brk: number; /** the opponents' health */ hp: number; /** what the bag holds, and how many of each */ bag: Readonly<Record<string, number>> }
+export interface Trial { id: 'duel' | 'equipe' | 'boss'; name: string; heroes: readonly string[]; foes: readonly string[]; /** the opponents' damage, and what the heroes' blows weigh on their gauges, against the sheet above */ dmg: number; brk: number; /** the opponents' health */ hp: number; /** what the bag holds, and how many of each */ bag: Readonly<Record<string, number>> }
 export const TRIALS: Record<Trial['id'], Trial> = {
   duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 7.5, brk: 0.9, hp: 1, bag: { baume: 1, fiole: 1, sels: 1, huile: 1 } },
   equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 9, brk: 0.6, hp: 0.98, bag: { baume: 1, fiole: 1, sels: 1, huile: 1 } },
+  boss: { id: 'boss', name: '3 contre 1', heroes: ['ren', 'orla', 'ilse'], foes: ['boss'], dmg: 9, brk: 0.35, hp: 1, bag: { baume: 1, fiole: 1, sels: 1, huile: 1 } },
 };
 
 /** what the player knows of the opponents (the scouting, § 2 point 10) */
