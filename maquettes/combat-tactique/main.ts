@@ -1,6 +1,6 @@
 import { fontsReady, installDesign } from '../../src/ui/design/system';
 import { icon } from '../../src/ui/design/icons';
-import { HEROES, MOVES, OBJETS, PLACES_KIT, SCOUTS, SOINS, SOINS_MAX, TRIALS, basic, type Gear, type Scout, type Trial } from './data';
+import { HEROES, MOVES, OBJETS, PLACES_KIT, SCOUTS, SOINS, TRIALS, basic, type Gear, type Scout, type Trial } from './data';
 import { able, alive, fork, give, look, play as run, refusal, start, type Action, type State } from './rules';
 import { Stage } from './stage';
 import { Playback } from './view';
@@ -21,7 +21,7 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 /** what the heroes bring, kept from one fight to the next as long as the page is open */
 const load: Record<string, Gear> = basic();
 const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
-const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('heal', 'Avant de te battre, prépare-toi :', 'quatre places de compétences par héros, dont deux soins au plus, et un objet.')}</ul>`;
+const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('heal', 'Avant de te battre, prépare-toi :', 'par héros, quatre places de compétences ou de soins, et un objet.')}</ul>`;
 
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();
@@ -155,21 +155,20 @@ async function boot(): Promise<void> {
     const swap = (id: string): void => {
       const g = load[at], has = g.kit.includes(id); warn = '';
       if (has) load[at] = { ...g, kit: g.kit.filter((m) => m !== id) };
-      else if (SOINS.includes(id) && g.kit.filter((m) => SOINS.includes(m)).length >= SOINS_MAX) warn = `${SOINS_MAX === 2 ? 'Deux' : SOINS_MAX} soins au plus par héros : retires-en un d’abord.`;
       else if (g.kit.length >= PLACES_KIT) warn = 'Les quatre places sont prises : retire d’abord une compétence.';
       else load[at] = { ...g, kit: [...g.kit, id] };
     };
     const one = (id: string): Item => ({ html: card(id, load[at].kit.includes(id)), cls: tone(id), on: () => load[at].kit.includes(id), act: () => swap(id) });
     const slot = (id: string | null | undefined, bag = false): string => (id ? `<div class="c-${toneOf(id)}${bag ? ' bag' : ''}">${icon(iconOf(id))}<b>${MOVES[id].name}</b></div>` : `<div class="free${bag ? ' bag' : ''}"><b>${bag ? 'Aucun objet' : 'Place libre'}</b></div>`);
     open1(() => {
-      const H = HEROES[at], g = load[at], n = g.kit.filter((m) => SOINS.includes(m)).length;
+      const H = HEROES[at], g = load[at];
       return {
         wide: true,
         head: `<h1>Préparation</h1>`,
         groups: [
           ...(T.heroes.length > 1 ? [{ row: true, cls: 'heroes', items: T.heroes.map((h): Item => ({ html: `<b>${HEROES[h].name}</b>`, cls: 'hero', face: h, on: () => at === h, act: () => { at = h; warn = ''; } })) }] : []),
           { title: `Les compétences de ${H.name} <small>${g.kit.length} place${g.kit.length > 1 ? 's' : ''} sur ${PLACES_KIT}</small>`, pre: `<div class="t-prep">${Array.from({ length: PLACES_KIT }, (_, i) => slot(g.kit[i])).join('')}${slot(g.item, true)}</div>`, row: true, items: H.own.map(one) },
-          { title: `Les soins <small>ouverts à tous, ${n} sur ${SOINS_MAX} au plus</small>`, row: true, items: SOINS.map(one) },
+          { title: `Les soins <small>ouverts à tous, à toi de choisir</small>`, row: true, items: SOINS.map(one) },
           { title: 'L’objet <small>un seul, aucun PA, compté pour le combat</small>', row: true, items: OBJETS.map((id): Item => ({ html: card(id, g.item === id), cls: tone(id), on: () => load[at].item === id, act: () => { warn = ''; load[at] = { ...load[at], item: load[at].item === id ? null : id }; } })) },
           { row: true, cls: 'last', items: [{ html: `<b>${input.cap('back')} Retour</b>`, act: back }, { html: '<b>Équipement conseillé</b>', act: () => { load[at] = basic()[at]; warn = ''; } }, { html: `<b>Combattre ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
         ],

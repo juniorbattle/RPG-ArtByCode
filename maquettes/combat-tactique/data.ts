@@ -79,8 +79,6 @@ export interface FighterDef {
 }
 /** the places a hero fills before a fight: four skills at most, one's own or cares, and one item */
 export const PLACES_KIT = 4;
-/** the cares among them: two at most, else a fight never ends */
-export const SOINS_MAX = 2;
 export const SOINS: readonly string[] = ['q_remedy', 'c_brink', 'm_prayer', 'n_wind'];
 export const OBJETS: readonly string[] = ['baume', 'fiole', 'sels', 'huile'];
 export interface Gear { kit: readonly string[]; item: string | null }
@@ -97,7 +95,7 @@ export const HEROES: Record<string, HeroDef> = {
 /** what each brings when nothing has been changed */
 export const basic = (): Record<string, Gear> => Object.fromEntries(Object.values(HEROES).map((h) => [h.id, { kit: [...h.kit], item: h.item }]));
 /** what a hero may bring */
-export const fits = (id: string, g: Gear): boolean => g.kit.length <= PLACES_KIT && new Set(g.kit).size === g.kit.length && g.kit.filter((m) => SOINS.includes(m)).length <= SOINS_MAX && g.kit.every((m) => HEROES[id].own.includes(m) || SOINS.includes(m)) && (g.item === null || OBJETS.includes(g.item));
+export const fits = (id: string, g: Gear): boolean => g.kit.length <= PLACES_KIT && new Set(g.kit).size === g.kit.length && g.kit.every((m) => HEROES[id].own.includes(m) || SOINS.includes(m)) && (g.item === null || OBJETS.includes(g.item));
 
 /** an exchange an opponent leads: the order of the places (« P » one of the player's, else its own blow, « a/b » one of the two), what it does meanwhile, a great blow it charges, which
  *  lands in its next one */

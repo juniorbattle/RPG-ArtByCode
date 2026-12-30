@@ -3031,6 +3031,22 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : un soin sans limite ne rend pas le combat plus facile, il le rend plus long ; c'est la place prise, pas les PV rendus, qui fait la décision.
 
+## Passe TM17 — Aucune limite de soins ; toute la maquette éprouvée sur n'importe quel équipement (2026-12-30)
+
+**Ses mots** : « je veux pas trop fliquer la config si le joueur decide de faire une config full soin/support il ne sera pas efficace par la suite pour battre ces adversaires donc bon, je veux juste que tu t'assure que la coherence basique est bonne et qu'il y a pas de cassurer possible ou d'inconnu/bug » ; puis, sur une règle d'usure des soins proposée en cours de route : « pas besoin on se perd dans les restrictions ».
+
+- [OK] **La limite de deux soins par héros (TM16) est retirée** : les quatre places se remplissent librement. Aucune règle ajoutée à la place.
+- [KO] **L'usure des soins** (chaque soin rend un quart de moins que le précédent), essayée puis abandonnée avant toute fusion : il n'en veut pas, et elle punissait surtout les équipes mixtes (à trois, 65 → 19 % avec six soins).
+- [OK] **Il avait raison, mesuré** : juger à peu près, adversaires observés, les 350 équipements possibles de Ren en duel, 40 combats chacun : sans soin 65 %, un 72 %, deux 73 %, trois 69 %, quatre 54 % en 35 échanges au lieu de 13. À trois, douze soins : 30 % en 91 échanges, contre 55 à 67 % pour les équipes mixtes. La mesure de TM16 qui avait mené à la limite tenait à un seul équipement, avant le rehaussement des adversaires.
+- [OK] **Rien ne domine** : chaque compétence, soin ou objet mène à une moyenne de 69 à 75 % en duel.
+- [OK] **Pas de recette gagnante** : garder avant chaque coup, se soigner dès qu'on est blessé, frapper sinon : 0 % en tout-soin, 10 % au mieux, tous équipements essayés ; la garde use la jauge et la rupture finit le combat.
+- [OK] **Pas de cassure trouvée** : 17 500 combats au hasard (équipement, adversaires, façon de jouer) : 0 erreur, 0 combat sans fin (246 échanges au plus), vie, PA, jauge et objets toujours dans leurs bornes, les mêmes choix redonnent le même combat ; 0 fuite d'information (1 201 états, équipements au hasard).
+- [OK] **À l'écran** : 70 combats et 1 600 actions par l'interface en 1280 × 720 et 680 × 825, chaque action permise a sa commande, aucun texte cassé, rien hors de l'écran ; 1 550 touches et clics au hasard dans les menus et les combats, jamais bloqué ; deux combats entiers, 0 erreur, les mêmes choix redonnent le même combat : duel au clavier avec Ren en tout-soin (40 échanges, gagné par le joueur simulé qui réfléchit : long, pas impossible), 3 contre 3 à la manette simulée en 1366 × 768, Ren en tout-soin (34, gagné).
+- [OK] 36 tests pour la maquette. **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json`.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille.
+
+**Pensée** : avant de poser une limite, mesurer tous les équipements et pas un seul ; ici le combat punissait déjà tout seul ce que j'interdisais.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3039,7 +3055,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM16) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; à lui confirmer : deux soins au plus par héros) ;
+- **Le système de combat** (Passes TM1 à TM17) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; son essai complet ensuite) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

@@ -1,6 +1,6 @@
 import { icon, type IconName } from '../../src/ui/design/icons';
 import { PAD_CSS } from '../../src/input/glyphs';
-import { MOVES, OBJETS } from './data';
+import { MOVES } from './data';
 import { RULES, able, alive, comes, foresee, gaugeOf, give, heavy, hidden, isBlow, kitOf, lean, maybe, refusal, seen, type Action, type Cell, type Ev, type Fighter, type Look, type State } from './rules';
 import type { Playback } from './view';
 import type { Cmd, Input } from './input';

@@ -5,7 +5,7 @@ Node seul, rien dans `src/` ne le lit, nombres inventés. Il compare des règles
 - `SET="tagIn=0.6" ONLY="relais + appel" node tools/combat-tactique/equipe.mjs 16 3c3 0.5 1.4` : les combats d'équipe (`OFF=100` change les graines).
 - `SET` : `wait` attendre, `feint` changer d'avis quand l'adversaire se garde, `feintCost` son prix, `tagIn` l'équipier qui entre en frappant (part de sa préparation).
 
-# La maquette jouable (Passes TM7 à TM16)
+# La maquette jouable (Passes TM7 à TM17)
 La page `/combat-tactique.html` (serveur de développement), à part du jeu et de son build ; ses sources : `maquettes/combat-tactique/` (`rules.ts` et `data.ts` les règles, pures ;
 `bots.ts` les joueurs simulés ; `stage.ts` l'arène, `view.ts` ce qui se joue entre deux arrêts, `hud.ts`, `input.ts`, `texts.ts`, `main.ts`). Elle lit `src/` et n'y change rien.
 Adresse : `essai=duel|equipe`, `reperage=0|1|2`, `graine=<n>`, `calme=1`, `son=0`. Types : `npx tsc -p maquettes/combat-tactique`. Tests : `tests/tactical-mockup.test.mjs`.

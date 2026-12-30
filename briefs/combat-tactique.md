@@ -153,7 +153,7 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
   **Sa règle (Passe TM11)** : « entre x1,2 - x1,5 environ sauf evenement speciaux ou on peut comprendre une vie consequente d'un ennemie ».
 
 **La préparation, les soins et l'objet** (Passe TM16, sa demande) :
-- **Quatre places par héros** : ses compétences ou des soins, deux soins au plus (valeur de départ, à lui confirmer), et **un objet**.
+- **Quatre places par héros** : ses compétences ou des soins, autant qu'on veut (Passe TM17, « je veux pas trop fliquer la config » : le tout-soin perd plus souvent de lui-même), et **un objet**.
 - **Quatre soins**, 3 PA, ouverts à tous : Remède (25 % de la vie d'un héros), Sursis (soi : 12 %, 40 % sous un tiers de la vie), Veillée d'armes (l'équipe, 3 × 6 %), Second souffle (la jauge −70, 8 % de vie). Impossible en rupture ; un soin prend une place, donc le coup qui suit tombe en entier.
 - **Quatre objets**, aucun PA, une place, comptés : Baume ×2 (18 %), Fiole d'élan ×2 (2 PA), Sels ×2 (jauge vidée ou rupture levée), Huile de lame ×1 (+40 %, deux échanges).
 - **Coups annoncés destructeurs** : 70 % de la vie, un K.O. sur un héros entamé ; une garde juste avant les pare.

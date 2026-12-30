@@ -1,4 +1,4 @@
-// The tactical mock-up in a real browser (journal Passes TM7 to TM10; /combat-tactique.html on a DEV server; BASE_URL, CHROME_PATH; Chrome muted; W / H the window, CALME=1 the reduced motion).
+// The tactical mock-up in a real browser (journal Passes TM7 to TM10; /combat-tactique.html on a DEV server; BASE_URL, CHROME_PATH; Chrome muted; W / H the window, CALME=1 the reduced motion; KIT=soin / soins the fight with one care / with nothing but cares).
 //   node tools/combat-tactique/page.mjs shots <outDir> "<query>" "name|js or seconds;..." ...   the page's own loop held, stepped at 1/60 s: `step(2)`, `till()` to the next choice,
 //     `one('garde')` an action, `hero(1)` another hero, `x('attaque','garde')` several in a row, `auto(3)` whole exchanges by a simulated player, any js
 //   node tools/combat-tactique/page.mjs play <outDir> <duel|equipe> <keys|pad> [seed] [scout]     a whole fight in real time from the start page to its end, every choice through real keys or a
@@ -72,7 +72,8 @@ try {
       await to('Second souffle'); await press('confirm'); check((await text()).startsWith('Les quatre places') && (await kit()) === basic, 'the preparation: a fifth skill is refused, and says why');
       await to('Feinte'); await press('confirm'); await to('Second souffle'); await press('confirm'); await to('Fiole'); await press('confirm'); await sleep(100); await shot('0-preparation-2');
       const L = JSON.parse(await kit()).ren; check(!L.kit.includes('k_feint') && L.kit.includes('n_wind') && L.item === 'fiole', `the preparation: a care in place of a skill, another item (${L.kit.join(' ')} + ${L.item})`);
-      if (process.env.KIT !== 'soin') { await to('Équipement conseillé'); await press('confirm'); check((await kit()) === basic, 'the preparation: the advised equipment back'); }
+      if (process.env.KIT === 'soins') { for (const x of ['Brèche', 'Tourbillon', 'Estoc', 'Remède', 'Sursis', 'Veillée']) { await to(x); await press('confirm'); } await sleep(100); await shot('0-preparation-soins'); check(JSON.parse(await kit()).ren.kit.join() === 'n_wind,q_remedy,c_brink,m_prayer', 'the preparation: nothing but cares, allowed'); }
+      if (!process.env.KIT) { await to('Équipement conseillé'); await press('confirm'); check((await kit()) === basic, 'the preparation: the advised equipment back'); }
       await to('Combattre'); loaded = JSON.parse(await kit()); await press('confirm');
     }
     await page.waitForFunction((w) => window.__tac.state()?.trial.id === w && window.__tac.ready(), { timeout: 60000 }, id);
