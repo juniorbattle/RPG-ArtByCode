@@ -1,6 +1,6 @@
 # L'entrée du combat tactique dans le jeu (plan, Passe TM24, 2026-12-30)
 
-**Statut : approuvé par l'opérateur (fiche https://claude.ai/artifact/Vks68QujW45r4JPdyNM4Rw, relue neuf sur neuf, Passe TM25 ; ses choix mot pour mot au § 7). Rien n'est commencé dans `src/` : le lot E1 vient.**
+**Statut : approuvé par l'opérateur (fiche https://claude.ai/artifact/Vks68QujW45r4JPdyNM4Rw, relue neuf sur neuf, Passe TM25 ; ses choix mot pour mot au § 7). Le lot E1 est fait (Passe TM26, § 8) ; E2 vient.**
 La fiche : `briefs/fiche-combat-tactique-entree.html`. Les règles : `briefs/combat-tactique.md` §§ 9 et 10 ; la maquette : `maquettes/combat-tactique/`.
 
 ## 1. Ce qui passe tel quel
@@ -59,3 +59,9 @@ E3 est le plus gros morceau, et c'est là que l'équilibre peut casser : 46 comp
 - EN-9 « Le nouveau par une adresse à part, puis il remplace l’ancien d’un coup ».
 
 **Ce que EN-2 et EN-7 demandent ensemble** : 20 à 25 échanges avec une vie de ×1,2 à ×1,5 seulement ; la longueur se règle donc sur les dégâts des deux côtés, jamais sur la vie des rivaux.
+
+## 8. Le lot E1, fait (Passe TM26)
+`src/combat/tactique/` : `rules.ts` (le moteur, partagé avec la maquette), `data.ts` (actions, habitudes), `match.ts` (`tactiqueBoutOf`, `tactiqueStart` : le combat du jour depuis une partie), `players.ts`. Aucune page ne le lit.
+- **Pour E2** : `tactiqueBoutOf(st)` rend `null` contre un adversaire sans habitudes (Orla, Cassius, Ilse, Tobin, la ville) ; la page doit alors garder le combat actuel. L'action de la Vivacité est une place marquée `swift` : à montrer. La vie est au dixième : l'afficher arrondie, jamais 0 tant que le combattant est debout. Les noms des actions viennent des tables du jeu.
+- **Pour E3** : 28 compétences, les effets de l'équipement, les états, les objets possédés, quatre rivaux, la ville, les plans de rechange ; le Rempart à renforcer.
+- **Pour E5** : la course (`TACTIQUE.race`) est calée sur le kit de départ et un adversaire observé une fois ; un joueur qui calcule loin gagne presque toujours.
