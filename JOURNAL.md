@@ -3066,6 +3066,22 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : un taux de victoire ne dit pas si un combat est trop facile ; regarder aussi la vie qui reste, et simuler une personne qui se garde ET frappe bien.
 
+## Passe TM19 — Ni super ni ultime ne se pare ; la garde riposte parfois (2026-12-30)
+
+**Ses mots** : « donc la parade peut tout contrer ? elle doit etre a 3AP ou etre revu du mois certaines attaques comme super ou ultime ne peuvent ( doivent ) pas etre parer » ; « si on adaptait mieux la configuration initial on aurait plus mieux adapter la garde avec des chances de rispotes par moment » ; « contre des adversaires " bien connus " le combat doit etre plus abordables... facile je ne sais pas car tout va dependre de la situation et des stats mais oui ca recompense ».
+
+- [OK] **La parade n'arrêtait déjà qu'un seul coup adverse**, le Coup fort ; mon compte rendu de TM18 disait « un gros coup », ce qui laissait croire le contraire. C'est maintenant une règle écrite (`grand`, `parries`) : jamais une super ni une ultime, quelle qu'elle soit, ni un coup qui traverse la garde ou un coup rapide. La commande, sa phrase, l'accueil et les conseils nomment le Coup fort.
+- [OK] **Le prix reste à 1 PA** (il proposait 3 PA ou une révision ; la révision est faite). Mesuré à 3 PA : 0 à 0,2 parade par duel, elle disparaît.
+- [OK] **La garde riposte 1 fois sur 4** (`RULES.riposte`) : après un coup simple, fort ou technique qu'elle a tenu, un coup de 28 (25 pour Ren), sans PA, sans jauge, sans place de plus sauf K.O. Jamais après une super ou une ultime, ni si la garde se brise. L'écran ne la promet pas : elle se voit quand elle part (« Riposte ! »). C'est le seul hasard ajouté au tirage des coups adverses.
+- [KO] **Première force écartée** (coup de 40, jauge 16) : à trois, une recette « garder et soigner » sans réfléchir gagnait 26 à 28 % en 70 échanges. À 28 sans jauge : 16 %, contre 13 % sans aucune riposte (80 combats).
+- [OK] **« Bien connus »** : gardé tel quel, sa réponse (plus abordable, une récompense).
+- [OK] **Le mot « riposte »** ne désigne plus que ce coup de la garde ; une parade réussie dit « Parade : +1 ».
+- [OK] **Mesures**, duel observé : joueur qui réfléchit 86 % (85 avant), 64 % de vie restante ; juger à peu près 83 % ; se garder toujours 0 %. Bien connus : 98 %, 86 % de vie. À trois, juger à peu près : 53 % sur 60 combats (environ 60 avant ; écart dans le bruit de la mesure).
+- [OK] **Éprouvé** : 38 tests de la maquette, 1 317 en tout ; 5 492 combats simulés au hasard, 0 erreur, tous finis ; 0 fuite d'information (1 134 états) ; 36 combats joués par l'interface (829 actions, 1280 × 720), 789 touches et clics au hasard (680 × 825), rien ; un duel entier au clavier, rejoué à l'identique.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille. **Le jeu ne change pas.**
+
+**Pensée** : nommer le coup (« Coup fort ») plutôt que sa famille (« gros coup ») : le mot vague faisait croire à une règle bien plus forte.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3074,7 +3090,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM18) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; son nouvel essai ensuite, et sa réponse sur « Bien connus », trop facile) ;
+- **Le système de combat** (Passes TM1 à TM19) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; en TM19, ni super ni ultime ne se pare, la garde riposte 1 fois sur 4 et « Bien connus » reste plus abordable, à sa demande ; son nouvel essai ensuite) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

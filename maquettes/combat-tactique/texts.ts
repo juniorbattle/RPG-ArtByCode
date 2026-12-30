@@ -8,8 +8,8 @@ export const of = (name: string): string => (/^[AEIOUYÉÈH]/i.test(name) ? `d�
 
 /** the three ways to meet a blow: their names, what each does, in full */
 export const COVERS: Record<Cover, { name: string; what: string }> = {
-  garde: { name: 'Garde', what: 'Gratuite : retient une bonne part du coup, +1 PA, mais remplit ta jauge.' },
-  parade: { name: 'Parade', what: 'Un pari : annule un gros coup et te donne une riposte. Contre tout autre coup, tu prends tout.' },
+  garde: { name: 'Garde', what: 'Gratuite, +1 PA : retient une bonne part du coup, et riposte 1 fois sur 4. Remplit ta jauge.' },
+  parade: { name: 'Parade', what: 'Annule un Coup fort et te donne une action de plus. Rien d’autre : ni super, ni ultime.' },
   esquive: { name: 'Esquive', what: 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' },
 };
 
@@ -29,14 +29,14 @@ export const HINTS = {
   read: 'Son jeu se dévoile : deux coups possibles à chaque fois, et ce qui les arrête.',
   learn: 'Il observe : après une garde, il la traverse ; après une parade, il frappe vite ; sinon, fort.',
   stop: 'Bien vu : une action de plus. Choisis-la, puis la suite de l’échange.',
-  heavy: 'Gros coup : c’est le moment d’une parade, elle te donne une riposte. Encaissé, il coûte une action.',
+  heavy: 'Coup fort : pare-le, tu gagnes une action. Encaissé, il t’en coûte une.',
   guard: 'La garde est gratuite et rapporte 1 PA, mais une partie du coup passe et ta jauge monte.',
   worn: 'La garde use : chaque coup gardé remplit bien plus ta jauge. Pleine, c’est la rupture.',
   order: 'L’ordre change à chaque échange : regarde où tombent ses coups avant de choisir.',
   foeGuard: 'L’adversaire se garde : tes coups portent peu. Feinte et Tourbillon passent mieux.',
   foeDodge: 'L’adversaire esquivera ton 1er coup : commence par une simple attaque, ou couvre-toi.',
   charge: 'Tu as cet échange pour l’empêcher : efface son coup ou brise-le. Sinon, garde-toi au prochain.',
-  great: 'Trop lourd pour une parade : garde-toi juste avant qu’il tombe, ou empêche-le.',
+  great: 'Une super ou une ultime ne se pare pas : garde-toi juste avant qu’il tombe, ou empêche-le.',
   team: 'Chaque action revient à qui tu veux : change de héros avant de la choisir.',
   cover: 'Une garde ou une parade couvre toute l’équipe : qui la fait s’interpose.',
   open: 'Adversaire à découvert : tes prochains coups sont critiques.',

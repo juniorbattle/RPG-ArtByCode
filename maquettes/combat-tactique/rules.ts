@@ -9,8 +9,10 @@ export const RULES = {
   paMax: 4, paStart: 2,
   /** a guard costs nothing and, once it stops a blow, gives a point as a blow that lands does (once a guard, whatever the blows it holds); a dodge is paid */
   guardCost: 0, guardGain: 1, dodgeCost: 2,
-  /** a parry is a wager, paid: it answers a great blow and nothing else; a quick one, one that goes through or the one announced long before are taken whole */
+  /** a parry is a wager, paid: it answers a heavy plain blow or technique and nothing else; a quick one, one that goes through, a super or an ultimate are taken whole */
   parryCost: 1,
+  /** how often a guard that has held a plain blow or a technique gives one back at once (the operator's « des chances de ripostes par moment », journal Passe TM19); never to a super nor an ultimate */
+  riposte: 0.25,
   /** the share of the great blow announced long before that goes through a guard, and what it adds to the gauge there */
   guardGreat: 0.25, guardGreatGauge: 0.25,
   /** each blow that lands after another, with none taken between, is this much stronger, up to so many */
@@ -189,8 +191,10 @@ function plan(s: State): void {
   }
 }
 
+/** too much for a parry, and for a guard to give anything back (the operator's rule, journal Passe TM19) */
+export const grand = (m: MoveDef): boolean => m.rank === 'super' || m.rank === 'ultime';
 /** a parry answers it */
-export const parries = (m: MoveDef): boolean => m.weight === 'lourd' && !m.pierce && !m.crush;
+export const parries = (m: MoveDef): boolean => m.weight === 'lourd' && !m.pierce && !grand(m);
 /** what a blow does as things stand (the blow itself and what the page foresees share it) */
 export function weigh(s: State, f: Fighter, m: MoveDef, g: Fighter, link = 0): { res: HitResult; dmg: number; gauge: number; crit: boolean; warded: boolean } {
   const down = g.broken > 0, h = down ? null : g.hold;
@@ -250,7 +254,7 @@ function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: 
   const { s, run } = L, m = MOVES[move], other = f.side === 'P';
   g.gauge = gaugeOf(s, g); g.gaugeAt = s.t;
   const gain = w.res === 'touche' && other ? Math.min(RULES.paMax - f.pa, (m.gain ?? 0) + (w.crit ? RULES.critGain : 0)) : 0;
-  f.pa += gain; g.hp = Math.max(0, g.hp - w.dmg); if (w.crit && g.broken <= 0) g.open--;
+  f.pa += gain; g.hp = Math.max(0, g.hp - w.dmg); if (w.crit && g.broken <= 0 && move !== 'riposte') g.open--;
   if (other) run.dmg += w.dmg;
   say(L, { type: 'blow', side: f.side, i: f.i, tgt: g.i, move, res: w.res, dmg: w.dmg, top: w.top, ways: w.ways, hid: w.hid, risk: w.risk, crit: w.crit, gain, warded: w.warded, gauge: Math.min(RULES.gauge, g.gauge + w.gauge), link });
   if (w.res === 'garde') kept(L, g);
@@ -345,6 +349,11 @@ function answer(L: Look, c: Place & { side: 'E' }): void {
     strike(L, e, can[0], g, 0, worst(W, { res: one ? W[0].res : 'doute', dmg: low((w) => w.dmg), top: Math.max(...W.map((w) => w.dmg)), ways: W.map((w) => w.res), gauge: low((w) => w.gauge), crit: false, warded: W[0].warded }), one && can.every(heavy));
   }
   snap(s);
+  // a guard that has held gives a blow back now and then: what the player's look never promises
+  if (!L.blind && g.hold?.k === 'garde' && able(g) && e.hp > 0 && !MOVES[c.move].pierce && !grand(MOVES[c.move]) && rnd(s) < RULES.riposte) {
+    ready(L, g, 'riposte', RULES.quick, e.i); g.act = null; strike(L, g, 'riposte', e, 0);
+    if (e.hp <= 0) earn(L, 'ko'); snap(s);
+  }
   if (!nextBlow(L)) for (const x of s.P) x.hold = null;
   if (g.hp <= 0 && alive(s.P).length) run.lost = run.q.some((x) => x.side === 'P') ? 1 : 0;
   snap(s);
@@ -394,6 +403,8 @@ export function play(s: State, given: readonly Action[]): Look {
     if (c.bonus) w = L.run.want![0]?.bonus === c.bonus ? L.run.want!.shift() : undefined;
     else { while (L.run.want!.length && L.run.want![0].n !== c.n) L.run.want!.shift(); w = L.run.want!.shift(); }
     if (!w) { L.run.want = null; s.cur = L.run; snap(s); return L; }
+    // the one it was meant for has just fallen to a riposte: another takes it
+    if (w.a.k === 'coup' && isBlow(MOVES[w.a.move]) && !(s.E[w.a.tgt]?.hp > 0)) w.a = { ...w.a, tgt: alive(s.E)[0].i };
     // a guard or a dodge for a blow that never comes, a care nobody needs any more: given all the same, for nothing
     const no = refusal(L, w.a); if (no && no !== 'rien' && no !== 'inutile') { L.run.want!.unshift(w); L.run.lost = 1; L = flow(L); } else L = act(L, w.a);
   }

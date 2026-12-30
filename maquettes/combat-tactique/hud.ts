@@ -150,7 +150,7 @@ export const price = (n: number): string => (n ? `<span class="t-pa" data-n="${n
 const ST: Record<string, { icon: IconName; text: string }> = { garde: { icon: 'defensive', text: 'Se garde' }, esquive: { icon: 'dodge', text: 'Esquive le 1er coup' }, ward: { icon: 'ward', text: 'Se protège' } };
 /** the drawing of each way to meet a blow, on the commands and on the blows it answers */
 const BY: Record<Cover, IconName> = { garde: 'defensive', parade: 'swords', esquive: 'dodge' };
-const WON = { parade: 'Riposte', rupture: 'Rupture : +1', ko: 'K.O. : +1' } as const;
+const WON = { parade: 'Parade : +1', rupture: 'Rupture : +1', ko: 'K.O. : +1' } as const;
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n > 1 ? many : one}`;
 type Of<T extends Ev['type']> = Ev & { type: T };
 const all = <T extends Ev['type']>(L: readonly Ev[], type: T): Of<T>[] => L.filter((e) => e.type === type) as Of<T>[];
@@ -207,7 +207,7 @@ export class Hud {
     kitOf(p).forEach((id, i) => { const m = MOVES[id]; out.push({ id, group: 'do', cls: toneOf(id), icon: iconOf(id), left: m.uses ? p.uses : undefined, name: m.name, small: m.ward ? 'protège' : m.care ? m.short! : `${Math.round(m.dmg * p.def.atk)} dégâts`, more: m.gain ? `, +${m.gain} PA` : undefined, cost: m.cost, cap: null, digit: i + 1, choice: (tgt, ally = by) => ({ k: 'coup', by, move: id, tgt: !m.care ? tgt : m.care.who === 'allie' ? ally : by }) }); });
     if (this.given.length) out.push({ id: 'annuler', group: 'do', cls: 'go', icon: 'exit', name: 'Reprendre', small: 'la dernière', cost: 0, cap: 'undo', choice: () => null });
     const how = (k: Cover, cap: Cmd, small: string): void => { out.push({ id: k, group: 'def', cls: 'def', icon: BY[k], name: COVERS[k].name, small, cost: COVER[k], cap, choice: () => ({ k, by }) }); };
-    how('garde', 'guard', `retient ${Math.round(p.def.cut * 100)} %`); how('parade', 'parry', 'un pari'); how('esquive', 'dodge', 'évite');
+    how('garde', 'guard', `retient ${Math.round(p.def.cut * 100)} %`); how('parade', 'parry', 'Coup fort'); how('esquive', 'dodge', 'évite');
     return out;
   }
   /** the deck drawn for the choice at hand */
@@ -352,6 +352,7 @@ export class Hud {
       // where a cell is narrow, what matters most takes the line
       if (alarm) { if (s.P.length > 1 && innerWidth <= 1100) sub.length = 0; sub.push(alarm); }
     }
+    if (x.seen) for (const e of all(c.ev, 'blow')) if (e.side === 'P') sub.push(['g', `riposte −${e.dmg}`]);
     const pa = all(c.ev, 'gain').reduce((u, e) => u + e.n, 0); if (pa) sub.push(['g', `+${pa} PA`]);
     const d = this.cell(none ? 'none' : c.maybe && !x.seen ? `may${like ? ' like' : ''}` : '', this.portrait(s.E[c.i].def.id, true), moveName(K[0].move), sub.filter(([, w]) => w), cant(K[0]));
     if (K[1] && !none) d.querySelector('small')!.insertAdjacentHTML('afterbegin', `<span class="or">ou ${moveName(K[1].move)}${cant(K[1])}</span>`);
@@ -405,13 +406,15 @@ export class Hud {
   told(e: Ev): void {
     const T = this.sum, R = this.run;
     if (e.type === 'beat') this.now = e.n;
+    else if (e.type === 'prepare' && e.move === 'riposte') this.pop(`P${e.i}`, 'word gold', 'Riposte !');
     else if (e.type === 'blow') {
       const to = `${e.side === 'P' ? 'E' : 'P'}${e.tgt}`;
       if (e.res === 'parade') this.pop(to, 'word gold', 'Parade !'); else if (e.res === 'esquive') this.pop(to, 'word guard', 'Esquive'); else this.pop(to, e.crit ? 'crit' : e.side === 'E' ? 'harm' : '', String(e.dmg), e.crit ? 'Critique' : e.res === 'garde' ? 'Garde' : '');
       if (e.gain) this.pop(`${e.side}${e.i}`, 'word gold', `+${e.gain} PA`);
-      if (e.side === 'P') { if (e.res === 'touche') { if (!e.link && R.n) { if (!(MOVES[e.move].all && R.n === 1)) { R.n = 0; R.dmg = 0; } } if (!MOVES[e.move].all || !R.n || e.link >= R.n) R.n = e.link + 1; R.dmg += e.dmg; T.hits++; if (R.n > 1) this.tally(e.crit ? 'critique' : ''); } T.dmg += e.dmg; }
+      if (e.move === 'riposte') T.dmg += e.dmg;
+      else if (e.side === 'P') { if (e.res === 'touche') { if (!e.link && R.n) { if (!(MOVES[e.move].all && R.n === 1)) { R.n = 0; R.dmg = 0; } } if (!MOVES[e.move].all || !R.n || e.link >= R.n) R.n = e.link + 1; R.dmg += e.dmg; T.hits++; if (R.n > 1) this.tally(e.crit ? 'critique' : ''); } T.dmg += e.dmg; }
       else { T.got += e.dmg; if (e.res === 'touche') { const was = R.n; R.n = 0; R.dmg = 0; if (heavy(e.move) && !e.warded) this.tally(was > 1 ? 'le gros coup arrête ta suite' : 'une action perdue', true); } }
-    } else if (e.type === 'bonus') { if (e.why === 'parade') T.words.push('parade'); this.tally(`${e.why === 'parade' ? 'Riposte !' : e.why === 'rupture' ? 'Rupture !' : 'K.O. !'} : une action de plus`); }
+    } else if (e.type === 'bonus') { if (e.why === 'parade') T.words.push('parade'); this.tally(`${e.why === 'parade' ? 'Parade !' : e.why === 'rupture' ? 'Rupture !' : 'K.O. !'} : une action de plus`); }
     else if (e.type === 'read') { this.read = true; R.n = 0; R.dmg = 0; this.tally(`Jeu percé à jour : ${this.cards.size > 2 ? 'leurs' : 'ses'} coups possibles s’affichent`); }
     else if (e.type === 'lost') this.pop(`P${e.i}`, 'word harm', 'Action perdue');
     else if (e.type === 'state') { const k = `${e.side}${e.i}`; if (e.what === 'break') { this.pop(k, 'word arc', 'Rupture !'); if (e.side === 'E') T.words.push('rupture'); } else if (e.what === 'cut') this.pop(k, 'word gold', 'Coup effacé'); else if (e.what === 'ward' && e.side === 'P') e.move && this.pop(k, 'word guard', 'Protection'); else if (e.what === 'open') this.pop(k, 'word gold', 'À découvert'); }

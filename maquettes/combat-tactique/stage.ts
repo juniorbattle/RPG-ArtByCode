@@ -201,7 +201,7 @@ export class Stage {
 
   /** how far a body has to go so that its frame's blade reaches its target (m) */
   private reach(u: Unit, clip: string): number { return (u.set.set.reach[`${u.seat}/${clip}`] ?? 20) * PIXEL_WORLD * CHAR; }
-  private clipOf(move: string): 'strike' | 'heavy' | 'skillOff' | 'skillDef' { const m = MOVES[move]; return m?.ward || m?.care ? 'skillDef' : move === 'attaque' ? 'strike' : move === 'elan' ? 'heavy' : 'skillOff'; }
+  private clipOf(move: string): 'strike' | 'heavy' | 'skillOff' | 'skillDef' { const m = MOVES[move]; return m?.ward || m?.care ? 'skillDef' : move === 'attaque' || move === 'riposte' ? 'strike' : move === 'elan' ? 'heavy' : 'skillOff'; }
   private hitFrame(clip: string): number { return clip === 'strike' ? 1 : 2; }
 
   /** a blow lands: its drawing, the light, the one struck thrown back; the striker follows through (`drawn`: its drawing already started, ahead of it) */
@@ -214,7 +214,7 @@ export class Stage {
       g.after = { clip: 'hit', t: 0, hold: b.crit || heavy ? 0.42 : 0.3 }; g.knock = -(b.crit ? 0.7 : heavy ? 0.5 : 0.26); g.flash = 1;
       if (!drawn) { const own = MOVES[b.move]?.cost > 0 ? recipeOf(b.move) : undefined, r = own ?? blowRecipe(who === 'ren' ? 'heavy' : 'm_heavy', b.move === 'elan' || b.crit ? 'heavy' : 'light', who); this.play(own ? r : b.move === 'elan' || b.crit ? r : blowRecipe('', 'light', who), f, g); }
       this.shake = Math.max(this.shake, b.crit ? 1.15 : heavy ? 0.8 : 0.4);
-      snd({ type: 'impact', from: f.seat, to: g.seat, action: MOVES[b.move]?.cost > 0 ? b.move : b.move === 'elan' ? 'heavy' : 'light', kind: b.move === 'attaque' ? 'light' : b.move === 'elan' ? 'heavy' : 'skill', result: 'hit', damage: 20, crit: b.crit, hp: 1, total: 0 });
+      snd({ type: 'impact', from: f.seat, to: g.seat, action: MOVES[b.move]?.cost > 0 ? b.move : b.move === 'elan' ? 'heavy' : 'light', kind: b.move === 'attaque' || b.move === 'riposte' ? 'light' : b.move === 'elan' ? 'heavy' : 'skill', result: 'hit', damage: 20, crit: b.crit, hp: 1, total: 0 });
     } else if (b.res === 'garde') {
       g.after = { clip: 'block', t: 0, hold: 0.3 }; g.knock = heavy ? -0.36 : -0.14; this.play(RECIPES[heavy ? 'guardHeavy' : 'guard'], f, g); this.shake = Math.max(this.shake, heavy ? 0.5 : 0.25);
       snd({ type: 'impact', from: f.seat, to: g.seat, action: '', kind: heavy ? 'heavy' : 'light', result: 'guarded', damage: 1 });
