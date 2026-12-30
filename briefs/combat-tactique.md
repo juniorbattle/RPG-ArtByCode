@@ -168,8 +168,8 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 
 **La préparation, les soins et l'objet** (Passe TM16, sa demande) :
 - **Quatre places par héros** : ses compétences ou des soins, autant qu'on veut (Passe TM17, « je veux pas trop fliquer la config » : le tout-soin perd plus souvent de lui-même).
-- **Quatre soins**, 3 PA, ouverts à tous : Remède (25 % de la vie d'un héros), Sursis (soi : 12 %, 40 % sous un tiers de la vie), Veillée d'armes (l'équipe, 3 × 6 %), Second souffle (la jauge −70, 8 % de vie). Impossible en rupture ; un soin prend une place, donc le coup qui suit tombe en entier.
-- **Un sac commun** (Passe TM21), ouvert par l'action « Objets » : aucun PA, une place, un objet de chaque en duel, deux à trois héros. Baume (18 %), Fiole d'élan (2 PA), Sels (jauge vidée ou rupture levée), Huile de lame (+40 %, deux échanges).
+- **Quatre soins**, 3 PA, ouverts à tous, en option (Passe TM23 : « on va les garder au cas ou, achetable chez le marchant » ; dans aucun équipement conseillé) : Remède (25 % de la vie d'un héros), Sursis (soi : 12 %, 40 % sous un tiers de la vie), Veillée d'armes (l'équipe, 3 × 6 %), Second souffle (la jauge −70, 8 % de vie). Impossible en rupture ; un soin prend une place, donc le coup qui suit tombe en entier.
+- **Un sac commun** (Passe TM21), ouvert par l'action « Objets » : aucun PA, une place, **un objet de chaque, une seule fois par combat, à effet fort** (Passe TM23 : « il faut que cela donne un montant/effet gratifiant »). Baume (la moitié de la vie), Fiole d'élan (tous les PA), Sels (relève d'une rupture, vide la jauge, 20 % de vie), Huile de lame (coups × 2, deux échanges).
 - **Coups annoncés destructeurs** : 70 % de la vie, un K.O. sur un héros entamé. Une parade n'y peut rien ; gardés, il en passe un quart (Passe TM18). Un encart les annonce pendant les deux échanges : nom, moment, PV en jeu, ce qui les arrête.
 
 À confirmer par son essai : l'écart entre un coup à lui et un coup à nous (il en donne moins, ils pèsent plus) ; si le doute se lit bien ; si trois héros sous la main gardent le rythme.

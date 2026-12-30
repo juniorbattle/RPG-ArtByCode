@@ -50,16 +50,16 @@ export const MOVES: Record<string, MoveDef> = Object.fromEntries([
   M({ id: 'c_bash', name: 'Choc du rempart', rank: 'technique', cost: 2, dmg: 18, gauge: 16, weight: 'vif', bash: 2.4, what: 'Bien plus fort sous une protection.' }),
   M({ id: 'm_smite', name: 'Frappe du Temple', rank: 'ultime', cost: 4, dmg: 72, gauge: 20, weight: 'lourd', exploit: 1.45, what: 'Terrible sur un adversaire ouvert ou en rupture.' }),
   M({ id: 'k_cry', name: 'Cri de guerre', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'equipe', boost: 0.25 }, short: 'équipe, +25 %', what: 'Les coups de l’équipe frappent un quart plus fort, deux échanges.' }),
-  // the four cares, open to every hero: one wound, one's own last chance, everyone's wear, the gauge
+  // the four cares, open to every hero but in nobody's first kit (in the game they would be bought: the operator, journal Passe TM23): one wound, one's own last chance, everyone's wear, the gauge
   M({ id: 'q_remedy', name: 'Remède', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.25 }, short: '+25 % de vie', what: 'Rend tout de suite un quart de sa vie à un héros.' }),
   M({ id: 'c_brink', name: 'Sursis', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'soi', hp: 0.12, low: 0.4 }, short: '12 ou 40 %', what: 'Pour soi seul : un peu de vie, beaucoup sous un tiers de la vie.' }),
   M({ id: 'm_prayer', name: 'Veillée d’armes', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'equipe', regen: 0.06 }, short: 'équipe, 3 × 6 %', what: 'Rend un peu de vie à toute l’équipe à la fin de trois échanges.' }),
   M({ id: 'n_wind', name: 'Second souffle', rank: 'technique', cost: 3, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.08, gauge: 70 }, short: 'vide la jauge', what: 'Vide presque toute la jauge d’un héros, et rend un peu de vie.' }),
-  // the items of the bag, everyone's: no point to pay, a place to give, counted
-  M({ id: 'baume', name: 'Baume', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.18 }, short: '+18 % de vie', what: 'Rend un peu de vie à un héros.' }),
-  M({ id: 'fiole', name: 'Fiole d’élan', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', pa: 2 }, short: 'rend 2 PA', what: 'Rend 2 PA à un héros.' }),
-  M({ id: 'sels', name: 'Sels', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', gauge: 100, raise: true }, short: 'jauge, rupture', what: 'Vide la jauge d’un héros, ou le relève d’une rupture.' }),
-  M({ id: 'huile', name: 'Huile de lame', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', boost: 0.4 }, short: 'coups +40 %', what: 'Les coups d’un héros frappent bien plus fort, deux échanges.' }),
+  // the items of the bag, everyone's: no point to pay, a place to give, one of each for the whole fight, so each turns a moment around
+  M({ id: 'baume', name: 'Baume', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.5 }, short: 'moitié de la vie', what: 'Rend d’un coup la moitié de sa vie à un héros.' }),
+  M({ id: 'fiole', name: 'Fiole d’élan', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', pa: 4 }, short: 'tous les PA', what: 'Rend tous ses PA à un héros.' }),
+  M({ id: 'sels', name: 'Sels', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', hp: 0.2, gauge: 100, raise: true }, short: 'relève, jauge à 0', what: 'Relève un héros d’une rupture, vide sa jauge et rend un cinquième de sa vie.' }),
+  M({ id: 'huile', name: 'Huile de lame', rank: 'objet', cost: 0, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', boost: 1 }, short: 'coups × 2', what: 'Les coups d’un héros font deux fois plus de dégâts, deux échanges.' }),
   // the opponents'
   M({ id: 'elan', name: 'Coup fort', rank: 'base', cost: 0, dmg: 29, gauge: 18, weight: 'lourd', what: 'Un gros coup sans détour.' }),
   M({ id: 'm_cleave', name: 'Taille du Nord', rank: 'super', cost: 3, dmg: 0, crush: 0.7, gauge: 60, weight: 'lourd', undodge: true, breaker: true, what: 'Enlève 70 % de la vie. Pas d’esquive.' }),
@@ -90,7 +90,7 @@ export interface HeroDef extends FighterDef, Gear {
 export const HEROES: Record<string, HeroDef> = {
   ren: { id: 'ren', name: 'Ren', hp: 800, atk: 0.9, brk: 1, cut: 0.6, own: ['k_sunder', 'k_feint', 't3', 't4'], kit: ['k_sunder', 'k_feint', 't3', 't4'] },
   orla: { id: 'orla', name: 'Orla', hp: 750, atk: 0.85, brk: 1.5, cut: 0.55, own: ['m_shoulder', 'c_topple', 'b_daze', 'k_cry'], kit: ['m_shoulder', 'c_topple', 'b_daze', 'k_cry'] },
-  ilse: { id: 'ilse', name: 'Ilse', hp: 880, atk: 0.8, brk: 0.9, cut: 0.8, own: ['m_aegis', 'c_bash', 'm_smite'], kit: ['m_aegis', 'c_bash', 'm_smite', 'q_remedy'] },
+  ilse: { id: 'ilse', name: 'Ilse', hp: 880, atk: 0.8, brk: 0.9, cut: 0.8, own: ['m_aegis', 'c_bash', 'm_smite'], kit: ['m_aegis', 'c_bash', 'm_smite'] },
 };
 /** what each brings when nothing has been changed */
 export const basic = (): Record<string, Gear> => Object.fromEntries(Object.values(HEROES).map((h) => [h.id, { kit: [...h.kit] }]));
@@ -114,8 +114,8 @@ export const FOES: Record<string, FoeDef> = {
 
 export interface Trial { id: 'duel' | 'equipe'; name: string; heroes: readonly string[]; foes: readonly string[]; /** the opponents' damage, and what the heroes' blows weigh on their gauges, against the sheet above */ dmg: number; brk: number; /** the opponents' health */ hp: number; /** what the bag holds, and how many of each */ bag: Readonly<Record<string, number>> }
 export const TRIALS: Record<Trial['id'], Trial> = {
-  duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 6, brk: 0.9, hp: 1, bag: { baume: 1, fiole: 1, sels: 1, huile: 1 } },
-  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 8, brk: 0.6, hp: 0.98, bag: { baume: 2, fiole: 2, sels: 2, huile: 2 } },
+  duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 7.5, brk: 0.9, hp: 1, bag: { baume: 1, fiole: 1, sels: 1, huile: 1 } },
+  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 9, brk: 0.6, hp: 0.98, bag: { baume: 1, fiole: 1, sels: 1, huile: 1 } },
 };
 
 /** what the player knows of the opponents (the scouting, § 2 point 10) */

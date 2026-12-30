@@ -3126,6 +3126,19 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : une exception chanceuse (« 1 sur 10 ») n'ajoute pas de choix, elle brouille la règle ; mieux vaut un tableau où chaque défense sait faire une chose que les autres ne font pas.
 
+## Passe TM23 — Son grand essai ; des objets uniques et forts, les soins en option (2026-12-30)
+
+**Ses mots**, après un duel gagné contre un adversaire observé (n° 23109 : 10 min 33, 23 échanges, 3 parades, 2 ruptures) : « tres satisfait du resultat ... finalement peut etre que nous n'avvons pas besoin des competences de soin mais on va les garder au cas ou, achetable chez le marchant sinon pour les items 1 seul utilisation par item me va mais il faut que cela donne un montant/effet gratifiant ».
+
+- [OK] **Un objet de chaque, une seule fois par combat**, en duel comme à trois. Effets proposés par l'agent : Baume, la moitié de la vie (18 % avant) ; Fiole d'élan, tous les PA (2) ; Sels, relève d'une rupture, vide la jauge et rend 20 % de vie ; Huile de lame, coups × 2 pendant deux échanges (+40 %).
+- [OK] **L'effet se voit** : grand chiffre avec le nom de l'objet, quatre grands carrés verts pour la Fiole, un éclat et un rapprochement de la caméra (coupé en mouvement réduit), un temps d'arrêt de 0,8 s.
+- [OK] **Les soins restent, en option** : dans aucun équipement conseillé (Ilse garde une place libre), dits « en option : dans le jeu, chez le marchand ». À reprendre quand ce combat entrera dans le jeu : les vendre chez un marchand.
+- [OK] **Coups adverses remontés** pour compenser les objets : duel 6 → 7,5, équipe 8 → 9 (`TRIALS.*.dmg`) ; sans cela le joueur simulé qui voit mal passait de 66 à 84 % de duels gagnés. Mesuré ensuite (voit mal / réfléchit) : inconnus 65 / 83 %, observés 81 / 94 %, bien connus 89 / 97 % ; 3 contre 3 observés 67 % pour celui qui voit mal. Les duels restent plus souvent gagnés qu'à la Passe TM22 (69 / 85 %). Une recette répétée gagne 13 % au plus.
+- [OK] **Éprouvé** : 1 318 tests ; 725 combats au hasard sans erreur, 989 situations sans fuite d’information, 17 combats au hasard à l’écran et 924 touches au hasard sans blocage ; un duel entier au clavier et un 3 contre 3 entier à la manette simulée (les quatre objets utilisés), rejoués à l’identique.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille ; son essai du 3 contre 3. **Le jeu ne change pas** (aucun fichier de `src/`).
+
+**Pensée** : un objet qu'on n'a qu'une fois doit renverser un moment ; plus faible, on l'oublie dans le sac.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3134,7 +3147,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM22) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; en TM19, ni super ni ultime ne se pare (revu en TM20 : 1 chance sur 10, la parade arrête légers et forts à 3 PA, la garde ne riposte plus) ; en TM21, l’action « Objets » ouvre un sac commun ; en TM22, garde, parade et esquive ont chacune une règle et une récompense, la chance sur 10 est retirée ; **son grand essai ensuite** ; son nouvel essai ensuite) ;
+- **Le système de combat** (Passes TM1 à TM23) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; en TM19, ni super ni ultime ne se pare (revu en TM20 : 1 chance sur 10, la parade arrête légers et forts à 3 PA, la garde ne riposte plus) ; en TM21, l’action « Objets » ouvre un sac commun ; en TM22, garde, parade et esquive ont chacune une règle et une récompense, la chance sur 10 est retirée ; son grand essai du duel fait (« tres satisfait du resultat ») ; en TM23, un objet de chaque, une fois, à effet fort, et les soins en option (à vendre chez un marchand dans le jeu) ; **reste son essai du 3 contre 3**, puis l’entrée dans le jeu (§ 6.1 du contrat, à lui proposer mot pour mot) ; son nouvel essai ensuite) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

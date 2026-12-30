@@ -174,7 +174,7 @@ async function boot(): Promise<void> {
         groups: [
           ...(T.heroes.length > 1 ? [{ row: true, cls: 'heroes', items: T.heroes.map((h): Item => ({ html: `<b>${HEROES[h].name}</b>`, cls: 'hero', face: h, on: () => at === h, act: () => { at = h; warn = ''; } })) }] : []),
           { title: `Les compétences de ${H.name} <small>${g.kit.length} place${g.kit.length > 1 ? 's' : ''} sur ${PLACES_KIT}</small>`, pre: `<div class="t-prep">${Array.from({ length: PLACES_KIT }, (_, i) => slot(g.kit[i])).join('')}</div>`, row: true, items: H.own.map(one) },
-          { title: `Les soins <small>ouverts à tous, à toi de choisir</small>`, row: true, items: SOINS.map(one) },
+          { title: `Les soins <small>en option : dans le jeu, chez le marchand</small>`, row: true, items: SOINS.map(one) },
           { title: `${T.heroes.length > 1 ? 'Le sac de l’équipe' : 'Ton sac'} <small>rien à choisir : l’action « Objets » l’ouvre pendant le combat</small>`, pre: `<div class="t-prep sack">${OBJETS.map((id) => slot(id, T.bag[id])).join('')}</div>`, row: true, cls: 'last', items: [{ html: `<b>${input.cap('back')} Retour</b>`, act: back }, { html: '<b>Équipement conseillé</b>', act: () => { load[at] = basic()[at]; warn = ''; } }, { html: `<b>Combattre ${input.cap('confirm')}</b>`, cls: 'go', act: () => void play(opt.trial) }] },
         ],
         foot: `<p class="t-warn">${warn}</p>`,
