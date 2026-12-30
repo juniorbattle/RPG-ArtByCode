@@ -98,7 +98,8 @@ export class Playback {
       if (e.what === 'break') { S.sign(key, 'break'); this.hold = Math.max(this.hold, HOLD.break); }
       else if (e.what === 'ward' && e.move) { S.sign(key, 'ward', e.move, e.t + 999, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
       else if (e.what === 'cut') { S.sign(key, 'cut'); this.hold = Math.max(this.hold, HOLD.sign); }
-    } else if (e.type === 'cover') { S.cover(this.unit('P', e.i), this.unit('P', e.who)); S.sign(this.unit('P', e.i), 'enter'); this.covering = e.i; }
+    } else if (e.type === 'read') this.hold = Math.max(this.hold, HOLD.break);
+    else if (e.type === 'cover') { S.cover(this.unit('P', e.i), this.unit('P', e.who)); S.sign(this.unit('P', e.i), 'enter'); this.covering = e.i; }
     this.onTold(e);
   }
 

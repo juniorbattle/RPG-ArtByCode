@@ -93,7 +93,7 @@ export const TRIALS: Record<Trial['id'], Trial> = {
 /** what the player knows of the opponents (the scouting, § 2 point 10) */
 export type Scout = 0 | 1 | 2;
 export const SCOUTS: ReadonlyArray<{ name: string; what: string }> = [
-  { name: 'Inconnus', what: 'Rien n’est annoncé : tu sais seulement quand un coup va tomber.' },
+  { name: 'Inconnus', what: 'Rien n’est annoncé, sauf quand un coup va tomber. Après 5 échanges, tu commences à les lire.' },
   { name: 'Observés', what: 'Les deux coups possibles, leurs dégâts et ce qui les arrête.' },
   { name: 'Bien connus', what: 'Leur coup exact à chaque fois : plus aucun doute.' },
 ];

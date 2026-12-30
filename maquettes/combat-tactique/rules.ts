@@ -27,6 +27,8 @@ export const RULES = {
   floor: 1, rest: 1,
   /** an opponent answers what it has just seen: a blow that goes through after a guard, a quick one after a dodge, a great one when nobody covered: so many times likelier */
   learn: 2.2, bold: 1.5,
+  /** opponents nobody has watched are read in the fight itself: after so many exchanges they are as those one has watched */
+  read: 5,
   /** with several opponents: how often another one joins an exchange that holds one blow only; how often one who has nothing to do covers itself */
   join: 0.6, watch: 0.4,
   /** seconds between two beats: a blow after another side's, one after its own side's, the breath at the end */
@@ -62,6 +64,8 @@ export type Ev = { t: number } & (
   /** a place earned, a place lost */
   | { type: 'bonus'; why: Bonus } | { type: 'lost'; side: Side; i: number }
   | { type: 'ko'; side: Side; i: number }
+  /** opponents nobody had watched are read from now on */
+  | { type: 'read' }
   | { type: 'end'; win: boolean }
 );
 /** what the page plays: the events, and the fight as it stood after each */
@@ -72,7 +76,7 @@ export type Place = { side: 'P'; n?: number; bonus?: Bonus } | { side: 'E'; i: n
 export interface Plan { stance: Step['stance'] | null; charge: string | null }
 export interface State {
   t: number; r: number;
-  readonly trial: Trial; readonly scout: Scout; readonly seed: number;
+  readonly trial: Trial; /** what is known now: it grows once, in a fight against opponents nobody has watched */ scout: Scout; readonly seed: number;
   P: Fighter[]; E: Fighter[];
   round: number; seq: Place[]; plans: Plan[];
   /** a great blow charged, by opponent; opponents held still for the next exchange; an action lost carried over to the next exchange */
@@ -364,6 +368,7 @@ function finish(s: State, L: Look): void {
   s.t += RULES.breath; s.round++; s.dazed = L.run.lost > 0; if (done.length) s.mood = { garde: done.some((a) => a.k === 'garde'), esquive: done.some((a) => a.k === 'esquive') };
   if (!alive(s.E).length || !alive(s.P).length) { s.over = alive(s.P).length ? 1 : -1; tell({ type: 'end', win: s.over > 0 }); snap(s); return; }
   for (const f of [...s.P, ...s.E]) { if (f.side === 'P') { f.hold = null; if (f.hp > 0) f.pa = Math.max(RULES.floor, Math.min(RULES.paMax, f.pa + (s.P.length > 1 && !done.some((a) => a.by === f.i) ? RULES.rest : 0))); } f.act = null; if (f.broken > 0) f.broken--; if (f.ward > 0) f.ward--; }
+  if (hidden(s) && s.count >= RULES.read) { s.scout = 1; tell({ type: 'read' }); }
   plan(s); s.still = []; snap(s);
   // all broken: the opponents play this one alone
   if (look(s).done) finish(s, flow(open(s, false)));

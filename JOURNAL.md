@@ -2997,6 +2997,20 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : une prévision honnête se teste comme un secret. Il faut comparer deux combats que le joueur ne peut pas distinguer, et essayer toutes les actions, pas seulement l'attaque et la garde.
 
+## Passe TM15 — Des inconnus dont le jeu se lit au fil du combat (2026-12-30)
+
+**Sa réponse** à « Des inconnus qui se révèlent après 5 échanges : je le construis ? » : « Oui, construis-le ».
+
+- [OK] **Après 5 échanges joués**, des adversaires inconnus deviennent « observés », pour ce combat seulement : leurs deux coups possibles, leurs dégâts et ce qui les arrête s'affichent (`RULES.read` 5). Avant, rien ne change : « ? » et leur posture. Observés et bien connus restent tels quels.
+- [OK] **Dit à l'écran** : la carte compte (« Son jeu se lit dans 4 échanges », « Jeu lu dans 4 » à trois), puis « Jeu percé à jour » en grand et un conseil, une fois. Regardé en 1280 × 720 et en 680 × 825.
+- [OK] **Mesuré**, inconnus, avant / après (graines 201 et suivantes, 40 à 60 combats) : duel, juger à peu près 45 / 77 %, réfléchir 55 / 83 % ; 3 contre 3, juger à peu près 5 / 43 %, lire l'échange 3 / 83 %, réfléchir 13 / 93 %. Les façons simples 0 %.
+- [?] À voir à son essai : en duel, juger à peu près gagne autant contre des inconnus (77 %) que contre des observés (78 %) ; l'écart reste net pour qui réfléchit (83 / 95 %). `RULES.read` plus haut le rouvrirait.
+- [OK] **Essayé** : deux combats entiers contre des inconnus dans Chrome, 0 erreur, les mêmes choix rejoués donnent le même combat : duel au clavier (12 échanges, gagné), 3 contre 3 à la manette simulée en 680 × 825 (24, gagné). La page mise à jour jouée depuis ses seuls fichiers. Contrôle des fuites de TM14 refait : 0 différence. 30 tests pour la maquette.
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json`.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille.
+
+**Pensée** : une information qui manque au début du combat est une énigme ; si elle manque jusqu'au bout, c'est une loterie.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3005,7 +3019,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM14) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet, reste à savoir si des inconnus se révèlent au fil du combat ; après son essai, les soins et les coups destructeurs) ;
+- **Le système de combat** (Passes TM1 à TM15) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; après son essai, les soins et les coups destructeurs) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

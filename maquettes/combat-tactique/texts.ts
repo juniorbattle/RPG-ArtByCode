@@ -18,6 +18,7 @@ export const HINTS = {
   link: 'Chaque coup qui en suit un autre frappe plus fort, tant que rien ne te touche.',
   doubt: 'Son coup reste incertain : l’un des deux. Une garde pare le gros, mais certains la traversent.',
   dark: 'Rien ne dit quel coup va tomber : regarde son corps, retiens ses habitudes, garde-toi à temps.',
+  read: 'Son jeu se dévoile : deux coups possibles à chaque fois, et ce qui les arrête.',
   learn: 'Il observe : après une garde, il cherche à la percer ; si rien ne te couvre, il frappe plus fort.',
   stop: 'Bien vu : une action de plus. Choisis-la, puis la suite de l’échange.',
   heavy: 'Gros coup : une garde juste avant le pare et te donne une riposte. Encaissé, il coûte une action.',

@@ -148,7 +148,7 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 - **Le coup adverse est incertain** : l'un de deux, montrés ensemble, révélé quand il part. L'écran ne promet que ce qui est sûr. Le très gros coup, lui, s'annonce un échange avant.
 - **L'adversaire apprend** : après une garde il cherche à la traverser, après une esquive il frappe vite, si rien ne couvrait il frappe fort.
 - **Une parade sur un coup incertain** arrête l'échange, le temps de choisir la riposte et la suite.
-- **Le repérage** (Passe TM12, sa demande) : inconnus, rien n'est annoncé, seulement la place où un coup va tomber (« ? ») et la posture que son corps montre ; observés, les deux coups possibles, leurs dégâts, ce qui les arrête et le plus probable ; bien connus, le coup exact. Une rupture ou un K.O. possible est toujours annoncé (« rupture ? », « K.O. ? »), sauf contre des inconnus (Passe TM14).
+- **Le repérage** (Passe TM12, sa demande) : inconnus, rien n'est annoncé, seulement la place où un coup va tomber (« ? ») et la posture que son corps montre ; observés, les deux coups possibles, leurs dégâts, ce qui les arrête et le plus probable ; bien connus, le coup exact. Une rupture ou un K.O. possible est toujours annoncé (« rupture ? », « K.O. ? »), sauf contre des inconnus (Passe TM14). Des inconnus deviennent observés après 5 échanges, pour ce combat (Passe TM15, « Oui, construis-le »).
 - **Les points de vie** : ×1,5 en duel, ×1,2 en 3 contre 3 (Passe TM14 ; à égalité avant). La difficulté vient des coups et du doute, plus des barres.
   **Sa règle (Passe TM11)** : « entre x1,2 - x1,5 environ sauf evenement speciaux ou on peut comprendre une vie consequente d'un ennemie ».
 

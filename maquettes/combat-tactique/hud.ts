@@ -141,7 +141,7 @@ export class Hud {
   readonly root = el(''); private play = el('t-play off'); private top = el('t-top'); private heads = el('t-heads'); private foot = el('t-foot'); private hint = el('t-hint'); private combo = el('t-combo', '<b></b><span></span><small></small>');
   private stop = el('t-stop'); private seq = el('t-seq'); private say = el('t-say'); private deck = el('t-deck'); private keys = el('t-keys');
   private cards = new Map<string, HTMLElement>(); private over = new Map<string, HTMLElement>(); private tilesEl: HTMLElement[] = []; tiles: Tile[] = []; private sig = ''; private seqSig = '';
-  private pops: Array<{ e: HTMLElement; key: string; t: number; n: number; h: number }> = []; private scale = 1; private hinted = new Set<HintId>(); private hintNow: HintId | null = null;
+  private pops: Array<{ e: HTMLElement; key: string; t: number; n: number; h: number }> = []; private scale = 1; private hinted = new Set<HintId>(); private read = false; private hintNow: HintId | null = null;
   /** the actions given for this exchange, the exchange as they make it; the one being played, which place it has reached */
   given: Action[] = []; at: Look | null = null; private playing: Cell[] | null = null; private left: State['seq'] = []; private planned: State | null = null; private now = -1;
   /** the blows landed in a row, their damage; how long the counter stays */
@@ -163,7 +163,7 @@ export class Hud {
 
   /** the fighters of a trial */
   build(s: State): void {
-    this.cards.clear(); this.over.clear(); this.top.innerHTML = ''; this.heads.innerHTML = ''; this.seq.innerHTML = ''; this.pops = []; this.hinted.clear(); this.chosen(); this.given = []; this.at = null; this.playing = null; this.run = { n: 0, dmg: 0, left: 0 }; this.last = ''; this.combo.className = 't-combo'; this.who = 0; this.refresh();
+    this.cards.clear(); this.over.clear(); this.top.innerHTML = ''; this.heads.innerHTML = ''; this.seq.innerHTML = ''; this.pops = []; this.hinted.clear(); this.read = false; this.chosen(); this.given = []; this.at = null; this.playing = null; this.run = { n: 0, dmg: 0, left: 0 }; this.last = ''; this.combo.className = 't-combo'; this.who = 0; this.refresh();
     const L = el(`t-side l${s.P.length > 1 ? ' many' : ''}`), R = el(`t-side r${s.E.length > 1 ? ' many' : ''}`); this.top.append(L, R);
     for (const f of [...s.P, ...s.E]) {
       const c = el('t-card', '<div class="t-medal"></div><div><div class="t-nm"><span></span><em></em></div><div class="t-hp"><u></u><i></i></div><div class="t-gauge" title="Rupture"><i></i></div><div class="t-meta"></div></div><div class="t-tag hide"></div>');
@@ -238,7 +238,7 @@ export class Hud {
     const G = e.querySelector('.t-gauge') as HTMLElement; G.classList.toggle('hot', g >= 0.7); (G.firstElementChild as HTMLElement).style.width = `${(g * 100).toFixed(0)}%`;
     const meta = e.querySelector('.t-meta') as HTMLElement, P = f.side === 'E' ? s.plans[f.i] : null, n = P ? s.seq.filter((c) => c.side === 'E' && c.i === f.i).length : 0;
     const then = n && P?.stance && !hidden(s) ? (team ? `, ${plural(n, 'coup')}` : ', puis frappe') : '';
-    const idea = !P || f.hp <= 0 || (hidden(s) && !P.stance && f.broken <= 0 && !s.still.includes(f.i)) ? null : P.stance ? { icon: ST[P.stance].icon, text: `${(team || then) && P.stance !== 'ward' ? (P.stance === 'garde' ? (team && then ? 'Garde' : 'Se garde') : 'Esquive') : team && then ? 'Protégé' : ST[P.stance].text}${then}` } : P.charge ? { icon: 'brk' as IconName, text: team ? 'Prépare' : 'Prépare un très gros coup' } : n ? { icon: 'offensive' as IconName, text: team ? plural(n, 'coup') : n > 1 ? 'Frappe deux fois' : 'Frappe une fois' } : { icon: 'moon' as IconName, text: f.broken > 0 || s.still.includes(f.i) ? 'Hors jeu' : 'Observe' };
+    const wait = RULES.read - s.count + (s.cur ? 1 : 0), idea = !P || f.hp <= 0 ? null : hidden(s) && !P.stance && f.broken <= 0 && !s.still.includes(f.i) ? (wait > 0 ? { icon: 'open' as IconName, text: team ? `Jeu lu dans ${wait}` : `Son jeu se lit dans ${plural(wait, 'échange')}` } : null) : P.stance ? { icon: ST[P.stance].icon, text: `${(team || then) && P.stance !== 'ward' ? (P.stance === 'garde' ? (team && then ? 'Garde' : 'Se garde') : 'Esquive') : team && then ? 'Protégé' : ST[P.stance].text}${then}` } : P.charge ? { icon: 'brk' as IconName, text: team ? 'Prépare' : 'Prépare un très gros coup' } : n ? { icon: 'offensive' as IconName, text: team ? plural(n, 'coup') : n > 1 ? 'Frappe deux fois' : 'Frappe une fois' } : { icon: 'moon' as IconName, text: f.broken > 0 || s.still.includes(f.i) ? 'Hors jeu' : 'Observe' };
     const sig = idea ? idea.text : `${f.pa}`; if (meta.dataset.s !== sig) { meta.dataset.s = sig; meta.innerHTML = f.side === 'P' ? `${gems(f.pa)}<span class="pl">PA</span>` : idea ? `<span class="t-plan">${icon(idea.icon)}${idea.text}</span>` : ''; }
     const tag = e.querySelector('.t-tag') as HTMLElement, st = f.hp <= 0 ? null : f.broken > 0 ? ['Rupture', 'arcane'] : f.open > 0 ? [`À découvert : ${plural(f.open, 'coup')}`, 'accent'] : f.ward > 0 ? ['Protection', 'guard'] : null;
     tag.classList.toggle('hide', !st); if (st) { const [a, z] = st[0].split(' : '); if (tag.dataset.s !== st[0]) { tag.dataset.s = st[0]; tag.innerHTML = z ? `${a}<u> : ${z}</u>` : a; } tag.style.setProperty('--tc', `var(--ds-${st[1]})`); }
@@ -344,7 +344,7 @@ export class Hud {
       if (m && isBlow(m) && s.E.length > 1 && !m.all) put('', `sur ${s.E[tgt].def.name}`);
       const cost = m ? m.cost : a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost; if (cost) put('g', `${cost} PA`);
       const cover = !no && !hidden(s) && a.k === 'garde' && blow && blow.tgt !== a.by ? s.P[blow.tgt] : null; if (cover) put('s', `s’interpose pour ${cover.def.name}`);
-      put('m', a.k === 'garde' ? 'Gratuite, +1 PA si elle arrête le coup, mais un coup rapide gardé use ta jauge. Un gros coup paré donne une riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : m!.what);
+      put('m', a.k === 'garde' ? 'Gratuite, +1 PA si elle arrête un coup. Un rapide use ta jauge, un gros est paré : riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : m!.what);
     }
     const past = s.cur?.cells.length ?? 0, C = L.run.cells.slice(past), B = C.flatMap((c) => all(c.ev, 'blow')), out = B.filter((e) => e.side === 'P').reduce((u, e) => u + e.dmg, 0), E = B.filter((e) => e.side === 'E'), low = E.reduce((u, e) => u + e.dmg, 0), top = E.reduce((u, e) => u + (e.top ?? e.dmg), 0), q = el('sum'), add = box(q);
     if (out) add('g', `En tout −${out}`); if (top) add('h', low === top ? `tu perds ${low}` : `tu perds ${low} à ${top}`); if (q.childElementCount) this.say.append(q);
@@ -365,6 +365,7 @@ export class Hud {
       if (e.side === 'P') { if (e.res === 'touche') { if (!e.link && R.n) { if (!(MOVES[e.move].all && R.n === 1)) { R.n = 0; R.dmg = 0; } } if (!MOVES[e.move].all || !R.n || e.link >= R.n) R.n = e.link + 1; R.dmg += e.dmg; T.hits++; if (R.n > 1) this.tally(e.crit ? 'critique' : ''); } T.dmg += e.dmg; }
       else { T.got += e.dmg; if (e.res === 'touche') { const was = R.n; R.n = 0; R.dmg = 0; if (heavy(e.move) && !e.warded) this.tally(was > 1 ? 'le gros coup arrête ta suite' : 'une action perdue', true); } }
     } else if (e.type === 'bonus') { if (e.why === 'parade') T.words.push('parade'); this.tally(`${e.why === 'parade' ? 'Riposte !' : e.why === 'rupture' ? 'Rupture !' : 'K.O. !'} : une action de plus`); }
+    else if (e.type === 'read') { this.read = true; R.n = 0; R.dmg = 0; this.tally(`Jeu percé à jour : ${this.cards.size > 2 ? 'leurs' : 'ses'} coups possibles s’affichent`); }
     else if (e.type === 'lost') this.pop(`P${e.i}`, 'word harm', 'Action perdue');
     else if (e.type === 'state') { const k = `${e.side}${e.i}`; if (e.what === 'break') { this.pop(k, 'word arc', 'Rupture !'); if (e.side === 'E') T.words.push('rupture'); } else if (e.what === 'cut') this.pop(k, 'word gold', 'Coup effacé'); else if (e.what === 'ward' && e.side === 'P') e.move && this.pop(k, 'word guard', 'Protection'); else if (e.what === 'open') this.pop(k, 'word gold', 'À découvert'); }
     else if (e.type === 'gain') this.pop(`P${e.i}`, 'word gold', `+${e.n} PA`);
@@ -380,7 +381,7 @@ export class Hud {
     const say = (id: HintId, when: boolean): boolean => { if (!when || this.hinted.has(id) || this.hintNow) return false; this.hinted.add(id); this.hintNow = id; this.hint.textContent = HINTS[id]; this.hint.parentElement!.classList.add('hinted'); return true; };
     if (s.cur && !this.given.length) { void say('stop', true); return; }
     if (this.given.length) { void (say('bonus', !!next?.bonus) || say('second', true) || say('link', s.count > 0) || say('cover', team && !!comes(this.at!))); return; }
-    void (say('start', true) || say('team', team) || say('dark', hidden(s) && E.length > 0) || (!hidden(s) && (say('doubt', E.some((c) => !!c.maybe)) || say('charge', P.some((x) => x.charge)) || say('heavy', E.some((c) => !c.maybe && heavy(c.move))))) || say('guard', s.count > 0 && E.length > 0) || say('worn', s.P.some((p) => p.hp > 0 && p.broken <= 0 && gaugeOf(s, p) >= RULES.gauge * 0.45)) || say('learn', s.count > 2) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
+    void (say('read', this.read) || say('start', true) || say('team', team) || say('dark', hidden(s) && E.length > 0) || (!hidden(s) && (say('doubt', E.some((c) => !!c.maybe)) || say('charge', P.some((x) => x.charge)) || say('heavy', E.some((c) => !c.maybe && heavy(c.move))))) || say('guard', s.count > 0 && E.length > 0) || say('worn', s.P.some((p) => p.hp > 0 && p.broken <= 0 && gaugeOf(s, p) >= RULES.gauge * 0.45)) || say('learn', s.count > 2) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
   }
   /** the player has chosen: the hint goes */
   chosen(): void { this.hintNow = null; this.hint.parentElement?.classList.remove('hinted'); }

@@ -219,6 +219,14 @@ test('nobody has watched them: no action tried on one or the other tells whose a
   const z = fight('P P attaque@1 P', 'equipe', 0); z.E[2].act = z.E[1].act; z.P[0].pa = 4; const R = play(z, [hit('k_feint', 1), G, hit()]); assert.equal(shape(R), 'P P effacé P', 'and a guard given for it is given for nothing, never lost'); assert.equal(evs(R, 'gain').length, 0);
 });
 
+test('opponents nobody has watched are read after five exchanges: from then on the two blows each may give are shown, once, in this fight only; the others never change', () => {
+  assert.equal(RULES.read, 5); assert.ok(D.SCOUTS[0].what.includes(`${RULES.read} échanges`));
+  for (const trial of ['duel', 'equipe']) { let seen = 0; for (let seed = 1; seed <= 12; seed++) for (const scout of [0, 1, 2]) {
+    const s = start(trial, seed, scout); while (!s.over && s.count < 120) { play(s, B.BOTS.lecteur(s)); if (s.over || s.cur) continue; assert.equal(s.scout, scout || (s.count >= 5 ? 1 : 0)); if (!scout && s.count >= 5 && s.seq.some((c) => c.maybe)) seen++; }
+    assert.equal(s.log.filter((e) => e.type === 'read').length, !scout && s.count > 5 ? 1 : s.log.filter((e) => e.type === 'read').length && !scout ? 1 : 0); assert.equal(start(trial, seed, scout).scout, scout);
+  } assert.ok(seen > 20, String(seen)); }
+});
+
 test('well known: no doubt is left, the page foresees the whole exchange and nothing ever stops it; the same blows as for whoever only watched them', () => {
   for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= 12; seed++) {
     const s = start(trial, seed, 2), w = start(trial, seed, 1); assert.deepEqual(s.seq.map((c) => [c.side, c.move, c.tgt]), w.seq.map((c) => [c.side, c.move, c.tgt]));
