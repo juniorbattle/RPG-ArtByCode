@@ -1,0 +1,79 @@
+/** Simulated players (journal Passe TM9): the simple ways that must lose, the one who answers what it sees, those who weigh the exchange at hand, the one who thinks further. */
+import { MOVES } from './data';
+import { actions, alive, foresee, fork, front, gaugeOf, give, look, play, type Action, type Ev, type Look, type State } from './rules';
+
+export type Bot = (s: State) => Action[];
+const weakest = (s: State): number => [...alive(s.E)].sort((a, b) => a.hp - b.hp)[0]?.i ?? 0;
+/** the actions aimed at one opponent only */
+const aimed = (L: Action[], w: number): Action[] => L.filter((a) => !('tgt' in a) || a.tgt === w || (a.k === 'coup' && MOVES[a.move].all));
+/** fills the places one by one */
+const each = (s: State, choose: (L: Look, A: Action[]) => Action): Action[] => { let L = look(s); const out: Action[] = []; while (!L.done) { const a = choose(L, actions(L)); out.push(a); L = give(L, a); } return out; };
+const named = (A: Action[], k: string): Action | undefined => A.find((a) => a.k === k || (a.k === 'coup' && a.move === k));
+const dice = (s: State, n: number): number => ((Math.imul(s.r ^ (n * 104729 + 17), 2246822519) >>> 0) ^ (s.count * 7919)) >>> 0;
+
+/** what has happened in an exchange so far is worth: the damage done and taken by share, the openings, the points kept */
+export function worth(s: State, L: Look): number {
+  let u = 0;
+  for (const c of L.run.cells) {
+    if (c.side === 'P' && c.lost) u -= 0.03;
+    for (const e of c.ev as Ev[]) {
+      if (e.type === 'blow') { const g = (e.side === 'P' ? s.E : s.P)[e.tgt], d = Math.min(e.dmg, g.hp) / g.max; u += e.side === 'P' ? (d / s.E.length) * 1.6 + e.gain * 0.02 : (-d / s.P.length) * 1.3; if (e.res === 'parade') u += 0.06; }
+      else if (e.type === 'state') { if (e.what === 'break') u += e.side === 'E' ? 0.12 : -0.2; else if (e.what === 'open' && e.side === 'E') u += 0.03; else if (e.what === 'cut') u += 0.04; }
+      else if (e.type === 'ko') u += e.side === 'E' ? 0.2 : -0.35;
+    }
+    if (c.side === 'P' && c.a) u -= (c.a.k === 'coup' ? MOVES[c.a.move].cost : c.a.k === 'garde' ? 1 : c.a.k === 'esquive' ? 2 : 0) * 0.012;
+  }
+  return u;
+}
+interface Try { given: Action[]; L: Look; u: number }
+/** the most promising exchanges: the places filled one by one, the `wide` best kept at each */
+export function beam(s: State, wide: number, value: (L: Look, given: Action[]) => number = (L) => worth(s, L), only = -1): Try[] {
+  const first = look(s); if (first.done) return [{ given: [], L: first, u: 0 }];
+  let open: Try[] = [{ given: [], L: first, u: 0 }]; const done: Try[] = [];
+  while (open.length) {
+    const next: Try[] = [];
+    for (const t of open) { const A = actions(t.L); for (const a of only >= 0 && t.L.s.E[only].hp > 0 ? aimed(A, only) : A) { const L = give(t.L, a), given = [...t.given, a]; (L.done ? done : next).push({ given, L, u: value(L, given) }); } }
+    open = next.sort((a, b) => b.u - a.u).slice(0, wide);
+  }
+  return done.sort((a, b) => b.u - a.u).slice(0, wide);
+}
+const taken = (L: Look): number => L.run.cells.reduce((u, c) => u + (c.ev as Ev[]).reduce((v, e) => v - (e.type === 'blow' ? (e.side === 'E' ? e.dmg : -0.2 * e.dmg) : 0), 0), 0);
+export const BOTS: Record<string, Bot> = {
+  hasard: (s) => { let n = 0; return each(s, (_, A) => A[(dice(s, ++n) >>> 5) % A.length]); },
+  martele: (s) => each(s, (_, A) => named(aimed(A, weakest(s)), 'attaque') ?? A[0]),
+  // guards whenever it can, attacks else
+  garde: (s) => each(s, (_, A) => named(A, 'garde') ?? named(aimed(A, weakest(s)), 'attaque') ?? A[0]),
+  competences: (s) => each(s, (_, A) => { const M = aimed(A, weakest(s)), v = (a: Action): number => (a.k === 'coup' ? MOVES[a.move].cost + 0.1 : a.k === 'appel' ? 2 : 0); return (M.length ? M : A).reduce((b, a) => (v(a) > v(b) ? a : b)); }),
+  // answers each blow by the guard or the dodge that fits, strikes with what is left, never looks further
+  repond: (s) => beam(s, 3, taken, weakest(s))[0].given,
+  // weighs the exchange with an uncertain judgement: nearer to a person
+  flou: (s) => beam(s, 4, (L, g) => worth(s, L) + 0.16 * (dice(s, g.length * 31 + JSON.stringify(g).length * 7 + JSON.stringify(g).charCodeAt(6)) / 4294967296 - 0.5))[0].given,
+  lecteur: (s) => beam(s, 4)[0].given,
+};
+const value = (s: State): number => {
+  if (s.over) return s.over > 0 ? 1.5 + (0.2 * front(s).hp) / front(s).max : -1.5;
+  const share = (l: State['P']): number => l.reduce((u, f) => u + f.hp, 0) / l.reduce((u, f) => u + f.max, 0), p = front(s);
+  return share(s.P) - 1.15 * share(s.E) + (0.2 * s.E.filter((e) => e.hp <= 0).length) / s.E.length - (0.15 * s.P.filter((f) => f.hp <= 0).length) / s.P.length + (0.022 * s.P.reduce((u, f) => u + f.pa, 0)) / s.P.length
+    - 0.0008 * gaugeOf(s, p) + s.E.reduce((u, e) => u + (e.hp > 0 ? 0.0006 * gaugeOf(s, e) + 0.02 * Math.min(2, e.open) + (e.broken > 0 ? 0.08 : 0) : 0), 0) / s.E.length - (p.broken > 0 ? 0.12 : 0) - (s.dazed ? 0.03 : 0);
+};
+/** the one who thinks: the most promising exchanges, each tried against `n` possible futures of `deep` exchanges */
+export const thinker = ({ n = 4, deep = 3, wide = 7 }: { n?: number; deep?: number; wide?: number } = {}): Bot => (s) => {
+  let top = -Infinity, best: Action[] = [];
+  for (const t of beam(s, wide)) {
+    let u = 0;
+    for (let i = 0; i < n; i++) {
+      const f = fork(s, (Math.imul(s.r ^ (i * 7919 + 13), 2654435761) >>> 0) || 1);
+      play(f, t.given); for (let d = 1; d < deep && !f.over; d++) play(f, beam(f, 2, undefined, weakest(f))[0].given);
+      u += value(f);
+    }
+    if (u > top) { top = u; best = t.given; }
+  }
+  return best;
+};
+export interface Played { win: boolean; t: number; n: number; acts: number; sizes: Record<string, number>; tally: Record<string, number>; parries: number; breaks: number; longest: number; hp: number }
+export function playOut(s: State, bot: Bot, watch?: (s: State, given: Action[]) => void): Played {
+  s.log = null; let acts = 0; const sizes: Record<string, number> = {};
+  while (!s.over && s.count < 200) { const g = bot(s); watch?.(s, g); acts += g.length; sizes[g.length] = (sizes[g.length] ?? 0) + 1; play(s, g); }
+  return { win: s.over > 0, t: s.t, n: s.count, acts, sizes, tally: s.tally, parries: s.parries, breaks: s.breaks, longest: s.longest, hp: s.P.reduce((u, f) => u + f.hp, 0) / s.P.reduce((u, f) => u + f.max, 0) };
+}
+export { foresee };

@@ -1,21 +1,21 @@
-// The tactical fight's mock-up (journal Passe TM7, briefs/combat-tactique.md): its rules against the specification, on hand-made situations, and simulated players on whole fights.
+// The tactical fight's mock-up (journal Passes TM7 to TM9, briefs/combat-tactique.md § 9): the exchange as a sequence of places of varying length and order, on hand-made situations, and simulated
+// players on whole fights.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load.mjs';
 
-const D = await load('/maquettes/combat-tactique/data.ts'), X = await load('/maquettes/combat-tactique/rules.ts'), B = await load('/maquettes/combat-tactique/bots.ts');
-const { MOVES, HEROES, FOES } = D, { RULES, start, advance, apply, choices, refusal, preview, front, threats, fork } = X;
-const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m ?? ''} ${a} ≠ ${b}`);
-/** a fight stopped at « à toi », its opponents busy far away unless the test says otherwise */
-function still(trial = 'duel', scout = 2) {
-  const s = start(trial, 1, scout);
-  s.E.forEach((e, i) => { e.free = 900 + i; });
-  return advance(s);
+const D = await load('/maquettes/combat-tactique/data.ts'), X = await load('/maquettes/combat-tactique/rules.ts'), B = await load('/maquettes/combat-tactique/bots.ts'), W = await load('/maquettes/combat-tactique/texts.ts');
+const { MOVES, HEROES, FOES } = D, { RULES, start, look, give, play, actions, refusal, foresee, front, fork } = X;
+/** a fight whose exchange to come is written: « P » a place of the player's, « attaque » a blow of the first opponent, « elan@1 » of the second */
+function fight(seq, trial = 'duel', scout = 2) {
+  const s = start(trial, 1, scout); s.log = [];
+  s.seq = seq.split(' ').map((x) => (x === 'P' ? { side: 'P' } : { side: 'E', i: Number(x.split('@')[1] ?? 0), move: x.split('@')[0] }));
+  s.E.forEach((e) => { e.hold = null; e.ward = 0; e.act = null; }); s.plans = s.E.map(() => ({ stance: null, charge: null })); s.charged = s.E.map(() => null); return s;
 }
-const threat = (s, i, move, land, begun = s.t) => { s.E[i].act = { move, start: begun, land, tgt: s.front }; s.E[i].pa = 4; };
-const go = (s, c) => advance(apply(s, c));
-const hit = (move, tgt = 0) => ({ k: 'coup', move, tgt });
-const last = (s, type) => s.log.filter((e) => e.type === type).at(-1);
+const hit = (move = 'attaque', tgt = 0) => ({ k: 'coup', move, tgt }), G = { k: 'garde' }, E = { k: 'esquive' };
+const cells = (L) => L.run.cells, evs = (L, type) => L.run.cells.flatMap((c) => c.ev).filter((e) => e.type === type), blows = (L, side) => evs(L, 'blow').filter((e) => e.side === side);
+const shape = (L) => cells(L).map((c) => (c.side === 'P' ? (c.lost ? 'perdue' : c.bonus ?? 'P') : c.erased ? 'effacé' : c.move)).join(' ');
+const every = function* (seeds = 12) { for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= seeds; seed++) yield start(trial, seed, seed % 3); };
 
 test('every skill is the game’s, by its name and its price', async () => {
   const { AUTO_PRICE } = await load('/src/combat/autoData.ts'), fr = await load('/src/narrative/text/fr-texts.ts');
@@ -23,187 +23,134 @@ test('every skill is the game’s, by its name and its price', async () => {
   for (const m of Object.values(MOVES)) {
     if (m.rank === 'base' || m.id === '?') continue;
     assert.equal(m.cost, AUTO_PRICE[m.id], `${m.id}: price`);
-    const name = table[`skill.${m.id}`] ?? table[Object.keys(table).find((k) => k.startsWith('=') && table[k] === m.name)];
-    assert.equal(name, m.name, `${m.id}: name`);
+    assert.equal(table[`skill.${m.id}`] ?? table[Object.keys(table).find((k) => k.startsWith('=') && table[k] === m.name)], m.name, `${m.id}: name`);
   }
 });
 
-test('the clock stops at three moments and never elsewhere', () => {
-  for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= 20; seed++) {
-    const s = advance(start(trial, seed, 1));
-    while (!s.over) {
-      const p = front(s), st = s.stop;
-      if (st.kind === 'main') assert.ok(!p.act && !p.hold && p.broken <= s.t && p.free <= s.t + 1e-9, 'main: the front is free');
-      else if (st.kind === 'menace') { const e = s.E[st.foe]; assert.ok(p.act && e.act && e.act.start === s.t && e.act.land < p.act.land, 'menace: a blow just announced lands before the front’s'); }
-      else { const e = s.E[st.foe]; assert.equal(st.kind, 'reaction'); assert.ok(p.act && e.hold && e.hold.since === s.t, 'reaction: the opponent has just protected itself'); }
-      const L = choices(s); assert.ok(L.length > 0, 'something can always be done');
-      advance(apply(s, B.BOTS.hasard(s, L)));
-    }
+test('one, two or three actions, and the order of the blows changes: neither is fixed', () => {
+  for (const id of ['rhosk', 'vessa', 'marek']) {
+    const H = FOES[id].habit, forms = new Set(H.map((h) => h.seq.map((x) => (x === 'P' ? 'P' : 'E')).join('')));
+    assert.ok(forms.size >= 3, `${id}: ${forms.size} orders`); assert.ok(new Set(H.map((h) => h.seq.filter((x) => x === 'P').length)).size >= 2, `${id}: the number of actions varies`);
+  }
+  const seen = {}; let twice = 0, last = '';
+  for (const s of every(20)) while (!s.over && s.count < 120) { const f = s.seq.map((c) => c.side).join(''); if (f === last) twice++; last = f; const g = B.BOTS.repond(s); seen[g.length] = (seen[g.length] ?? 0) + 1; play(s, g); }
+  const all = Object.values(seen).reduce((a, b) => a + b, 0); for (const k of [2, 3, 4]) assert.ok(seen[k] / all > 0.05, `${k} actions: ${seen[k]} of ${all}`); assert.ok(twice / all < 0.5, 'two exchanges in a row rarely read the same');
+});
+
+test('an exchange always starts with the player, holds two blows at most, one heavy at most, whatever the number of opponents', () => {
+  for (const s of every()) while (!s.over && s.count < 120) {
+    const e = s.seq.filter((c) => c.side === 'E'); assert.equal(s.seq[0].side, 'P'); assert.ok(e.length <= 2 && e.filter((c) => MOVES[c.move].weight === 'lourd').length <= 1, JSON.stringify(s.seq));
+    for (const c of e) assert.ok(s.E[c.i].hp > 0 && s.E[c.i].broken <= 0 && !['garde', 'esquive'].includes(s.plans[c.i].stance) || s.E[c.i].hp > 0, 'a blow has an author who stands');
+    play(s, B.BOTS.hasard(s));
   }
 });
 
-test('nothing leaves by itself on the player’s side', () => {
-  const s = advance(start('equipe', 3, 1));
-  let asked = 0;
-  while (!s.over) { const c = B.BOTS.hasard(s, choices(s)); if (c.k === 'coup' || c.k === 'appel') asked++; advance(apply(s, c)); }
-  const mine = s.log.filter((e) => e.type === 'prepare' && e.side === 'P').length;
-  assert.equal(mine, asked, 'one preparation per choice');
-  assert.ok(s.log.filter((e) => e.type === 'blow' && e.side === 'P').length > 0);
+test('the player fills the places one by one; nothing is played before the last, nor without the player', () => {
+  const s = fight('P P attaque'), hp = s.E[0].hp; let L = look(s); assert.equal(L.done, false);
+  L = give(L, hit()); assert.equal(L.done, false); assert.equal(s.E[0].hp, hp, 'the fight has not moved'); assert.throws(() => play(s, [hit()]), /place/);
+  L = give(L, hit()); assert.equal(L.done, true); const P = play(s, [hit(), hit()]); assert.equal(shape(P), 'P P attaque'); assert.equal(s.count, 1); assert.ok(s.E[0].hp < hp);
+  assert.equal(blows(P, 'P').length, 2);
 });
 
-test('action points: a blow that lands gives them, the cap is four, a price is paid when the blow leaves', () => {
-  let s = still(); assert.equal(front(s).pa, 1);
-  go(s, hit('attaque')); assert.equal(front(s).pa, 2); near(s.t, MOVES.attaque.prep);
-  go(s, hit('elan')); assert.equal(front(s).pa, 4);
-  go(s, hit('attaque')); assert.equal(front(s).pa, 4, 'the cap');
-  apply(s, hit('k_sunder')); assert.equal(front(s).pa, 4, 'not paid while it is prepared'); advance(s); assert.equal(front(s).pa, 2);
-  assert.equal(refusal(s, hit('k_feint')), 'pa'); assert.throws(() => apply(s, hit('k_feint')));
-  // guarded, a blow gives none
-  s = still(); s.E[0].hold = { k: 'garde', since: 0 }; s.E[0].free = 5; go(s, hit('attaque')); assert.equal(front(s).pa, 1); assert.equal(last(s, 'blow').res, 'garde');
+test('the blows that follow one another hit harder and harder, up to three steps; a blow taken cuts the chain', () => {
+  const D1 = blows(play(fight('P P P'), [hit(), hit(), hit()]), 'P').map((e) => e.dmg), b = MOVES.attaque.dmg; assert.deepEqual(D1, [b, Math.round(b * 1.25), Math.round(b * 1.5)]);
+  const s = fight('P P P'); s.seq.push({ side: 'P' }, { side: 'P' }); assert.deepEqual(blows(play(s, Array(5).fill(hit())), 'P').map((e) => e.link), [0, 1, 2, 3, 4]); assert.equal(RULES.linkMax, 3);
+  const cut = blows(play(fight('P attaque P'), [hit(), hit()]), 'P'); assert.deepEqual(cut.map((e) => e.link), [0, 0]);
+  // a dodge keeps it: nothing was taken
+  const t = fight('P P attaque P'); front(t).pa = 4; assert.deepEqual(blows(play(t, [hit(), E, hit()]), 'P').map((e) => e.link), [0, 1]);
 });
 
-test('a guard costs 1, a dodge 2, and neither exists without an announced blow nor during a preparation', () => {
-  const s = still(); assert.equal(refusal(s, { k: 'garde' }), 'rien');
-  threat(s, 0, 'm_cleave', 3); front(s).pa = 1;
-  assert.equal(refusal(s, { k: 'garde' }), null); assert.equal(refusal(s, { k: 'esquive' }), 'pa');
-  apply(s, { k: 'garde' }); assert.equal(front(s).pa, 0);
-  const u = still(); threat(u, 0, 'm_cleave', 6); apply(u, hit('attaque')); assert.equal(refusal(u, { k: 'garde' }), 'arret', 'no guard while preparing');
+test('a parry gives a riposte: one more action, at once, on an opponent open for two blows', () => {
+  const s = fight('P P elan'), L = foresee(s, [hit(), G]); assert.equal(L.done, false, 'a place more to fill'); assert.equal(L.run.q[0].bonus, 'parade');
+  const hp = front(s).hp, P = play(s, [hit(), G, hit()]); assert.equal(shape(P), 'P P elan parade'); assert.equal(front(s).hp, hp); assert.equal(s.parries, 1);
+  const last = blows(P, 'P').at(-1); assert.ok(last.crit && last.link === 1); assert.equal(s.E[0].open, 1);
+  // a quick blow guarded is no parry; one that goes through is not stopped
+  assert.equal(shape(play(fight('P P attaque'), [hit(), G])), 'P P attaque'); const c = fight('P P b_crack'); assert.equal(blows(play(c, [hit(), G]), 'E')[0].res, 'touche');
 });
 
-test('the parry is worked out: a guard at most 0.7 s before a heavy blow, never against a quick one nor one that goes through', () => {
-  const at = (move, wait) => { const s = still(); threat(s, 0, move, wait); s.E[0].free = 900; const hp = front(s).hp; go(s, { k: 'garde' }); return { s, lost: hp - front(s).hp, res: last(s, 'blow').res }; };
-  let r = at('m_cleave', RULES.parry); assert.equal(r.res, 'parade'); assert.equal(r.lost, 0); near(r.s.E[0].open, RULES.parry + RULES.parryOpen); assert.ok(r.s.E[0].free >= RULES.parry + RULES.parryStun);
-  r = at('m_cleave', RULES.parry + 0.01); assert.equal(r.res, 'garde'); assert.ok(r.lost > 0);
-  r = at('attaque', 0.3); assert.equal(r.res, 'garde');
-  r = at('b_crack', 0.3); assert.equal(r.res, 'touche');
-  // and the preview announces it, before the action that leads to it
-  const s = still(); threat(s, 0, 'm_cleave', MOVES.attaque.prep + 0.5);
-  assert.equal(preview(s, hit('attaque')).parryNext.foe, 0); assert.equal(preview(s, hit('elan')).parryNext, null);
-  go(s, hit('attaque')); assert.equal(preview(s, { k: 'garde' }).meets.parry, true); go(s, { k: 'garde' }); assert.equal(s.parries, 1);
+test('a break gives one more action, erases what the opponent still meant, and leaves it out for the whole next exchange', () => {
+  const s = fight('P attaque P'); s.E[0].gauge = 99; s.E[0].gaugeAt = 0; assert.equal(foresee(s, [hit()]).run.q[0].bonus, 'rupture');
+  const P = play(s, [hit(), hit(), hit()]); assert.equal(shape(P), 'P rupture effacé P'); assert.equal(blows(P, 'E').length, 0); assert.equal(s.breaks, 1); assert.ok(blows(P, 'P')[2].crit);
+  assert.deepEqual(s.seq.map((c) => c.side), ['P', 'P', 'P'], 'three places for the player alone'); play(s, [hit(), hit(), hit()]); assert.equal(s.E[0].broken, 0);
+  // the great blow it charged goes with it
+  const c = fight('P P P'); c.charged = ['m_cleave']; c.plans = [{ stance: null, charge: 'm_cleave' }]; c.E[0].gauge = 99; play(c, [hit(), hit(), hit(), hit()]); assert.equal(c.charged[0], null);
 });
 
-test('a guard fills its own gauge, more under a heavy blow; a break erases the blow being prepared', () => {
-  const s = still(); threat(s, 0, 'm_cleave', 3); go(s, { k: 'garde' });
-  near(front(s).gauge, MOVES.m_cleave.gauge * RULES.guardGauge.lourd);
-  const u = still(); threat(u, 0, 'm_cleave', 9); u.E[0].gauge = 95; go(u, hit('attaque'));
-  assert.equal(u.E[0].act, null); near(u.E[0].broken, MOVES.attaque.prep + RULES.broken); assert.equal(u.breaks, 1);
-  // the same on the player's side
-  const v = still(); threat(v, 0, 'attaque', 1); front(v).gauge = 99; front(v).gaugeAt = 0; apply(v, hit('elan')); v.E[0].free = 900; advance(v);
-  assert.ok(v.log.some((e) => e.type === 'state' && e.side === 'P' && e.what === 'break')); assert.ok(v.t >= 1 + RULES.broken - 1e-9);
+test('a K.O. gives one more action, two earned at most in an exchange', () => {
+  const s = fight('P attaque@1 P', 'equipe'); s.E[0].hp = 1; assert.equal(foresee(s, [hit()]).run.q[0].bonus, 'ko');
+  const t = fight('P', 'equipe'); t.E.forEach((e) => { e.gauge = 99; }); front(t).pa = 4; assert.equal(foresee(t, [hit('attaque', 0), hit('attaque', 1), hit('attaque', 2)]).done, true, 'the third gives none'); assert.equal(RULES.bonus, 2);
 });
 
-test('a dodge makes the blow miss and opens its striker, except against what cannot be dodged', () => {
-  const s = still(); front(s).pa = 2; threat(s, 0, 'b_crack', 2); go(s, { k: 'esquive' }); assert.equal(last(s, 'blow').res, 'esquive'); assert.equal(front(s).hp, front(s).max); near(s.E[0].open, 2 + RULES.dodgeOpen);
-  const u = still(); front(u).pa = 2; threat(u, 0, 'm_cleave', 2); assert.equal(preview(u, { k: 'esquive' }).meets.works, false); go(u, { k: 'esquive' }); assert.equal(last(u, 'blow').res, 'touche');
+test('a heavy blow taken costs the next action, in this exchange or in the one after; a quick one never', () => {
+  const s = fight('P elan P'); assert.equal(foresee(s, [hit()]).done, true); assert.equal(shape(play(s, [hit()])), 'P elan perdue'); assert.equal(s.dazed, false);
+  const t = fight('P P elan'); play(t, [hit(), hit()]); assert.equal(t.dazed, true); assert.equal(look(t).run.cells[0].lost, true, 'the next one opens on a place lost');
+  assert.equal(shape(play(fight('P attaque P'), [hit(), hit()])), 'P attaque P');
 });
 
-test('the critical hit is the reward of a blow on an open or broken opponent, never a matter of chance', () => {
-  const s = still(); front(s).pa = 4; go(s, hit('k_sunder')); assert.equal(last(s, 'blow').crit, false);
-  go(s, hit('elan')); let b = last(s, 'blow'); assert.equal(b.crit, true); assert.equal(b.dmg, Math.round(MOVES.elan.dmg * RULES.crit)); assert.equal(front(s).pa, 4);
-  for (let seed = 1; seed <= 30; seed++) {
-    const f = start('equipe', seed, 1); advance(f); const state = { P: {}, E: {} };
-    while (!f.over) advance(apply(f, B.BOTS.hasard(f, choices(f))));
-    for (const e of f.log) { if (e.type === 'state' && ['open', 'daze', 'break'].includes(e.what)) state[e.side][e.i] = Math.max(state[e.side][e.i] ?? 0, e.until); if (e.type === 'blow' && e.crit) assert.ok((state[e.side === 'P' ? 'E' : 'P'][e.tgt] ?? 0) > e.t, 'a critical hit lands on an opening'); }
+test('a guard is for the blow that comes right after, and holds for the two that follow each other; a dodge avoids the first', () => {
+  const r = (seq, a, n = 0) => { const s = fight(seq); let L = look(s); for (let k = 0; k < n; k++) L = give(L, hit()); return refusal(L, a); };
+  assert.equal(r('P P attaque', G), 'rien'); assert.equal(r('P P attaque', G, 1), null); assert.equal(r('P attaque P', E), null); assert.equal(r('P', E), 'rien');
+  const g = fight('P attaque attaque P'); assert.deepEqual(blows(play(g, [G, hit()]), 'E').map((e) => e.res), ['garde', 'garde']);
+  const d = fight('P attaque attaque P'); assert.deepEqual(blows(play(d, [E, hit()]), 'E').map((e) => e.res), ['esquive', 'touche']); assert.equal(d.E[0].open, 0, 'open for the one blow that followed');
+  const u = fight('P m_cleave'); front(u).pa = 2; assert.equal(blows(play(u, [E]), 'E')[0].res, 'touche', 'what cannot be dodged');
+  const free = blows(play(fight('P attaque'), [hit()]), 'E')[0].dmg, held = blows(play(fight('P attaque'), [G]), 'E')[0].dmg; assert.equal(held, Math.round(free * (1 - HEROES.ren.cut)));
+});
+
+test('the points: two to start, one a plain blow that lands, one more on a critical hit, four at most, one at least at the start of an exchange', () => {
+  const s = fight('P P'); assert.equal(front(s).pa, 2); s.E[0].open = 1; play(s, [hit(), hit()]); assert.equal(front(s).pa, 4);
+  const L = look(fight('P P')); assert.equal(refusal(L, hit('k_feint')), 'pa'); assert.equal(refusal(give(L, hit()), hit('k_feint')), null, 'the first one’s point counts'); assert.throws(() => foresee(fight('P'), [hit('t4')]), /pa/);
+  const z = fight('P P attaque'); front(z).pa = 0; play(z, [hit(), G]); assert.equal(front(z).pa, 1); const n = fight('P attaque'); front(n).pa = 1; play(n, [G]); assert.equal(front(n).pa, RULES.floor);
+  const twice = fight('P P'); front(twice).pa = 4; assert.equal(refusal(give(look(twice), hit('k_sunder')), hit('k_sunder')), 'deja');
+});
+
+test('opening, erasing, holding still; an opponent on guard, dodging, warded', () => {
+  const o = fight('P P'); assert.ok(blows(play(o, [hit('k_sunder'), hit()]), 'P')[1].crit);
+  const f = fight('P attaque P'); front(f).pa = 3; assert.equal(shape(play(f, [hit('k_feint'), hit()])), 'P effacé P');
+  const h = fight('P P attaque', 'equipe'); h.front = 1; h.P[1].pa = 4; play(h, [hit('b_daze'), hit()]); assert.ok(h.seq.every((c) => c.side === 'P' || c.i !== 0)); assert.equal(h.plans[0].stance, null);
+  const g = fight('P P'); g.E[0].hold = { k: 'garde', since: 0 }; const x = blows(play(g, [hit(), hit()]), 'P'); assert.equal(x[0].res, 'garde'); assert.equal(x[0].gain, 0); assert.equal(x[0].dmg, Math.round(MOVES.attaque.dmg * RULES.foeGuard));
+  const e = fight('P P'); e.E[0].hold = { k: 'esquive', since: 0 }; assert.deepEqual(blows(play(e, [hit(), hit()]), 'P').map((b) => b.res), ['esquive', 'touche']);
+  const w = fight('P'); w.E[0].ward = 2; assert.equal(blows(play(w, [hit()]), 'P')[0].dmg, Math.round(MOVES.attaque.dmg * (1 - RULES.ward)));
+});
+
+test('the team: an ally who comes in strikes after a blow that landed, else takes the guard; a call strikes from the reserve; one act of the team, then a wait', () => {
+  const s = fight('P P attaque', 'equipe'), P = play(s, [hit(), { k: 'relais', to: 1 }]); assert.equal(s.front, 1); assert.equal(blows(P, 'P')[1].i, 1); assert.equal(blows(P, 'P')[1].link, 1, 'she takes the chain up');
+  assert.equal(refusal(look(s), { k: 'relais', to: 0 }), 'attente');
+  const g = fight('P elan P', 'equipe'); assert.equal(X.entry(look(g)), 'garde'); const Q = play(g, [{ k: 'relais', to: 2 }, hit(), hit()]); assert.equal(blows(Q, 'E')[0].res, 'parade'); assert.equal(shape(Q), 'P elan parade P');
+  const c = fight('P', 'equipe'); play(c, [{ k: 'appel', to: 1, tgt: 0 }]); assert.equal(c.front, 0); assert.equal(c.P[1].pa, 1); assert.equal(c.E[0].open, 2);
+});
+
+test('broken, the one in front can only be relieved; knocked out, the healthiest takes the place and loses an action; the last one ends the fight', () => {
+  const s = fight('P attaque P', 'equipe'); front(s).gauge = 99; const L = give(look(s), hit()); assert.ok(front(L.s).broken > 0); assert.equal(refusal(L, hit()), 'rupture'); assert.equal(refusal(L, { k: 'relais', to: 2 }), null);
+  const alone = fight('P attaque P'); front(alone).gauge = 99; const was = alone.round; play(alone, [hit()]); assert.ok(alone.round >= was + 2 || alone.over, 'the opponents play the next one alone'); assert.equal(alone.over || !look(alone).done, true);
+  const k = fight('P attaque P', 'equipe'); front(k).hp = 1; assert.equal(shape(play(k, [hit()])), 'P attaque perdue'); assert.equal(k.front, 2);
+  const end = fight('P attaque'); front(end).hp = 1; play(end, [hit()]); assert.equal(end.over, -1); const win = fight('P attaque'); win.E[0].hp = 1; assert.equal(shape(play(win, [hit()])), 'P'); assert.equal(win.over, 1);
+});
+
+test('what the page foresees is what happens, once the opponents are watched; the same seed gives the same fight; a fork leaves its model alone', () => {
+  for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= 10; seed++) {
+    const s = start(trial, seed, 1), log = [];
+    while (!s.over && s.count < 120) { const g = B.BOTS.hasard(s), was = JSON.stringify(s), F = foresee(s, g); assert.equal(JSON.stringify(s), was); log.push(g); assert.deepEqual(play(s, g).run.cells, F.run.cells); }
+    const z = start(trial, seed, 1); for (const g of log) play(z, g); assert.deepEqual(z.P, s.P); assert.deepEqual(z.E, s.E);
   }
 });
 
-test('a feint goes through a guard and erases a heavy blow; a quick one goes on', () => {
-  const s = still(); front(s).pa = 3; threat(s, 0, 'm_cleave', 6); s.E[0].hold = null; go(s, hit('k_feint')); assert.ok(s.log.some((e) => e.what === 'cut')); assert.equal(s.E[0].act, null);
-  const u = still(); front(u).pa = 3; threat(u, 0, 'attaque', 6); apply(u, hit('k_feint')); advance(u); assert.ok(u.E[0].act);
+test('unknown opponents: a heavy blow keeps its name, its damage and what stops it; a surprise never stops the fight', () => {
+  const s = fight('P b_crack P', 'duel', 0), F = foresee(s, [G]); assert.equal(cells(F)[1].move, D.UNKNOWN); assert.equal(blows(F, 'E')[0].res, 'parade'); assert.deepEqual(X.seen(s, 0, 'b_crack'), { move: null, heavy: true, guard: null, dodge: null, dmg: null });
+  assert.equal(shape(play(s, [G, hit(), hit()])), 'P b_crack perdue', 'it went through: the riposte hoped for is lost');
+  assert.equal(X.seen(fight('P', 'duel', 1), 0, 'b_crack').guard, false); assert.equal(X.seen(fight('P', 'duel', 1), 0, 'b_crack').dmg, null); assert.ok(X.seen(fight('P'), 0, 'b_crack').dmg > 0);
+  for (let seed = 1; seed <= 25; seed++) for (const trial of ['duel', 'equipe']) { const f = start(trial, seed, 0); while (!f.over && f.count < 150) play(f, B.BOTS.repond(f)); assert.ok(f.over); }
 });
 
-test('he announces: go on, or give up to defend at no price but the time', () => {
-  const s = still(); s.E[0].free = 1; s.E[0].def = { ...FOES.rhosk, stray: 0, habit: ['attaque'] };
-  go(s, hit('elan')); assert.deepEqual(s.stop, { kind: 'menace', foe: 0 });
-  assert.deepEqual([...new Set(choices(s).map((c) => c.k))].sort(), ['continuer', 'garde']);
-  const u = fork(s); go(u, { k: 'continuer' }); assert.ok(u.P[0].hp < u.P[0].max, 'what it lets through');
-  apply(s, { k: 'garde' }); assert.equal(front(s).act, null); assert.equal(front(s).pa, 1 - RULES.guardCost);
+test('simulated players: the simple ways lose, answering what comes wins some, thinking nearly always; a duel is not over in a few exchanges', () => {
+  const run = (bot, n, trial = 'duel') => { const R = Array.from({ length: n }, (_, i) => B.playOut(start(trial, 301 + i, 1), bot)); return { win: R.filter((r) => r.win).length / n, n: R.reduce((u, r) => u + r.n, 0) / n }; };
+  for (const trial of ['duel', 'equipe']) for (const k of ['hasard', 'martele', 'garde', 'competences']) assert.ok(run(B.BOTS[k], 15, trial).win <= 0.07, `${trial}, ${k}`);
+  const r = run(B.BOTS.repond, 20); assert.ok(r.win > 0.15 && r.win < 0.9, `répond ${r.win}`);
+  const t = run(B.thinker({ n: 3, deep: 2, wide: 6 }), 10); assert.ok(t.win >= 0.8, `réfléchi ${t.win}`); assert.ok(t.n > 13 && t.n < 32, `${t.n} exchanges`);
 });
 
-test('he reacts: go on, or change for one point and the time already spent', () => {
-  const s = still(); s.E[0].free = 1; s.E[0].def = { ...FOES.rhosk, guard: 1 }; front(s).pa = 4;
-  go(s, hit('t4')); assert.deepEqual(s.stop, { kind: 'reaction', foe: 0 }); near(s.t, 1); assert.equal(s.E[0].pa, 0, 'it pays its guard');
-  assert.equal(preview(s, { k: 'continuer' }).hits[0].res, 'garde'); assert.equal(preview(s, hit('k_feint')).cost, MOVES.k_feint.cost + 1); assert.equal(refusal(s, hit('t4')), 'pa');
-  apply(s, hit('attaque')); assert.equal(front(s).pa, 3); near(front(s).act.land, 1 + MOVES.attaque.prep);
-});
-
-test('waiting lasts until the next announcement and earns nothing', () => {
-  const s = still(); s.E[0].free = 2; s.E[0].def = { ...FOES.rhosk, stray: 0 }; go(s, { k: 'attendre' });
-  near(s.t, 2); assert.equal(s.stop.kind, 'main'); assert.equal(front(s).pa, 1); assert.equal(refusal(s, { k: 'attendre' }), 'annonce');
-});
-
-test('the switch: striking faster after a blow that landed', () => {
-  const s = still('equipe'); go(s, hit('attaque')); assert.equal(X.relayEffect(s), 'frappe');
-  const t = s.t; go(s, { k: 'relais', to: 1 }); assert.equal(s.front, 1); near(s.t, t, 'the newcomer has the hand at once');
-  apply(s, hit('elan')); near(front(s).act.land - t, MOVES.elan.prep * RULES.relayHaste); advance(s);
-  apply(s, hit('elan')); near(front(s).act.land - s.t, MOVES.elan.prep, 'the first blow only');
-});
-test('the switch: on guard under an announced blow, received in the place of the one in front', () => {
-  const s = still('equipe'); threat(s, 0, 't2', 2); s.E[0].act = { ...s.E[0].act, move: 'attaque' }; assert.equal(X.relayEffect(s), 'garde');
-  go(s, { k: 'relais', to: 2 }); assert.equal(last(s, 'blow').res, 'garde'); assert.equal(last(s, 'blow').tgt, 2); assert.equal(s.P[0].hp, s.P[0].max); assert.ok(s.P[2].hp < s.P[2].max); assert.equal(s.P[2].pa, 1, 'free');
-});
-test('the switch: else it takes the place, then the same wait before the next one', () => {
-  const s = still('equipe'); assert.equal(X.relayEffect(s), 'place'); go(s, { k: 'relais', to: 1 }); near(s.t, RULES.relay); assert.equal(s.stop.kind, 'main');
-  assert.equal(refusal(s, { k: 'relais', to: 0 }), 'attente'); near(s.relayAt, RULES.relayWait);
-  while (s.t < RULES.relayWait) go(s, hit('attaque')); assert.equal(refusal(s, { k: 'relais', to: 0 }), null);
-});
-
-test('the call: an ally strikes once from the reserve on its own points, the front keeps the hand', () => {
-  const s = still('equipe'); s.P[1].pa = 2; assert.equal(refusal(s, { k: 'appel', to: 2, tgt: 0 }), 'pa');
-  advance(apply(s, { k: 'appel', to: 1, tgt: 2 })); assert.equal(s.t, 0); assert.equal(s.stop.kind, 'main'); assert.equal(refusal(s, { k: 'relais', to: 1 }), 'occupe');
-  go(s, hit('elan')); const b = s.log.find((e) => e.type === 'blow'); assert.equal(b.i, 1); assert.equal(b.tgt, 2); near(b.t, RULES.callRun + MOVES[HEROES.orla.call].prep);
-  assert.equal(s.P[1].pa, 0); assert.equal(s.front, 0); assert.equal(s.P[1].act, null);
-});
-
-test('the reserve gives points back and empties the gauge', () => {
-  const s = still('equipe'); s.P[1].gauge = 60; s.P[0].gauge = 60; while (s.t < 7) go(s, hit('elan'));
-  assert.equal(s.P[1].pa, 2); assert.ok(X.gaugeOf(s, s.P[1]) < X.gaugeOf(s, s.P[0]));
-});
-
-test('a fighter knocked out is replaced at once; the fight is lost when all are down', () => {
-  const s = still('equipe'); front(s).hp = 1; threat(s, 0, 'attaque', 1); go(s, hit('elan'));
-  assert.equal(s.P[0].hp, 0); assert.notEqual(s.front, 0); assert.ok(s.log.some((e) => e.type === 'switch' && e.how === 'ko')); assert.equal(s.over, 0); assert.equal(refusal(s, { k: 'relais', to: 0 }), 'ko');
-  s.P.forEach((f) => { if (f.hp) f.hp = 1; }); s.E.forEach((e, i) => { e.free = s.t + i; }); while (!s.over) advance(apply(s, B.BOTS.martele(s, choices(s)))); assert.equal(s.over, -1);
-});
-
-test('the opponents all act, and two heavy blows never land together', () => {
-  for (let seed = 1; seed <= 30; seed++) {
-    const s = advance(start('equipe', seed, 1)), acted = new Set();
-    while (!s.over) {
-      const T = threats(s);
-      for (let i = 1; i < T.length; i++) { const both = T[i].act && T[i - 1].act && [T[i], T[i - 1]].every((e) => MOVES[e.act.move].weight === 'lourd'); assert.ok(T[i].act.land - T[i - 1].act.land >= (both ? RULES.apartHeavy : RULES.apart) - 1e-6); }
-      T.forEach((e) => acted.add(e.i)); advance(apply(s, B.BOTS.lecteur(s, choices(s))));
-    }
-    assert.equal(acted.size, 3);
-  }
-});
-
-test('the scouting: what is not known never leaks into the announcement nor the preview', () => {
-  const see = (move, scout) => { const s = still('duel', scout); front(s).pa = 3; threat(s, 0, move, 3); return JSON.stringify([X.known(s, s.E[0]), ...[{ k: 'garde' }, { k: 'esquive' }, hit('elan'), hit('attaque')].map((c) => preview(s, c))]); };
-  assert.equal(see('m_cleave', 0), see('b_crack', 0)); assert.notEqual(see('m_cleave', 1), see('b_crack', 1));
-  const k = (scout) => { const s = still('duel', scout); threat(s, 0, 'm_cleave', 3); return X.known(s, s.E[0]); };
-  assert.equal(k(1).dmg, null); assert.equal(k(1).guard, true); assert.equal(k(1).dodge, false); assert.ok(k(2).dmg > 0); assert.ok(k(2).next);
-});
-
-test('the preview says what happens', () => {
-  for (const c of [hit('attaque'), hit('elan'), hit('k_sunder'), hit('t3'), hit('t4')]) {
-    const s = still(); front(s).pa = 4; s.E[0].open = 9; const v = preview(s, c); go(s, c); const b = last(s, 'blow');
-    near(b.t, v.at); assert.equal(b.dmg, v.hits[0].dmg); assert.equal(b.crit, v.hits[0].crit); assert.equal(4 - front(s).pa, v.cost - v.gain);
-  }
-});
-
-test('the same seed and the same choices play the same fight', () => {
-  for (const trial of ['duel', 'equipe']) {
-    const run = () => { const s = advance(start(trial, 77, 1)); while (!s.over) advance(apply(s, B.BOTS.hasard(s, choices(s)))); return JSON.stringify([s.t, s.log, s.over]); };
-    assert.equal(run(), run());
-  }
-  const s = advance(start('equipe', 5, 1)), before = JSON.stringify(s), f = fork(s); for (let i = 0; i < 20 && !f.over; i++) advance(apply(f, B.BOTS.hasard(f, choices(f)))); assert.equal(JSON.stringify(s), before, 'a future tried touches nothing');
-});
-
-test('simulated players: the thoughtless ways lose, the one who thinks wins most of the time', () => {
-  for (const trial of ['duel', 'equipe']) {
-    const wins = (bot, n) => { let w = 0; for (let seed = 501; seed < 501 + n; seed++) w += B.playOut(start(trial, seed, 1), bot).win ? 1 : 0; return w / n; };
-    for (const k of ['martele', 'tortue', 'attente', 'competences']) assert.ok(wins(B.BOTS[k], 40) <= 0.1, `${trial}: ${k} loses`);
-    assert.ok(wins(B.thinker({ n: 5 }), 10) >= 0.7, `${trial}: thinking wins`);
-  }
+test('the words: nothing genders the player, nothing is left of the first rules', async () => {
+  const fs = await import('node:fs'), src = ['texts', 'hud', 'main', 'data'].map((f) => fs.readFileSync(new URL(`../maquettes/combat-tactique/${f}.ts`, import.meta.url), 'utf8')).join('\n');
+  for (const h of Object.values(W.HINTS)) assert.ok(h.length <= 100, h); for (const w of Object.values(W.WHY_SHORT)) assert.ok(w.length <= 14, w);
+  assert.doesNotMatch(src, /Ligne de temps|regles=|Tu es (prêt|blessé|battu)[^e]/); assert.equal(fs.existsSync(new URL('../maquettes/combat-tactique/chain.ts', import.meta.url)), false);
+  assert.ok(actions(look(fight('P'))).length > 1); assert.ok(fork);
 });

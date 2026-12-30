@@ -2863,6 +2863,29 @@ sur « une fois l'enchaînement lancé, tu ne peux plus changer d'avis au milieu
 
 **Pensée** : compter les choix ne suffit pas, c'est le nombre d'arrêts qui hache. Deux décisions prises ensemble, puis leur résultat d'un trait, gardent la réflexion et rendent le mouvement.
 
+## Passe TM9 — Son second essai : le nombre d'actions et l'ordre des coups varient, les conséquences mises en avant, l'ancienne version retirée (2026-12-29)
+
+**Son retour**, mot pour mot, phrase par phrase sur le compte rendu de la Passe TM8 : sur « Tu choisis deux actions », « doit-on se limiter a 2 actions fixes ou cela peut il varier » ; sur « Quatre cases se lisent de gauche à droite », « cela est interessant mais cela pourrait aussis varie au lieu d'avoir un a la suite... » ; sur « Chaque choix a une suite », « ca c'sest bien je trouve et il faut le valoriser a fond » ; sur l'ancienne version gardée au menu, « on peut se debaresser de l'ancienne version, celle ci est deja plus prometteur avec des ajustements encore possible » ; « bref je viens de faire un test et voici mes retours ». Aucune décision A3.
+
+- [OK] **Les règles** (`maquettes/combat-tactique/rules.ts`, réécrites : un seul jeu de règles) : un échange est une suite de places, à toi ou à l'adversaire, dont le nombre et l'ordre viennent de l'habitude de
+  l'adversaire qui le mène (Rhosk : deux actions puis son coup ; Vessa : ses deux coups d'affilée ; Marek : la garde, puis le plus gros coup). Ce sont les conséquences qui l'allongent ou le raccourcissent :
+  parade, rupture ou K.O. donnent une place de plus aussitôt (deux au plus), un gros coup encaissé en retire une. Les coups qui se suivent : ×1,25, ×1,5, ×1,75. Détail : `briefs/combat-tactique.md` § 9.
+- [OK] **L'écran** (`hud.ts`, réécrit) : les places se remplissent une à une ; la place gagnée apparaît en vert dès que l'action qui la gagne est sous la main ; le total de l'échange, donné et reçu, à droite ;
+  pendant l'action, la suite se compte en grand (« 3 coups », ses dégâts) avec « Riposte ! », « Rupture ! » ou « Coupé » ; l'échange suivant rappelle le résultat du précédent.
+- [OK] **L'ancienne version est retirée** : la ligne de temps, ses joueurs simulés, son écran, ses tests et `regles=ligne` (`git show 5131ffc` pour la relire).
+- [OK] **Joueurs simulés** (40 duels, 24 combats d'équipe, adversaires observés) : duel, réfléchir 95 %, juger l'échange à peu près 50 %, répondre aux coups 48 % ; 3 contre 3, 100 / 92 / 88 % ; hasard, frapper sans arrêt,
+  toujours garder, vider ses compétences : 0 %. Actions par échange du joueur qui réfléchit : 2 (40 %), 3 (45 %), 4 (13 %), une seule 1 %. Adversaires inconnus : réfléchir 68 % en duel, 81 % en équipe (le repérage sert).
+- [OK] **Le rythme** : 20 échanges en duel, 18 en équipe pour celui qui réfléchit ; à 6 s de réflexion par échange (hypothèse), 2 min 31 et 2 min 20 (juger à peu près : 3 min 58 en équipe).
+- [OK] **Essayé** : cinq combats entiers dans Chrome, 0 erreur, les mêmes échanges rejoués donnent le même combat : duel clavier 1280 × 720 (19 échanges), duel manette 1920 × 1080 en mouvement réduit contre un inconnu (16), 3 contre 3 clavier et manette
+  1280 × 720 (20 et 15), manette 1920 × 1080 (30, sur la version finale ; les quatre autres avant un dernier changement de deux mots). Un échange dure à l'écran 2,6 à 3,5 s en médiane. La page mise à jour jouée depuis ses seuls fichiers, puis vue en ligne.
+- [KO] puis corrigé : la garde regardait la place en cours et non la suivante (personne ne se gardait) ; avec un PA rendu à chaque échange les PA ne comptaient plus (répondre gagnait 100 %) : l'échange commence
+  à 1 PA au moins, sans don ; Vessa n'offrait jamais que deux actions (trouvé par le test) ; un combat dans Chrome coupé par ma propre modification des sources, rejoué.
+- [OK] **Limite de la Passe TM8 levée** : contre des adversaires inconnus, ce qui est proposé ne trahit plus le gros coup caché ; une surprise fait perdre l'action qui n'a plus de sens.
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json` ; `dist` sans mot de la maquette. `typecheck`, `build`, `art:validate`, 1297 tests sur 1297 (18 pour la maquette, qui remplacent les 44 des anciennes règles).
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille, une personne qui découvre la page. Les joueurs simulés ne se servent presque jamais de l'Égide d'Ilse : à regarder à son essai.
+
+**Pensée** : la variété ne vient pas d'un tirage, elle vient des conséquences. Une place gagnée ou perdue change l'échange en cours sans ajouter une règle à apprendre.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2871,7 +2894,7 @@ sur « une fois l'enchaînement lancé, tu ne peux plus changer d'avis au milieu
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM8) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 7-8 ; depuis son premier essai, deux actions par échange, l'ancienne version au menu) ;
+- **Le système de combat** (Passes TM1 à TM9) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` § 9 ; depuis son second essai, le nombre d'actions et l'ordre des coups varient, l'ancienne version retirée) ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),

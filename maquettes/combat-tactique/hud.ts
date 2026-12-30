@@ -1,13 +1,14 @@
 import { icon, type IconName } from '../../src/ui/design/icons';
 import { PAD_CSS } from '../../src/input/glyphs';
-import { MOVES } from './data';
-import { RULES, alive, front, isBlow, known, movesOf, preview, refusal, relayEffect, threats, type Choice, type Ev, type Fighter, type Preview, type State } from './rules';
+import { MOVES, UNKNOWN } from './data';
+import { RULES, alive, callOf, entry, foresee, front, give, heavy, isBlow, kitOf, refusal, seen, type Action, type Cell, type Ev, type Fighter, type Look, type State } from './rules';
 import type { Playback } from './view';
 import type { Cmd, Input } from './input';
-import { HINTS, HOW, HOW_LONG, HOW_SHORT, CALL_WORD, WHY, WHY_SHORT, moveName, num, of, rankName, secs, type HintId } from './texts';
+import { CALL_WORD, ENTRY, HINTS, WHY, WHY_SHORT, moveName, of, type HintId } from './texts';
 
-/** The mock-up's interface (journal Passe TM7), in the game's own style (« HD-2D Ennobli »: src/ui/design): the cards at the top, the shared line of time above the commands at
- *  the foot. Its line has one row a fighter: the opponents', then the player's; the same second is the same column for all, so that what lands first is what stands on the left. */
+/** The mock-up's interface (journal Passes TM7 to TM9), in the game's own style (« HD-2D Ennobli »: src/ui/design): the cards at the top, the exchange to come above the commands at the
+ *  foot. The exchange reads from left to right, in the order things will happen: the player's places, the opponents' blows, and under each what it will do. A place earned appears as soon
+ *  as the action that earns it is under the hand; while the exchange plays, the blows that follow one another are counted large. */
 const CSS = `
 #tac{--fs:calc(16px*var(--u,1));position:fixed;inset:0;z-index:20;pointer-events:none;font:400 var(--fs)/1.25 var(--ds-text);color:var(--ds-ivory);font-variant-numeric:tabular-nums}
 #tac *{box-sizing:border-box}
@@ -48,34 +49,9 @@ const CSS = `
 .t-stop b{padding:.14em .75em;font:400 1.22em/1.25 var(--ds-title);color:var(--ds-ink);background:var(--sc,var(--ds-accent));border-radius:3px}.t-stop.menace{--sc:var(--ds-harm)}.t-stop.reaction{--sc:var(--ds-guard)}
 .t-stop span{overflow:hidden;text-overflow:ellipsis;font-size:1.06em}
 .t-stop.run b{background:transparent;color:var(--ds-muted);border:1px solid var(--ds-line)}
-/* the shared line */
-.t-line{position:relative;background:color-mix(in srgb,var(--ds-ink) 76%,transparent);border:1px solid var(--ds-rim);border-radius:4px;box-shadow:var(--ds-liser)}
-.t-row{position:relative;display:flex;height:var(--rh,2em);border-bottom:1px solid var(--ds-line)}.t-row.me{background:color-mix(in srgb,var(--ds-accent) 9%,transparent);border-bottom:0;height:calc(var(--rh,2em)*1.12)}
-.t-lab{flex:none;display:flex;align-items:center;gap:.45em;width:7.6em;padding-left:.55em;font:400 1.06em/1 var(--ds-title);border-right:2px solid var(--ds-ivory);white-space:nowrap;overflow:hidden}.t-lab>span{display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;border:1px solid var(--side);background:var(--ds-ink);overflow:hidden}
-.t-track{position:relative;flex:1;min-width:0}
-.t-ticks{position:absolute;inset:0 0 0 calc(7.6em*1.06)}.t-ticks i{position:absolute;top:0;bottom:0;border-left:1px dotted color-mix(in srgb,var(--ds-ivory) 22%,transparent)}
-.t-scale{position:relative;height:1.3em;margin-left:calc(7.6em*1.06);color:var(--ds-muted)}.t-scale span{position:absolute;top:.05em;transform:translateX(-50%);white-space:nowrap}.t-scale span:first-child{transform:none;color:var(--ds-ivory)}.t-scale span:last-child{transform:translateX(-110%)}
-.t-bar{position:absolute;left:0;top:50%;height:.46em;margin-top:-.23em;background:linear-gradient(90deg,color-mix(in srgb,var(--side) 16%,transparent),color-mix(in srgb,var(--side) 78%,transparent));transform-origin:0 50%}
-.t-bar.window{top:auto;bottom:0;height:.24em;margin:0;background:var(--ds-accent)}.t-bar.brk{background:repeating-linear-gradient(115deg,color-mix(in srgb,var(--ds-arcane-fill) 90%,transparent) 0 6px,transparent 6px 11px);height:.9em;margin-top:-.45em}.t-bar.hold{background:repeating-linear-gradient(90deg,var(--ds-guard-fill) 0 7px,transparent 7px 11px)}
-.t-mark{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;will-change:transform}
-.t-mark>s{flex:none;display:block;width:.95em;height:.95em;margin-left:-.475em;transform:rotate(45deg);background:var(--side);border:1px solid var(--ds-ivory)}
-.t-mark.lourd>s{width:1.35em;height:1.35em;margin-left:-.675em;box-shadow:0 0 0 3px color-mix(in srgb,var(--side) 45%,transparent)}
-.t-mark.ward>s{background:var(--ds-guard-fill);transform:none;border-radius:50% 50% 50% 50%/30% 30% 70% 70%}
-.t-mark>span{display:flex;align-items:center;gap:.4em;margin-left:.6em;font-weight:600}.t-mark.left>span{position:absolute;right:100%;margin:0 .6em 0 0;padding:0 .3em;background:color-mix(in srgb,var(--ds-ink) 82%,transparent)}
-.t-mark em{font-style:normal;color:var(--ds-harm)}.t-mark .no{position:relative;display:inline-grid;color:var(--ds-ivory)}.t-mark .no::after{content:'';position:absolute;left:-10%;top:45%;width:120%;height:2px;background:var(--ds-harm);transform:rotate(-45deg)}
-.t-row.thru .t-mark>s{background:var(--ds-ivory);border-color:var(--ds-harm-fill);box-shadow:0 0 0 4px var(--ds-harm-fill)}.t-row.thru .t-lab{color:var(--ds-harm)}
-.t-row.me .t-mark>s{background:var(--ds-accent)}.t-mark.ghost>s{background:transparent;border:2px solid var(--ds-accent)}.t-mark.ghost>span{color:var(--ds-accent)}
-.t-mark .t-mf{display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;border:1px solid var(--ds-accent);background:var(--ds-ink);overflow:hidden}
-.t-mark.mate{z-index:1}.t-mark.mate>.t-mf{margin-left:-.75em;border-width:2px;transform:none}
-.t-parry{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--ds-accent) 26%,transparent);border:1px solid var(--ds-accent);border-width:0 1px;overflow:hidden;will-change:transform}.t-parry b{white-space:nowrap;position:absolute;inset:0;display:grid;place-items:center;font-weight:600;line-height:1.1;color:var(--ds-accent)}
-.t-parry.lit{background:var(--ds-accent)}.t-parry.lit b{color:var(--ds-ink)}
-.t-cut{position:absolute;top:0;bottom:0;left:0;width:0;border-left:2px solid var(--ds-accent);will-change:transform;z-index:2}
-/* what the choice would do */
-.t-say{display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:.15em .9em;height:2.75em;margin:.2em 0;overflow:hidden}
-.t-say b{font-weight:600}.t-say .n{font:400 1.18em/1.1 var(--ds-title);color:var(--ds-ivory)}.t-say .m{color:var(--ds-muted)}.t-say .g{color:var(--ds-accent)}.t-say .h{color:var(--ds-harm)}.t-say .s{color:var(--ds-guard)}.t-say .a{color:var(--ds-arcane)}
 /* the commands */
-.t-deck{display:grid;grid-template-columns:4fr 1fr;gap:.55em}.t-deck.team{grid-template-columns:4.5fr 1fr 2.1fr}
-.t-g{display:grid;gap:.4em;grid-auto-rows:3.35em}.t-g.do{grid-template-columns:repeat(4,minmax(0,1fr))}.t-g.team{grid-template-columns:repeat(2,minmax(0,1fr))}
+.t-deck{display:grid;grid-template-columns:3fr 1.1fr;gap:.55em}.t-deck.team{grid-template-columns:3fr 1.05fr 2.1fr}
+.t-g{display:grid;gap:.4em;grid-auto-rows:3.35em}.t-g.do{grid-template-columns:repeat(3,minmax(0,1fr))}.t-g.team{grid-template-columns:repeat(2,minmax(0,1fr))}
 .t-tile{--tint:var(--ds-harm-fill);position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr 1fr;align-items:center;column-gap:.45em;min-width:0;padding:.2em .5em;text-align:left;pointer-events:auto;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 26%,var(--ds-ink)),color-mix(in srgb,var(--tint) 7%,var(--ds-ink)));border:1px solid color-mix(in srgb,var(--tint) 60%,transparent);border-left:4px solid var(--tint);border-radius:4px}
 .t-tile.ultime{--tint:var(--ds-accent)}.t-tile.super{--tint:var(--ds-arcane-fill)}.t-tile.def{--tint:var(--ds-guard-fill)}.t-tile.go{--tint:var(--ds-heal-fill)}.t-tile.base{--tint:color-mix(in srgb,var(--ds-ivory) 62%,var(--ds-ink))}
 .t-tile>.ds-ic,.t-tile>.t-mf{grid-row:1/3;width:1.35em;height:1.35em;color:color-mix(in srgb,var(--tint) 45%,var(--ds-ivory))}.t-tile>.t-mf{display:grid;place-items:center;width:2.3em;height:2.3em;border-radius:50%;border:1px solid var(--tint);background:var(--ds-ink);overflow:hidden}
@@ -86,6 +62,29 @@ const CSS = `
 .t-deck.wait .t-tile{pointer-events:none}.t-deck.wait{opacity:.4;transition:opacity .15s}
 @keyframes t-no{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}.t-tile.no{animation:t-no .3s}html.cdt-reduced .t-tile.no{animation:none}
 .t-keys{flex:none;display:flex;gap:1.1em;align-items:center;white-space:nowrap;color:var(--ds-muted)}.t-keys span{display:flex;gap:.4em;align-items:center}
+/* the sequence */
+.t-seq{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.3em;height:5.5em}
+.t-cell{--side:var(--ds-harm-fill);position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:.55em;row-gap:.1em;min-width:0;padding:.3em 1.2em .3em 1.45em;background:linear-gradient(90deg,color-mix(in srgb,var(--side) 24%,var(--ds-ink)),color-mix(in srgb,var(--side) 9%,var(--ds-ink)));clip-path:polygon(0 0,calc(100% - .9em) 0,100% 50%,calc(100% - .9em) 100%,0 100%,.9em 50%);transition:filter .15s,opacity .15s}
+.t-cell:first-child{clip-path:polygon(0 0,calc(100% - .9em) 0,100% 50%,calc(100% - .9em) 100%,0 100%);padding-left:.8em}
+.t-cell.p{--side:var(--ds-accent)}.t-cell.none{opacity:.42;filter:saturate(.2)}.t-cell.later{--side:var(--ds-arcane-fill)}
+.t-cell>span{grid-row:1/3;display:grid;place-items:center;width:2.05em;height:2.05em;border-radius:50%;border:2px solid var(--side);background:var(--ds-ink);overflow:hidden;font:400 1.5em/1 var(--ds-title);color:var(--ds-accent)}.t-cell>span canvas{width:88%;height:88%;image-rendering:pixelated}.t-cell>span .ds-ic{width:1em;height:1em;color:var(--ds-ivory)}
+.t-cell>span em{font-style:normal}.t-cell>b{font:400 1.18em/1.1 var(--ds-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-cell>b .ds-ic{vertical-align:-.12em;margin-left:.3em}
+.t-cell>small{font-size:1.02em;line-height:1.12;font-weight:600;max-height:2.26em;overflow:hidden;display:flex;flex-wrap:wrap;column-gap:.65em}.t-cell>small>span{white-space:nowrap}
+.t-seq.many .t-cell{column-gap:.4em;padding:.3em .95em .3em 1.2em}.t-seq.many .t-cell:first-child{padding-left:.6em}.t-seq.many .t-cell>span{width:1.6em;height:1.6em;font-size:1.3em}.t-seq.many .t-cell>b{font-size:1.06em}
+.t-seq.tight .t-cell{grid-template-columns:1fr}.t-seq.tight .t-cell>span{display:none}
+.t-cell small .m{font-weight:400;color:color-mix(in srgb,var(--ds-ivory) 74%,var(--ds-muted))}.t-cell .g{color:var(--ds-accent)}.t-cell .h{color:var(--ds-harm)}.t-cell .s{color:var(--ds-guard)}.t-cell .a{color:var(--ds-arcane)}
+.t-cell .no{position:relative;display:inline-grid;margin-left:.3em}.t-cell .no .ds-ic{margin:0}.t-cell .no::after{content:'';position:absolute;left:-10%;top:45%;width:120%;height:2px;background:var(--ds-harm);transform:rotate(-45deg)}
+.t-cell.set{background:linear-gradient(90deg,color-mix(in srgb,var(--side) 38%,var(--ds-ink)),color-mix(in srgb,var(--side) 16%,var(--ds-ink)))}.t-cell.now{background:linear-gradient(90deg,color-mix(in srgb,var(--side) 58%,var(--ds-ink)),color-mix(in srgb,var(--side) 30%,var(--ds-ink)))}.t-cell.past{opacity:.45}
+@keyframes t-won{0%{filter:brightness(2.4)}100%{filter:none}}.t-cell.won{--side:var(--ds-heal-fill);animation:t-won .45s ease-out}.t-cell.won>span,.t-cell.won>b{color:color-mix(in srgb,var(--ds-heal-fill) 35%,var(--ds-ivory))}html.cdt-reduced .t-cell.won{animation:none}
+.t-say{display:flex;align-items:center;gap:.9em;height:1.75em;margin:.35em 0 .4em;overflow:hidden;white-space:nowrap}
+.t-say b{font-weight:600}.t-say .n{font:400 1.18em/1.1 var(--ds-title);color:var(--ds-ivory)}.t-say .m{color:var(--ds-muted);overflow:hidden;text-overflow:ellipsis}.t-say .g{color:var(--ds-accent)}.t-say .h{color:var(--ds-harm)}.t-say .s{color:var(--ds-guard)}.t-say .a{color:var(--ds-arcane)}
+.t-say .sum{flex:none;margin-left:auto;display:flex;gap:.8em;font-weight:600}
+.t-card .t-plan{display:flex;align-items:center;gap:.35em;overflow:hidden;text-overflow:ellipsis}
+/* the chain under way: how many blows in a row, their total */
+.t-combo{position:absolute;left:50%;top:calc(24px*var(--u));display:grid;justify-items:center;font:400 1em/1 var(--ds-title);color:var(--ds-ivory);transform:translateX(-50%) scale(var(--k,1));transform-origin:50% 0;opacity:0;transition:opacity .25s}
+.t-combo.on{opacity:1}.t-top:has(.many)~.t-combo{top:calc(104px*var(--u));font-size:.78em}.t-combo::before{content:'';position:absolute;inset:-.9em -4.5em;z-index:-1;background:radial-gradient(50% 50%,color-mix(in srgb,var(--ds-ink) 78%,transparent),transparent)}
+.t-combo b{font:400 3em/1 var(--ds-title);color:var(--ds-accent)}.t-combo span{margin-top:.12em;font-size:2.1em}.t-combo small{margin-top:.35em;font:600 1.05em/1.2 var(--ds-text);color:var(--ds-ivory);white-space:nowrap}.t-combo.cut b{color:var(--ds-harm)}
+@keyframes t-up{0%{transform:translateX(-50%) scale(calc(var(--k,1)*1.35))}100%{transform:translateX(-50%) scale(var(--k,1))}}.t-combo.up{animation:t-up .22s ease-out}html.cdt-reduced .t-combo.up{animation:none}
 /* the hint */
 .t-hint{display:none;align-items:center;min-width:0;padding:0 .8em;color:var(--ds-ivory);background:color-mix(in srgb,var(--ds-accent) 20%,var(--ds-ink));border:1px solid var(--ds-accent);border-radius:3px;font-size:1.04em;line-height:1.1}.t-row0.hinted .t-hint{display:flex}.t-row0.hinted .t-keys,.t-row0.hinted .t-stop span{display:none}.t-row0.hinted{justify-content:flex-start;gap:.7em}
 /* the pages: the start, the pause, the end */
@@ -98,42 +97,51 @@ const CSS = `
 .t-opt{display:block;width:100%;padding:.55em .8em;text-align:left;pointer-events:auto;background:color-mix(in srgb,var(--ds-ivory) 6%,var(--ds-ink));border:1px solid var(--ds-line);border-left:4px solid var(--ds-muted);border-radius:4px}.t-opt b{display:block;font:400 1.15em/1.25 var(--ds-title)}.t-opt small{font-size:1em;color:color-mix(in srgb,var(--ds-ivory) 78%,var(--ds-muted))}
 .t-opt.on{border-left-color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 20%,var(--ds-ink))}.t-opt.sel{outline:3px solid var(--ds-accent);outline-offset:1px}.t-opt.go{margin-top:1.1em;text-align:center;border-left-width:1px;border-color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 32%,var(--ds-ink))}
 .t-box .t-opt+.t-opt:not(.t-opts .t-opt){margin-top:.5em}
-.t-figs{display:grid;grid-template-columns:repeat(4,1fr);gap:.6em;margin:1em 0;text-align:center}.t-figs b{display:block;font:400 1.75em/1.1 var(--ds-title)}.t-figs span{color:var(--ds-muted)}
+.t-figs{display:grid;grid-template-columns:repeat(5,1fr);gap:.6em;margin:1em 0;text-align:center}.t-figs b{display:block;font:400 1.75em/1.1 var(--ds-title)}.t-figs span{color:var(--ds-muted)}
 .t-black{position:fixed;inset:0;z-index:40;background:var(--ds-ink);transition:opacity .28s;pointer-events:none}.t-black.off{opacity:0}
 .t-load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:.7em}.t-load b{font:400 2.1em/1.1 var(--ds-title)}.t-load i{display:block;height:2px;background:var(--ds-line)}.t-load i::before{content:'';display:block;height:100%;width:calc(var(--p,0)*100%);background:var(--ds-accent)}
 ${PAD_CSS}
 #tac kbd.pad{min-width:28px;line-height:26px}
 `;
 
-export interface Tile { id: string; group: 'do' | 'def' | 'team'; cls: string; icon: IconName | null; face?: string; name: string; small: string; cost: number; cap: Cmd | null; digit?: number; choice: (tgt: number) => Choice }
-export const ICON: Record<string, IconName> = { attaque: 'offensive', elan: 'swords', k_sunder: 'open', m_shoulder: 'open', k_feint: 'boost', t3: 'brk', b_daze: 'brk', c_topple: 'brk', t4: 'crown', m_smite: 'crown', m_aegis: 'ward', c_bash: 'ward', t1: 'offensive' };
-export const el = (cls: string, html = ''): HTMLDivElement => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
-export const gems = (n: number, kept = 0): string => `<span class="t-pa">${[0, 1, 2, 3].map((i) => `<i class="${i < n - kept ? 'on' : i < n ? 'kept' : ''}"></i>`).join('')}<b>${n}</b></span>`;
-export const price = (n: number): string => (n ? `<span class="t-pa" aria-label="${n} PA">${'<i class="on"></i>'.repeat(n)}</span>` : '');
+export interface Tile { id: string; group: 'do' | 'def' | 'team'; cls: string; icon: IconName | null; face?: string; name: string; small: string; cost: number; cap: Cmd | null; digit?: number; choice: (tgt: number) => Action | null }
+const ICON: Record<string, IconName> = { attaque: 'offensive', elan: 'swords', k_sunder: 'open', m_shoulder: 'open', k_feint: 'boost', t3: 'brk', b_daze: 'brk', c_topple: 'brk', t4: 'crown', m_smite: 'crown', m_aegis: 'ward', c_bash: 'ward' };
+const el = (cls: string, html = ''): HTMLDivElement => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+const gems = (n: number): string => `<span class="t-pa">${[0, 1, 2, 3].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>${n}</b></span>`;
+const price = (n: number): string => (n ? `<span class="t-pa" aria-label="${n} PA">${'<i class="on"></i>'.repeat(n)}</span>` : '');
+const ST: Record<string, { icon: IconName; text: string }> = { garde: { icon: 'defensive', text: 'Se garde' }, esquive: { icon: 'dodge', text: 'Esquive le 1er coup' }, ward: { icon: 'ward', text: 'Se protège' } };
+const WON = { parade: 'Riposte', rupture: 'Rupture : +1', ko: 'K.O. : +1' } as const;
+const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n > 1 ? many : one}`;
+type Of<T extends Ev['type']> = Ev & { type: T };
+const all = <T extends Ev['type']>(L: readonly Ev[], type: T): Of<T>[] => L.filter((e) => e.type === type) as Of<T>[];
+/** a place of the strip: played, foreseen, or still to fill */
+type Shown = { c: Cell; at: 'set' | 'hand' | 'next' };
 
 export class Hud {
-  readonly root = el(''); protected play = el('t-play off'); protected top = el('t-top'); protected heads = el('t-heads'); protected foot = el('t-foot'); protected hint = el('t-hint');
-  protected stop = el('t-stop'); protected line = el('t-line'); protected say = el('t-say'); protected deck = el('t-deck'); protected keys = el('t-keys');
-  protected cards = new Map<string, HTMLElement>(); protected rows = new Map<string, { row: HTMLElement; track: HTMLElement; sig: string }>(); protected over = new Map<string, HTMLElement>(); 
-  protected cut = el('t-cut'); protected parry: HTMLElement[] = []; protected ghost = el('t-mark ghost', '<s></s>'); protected ghostBar = el('t-bar');
-  protected tilesEl: HTMLElement[] = []; tiles: Tile[] = []; protected sig = ''; protected W = 900; protected span = 7;
-  protected pops: Array<{ e: HTMLElement; key: string; t: number; n: number }> = [];
-  protected scale = 1; protected hinted = new Set<HintId>(); protected hintNow: HintId | null = null;
+  readonly root = el(''); private play = el('t-play off'); private top = el('t-top'); private heads = el('t-heads'); private foot = el('t-foot'); private hint = el('t-hint'); private combo = el('t-combo', '<b></b><span></span><small></small>');
+  private stop = el('t-stop'); private seq = el('t-seq'); private say = el('t-say'); private deck = el('t-deck'); private keys = el('t-keys');
+  private cards = new Map<string, HTMLElement>(); private over = new Map<string, HTMLElement>(); private tilesEl: HTMLElement[] = []; tiles: Tile[] = []; private sig = ''; private seqSig = '';
+  private pops: Array<{ e: HTMLElement; key: string; t: number; n: number; h: number }> = []; private scale = 1; private hinted = new Set<HintId>(); private hintNow: HintId | null = null;
+  /** the actions given for this exchange, the exchange as they make it; the one being played, which place it has reached */
+  given: Action[] = []; at: Look | null = null; private playing: Cell[] | null = null; private planned: State | null = null; private now = -1;
+  /** the blows landed in a row, their damage; how long the counter stays */
+  private run = { n: 0, dmg: 0, left: 0 }; last = '';
   onHover: (i: number) => void = () => {}; onClick: (i: number) => void = () => {};
-  constructor(protected input: Input, protected face: (who: string) => HTMLCanvasElement | null, protected head: (key: string, up?: number) => { x: number; y: number }) {
-    this.root.id = 'tac'; const st = document.createElement('style'); st.textContent = CSS + this.css(); document.head.append(st);
-    const row0 = el('t-row0'); row0.append(this.stop, this.hint, this.keys); this.foot.append(row0, this.line, this.say, this.deck); this.play.append(this.heads, this.top, this.foot); this.root.append(this.play); document.body.append(this.root);
-    const size = (): void => { document.documentElement.style.setProperty('--u', Math.max(1, Math.min(1.7, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3)); this.W = this.ghost.parentElement?.clientWidth ?? this.W; };
+  constructor(private input: Input, private face: (who: string) => HTMLCanvasElement | null, private head: (key: string, up?: number) => { x: number; y: number }) {
+    this.root.id = 'tac'; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+    const row0 = el('t-row0'); row0.append(this.stop, this.hint, this.keys); this.foot.append(row0, this.seq, this.say, this.deck); this.play.append(this.heads, this.top, this.combo, this.foot); this.root.append(this.play); document.body.append(this.root);
+    const size = (): void => { document.documentElement.style.setProperty('--u', Math.max(1, Math.min(1.7, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3)); };
     size(); addEventListener('resize', () => { size(); this.sig = ''; });
   }
-  /** a second set of rules adds its own */
-  protected css(): string { return ''; }
-  protected portrait(who: string, mirror = false): HTMLCanvasElement { const c = document.createElement('canvas'), f = this.face(who); c.width = f?.width ?? 1; c.height = f?.height ?? 1; const x = c.getContext('2d')!; if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); } if (f) x.drawImage(f, 0, 0); return c; }
+  private portrait(who: string, mirror = false): HTMLCanvasElement { const c = document.createElement('canvas'), f = this.face(who); c.width = f?.width ?? 1; c.height = f?.height ?? 1; const x = c.getContext('2d')!; if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); } if (f) x.drawImage(f, 0, 0); return c; }
   show(on: boolean): void { this.play.classList.toggle('off', !on); }
+  refresh(): void { this.sig = ''; this.seqSig = ''; }
+  refuse(i: number): void { const e = this.tilesEl[i]; if (!e) return; e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); }
+  private u(): number { return Number(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1; }
 
   /** the fighters of a trial */
   build(s: State): void {
-    this.cards.clear(); this.rows.clear(); this.over.clear(); this.top.innerHTML = ''; this.heads.innerHTML = ''; this.line.innerHTML = ''; this.sig = ''; this.pops = []; this.hinted.clear(); this.hintNow = null; this.hint.parentElement!.classList.remove('hinted');
+    this.cards.clear(); this.over.clear(); this.top.innerHTML = ''; this.heads.innerHTML = ''; this.seq.innerHTML = ''; this.pops = []; this.hinted.clear(); this.chosen(); this.given = []; this.at = null; this.playing = null; this.run = { n: 0, dmg: 0, left: 0 }; this.last = ''; this.combo.className = 't-combo'; this.refresh();
     const L = el(`t-side l${s.P.length > 1 ? ' team' : ''}`), R = el(`t-side r${s.E.length > 1 ? ' many' : ''}`); this.top.append(L, R);
     for (const f of [...s.P, ...s.E]) {
       const c = el('t-card', '<div class="t-medal"></div><div><div class="t-nm"><span></span><em></em></div><div class="t-hp"><u></u><i></i></div><div class="t-gauge" title="Rupture"><i></i></div><div class="t-meta"></div></div><div class="t-tag hide"></div>');
@@ -141,50 +149,40 @@ export class Hud {
       this.cards.set(`${f.side}${f.i}`, c); (f.side === 'P' ? L : R).append(c);
       if (f.side === 'E') { const h = el('t-head hide'); this.over.set(`E${f.i}`, h); this.heads.append(h); }
     }
-    this.span = s.trial.id === 'duel' ? 7 : 9.5; this.line.style.setProperty('--rh', s.E.length > 1 ? '1.95em' : '2.5em');
-    const ticks = el('t-ticks'), scale = el('t-scale');
-    for (let i = 0; i <= this.span; i++) { const a = document.createElement('i'), b = document.createElement('span'); a.style.left = b.style.left = `${(100 * i) / this.span}%`; b.textContent = i ? `${i} s` : 'maintenant'; if (i) ticks.append(a); scale.append(b); }
-    this.line.append(ticks);
-    const row = (key: string, who: string, name: string, cls: string): void => { const r = el(`t-row ${cls}`, '<div class="t-lab"><span></span><b style="font-weight:400"></b></div><div class="t-track"></div>'); r.querySelector('.t-lab span')!.append(this.portrait(who, cls === 'foe')); r.querySelector('.t-lab b')!.textContent = name; this.line.append(r); this.rows.set(key, { row: r, track: r.querySelector('.t-track')!, sig: '' }); };
-    for (const e of s.E) row(`E${e.i}`, e.def.id, e.def.name, 'foe');
-    row('me', front(s).def.id, front(s).def.name, 'me');
-    this.line.append(scale);
-    const me = this.rows.get('me')!.track; this.parry = [0, 1, 2].map(() => el('t-parry hide', '<b>Parade</b>')); me.append(...this.parry, this.ghostBar, this.ghost);
-    this.cut.style.left = 'calc(7.6em*1.06)'; this.line.append(this.cut);
-    this.W = me.clientWidth;
   }
-  protected x(t: number): number { return (Math.max(0, t) / this.span) * this.W; }
-  protected at(e: HTMLElement, x: number): void { e.style.transform = `translateX(${x.toFixed(1)}px)`; }
+  /** a choice opens, after these actions */
+  open(s: State, given: Action[]): void { this.given = given; this.at = foresee(s, given); this.playing = null; this.planned = null; this.tiles = this.commands(s); this.sig = ''; }
+  /** the exchange leaves: as it was foreseen, then as it turns out */
+  leave(s: State, cells: Cell[]): void { this.playing = cells; this.planned = s; this.now = -1; this.at = null; this.given = []; this.run = { n: 0, dmg: 0, left: 0 }; this.sum = { dmg: 0, got: 0, hits: 0, words: [] }; this.seqSig = ''; }
+  private sum = { dmg: 0, got: 0, hits: 0, words: [] as string[] };
 
   /** the commands of the one in front, all of them: what cannot be done says why */
   commands(s: State): Tile[] {
-    const p = front(s), kind = s.stop?.kind ?? 'main', out: Tile[] = [];
-    movesOf(p).forEach((id, i) => { const m = MOVES[id], prep = m.prep * (p.haste && isBlow(m) ? RULES.relayHaste : 1); out.push({ id, group: 'do', cls: m.ward ? 'def' : m.rank, icon: ICON[id] ?? 'offensive', name: m.name, small: secs(prep) + (m.gain ? ` · +${m.gain} PA` : ''), cost: m.cost, cap: null, digit: i + 1, choice: (tgt) => ({ k: 'coup', move: id, tgt }) }); });
-    out.push(kind === 'main' ? { id: 'attendre', group: 'do', cls: 'go', icon: 'moon', name: 'Attendre', small: 'une annonce', cost: 0, cap: 'wait', choice: () => ({ k: 'attendre' }) } : { id: 'continuer', group: 'do', cls: 'go', icon: 'play', name: 'Continuer', small: moveName(p.act?.move ?? ''), cost: 0, cap: 'wait', choice: () => ({ k: 'continuer' }) });
-    out.push({ id: 'garde', group: 'def', cls: 'def', icon: 'defensive', name: 'Garde', small: 'aussitôt', cost: RULES.guardCost, cap: 'guard', choice: () => ({ k: 'garde' }) });
-    out.push({ id: 'esquive', group: 'def', cls: 'def', icon: 'dodge', name: 'Esquive', small: 'aussitôt', cost: RULES.dodgeCost, cap: 'dodge', choice: () => ({ k: 'esquive' }) });
-    const mates = s.P.filter((f) => f.i !== s.front);
-    mates.forEach((f, n) => out.push({ id: `relais${n}`, group: 'team', cls: 'go', icon: null, face: f.def.id, name: `${f.def.name} entre`, small: f.hp <= 0 ? 'hors de combat' : s.t < s.relayAt - 1e-9 ? `dans ${secs(s.relayAt - s.t)}` : HOW_SHORT[relayEffect(s)], cost: 0, cap: n ? 'mate2' : 'mate1', choice: () => ({ k: 'relais', to: f.i }) }));
-    mates.forEach((f, n) => { const m = MOVES[f.def.call!]; out.push({ id: `appel${n}`, group: 'team', cls: m.rank === 'technique' ? '' : m.rank, icon: null, face: f.def.id, name: `${f.def.name} frappe`, small: CALL_WORD[f.def.call!] ?? m.name, cost: m.cost, cap: n ? 'call2' : 'call1', choice: (tgt) => ({ k: 'appel', to: f.i, tgt }) }); });
+    const L = this.at!, f = L.s, p = front(f), out: Tile[] = [], how = entry(L);
+    kitOf(p).forEach((id, i) => { const m = MOVES[id]; out.push({ id, group: 'do', cls: m.ward ? 'def' : m.rank, icon: ICON[id] ?? 'offensive', name: m.name, small: m.gain ? `+${m.gain} PA` : m.ward ? 'protège' : `${Math.round(m.dmg * p.def.atk)} dégâts`, cost: m.cost, cap: null, digit: i + 1, choice: (tgt) => ({ k: 'coup', move: id, tgt }) }); });
+    if (this.given.length) out.push({ id: 'annuler', group: 'do', cls: 'go', icon: 'exit', name: 'Reprendre', small: 'la dernière', cost: 0, cap: 'undo', choice: () => null });
+    out.push({ id: 'garde', group: 'def', cls: 'def', icon: 'defensive', name: 'Garde', small: 'contre un coup', cost: RULES.guardCost, cap: 'guard', choice: () => ({ k: 'garde' }) });
+    out.push({ id: 'esquive', group: 'def', cls: 'def', icon: 'dodge', name: 'Esquive', small: 'évite un coup', cost: RULES.dodgeCost, cap: 'dodge', choice: () => ({ k: 'esquive' }) });
+    const mates = s.P.filter((x) => x.i !== s.front);
+    mates.forEach((x, n) => out.push({ id: `relais${n}`, group: 'team', cls: 'go', icon: null, face: x.def.id, name: `${x.def.name} entre`, small: ENTRY[how], cost: 0, cap: n ? 'mate2' : 'mate1', choice: () => ({ k: 'relais', to: x.i }) }));
+    mates.forEach((x, n) => { const m = MOVES[callOf(x)]; out.push({ id: `appel${n}`, group: 'team', cls: m.rank === 'technique' ? '' : m.rank, icon: null, face: x.def.id, name: `${x.def.name} frappe`, small: CALL_WORD[m.id] ?? m.name, cost: m.cost, cap: n ? 'call2' : 'call1', choice: (tgt) => ({ k: 'appel', to: x.i, tgt }) }); });
     return out;
   }
   /** the deck drawn for the choice at hand */
-  protected draw(s: State): void {
-    this.tiles = this.commands(s); this.deck.innerHTML = ''; this.deck.classList.toggle('team', s.P.length > 1); this.tilesEl = [];
-    const G = { do: el('t-g do'), def: el('t-g def'), team: el('t-g team') };
+  private draw(s: State): void {
+    this.deck.innerHTML = ''; this.deck.classList.toggle('team', s.P.length > 1); this.tilesEl = [];
+    const G = { do: el('t-g do'), def: el('t-g def'), team: el('t-g team') }, L = this.at!, aim = alive(L.s.E)[0]?.i ?? 0;
     this.tiles.forEach((t, i) => {
-      const b = document.createElement('button'), no = refusal(s, t.choice(alive(s.E)[0]?.i ?? 0)), c0 = t.choice(0), who = c0.k === 'appel' ? s.P[c0.to] : front(s), why = no && no !== 'arret' && !/^dans|^hors/.test(t.small) ? (no === 'pa' ? `${who.pa} sur ${t.cost + (s.stop?.kind === 'reaction' && c0.k !== 'appel' ? RULES.changeCost : 0)}` : WHY_SHORT[no] ?? WHY[no]) : t.small;
-      b.type = 'button'; b.tabIndex = -1; b.className = `t-tile ${t.cls}${no ? ' off' : ''}${t.cap && this.input.cap(t.cap) ? ' cap' : t.digit && !this.input.pad ? ' num' : ''}`; b.setAttribute('aria-disabled', String(!!no)); b.dataset.id = t.id;
-      b.innerHTML = `${t.icon ? icon(t.icon) : '<span class="t-mf"></span>'}<b></b><small></small>${t.group === 'team' && t.cost ? `<span class="t-pa one">${t.cost}<i class="on"></i></span>` : price(t.cost)}${t.cap ? this.input.cap(t.cap) : t.digit && !this.input.pad ? `<span class="dg">${t.digit}</span>` : ''}`;
+      const a = t.choice(aim), no = a ? refusal(L, a) : null, who = a?.k === 'appel' ? L.s.P[a.to] : front(L.s), why = no === 'pa' ? `${who.pa} sur ${t.cost}` : no ? WHY_SHORT[no] : t.small, cap = t.cap ? this.input.cap(t.cap) : '';
+      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = `t-tile ${t.cls}${no ? ' off' : ''}${cap ? ' cap' : t.digit && !this.input.pad ? ' num' : ''}`; b.setAttribute('aria-disabled', String(!!no)); b.dataset.id = t.id;
+      b.innerHTML = `${t.icon ? icon(t.icon) : '<span class="t-mf"></span>'}<b></b><small></small>${t.group === 'team' && t.cost ? `<span class="t-pa one">${t.cost}<i class="on"></i></span>` : price(t.cost)}${cap || (t.digit && !this.input.pad ? `<span class="dg">${t.digit}</span>` : '')}`;
       b.querySelector('b')!.textContent = t.name; b.querySelector('small')!.textContent = why; if (t.face) b.querySelector('.t-mf')!.append(this.portrait(t.face));
       b.addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) this.onHover(i); }); b.addEventListener('click', () => this.onClick(i));
       G[t.group].append(b); this.tilesEl.push(b);
     });
     this.deck.append(G.do, G.def); if (s.P.length > 1) this.deck.append(G.team);
-    this.keys.innerHTML = `<span>${this.input.pad ? 'Croix directionnelle' : 'Flèches'} choisir</span><span>${this.input.cap('confirm')} jouer</span>${s.E.length > 1 ? `<span>${this.input.cap('target')} changer de cible</span>` : ''}<span>${this.input.cap('pause')} pause</span>`;
   }
-  refresh(): void { this.sig = ''; }
-  refuse(i: number): void { const e = this.tilesEl[i]; if (!e) return; e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); }
+  private keysFor(s: State, last: boolean): void { this.keys.innerHTML = `<span>${this.input.pad ? 'Croix directionnelle' : 'Flèches'} choisir</span><span>${this.input.cap('confirm')} ${last ? 'lancer' : 'valider'}</span>${s.E.length > 1 ? `<span>${this.input.cap('target')} cible</span>` : ''}<span>${this.input.cap('pause')} pause</span>`; }
   /** the tile a direction leads to, by the boxes on the screen */
   step(i: number, d: 'up' | 'down' | 'left' | 'right'): number {
     const from = this.tilesEl[i]?.getBoundingClientRect(); if (!from) return 0;
@@ -194,158 +192,139 @@ export class Hud {
   }
 
   // ---------------------------------------------------------------- every frame
-  frame(pb: Playback, dt: number, c: { ready: boolean; sel: number; tgt: number; choice: Choice | null }): void {
-    const s = pb.shown, t = pb.clock, live = pb.live, stop = c.ready ? live.stop : null, sig = `${c.ready}|${live.count}|${s.t}|${s.front}|${this.input.pad}|${stop?.kind}`;
-    if (sig !== this.sig) { this.sig = sig; if (c.ready) this.draw(live); this.deck.classList.toggle('wait', !c.ready); this.W = this.ghost.parentElement!.clientWidth; this.header(live, c.ready); }
-    this.tilesEl.forEach((e, i) => e.classList.toggle('sel', c.ready && i === c.sel));
-    for (const f of [...s.P, ...s.E]) this.card(pb, f, c);
-    const v = c.ready && c.choice ? preview(live, c.choice) : null, no = c.choice && c.ready ? refusal(live, c.choice) : null;
-    for (const e of s.E) this.foeRow(s, e, t, v);
-    this.mine(s, t, v, c.choice, !!no); this.saying(live, c, v, no);
-    this.scale = this.u(); this.overheads(pb, c);
+  frame(pb: Playback, dt: number, c: { ready: boolean; sel: number; tgt: number }): void {
+    const s = pb.shown, live = pb.live, ready = c.ready && !!this.at, sig = `${ready}|${live.count}|${live.round}|${this.input.pad}|${JSON.stringify(this.given)}`;
+    if (sig !== this.sig) { this.sig = sig; if (ready) this.draw(live); this.deck.classList.toggle('wait', !ready); this.say.dataset.s = ''; }
+    this.tilesEl.forEach((e, i) => e.classList.toggle('sel', ready && i === c.sel));
+    const a = ready && this.tiles[c.sel] ? this.tiles[c.sel].choice(c.tgt) : null, no = a ? refusal(this.at!, a) : null, aiming = !!a && 'tgt' in a;
+    for (const f of [...s.P, ...s.E]) this.card(pb, f, ready && aiming && c.tgt === f.i && s.E.length > 1);
+    if (ready) this.strip(live, a, no, c.tgt); else if (this.playing) this.played();
+    this.scale = this.u(); this.headsOf(s, ready, c.tgt, aiming); this.count(dt);
     for (const p of this.pops) { p.t += dt; const h = this.head(p.key), k = p.t / 0.95, u = this.scale, y = Math.max(h.y + 74 * u, 236 * u) - p.n * 34 * u - 40 * u * (1 - Math.pow(1 - Math.min(1, k), 3)); p.e.style.transform = `translate(${h.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; p.e.style.opacity = String(k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3)); if (k >= 1) p.e.remove(); }
     this.pops = this.pops.filter((p) => p.t < 0.95);
-    if (c.ready) this.hints(live, c, v);
+    if (ready) this.hints(live);
   }
-  protected header(s: State, ready: boolean): void {
-    const st = s.stop, p = front(s), H = this.stop;
-    H.className = `t-stop ${ready ? st?.kind ?? '' : 'run'}`;
-    if (!ready || !st) { H.innerHTML = '<b>Action</b>'; return; }
-    const e = st.foe >= 0 ? s.E[st.foe] : null, k = e ? known(s, e) : null;
-    H.innerHTML = '<b></b><span></span>';
-    H.querySelector('b')!.textContent = st.kind === 'main' ? 'À toi' : st.kind === 'menace' ? 'Il annonce' : 'Il réagit';
-    H.querySelector('span')!.textContent = st.kind === 'main' ? `${p.def.name} est libre${p.haste ? ' : son premier coup part 40 % plus vite' : ''}. ${threats(s).length ? `Prochain coup adverse dans ${secs(threats(s)[0].act!.land - s.t)}.` : 'Rien n’est annoncé.'}`
-      : st.kind === 'menace' ? `${e!.def.name} : ${k?.move ? moveName(k.move) : k?.weight === 'lourd' ? 'un gros coup' : 'un coup vif'}, ${secs(p.act!.land - e!.act!.land)} avant ${moveName(p.act!.move)}. Continuer, ou renoncer pour te défendre ?`
-        : `${e!.def.name} ${e!.hold?.k === 'esquive' ? 'va esquiver' : 'se garde'}. Continuer ${moveName(p.act!.move)}, ou changer (1 PA de plus) ?`;
-  }
-  protected card(pb: Playback, f: Fighter, c: { tgt: number; ready: boolean; choice: Choice | null }): void {
-    const e = this.cards.get(`${f.side}${f.i}`)!, s = pb.shown, t = pb.clock, lead = f.side === 'E' || f.i === s.front, kept = f.act ? MOVES[f.act.move].cost : 0, g = pb.gauge(f);
-    e.classList.toggle('small', !lead); e.classList.toggle('dead', f.hp <= 0); e.style.order = f.side === 'P' ? (lead ? '0' : String(1 + f.i)) : '0';
-    e.classList.toggle('aim', f.side === 'E' && s.E.length > 1 && c.ready && c.tgt === f.i && !!c.choice && 'tgt' in c.choice);
-    e.querySelector('.t-nm em')!.textContent = f.hp > 0 ? String(f.hp) : 'K.O.';
-    const w = `${(100 * f.hp) / f.max}%`; (e.querySelector('.t-hp i') as HTMLElement).style.width = w; (e.querySelector('.t-hp u') as HTMLElement).style.width = w;
+  private card(pb: Playback, f: Fighter, aim: boolean): void {
+    const e = this.cards.get(`${f.side}${f.i}`)!, s = pb.shown, lead = f.side === 'E' || f.i === s.front, g = pb.gauge(f), team = s.E.length > 1;
+    e.classList.toggle('small', !lead); e.classList.toggle('dead', f.hp <= 0); e.classList.toggle('aim', aim); e.style.order = f.side === 'P' ? (lead ? '0' : String(1 + f.i)) : '0';
+    e.querySelector('.t-nm em')!.textContent = f.hp > 0 ? String(f.hp) : 'K.O.'; const w = `${(100 * f.hp) / f.max}%`; for (const q of ['i', 'u']) (e.querySelector(`.t-hp ${q}`) as HTMLElement).style.width = w;
     const G = e.querySelector('.t-gauge') as HTMLElement; G.classList.toggle('hot', g >= 0.7); (G.firstElementChild as HTMLElement).style.width = `${(g * 100).toFixed(0)}%`;
-    const meta = e.querySelector('.t-meta') as HTMLElement, sig = `${f.pa}|${kept}`;
-    if (meta.dataset.s !== sig) { meta.dataset.s = sig; meta.innerHTML = `${gems(f.pa, Math.min(kept, f.pa))}<span class="pl">PA</span>`; }
-    const tag = e.querySelector('.t-tag') as HTMLElement, st = f.hp <= 0 ? null : f.broken > t ? ['Rupture', 'arcane', f.broken] : f.open > t ? ['À découvert', 'accent', f.open] : f.ward > t ? ['Protection', 'guard', f.ward] : null;
-    tag.classList.toggle('hide', !st); if (st) { tag.textContent = `${st[0]} ${secs((st[2] as number) - t)}`; tag.style.setProperty('--tc', `var(--ds-${st[1]})`); }
+    const meta = e.querySelector('.t-meta') as HTMLElement, P = f.side === 'E' ? s.plans[f.i] : null, n = P ? s.seq.filter((c) => c.side === 'E' && c.i === f.i).length : 0;
+    const idea = !P || f.hp <= 0 ? null : P.stance ? { ...ST[P.stance], ...(team && P.stance === 'esquive' ? { text: 'Esquive' } : {}) } : P.charge ? { icon: 'brk' as IconName, text: team ? 'Prépare' : 'Prépare un très gros coup' } : n ? { icon: 'offensive' as IconName, text: team ? plural(n, 'coup') : n > 1 ? 'Frappe deux fois' : 'Frappe une fois' } : { icon: 'moon' as IconName, text: f.broken > 0 || s.still.includes(f.i) ? 'Hors jeu' : 'Observe' };
+    const sig = idea ? idea.text : `${f.pa}`; if (meta.dataset.s !== sig) { meta.dataset.s = sig; meta.innerHTML = f.side === 'P' ? `${gems(f.pa)}<span class="pl">PA</span>` : idea ? `<span class="t-plan">${icon(idea.icon)}${idea.text}</span>` : ''; }
+    const tag = e.querySelector('.t-tag') as HTMLElement, st = f.hp <= 0 ? null : f.broken > 0 ? ['Rupture', 'arcane'] : f.open > 0 ? [`À découvert : ${plural(f.open, 'coup')}`, 'accent'] : f.ward > 0 ? ['Protection', 'guard'] : null;
+    tag.classList.toggle('hide', !st); if (st) { tag.textContent = st[0]; tag.style.setProperty('--tc', `var(--ds-${st[1]})`); }
   }
-  protected foeRow(s: State, e: Fighter, t: number, v: Preview | null): void {
-    const r = this.rows.get(`E${e.i}`)!, k = known(s, e), sig = `${k?.at ?? ''}|${k?.move}|${e.hold?.k}|${e.broken > t}|${e.open > t}|${e.hp > 0}|${s.front}|${k?.dmg}|${this.W}`;
-    if (sig !== r.sig) {
-      r.sig = sig; r.track.innerHTML = ''; r.row.classList.toggle('hide', e.hp <= 0 && s.E.length > 1);
-      const bar = (cls: string, to: number): void => { const b = el(`t-bar ${cls}`); b.dataset.to = String(to); r.track.append(b); };
-      if (e.open > t) bar('window', e.open);
-      if (e.broken > t) { bar('brk', e.broken); const m = el('t-mark', '<span>En rupture</span>'); m.dataset.to = String(t); r.track.append(m); }
-      else if (e.hold) { bar('hold', e.free); const m = el('t-mark', `<span>${icon(e.hold.k === 'garde' ? 'defensive' : 'dodge')} ${e.hold.k === 'garde' ? 'En garde' : 'Va esquiver'}</span>`); m.dataset.to = String(e.free); r.track.append(m); }
-      else if (k) {
-        bar('', k.at);
-        const name = k.move ? moveName(k.move) : k.weight === 'lourd' ? 'Gros coup' : 'Coup vif', m = el(`t-mark ${k.blow ? k.weight : 'ward'}`, '<s></s><span></span>'), sp = m.querySelector('span')!;
-        sp.append(name); if (k.dmg !== null) { const d = document.createElement('em'); d.textContent = `−${k.dmg}`; sp.append(d); }
-        if (k.blow && k.weight === 'lourd') sp.insertAdjacentHTML('beforeend', `${k.guard === false ? `<span class="no" title="Traverse la garde">${icon('defensive')}</span>` : ''}${k.dodge === false ? `<span class="no" title="Ne s’esquive pas">${icon('dodge')}</span>` : ''}`);
-        if (k.next) { const n = document.createElement('small'); n.style.cssText = 'font-size:1em;font-weight:400;color:var(--ds-muted)'; n.textContent = `puis ${moveName(k.next)}`; sp.append(n); }
-        m.dataset.to = String(k.at); r.track.append(m);
-      }
-    }
-    for (const x of r.track.children as unknown as HTMLElement[]) { const to = Number(x.dataset.to); if (x.classList.contains('t-bar')) x.style.width = `${Math.min(this.W, this.x(to - t)).toFixed(1)}px`; else { const px = Math.min(this.W, this.x(to - t)); this.at(x, px); x.classList.toggle('left', px > this.W * 0.62); } }
-    r.row.classList.toggle('thru', !!v?.before.some((b) => b.foe === e.i) || !!v?.meets && v.meets.blow.foe === e.i && v.meets.works === false);
-  }
-  protected mine(s: State, t: number, v: Preview | null, c: Choice | null, no: boolean): void {
-    const r = this.rows.get('me')!, p = front(s), calls = s.P.filter((f) => f.i !== s.front && f.act), sig = `${s.front}|${p.act?.land}|${p.hold?.since}|${p.broken > t}|${calls.map((f) => f.act!.land)}|${p.open > t}`;
-    if (sig !== r.sig) {
-      r.sig = sig; for (const x of [...r.track.children]) if (!this.parry.includes(x as HTMLElement) && x !== this.ghost && x !== this.ghostBar) x.remove();
-      const L = r.row.querySelector('.t-lab')!; L.querySelector('b')!.textContent = p.def.name; const f0 = L.querySelector('span')!; f0.innerHTML = ''; f0.append(this.portrait(p.def.id));
-      const mark = (to: number, cls: string, text: string, face?: string): void => { const b = el('t-bar'), m = el(`t-mark ${cls}`, '<s></s><span></span>'); b.dataset.to = m.dataset.to = String(to); if (face) { const q = el('t-mf'); q.append(this.portrait(face)); m.classList.add('mate'); m.replaceChildren(q); } else m.querySelector('span')!.append(text); r.track.append(b, m); };
-      if (p.broken > t) { const b = el('t-bar brk'), m = el('t-mark', '<span>En rupture : hors jeu</span>'); b.dataset.to = String(p.broken); m.dataset.to = String(t); r.track.append(b, m); }
-      else if (p.act) mark(p.act.land, MOVES[p.act.move].ward ? 'ward' : MOVES[p.act.move].weight, moveName(p.act.move));
-      else if (p.hold) { const T = threats(s)[0]; if (T) mark(T.act!.land, 'ward', p.hold.k === 'garde' ? 'Garde tenue' : 'Prêt à esquiver'); }
-      if (p.open > t) { const b = el('t-bar window'); b.dataset.to = String(p.open); r.track.append(b); }
-      for (const f of calls) mark(f.act!.land, MOVES[f.act!.move].weight, moveName(f.act!.move), f.def.id);
-    }
-    for (const x of r.track.children as unknown as HTMLElement[]) { if (x.dataset.to === undefined) continue; const px = Math.min(this.W, this.x(Number(x.dataset.to) - t)); if (x.classList.contains('t-bar')) x.style.width = `${px.toFixed(1)}px`; else { this.at(x, px); x.classList.toggle('left', px > this.W * 0.7); } }
-    // the parry's zone before each heavy blow that a guard answers
-    const Z = threats(s).filter((e) => MOVES[e.act!.move].weight === 'lourd' && known(s, e)!.guard !== false);
-    this.parry.forEach((z, i) => {
-      const e = Z[i], to = e ? e.act!.land - t : 0, from = Math.max(0, to - RULES.parry), on = !!e && from < this.span && p.broken <= t; z.classList.toggle('hide', !on); if (!on) return;
-      this.at(z, this.x(from)); z.style.width = `${Math.max(2, Math.min(this.W, this.x(to)) - this.x(from)).toFixed(1)}px`; (z.firstElementChild as HTMLElement).textContent = known(s, e)!.guard === null ? 'Parade ?' : 'Parade';
-      // no word where the line already says the player's own blow
-      const own = p.act ? this.x(p.act.land - t) : -999; (z.firstElementChild as HTMLElement).style.visibility = this.x(from) < own + 170 * this.scale && this.x(to) > own - 10 ? 'hidden' : '';
-      z.classList.toggle('lit', v?.parryNext?.foe === e.i || !!v?.meets?.parry && v.meets.blow.foe === e.i);
-    });
-    // where the choice at hand would land
-    const on = !!v && !no && !!c && (c.k !== 'attendre') && !(c.k === 'relais' && !v.meets), at = v?.meets ? v.meets.blow.at : v?.at ?? 0;
-    this.ghost.classList.toggle('hide', !on || c?.k === 'continuer'); this.ghostBar.classList.toggle('hide', !on || c?.k === 'continuer'); this.cut.classList.toggle('hide', !on);
-    if (on) {
-      const px = Math.min(this.W, this.x(at - t)); this.at(this.ghost, px); this.ghostBar.style.width = `${px.toFixed(1)}px`; this.ghostBar.style.opacity = '.55'; this.at(this.cut, px);
-    }
-  }
-  protected saying(s: State, c: { ready: boolean; choice: Choice | null; tgt: number }, v: Preview | null, no: ReturnType<typeof refusal>): void {
-    if (!c.ready || !c.choice || !v) { if (this.say.dataset.s) { this.say.dataset.s = ''; this.say.innerHTML = ''; } return; }
-    const ch = c.choice, sig = `${this.sig}|${JSON.stringify(ch)}`; if (this.say.dataset.s === sig) return; this.say.dataset.s = sig;
-    const S: Array<[string, string]> = [], put = (cls: string, text: string): void => { S.push([cls, text]); }, p = front(s), many = s.E.length > 1;
-    const move = ch.k === 'coup' ? ch.move : ch.k === 'appel' ? s.P[ch.to].def.call! : ch.k === 'continuer' ? p.act!.move : null, m = move ? MOVES[move] : null;
-    if (no && no !== 'arret') put('h', WHY[no]);
-    if (ch.k === 'garde' || ch.k === 'esquive' || (ch.k === 'relais' && v.meets)) {
-      put('n', ch.k === 'garde' ? 'Garde' : ch.k === 'esquive' ? 'Esquive' : `Relais : ${s.P[ch.to].def.name}`);
-      if (ch.k === 'relais') put('s', HOW_LONG.garde);
-      const k = v.meets?.blow, who = k ? s.E[k.foe].def.name : '';
-      if (k) {
-        const what = k.move ? `${moveName(k.move)} ${of(who)}` : `${k.weight === 'lourd' ? 'le gros coup' : 'le coup vif'} ${of(who)}`;
-        if (v.meets!.works === false) put('h', `Ne sert à rien : ${what} ${ch.k === 'esquive' ? 'ne s’esquive pas' : 'traverse la garde'}.`);
-        else if (v.meets!.parry) put('g', `Parade${v.meets!.works === null ? ' s’il ne traverse pas la garde' : ''} : ${what} ne passe pas, et ${who} reste à découvert ${secs(RULES.parryOpen)}.`);
-        else if (ch.k === 'esquive') put('s', `Évite ${what}${v.meets!.works === null ? ', s’il s’esquive' : ''} ; ${who} reste à découvert ${secs(RULES.dodgeOpen)}.`);
-        else put('s', `Reçoit ${what} dans ${secs(k.at - s.t)}${v.meets!.through !== null ? ` : ${v.meets!.through} passent` : ', réduit'}. Ta jauge de rupture monte.`);
-      }
-      if (v.cost) put('m', `${v.cost} PA`);
-    } else if (ch.k === 'relais') { put('n', `Relais : ${s.P[ch.to].def.name}`); put('g', HOW_LONG[v.how!]); put('m', `Puis ${secs(RULES.relayWait)} avant de rechanger.${v.cost ? ` ${v.cost} PA.` : ''}`); }
-    else if (ch.k === 'attendre') { put('n', 'Attendre'); put('m', 'Jusqu’à la prochaine annonce. Ne rapporte rien.'); }
-    else if (m) {
-      put('n', ch.k === 'appel' ? `Appel : ${m.name}` : ch.k === 'continuer' ? `Continuer : ${m.name}` : m.name);
-      put('', `tombe dans ${secs(v.at - s.t)}`);
-      for (const h of v.hits) {
-        const e = s.E[h.tgt], to = many ? ` à ${e.def.name}` : '';
-        put(h.crit ? 'g' : '', `${h.crit ? 'critique : ' : ''}${h.dmg} dégâts${to}${h.res === 'garde' ? ' (en garde)' : h.res === 'esquive' ? ' (esquivé)' : ''}`);
-        if (h.kills) put('g', `met ${e.def.name} K.O.`); else if (h.breaks) put('a', `rupture ${of(e.def.name)}${e.act && e.act.land > v.at + 1e-9 ? ' : son coup est effacé' : ''}`);
-      }
-      const gain = v.gain, cost = v.cost; put(cost ? 'm' : 'g', [cost ? `${cost} PA` : '', gain ? `+${gain} PA s’il touche` : ''].filter(Boolean).join(', '));
-      for (const b of v.before) put('h', `laisse passer ${b.move ? moveName(b.move) : b.weight === 'lourd' ? 'un gros coup' : 'un coup vif'}${many ? ` ${of(s.E[b.foe].def.name)}` : ''}${b.dmg !== null ? ` (−${b.dmg})` : ''}`);
-      if (v.parryNext) put('g', `puis ta garde serait une parade`);
-      if (ch.k !== 'continuer') put('m', m.what);
-    }
-    this.say.innerHTML = ''; for (const [cls, text] of S) if (text) { const b = document.createElement('span'); if (cls) b.className = cls; b.textContent = text; this.say.append(b); }
-  }
-  protected overheads(pb: Playback, c: { ready: boolean; tgt: number; choice: Choice | null }): void {
-    const s = pb.shown, t = pb.clock, u = this.scale, aiming = c.ready && s.E.length > 1 && !!c.choice && 'tgt' in c.choice;
+  private headsOf(s: State, ready: boolean, tgt: number, aiming: boolean): void {
+    const put: Array<{ x: number; y: number; w: number }> = [];
     for (const e of s.E) {
-      const h = this.over.get(`E${e.i}`)!, k = e.hp > 0 && e.broken <= t ? known(s, e) : null, aim = aiming && c.tgt === e.i && e.hp > 0, blow = !!k?.blow, left = k ? k.at - t : 0; h.classList.toggle('hide', !blow && !aim); if (!blow && !aim) continue;
-      const text = blow ? secs(left) : 'cible', sig = text + (k?.weight ?? ''); if (h.dataset.s !== sig) { h.dataset.s = sig; h.innerHTML = blow ? `${icon(k!.weight === 'lourd' ? 'brk' : 'offensive')}<span>${text}</span>` : `<span>${text}</span>`; h.classList.toggle('soon', blow && left < 1); }
-      h.classList.toggle('aim', aim);
-      const at = this.head(`E${e.i}`); h.style.transform = `translate(${at.x.toFixed(1)}px,${Math.max(at.y - 6, 152 * u).toFixed(1)}px) translate(-50%,-100%)`;
+      const h = this.over.get(`E${e.i}`)!, P = s.plans[e.i], up = e.hp > 0 && e.broken <= 0, aim = ready && aiming && s.E.length > 1 && tgt === e.i && e.hp > 0, own = s.seq.filter((c) => c.side === 'E' && c.i === e.i) as Array<{ move: string }>;
+      const big = P.charge ? true : own.some((c) => heavy(c.move)), text = !up || !ready ? '' : P.charge ? 'au prochain' : own.length ? (big ? 'gros coup' : plural(own.length, 'coup')) : P.stance === 'garde' ? 'en garde' : P.stance === 'esquive' ? 'esquive' : '';
+      const busy = (!text && !aim) || this.pops.some((p) => p.key === `E${e.i}`); h.classList.toggle('hide', busy); if (busy) continue;
+      const sig = `${text}|${big}|${P.stance}`; if (h.dataset.s !== sig) { h.dataset.s = sig; h.innerHTML = `${text && (own.length || P.charge) ? icon(big ? 'brk' : 'offensive') : ''}${text && (P.stance === 'garde' || P.stance === 'esquive') ? icon(ST[P.stance].icon) : ''}<span>${text || 'cible'}</span>`; h.classList.toggle('soon', big); }
+      h.classList.toggle('aim', aim); const at = this.head(`E${e.i}`), w = h.offsetWidth, x = Math.min(window.innerWidth - w / 2 - 8, Math.max(w / 2 + 8, at.x)); let y = Math.max(at.y - 6, 158 * this.scale);
+      while (put.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < 30 * this.scale)) y += 31 * this.scale;
+      put.push({ x, y, w }); h.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     }
   }
-  protected u(): number { return Number(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1; }
-  /** what an event says over a fighter */
+
+  // ---------------------------------------------------------------- the exchange, place by place
+  private cell(cls: string, face: HTMLElement | string, name: string, sub: Array<[string, string]>, after = ''): HTMLElement {
+    const d = el(`t-cell ${cls}`, '<span></span><b></b><small></small>'), sp = d.querySelector('span')!; if (typeof face === 'string') sp.innerHTML = face; else sp.append(face);
+    d.querySelector('b')!.textContent = name; if (after) d.querySelector('b')!.insertAdjacentHTML('beforeend', after); const q = d.querySelector('small')!; sub.forEach(([c, t]) => { const x = document.createElement('span'); if (c) x.className = c; x.textContent = t; q.append(x); }); return d;
+  }
+  /** the strip while choosing: what is given, what is under the hand, what is still to come */
+  private strip(s: State, a: Action | null, no: ReturnType<typeof refusal>, tgt: number): void {
+    const sig = `${s.round}|${s.count}|${JSON.stringify(this.given)}|${JSON.stringify(a)}|${no}|${this.input.pad}`; if (sig === this.seqSig) return; this.seqSig = sig;
+    const base = this.at!, L = a && !no ? give(base, a) : base, n = base.run.cells.length, now: Shown[] = L.run.cells.map((c, i) => ({ c, at: i < n ? 'set' : i === n ? 'hand' : 'set' }));
+    for (const c of L.done ? [] : L.run.q) now.push({ at: 'next', c: c.side === 'P' ? { side: 'P', bonus: c.bonus, a: null, lost: false, ev: [] } : { side: 'E', i: c.i, move: c.move, erased: !!c.gone, ev: [] } });
+    // places lost to come, on the first of the player's still to fill
+    let lost = L.done ? 0 : L.run.lost; for (const x of now) if (x.at === 'next' && x.c.side === 'P' && lost > 0) { lost--; x.c.lost = true; }
+    this.lay(s, L.s, now, a && !no ? -1 : n); this.header(s, L, now); this.words(s, a, no, tgt, L); this.keysFor(s, L.done);
+  }
+  /** the strip while it plays */
+  private played(): void {
+    const s = this.planned!, sig = `joue|${s.round}`; if (sig !== this.seqSig) { this.seqSig = sig; this.lay(s, s, this.playing!.map((c) => ({ c, at: 'set' })), -1); this.stop.className = 't-stop run'; this.stop.innerHTML = '<b>Enchaînement</b>'; this.say.innerHTML = ''; this.keys.innerHTML = ''; }
+    [...this.seq.children].forEach((c, i) => { c.classList.toggle('now', i === this.now); c.classList.toggle('past', i < this.now); });
+  }
+  private lay(s: State, f: State, L: Shown[], wait: number): void {
+    this.seq.innerHTML = ''; let k = 0; const later = s.plans.findIndex((q) => q.charge), n = L.length + (later >= 0 ? 1 : 0); this.seq.classList.toggle('many', n > 5); this.seq.classList.toggle('tight', n > 7);
+    L.forEach((x, i) => { const c = x.c, d = c.side === 'P' ? this.mine(s, c, ++k, x.at, i === wait) : this.theirs(s, c, x.at, L[i + 1]?.c); if (x.at === 'hand') d.classList.add('now'); this.seq.append(d); });
+    if (later >= 0) { const e = s.E[later], move = s.plans[later].charge!, w = seen(s, later, move), gone = !f.charged[later]; this.seq.append(this.cell(`later${gone ? ' none' : ''}`, this.portrait(e.def.id, true), w.move ? moveName(w.move) : 'Très gros coup', [gone ? ['g', 'effacé'] : ['m', 'au prochain']])); }
+  }
+  private mine(s: State, c: Cell & { side: 'P' }, n: number, at: Shown['at'], wait: boolean): HTMLElement {
+    const no = `<em>${n}</em>`, a = c.a, L = c.ev, won = c.bonus ? ' won' : '';
+    if (c.lost) return this.cell('p none', no, 'Perdue', [['h', 'coup reçu']]);
+    if (!a) return this.cell(`p${won}${wait || c.bonus ? '' : at === 'next' ? ' none' : ''}`, no, c.bonus ? WON[c.bonus] : `Action ${n}`, [['m', c.bonus ? 'une action de plus' : wait ? 'à choisir' : 'ensuite']]);
+    const sub: Array<[string, string]> = [], name = a.k === 'coup' ? moveName(a.move) : a.k === 'garde' ? 'Garde' : a.k === 'esquive' ? 'Esquive' : a.k === 'relais' ? `${s.P[a.to].def.name} entre` : moveName(callOf(s.P[a.to]));
+    const B = all(L, 'blow').filter((e) => e.side === 'P'), dmg = B.reduce((u, e) => u + e.dmg, 0), S = all(L, 'state').filter((e) => e.side === 'E'), link = Math.max(0, ...B.map((e) => (e.res === 'touche' ? e.link : 0)));
+    if (B.length) { if (B.every((e) => e.res === 'esquive')) sub.push(['h', 'esquivé']); else { sub.push([B.some((e) => e.crit) ? 'g' : '', `−${dmg}`]); if (B.some((e) => e.res === 'garde')) sub.push(['s', 'gardé']); } }
+    if (all(L, 'ko').some((e) => e.side === 'E')) sub.push(['g', 'K.O.']);
+    if (S.some((e) => e.what === 'break')) sub.push(['a', 'rupture']); else { if (S.some((e) => e.what === 'cut')) sub.push(['g', 'efface']); if (S.some((e) => e.what === 'open')) sub.push(['g', 'ouvre']); }
+    if (link) sub.push(['g', `suite ×${(1 + RULES.link * Math.min(RULES.linkMax, link)).toFixed(2).replace('.', ',').replace(/0$/, '')}`]);
+    const gain = B.reduce((u, e) => u + e.gain, 0); if (gain) sub.push(['g', `+${gain} PA`]); if (B.some((e) => e.crit)) sub.push(['g', 'critique']);
+    if (!sub.length) sub.push(['m', a.k === 'garde' ? 'reçoit ce qui suit' : a.k === 'esquive' ? 'évite ce qui suit' : a.k === 'relais' ? 'prend le relais' : 'protège deux échanges']);
+    return this.cell(`p set${won}`, a.k === 'relais' || a.k === 'appel' ? this.portrait(s.P[a.to].def.id) : no, name, sub);
+  }
+  private theirs(s: State, c: Cell & { side: 'E' }, at: Shown['at'], after: Cell | undefined): HTMLElement {
+    const k = seen(s, c.i, c.move), hid = c.move === UNKNOWN, b = all(c.ev, 'blow')[0], sub: Array<[string, string]> = [];
+    if (c.erased || (!b && at !== 'next')) sub.push(['g', 'effacé']);
+    else if (!b) sub.push(['h', k.dmg === null ? 'dégâts inconnus' : `−${k.dmg}`]);
+    else if (b.res === 'parade') sub.push(['g', hid ? 'paré ?' : 'paré'], ['g', hid ? 'à découvert ?' : 'à découvert']); else if (b.res === 'esquive') sub.push(['s', hid ? 'esquivé ?' : 'esquivé']);
+    else { sub.push(['h', k.dmg === null && hid ? 'dégâts inconnus' : `−${b.dmg}`]); if (b.res === 'garde') sub.push(['s', 'gardé']); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P')) sub.push(['a', 'ta rupture']); else if (k.heavy && b.res === 'touche') sub.push(['h', after ? 'coûte une action' : 'coûte la prochaine action']); }
+    const cant = `${k.guard === false ? `<span class="no" title="Traverse la garde">${icon('defensive')}</span>` : ''}${k.dodge === false ? `<span class="no" title="Ne s’esquive pas">${icon('dodge')}</span>` : ''}`;
+    return this.cell(c.erased || (!b && at !== 'next') ? 'none' : '', this.portrait(s.E[c.i].def.id, true), k.move ? moveName(k.move) : 'Gros coup', sub, cant);
+  }
+  private header(s: State, L: Look, now: Shown[]): void {
+    const H = this.stop, n = this.at!.run.cells.filter((c) => c.side === 'P').length + 1, more = now.filter((x) => x.at === 'next' && x.c.side === 'P' && !x.c.lost).length, p = front(this.at!.s);
+    H.className = 't-stop'; H.innerHTML = '<b></b><span></span>'; H.querySelector('b')!.textContent = `Action ${n}`;
+    H.querySelector('span')!.textContent = p.broken > 0 ? `${p.def.name} est en rupture : seule une alliée peut agir.` : `${p.def.name} a la main${L.done ? ' : la dernière, elle lance tout.' : more ? `, puis encore ${plural(more, 'action')}.` : '.'}${!this.given.length && this.last ? ` Échange précédent : ${this.last}.` : ''}`; void s;
+  }
+  /** the choice under the hand, then what the whole exchange gives so far */
+  private words(s: State, a: Action | null, no: ReturnType<typeof refusal>, tgt: number, L: Look): void {
+    this.say.innerHTML = ''; const box = (to: HTMLElement) => (cls: string, text: string): void => { const b = document.createElement('span'); if (cls) b.className = cls; b.textContent = text; to.append(b); }, put = box(this.say);
+    const m = a?.k === 'coup' ? MOVES[a.move] : a?.k === 'appel' ? MOVES[callOf(s.P[a.to])] : null;
+    if (!a) put('m', 'Reprend la dernière action donnée : rien n’est encore joué.');
+    else {
+      put('n', a.k === 'relais' ? `${s.P[a.to].def.name} entre` : a.k === 'appel' ? `${s.P[a.to].def.name} : ${m!.name}` : a.k === 'garde' ? 'Garde' : a.k === 'esquive' ? 'Esquive' : m!.name);
+      if (no) put('h', WHY[no]);
+      if (m && isBlow(m) && s.E.length > 1 && !m.all) put('', `sur ${s.E[tgt].def.name}`);
+      const cost = m ? m.cost : a.k === 'garde' ? RULES.guardCost : a.k === 'esquive' ? RULES.dodgeCost : 0; if (cost) put('g', `${cost} PA${a.k === 'appel' ? ` ${of(s.P[a.to].def.name)}` : ''}`);
+      put('m', a.k === 'garde' ? 'Arrête un coup vif, pare un gros coup : une parade donne une riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : a.k === 'relais' ? 'Après un coup qui touche, l’alliée frappe aussitôt. Sinon elle se garde.' : m!.what);
+    }
+    const E = L.run.cells.flatMap((c) => c.ev), B = all(E, 'blow'), out = B.filter((e) => e.side === 'P').reduce((u, e) => u + e.dmg, 0), got = B.filter((e) => e.side === 'E').reduce((u, e) => u + e.dmg, 0), q = el('sum'), add = box(q);
+    if (out) add('g', `En tout −${out}`); if (got) add('h', B.some((e) => e.side === 'E' && e.move === UNKNOWN && e.dmg) ? 'tu perds des PV' : `tu perds ${got}`); if (q.childElementCount) this.say.append(q);
+  }
+
+  // ---------------------------------------------------------------- what happens, said large
+  private pop(key: string, cls: string, text: string, small = ''): void { const d = el(`t-pop ${cls}`); if (small) { const q = document.createElement('small'); q.textContent = small; d.append(q); } d.append(text); this.heads.append(d); const taken = this.pops.filter((p) => p.key === key && p.t < 0.8), n = Math.max(0, ...taken.map((p) => p.n + p.h)); this.pops.push({ e: d, key, t: 0, n: n > 5 ? 0 : n, h: cls === 'crit' ? 2.2 : small ? 1.6 : 1 }); }
+  /** the counter of the chain: `why` a word under it */
+  private tally(why = '', cut = false): void { const C = this.combo, R = this.run; C.querySelector('b')!.textContent = cut ? 'Coupé' : R.n > 1 ? `${R.n} coups` : why.split(' : ')[0]; C.querySelector('span')!.textContent = cut || R.n < 2 ? '' : String(R.dmg); C.querySelector('small')!.textContent = R.n > 1 || cut ? why : why.split(' : ')[1] ?? ''; C.style.setProperty('--k', String(1 + Math.min(4, Math.max(0, R.n - 2)) * 0.12)); C.className = `t-combo on${cut ? ' cut' : ''}`; void C.offsetWidth; C.classList.add('up'); R.left = 1.5; }
+  private count(dt: number): void { if (this.run.left > 0) { this.run.left -= dt; if (this.run.left <= 0) this.combo.classList.remove('on', 'up'); } }
   told(e: Ev): void {
-    const pop = (key: string, cls: string, text: string, small = ''): void => { const d = el(`t-pop ${cls}`); if (small) { const q = document.createElement('small'); q.textContent = small; d.append(q); } d.append(text); this.heads.append(d); this.pops.push({ e: d, key, t: 0, n: this.pops.filter((p) => p.key === key && p.t < 0.45).length }); };
-    if (e.type === 'blow') {
+    const T = this.sum, R = this.run;
+    if (e.type === 'beat') this.now = e.n;
+    else if (e.type === 'blow') {
       const to = `${e.side === 'P' ? 'E' : 'P'}${e.tgt}`;
-      if (e.res === 'parade') pop(to, 'word gold', 'Parade !'); else if (e.res === 'esquive') pop(to, 'word guard', 'Esquive'); else pop(to, e.crit ? 'crit' : e.side === 'E' ? 'harm' : '', String(e.dmg), e.crit ? 'Critique' : e.res === 'garde' ? 'Garde' : '');
-      if (e.gain) pop(`${e.side}${e.i}`, 'word gold', `+${e.gain} PA`);
-    } else if (e.type === 'state') { const k = `${e.side}${e.i}`; if (e.what === 'break') pop(k, 'word arc', 'Rupture !'); else if (e.what === 'cut') pop(k, 'word gold', 'Coup effacé'); else if (e.what === 'daze') pop(k, 'word gold', 'Immobile'); else if (e.what === 'ward') pop(k, 'word guard', 'Protection'); else if (e.what === 'open') pop(k, 'word gold', 'À découvert'); }
-    else if (e.type === 'hold' && e.side === 'E') pop(`E${e.i}`, 'word guard', e.k === 'garde' ? 'Se garde' : 'Va esquiver');
-    else if (e.type === 'switch') pop(`P${e.to}`, 'word gold', e.how === 'ko' ? 'Prend la relève' : HOW[e.how]);
-    else if (e.type === 'ko') pop(`${e.side}${e.i}`, 'word harm', 'K.O.');
+      if (e.res === 'parade') this.pop(to, 'word gold', 'Parade !'); else if (e.res === 'esquive') this.pop(to, 'word guard', 'Esquive'); else this.pop(to, e.crit ? 'crit' : e.side === 'E' ? 'harm' : '', String(e.dmg), e.crit ? 'Critique' : e.res === 'garde' ? 'Garde' : '');
+      if (e.gain) this.pop(`${e.side}${e.i}`, 'word gold', `+${e.gain} PA`);
+      if (e.side === 'P') { if (e.res === 'touche') { if (!e.link && R.n) { if (!(MOVES[e.move].all && R.n === 1)) { R.n = 0; R.dmg = 0; } } if (!MOVES[e.move].all || !R.n || e.link >= R.n) R.n = e.link + 1; R.dmg += e.dmg; T.hits++; if (R.n > 1) this.tally(e.crit ? 'critique' : ''); } T.dmg += e.dmg; }
+      else { T.got += e.dmg; if (e.res === 'touche') { const was = R.n; R.n = 0; R.dmg = 0; if (heavy(e.move)) this.tally(was > 1 ? 'le gros coup arrête ta suite' : 'une action perdue', true); } }
+    } else if (e.type === 'bonus') { if (e.why === 'parade') T.words.push('parade'); this.tally(`${e.why === 'parade' ? 'Riposte !' : e.why === 'rupture' ? 'Rupture !' : 'K.O. !'} : une action de plus`); }
+    else if (e.type === 'lost') this.pop(`P${e.i}`, 'word harm', 'Action perdue');
+    else if (e.type === 'state') { const k = `${e.side}${e.i}`; if (e.what === 'break') { this.pop(k, 'word arc', 'Rupture !'); if (e.side === 'E') T.words.push('rupture'); } else if (e.what === 'cut') this.pop(k, 'word gold', 'Coup effacé'); else if (e.what === 'ward' && e.side === 'P') this.pop(k, 'word guard', 'Protection'); else if (e.what === 'open') this.pop(k, 'word gold', 'À découvert'); }
+    else if (e.type === 'switch') this.pop(`P${e.to}`, 'word gold', e.how === 'ko' ? 'Prend la relève' : e.how === 'frappe' ? 'Entre en frappant' : e.how === 'garde' ? 'Entre en garde' : 'Prend la place');
+    else if (e.type === 'ko') { this.pop(`${e.side}${e.i}`, 'word harm', 'K.O.'); if (e.side === 'E') T.words.push('K.O.'); }
+    this.last = [T.dmg ? `−${T.dmg}` : '', ...new Set(T.words), T.got ? `${T.got} PV perdus` : ''].filter(Boolean).join(', ');
   }
   /** the hint of the moment: one at a time, each once a fight, gone at the next choice */
-  protected hints(s: State, c: { tgt: number }, v: Preview | null): void {
+  private hints(s: State): void {
     if (this.hintNow) return;
-    const p = front(s), T = threats(s), big = T.find((e) => MOVES[e.act!.move].weight === 'lourd'), kind = s.stop!.kind, mates = s.P.filter((f) => f.i !== s.front && f.hp > 0);
+    const E = s.seq.filter((c) => c.side === 'E') as Array<{ move: string }>, P = s.plans.filter((_, i) => s.E[i].hp > 0), next = this.at!.run.q.find((c) => c.side === 'P') as { bonus?: string } | undefined, stance = (k: string): boolean => P.some((q) => q.stance === k);
     const say = (id: HintId, when: boolean): boolean => { if (!when || this.hinted.has(id) || this.hintNow) return false; this.hinted.add(id); this.hintNow = id; this.hint.textContent = HINTS[id]; this.hint.parentElement!.classList.add('hinted'); return true; };
-    void (say('start', true) || say('menace', kind === 'menace') || say('reaction', kind === 'reaction') || say('heavy', !!big && kind === 'main') || say('open', kind === 'main' && s.E.some((e) => e.hp > 0 && (e.open > s.t + 1.2 || e.broken > s.t + 1.2)))
-      || say('relay', kind === 'main' && mates.length > 0 && !refusal(s, { k: 'relais', to: mates[0].i }) && relayEffect(s) === 'frappe' && s.count > 2) || say('relayGuard', mates.length > 0 && !refusal(s, { k: 'relais', to: mates[0].i }) && relayEffect(s) === 'garde')
-      || say('call', mates.some((f) => !refusal(s, { k: 'appel', to: f.i, tgt: c.tgt })) && s.count > 4) || say('points', kind === 'main' && p.pa >= 2 && s.count > 1) || say('gauge', p.gauge > 55) || say('before', !!v?.before.length));
+    if (this.given.length) { void (say('bonus', !!next?.bonus) || say('second', true) || say('link', s.count > 0) || say('team', s.P.length > 1 && s.count > 2)); return; }
+    void (say('start', true) || say('charge', P.some((q) => q.charge)) || say('heavy', E.some((c) => heavy(c.move))) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
   }
   /** the player has chosen: the hint goes */
-  chosen(): void { this.hintNow = null; this.hint.parentElement!.classList.remove('hinted'); }
+  chosen(): void { this.hintNow = null; this.hint.parentElement?.classList.remove('hinted'); }
 }
-export { num, rankName };

@@ -96,8 +96,8 @@ export class Playback {
     } else if (e.type === 'state') {
       const key = this.unit(e.side, e.i);
       if (e.what === 'break') { S.sign(key, 'break'); this.hold = Math.max(this.hold, HOLD.break); }
-      else if (e.what === 'ward') { const act = (e.side === 'P' ? this.shown.P[e.i] : this.shown.E[e.i]).act; S.sign(key, 'ward', act?.move ?? (e as { move?: string }).move ?? 'm_hide', e.until, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
-      else if (e.what === 'cut' || e.what === 'daze') { S.sign(key, e.what); this.hold = Math.max(this.hold, HOLD.sign); }
+      else if (e.what === 'ward') { S.sign(key, 'ward', e.move ?? 'm_hide', e.t + 999, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
+      else if (e.what === 'cut') { S.sign(key, 'cut'); this.hold = Math.max(this.hold, HOLD.sign); }
     } else if (e.type === 'switch') { S.seats(e.to, this.live.P.map((f) => f.i).filter((i) => i !== e.to)); S.sign(this.unit('P', e.to), 'enter'); this.hold = Math.max(this.hold, HOLD.switch); }
     this.onTold(e);
   }
@@ -112,7 +112,7 @@ export class Playback {
       let p: Pose = { k: 'stand' };
       if (f.hp <= 0) p = { k: 'down' };
       else if (over && (over > 0) === (f.side === 'P')) p = { k: 'win' };
-      else if (f.broken > t + 1e-9) p = { k: 'broken' };
+      else if (f.broken > 0) p = { k: 'broken' };
       else if (f.act) {
         const e = this.nextOf(f.side, f.i), cine = e && this.cined.has(`${f.side}${f.i}@${e.t.toFixed(4)}>${e.tgt}`), run = isBlow(MOVES[f.act.move]) ? Math.max(0, Math.min(1, 1 - (f.act.land - t) / RUN)) : 0;
         const many = MOVES[f.act.move].all ? alive(s.E)[0]?.i ?? 0 : f.act.tgt;
@@ -125,7 +125,7 @@ export class Playback {
       // a call over: the ally goes back to the reserve
       if (resting && !f.act && this.called.has(f.i)) { this.called.delete(f.i); if (f.hp > 0) this.stage.callIn(u.key, false, this.bench()); }
       if (resting && f.act) this.called.add(f.i);
-      if (u.ward && (f.ward <= t || f.hp <= 0)) { u.ward = u.ward.end === null ? { ...u.ward, end: t } : t - u.ward.end > 0.5 ? null : u.ward; }
+      if (u.ward && (f.ward <= 0 || f.hp <= 0)) { u.ward = u.ward.end === null ? { ...u.ward, end: t } : t - u.ward.end > 0.5 ? null : u.ward; }
     }
   }
   private called = new Set<number>();

@@ -1,7 +1,7 @@
 # Le combat tactique, du duel à l'équipe (proposition, Passe TM4, 2026-12-29)
 
 **Statut : validé pour l'essai par l'opérateur (Passe TM6, « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin »). La maquette
-est construite, à part du jeu (Passe TM7, § 7) ; les règles s'adaptent après son essai.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
+est construite, à part du jeu (Passe TM7) ; ses règles, adaptées après deux essais, sont celles du § 9.** Sa fiche : `briefs/fiche-combat-tactique.html` (lien au journal, Passe TM4).
 Le combat du jeu reste celui de `briefs/combat-atb-pa.md`. Le § 6.1 du contrat projet est amendé sur l'arrêt du temps (carte T1, décision A3, Passe TM6).
 
 ## 1. Ce que l'opérateur demande
@@ -89,7 +89,7 @@ T1 « Oui, avec la ligne de temps (décision A3 : change le § 6.1 du contrat) �
 T4 « Un au front, avec relais et appel » ; T5 « Un duel et un 3 contre 3 ». Il ajoute : « j'ai rempli la fiche mais validons definitivmement ».
 Puis, sur les §§ 2 bis et 3 : « Ok je trouve cela plutot captivant et prometteur on peut tester et adapter si besoin » (Passe TM6).
 
-## 7. La maquette (Passe TM7)
+## 7. La maquette (Passe TM7 ; ses règles, remplacées, ne sont plus dans la page)
 Page : https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (privée) ; au serveur de développement, `/combat-tactique.html`. Règles : `maquettes/combat-tactique/rules.ts` et `data.ts`.
 Duel : Ren contre Rhosk. 3 contre 3 : Ren, Orla et Ilse contre Vessa, Rhosk et Marek. Noms et prix des compétences : ceux du jeu. « Élan » est le mot de cette
 spécification, sans équivalent dans le jeu ; « Attaque » est l'attaque simple.
@@ -108,8 +108,8 @@ spécification, sans équivalent dans le jeu ; « Attaque » est l'attaque simpl
 - Attaque et élan : 47 à 49 % des choix en duel, 37 à 40 % en équipe.
 - Durée à 4 s par choix (hypothèse, pas une mesure sur une personne) : duel environ 3 min, 3 contre 3 de 3 min 30 à 5 min.
 
-## 8. Les enchaînements (Passe TM8, après son premier essai)
-Son retour : « Oui on doit trouver un bon milieu ... que ce soit dynamique et stratetique... mais que cela ne casse pas le rythme du combat ». Le reste, mot pour mot, est au journal, Passe TM8. Règles : `maquettes/combat-tactique/chain.ts` ; celles du § 7 restent au menu de la page.
+## 8. Les enchaînements (Passe TM8, après son premier essai ; repris au § 9)
+Son retour : « Oui on doit trouver un bon milieu ... que ce soit dynamique et stratetique... mais que cela ne casse pas le rythme du combat ». Le reste, mot pour mot, est au journal, Passe TM8.
 
 **Ce qui change, et pourquoi** (à confirmer par son essai) :
 - Un arrêt par échange, deux actions données ensemble, sans retour une fois lancées : trois arrêts coupaient le mouvement (34 à 56 choix par combat, 17 à 22 échanges maintenant).
@@ -121,3 +121,18 @@ Son retour : « Oui on doit trouver un bon milieu ... que ce soit dynamique et s
 - Un PA revient à chaque combattant à la fin de l'échange. Élan, Taille éclair et « attendre » disparaissent : l'échange remplace le temps de préparation.
 
 **Joueurs simulés** (40 combats, adversaires observés) : duel, réfléchir 98 %, répondre aux coups 57 % ; 3 contre 3, 100 % et 53 % ; les quatre façons simples 0 %. À 6 s par échange (hypothèse), environ 2 min en duel et 2 min 40 en équipe.
+
+## 9. Des échanges qui varient (Passe TM9, après son second essai) : les règles d'aujourd'hui
+Son retour : « doit-on se limiter a 2 actions fixes ou cela peut il varier » ; l'ordre « pourrait aussis varie au lieu d'avoir un a la suite » ; les conséquences, « il faut le valoriser a fond » ; « on peut se debaresser de l'ancienne version » (le tout au journal, Passe TM9). Règles : `maquettes/combat-tactique/rules.ts`, nombres et habitudes : `data.ts`.
+
+**Ce qui change, et pourquoi** (à confirmer par son essai) :
+- **Le nombre d'actions n'est plus fixe** : une, deux ou trois places au départ, jusqu'à cinq avec celles qu'on gagne. Avant : toujours deux.
+- **L'ordre n'est plus fixe** : l'habitude de l'adversaire qui mène l'échange le donne (deux actions puis un gros coup, ses deux coups d'affilée, trois actions pendant qu'il charge...). À plusieurs, chacun mène à son tour et un autre donne le second coup. Toujours au plus deux coups, un seul gros.
+- **Les conséquences font la suite.** Parade, rupture ou K.O. : une action de plus, tout de suite, deux au plus par échange. Gros coup encaissé : la prochaine action est perdue, dans cet échange ou au suivant. Rupture de l'adversaire : son coup s'efface et l'échange d'après est à toi seul (trois actions).
+- **La suite de coups monte** : ×1,25, ×1,5, ×1,75 tant que rien ne touche ; un coup reçu la coupe. Avant : + 25 % une fois.
+- La garde vaut pour le coup qui vient juste après, et tient si deux coups se suivent ; l'esquive n'évite que le premier.
+- Les places se remplissent une à une et se reprennent (Retour, Rond) ; la dernière lance tout.
+- Plus de PA rendu à chaque échange (il rendait les PA sans valeur) : 1 PA au moins au début, le reste se gagne en touchant ; la réserve en reprend 1.
+- Une surprise d'un adversaire inconnu ne se devine plus à l'écran ; elle peut faire perdre l'action prévue ensuite.
+
+**Joueurs simulés** (40 duels, 24 combats d'équipe, adversaires observés) : duel, réfléchir 95 %, répondre aux coups 48 % ; 3 contre 3, 100 % et 88 % ; les quatre façons simples 0 %. Adversaires inconnus : réfléchir 68 % et 81 %. À 6 s par échange (hypothèse), environ 2 min 30 en duel, 2 min 20 à 4 min en équipe.
