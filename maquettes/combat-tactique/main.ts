@@ -19,7 +19,7 @@ const black = document.createElement('div'); black.className = 't-black'; black.
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
-const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Son coup est l’un des deux affichés :', 'tu ne sais lequel qu’au moment où il part. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('swords', 'À trois,', 'chaque action revient à qui tu veux, et une garde couvre toute l’équipe.')}</ul>`;
+const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('swords', 'À trois,', 'chaque action revient à qui tu veux, et une garde couvre toute l’équipe.')}</ul>`;
 
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();

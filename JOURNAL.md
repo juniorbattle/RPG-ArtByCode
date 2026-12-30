@@ -2936,6 +2936,30 @@ environ sauf evenement speciaux ou on peut comprendre une vie consequente d'un e
 - [OK] La maquette la suit déjà en duel (×1,5) ; elle n'est pas modifiée avant son essai. Le 3 contre 3 (2310 contre 2430 en tout) est en dessous : à régler selon son retour.
 - [?] Le jeu garde son plafond de ×3 (Passe JR5, décision A3) : sa réponse porte sur la maquette, rien n'y est changé.
 
+## Passe TM12 — Pendant son quatrième essai : ce qu'on sait de l'adversaire va de rien à une certitude (2026-12-30)
+
+**Ses retours**, mot pour mot. Sur le cap : « l'idee est de vraiment respecte une logique de JRPG qui allie point de vie mnais aussi ennemie puissant ou la bonne strategie permet de gagner un combat... peut etre qu'il serait judicieux
+d'ajouter des actions de soins par la suite » ; « En partant du principe qu'il y a des actions impactantes/destructrices donc si on esquive pas ou garde pas on peut avoir un ko ou sa barre de rupture bondir d'un coup... meme si on a acces au
+soin dans nos comptences en tout temps,,, il faut aussi determiner quand c'est utilisable et si c'est le bon moment ». Puis, deux captures jointes : « On va avant tout pousser l'analyse et finir notre essai actuel » ; « meme lorsque l'adversaire
+est bien connu, cela conserve ces actions incertaines » ; « lorsque nous avons une totale inconnu que nous devons rien indiquer ni meme coup incertain... mais observe doivent apport les elements visibles sur le screenshoot mais le bien connus
+doit apporter une certitude... je pense ... ».
+
+- [OK] **Trois niveaux** (`rules.ts` : `hidden`, `plan`, `answer`) : **inconnus**, la place d'un coup porte « ? » et rien d'autre (ni qui, ni sur qui, ni lequel, ni le très gros coup qui se prépare), tout le combat ; seule la posture
+  de l'adversaire se voit (en garde, prêt à esquiver), parce que son corps la montre. **Observés**, ce que montrait « bien connus » jusque-là : les deux coups, leurs dégâts, ce qui les arrête, le plus probable en doré. **Bien connus**, le coup exact :
+  l'échange entier se prévoit, la riposte se choisit d'avance.
+- [OK] **Les joueurs simulés ont les yeux bandés** (le [KO] du contrôle de la Passe TM10) : face à un inconnu, `bots.ts` ne lit plus le vrai coup.
+- [OK] **Le savoir compte** (40 combats, graines 101 à 140 ; inconnus / observés / bien connus) : duel, réfléchir 55 / 90 / 95 %, juger à peu près 48 / 78 / 95 %, répondre aux coups 60 / 70 / 93 % ; 3 contre 3, réfléchir 23 / 98 / 100 %, juger à peu près 3 / 73 / 98 %,
+  répondre 0 / 78 / 90 %. **Le 3 contre 3 contre des inconnus est très dur** pour eux ; une personne retient les habitudes et lit les postures, eux non. À juger à son essai.
+- [OK] **Affichage** : fenêtre étroite (680 × 825, sa seconde capture) : la carte de l'adversaire sortait, des dégâts et des textes étaient coupés, l'équipe débordait de l'image ; cartes, places, commandes et cadrage s'adaptent. « Se garde » dit maintenant aussi « puis frappe ».
+- [OK] **Essayé** : quatre combats entiers dans Chrome, 0 erreur, les mêmes choix rejoués donnent le même combat : duel inconnu au clavier en 680 × 825 (14 échanges, victoire), duel observé à la manette (15, défaite), 3 contre 3 inconnu au clavier
+  (21, défaite), 3 contre 3 bien connu à la manette (17, victoire, aucun arrêt). La page mise à jour jouée depuis ses seuls fichiers.
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json`. `build`, `art:validate`, tous les tests (25 pour la maquette).
+- [?] **Les soins et les coups destructeurs ne sont pas construits** (« avant tout [...] finir notre essai actuel »). Mesuré pour les préparer : sans garde ni esquive, le plus gros coup de Rhosk enlève 39 % de la vie de Ren et 44 % de sa jauge ; à pleine vie, il en faut trois. Proposé : un coup annoncé vers
+  70 % de la vie ; un soin permis à tout moment, contre une action et des PA, qui rend moins qu'un gros coup n'enlève, jamais en rupture.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille.
+
+**Pensée** : ce qu'on sait d'un adversaire doit changer le combat, pas la couleur d'un mot. Une information qui ne change aucun choix n'en est pas une.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2944,7 +2968,7 @@ environ sauf evenement speciaux ou on peut comprendre une vie consequente d'un e
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM11) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés) ;
+- **Le système de combat** (Passes TM1 à TM12) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; après son essai, les soins et les coups destructeurs) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

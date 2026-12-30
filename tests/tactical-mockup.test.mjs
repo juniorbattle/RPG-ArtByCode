@@ -1,4 +1,4 @@
-// The tactical fight's mock-up (journal Passes TM7 to TM10, briefs/combat-tactique.md §§ 9 and 10): the exchange as a sequence of places of varying length and order, filled by any of the heroes, against blows that may be one of two, on hand-made situations, and simulated
+// The tactical fight's mock-up (journal Passes TM7 to TM12, briefs/combat-tactique.md §§ 9 and 10): the exchange as a sequence of places of varying length and order, filled by any of the heroes, against blows that may be one of two, on hand-made situations, and simulated
 // players on whole fights.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ const D = await load('/maquettes/combat-tactique/data.ts'), X = await load('/maq
 const { MOVES, HEROES, FOES } = D, { RULES, start, look, give, play, actions, refusal, foresee, fork } = X, front = (s) => s.P[0];
 /** a fight whose exchange to come is written: « P » a place of the player's, « attaque » a blow of the first opponent at the first hero, « elan@1>2 » of the second at the third, « elan|b_crack »
  *  the first, that the player takes for either */
-function fight(seq, trial = 'duel', scout = 2) {
+function fight(seq, trial = 'duel', scout = 1) {
   const s = start(trial, 1, scout); s.log = []; let n = 0;
   s.seq = seq.split(' ').map((x) => { if (x === 'P') return { side: 'P', n: n++ }; const [, m, or, i, tgt] = /^(\w+)(?:\|(\w+))?(?:@(\d))?(?:>(\d))?$/.exec(x); return { side: 'E', i: Number(i ?? 0), move: m, tgt: Number(tgt ?? 0), ...(or ? { maybe: [m, or], p: 0.5 } : {}) }; });
   s.E.forEach((e) => { e.hold = null; e.ward = 0; e.act = null; }); s.plans = s.E.map(() => ({ stance: null, charge: null })); s.charged = s.E.map(() => null); return s;
@@ -156,11 +156,11 @@ test('a riposte nobody could foresee stops the exchange for its choice, then it 
 
 test('an opponent answers what it has just seen: a guard calls for what goes through, a dodge for what is quick, neither for what is heavy; the well known show it', () => {
   // the mood is read from what was really given
-  const P = (given, seq) => { const R = []; for (let seed = 1; seed <= 300; seed++) { const s = start('duel', seed, 2), f = fight(seq); s.seq = f.seq; s.E[0].hold = null; s.plans = f.plans; s.charged = f.charged; s.E[0].habit = 1; play(s, given); if (s.cur) play(s, Array(look(s).run.q.filter((c) => c.side === 'P').length).fill(hit())); const c = s.seq.find((x) => x.side === 'E' && x.maybe?.[0] === 'elan' && x.maybe[1] === 'b_crack'); if (c) R.push([c.p, c.move]); } return R; };
+  const P = (given, seq) => { const R = []; for (let seed = 1; seed <= 300; seed++) { const s = start('duel', seed, 1), f = fight(seq); s.seq = f.seq; s.E[0].hold = null; s.plans = f.plans; s.charged = f.charged; s.E[0].habit = 1; play(s, given); if (s.cur) play(s, Array(look(s).run.q.filter((c) => c.side === 'P').length).fill(hit())); const c = s.seq.find((x) => x.side === 'E' && x.maybe?.[0] === 'elan' && x.maybe[1] === 'b_crack'); if (c) R.push([c.p, c.move]); } return R; };
   const g = P([G, hit()], 'P attaque P'), o = P([hit(), hit()], 'P attaque P'), d = P([E, hit()], 'P attaque P'); assert.ok(g.length > 100);
   assert.ok(g.every(([p]) => Math.abs(p - 1 / (1 + RULES.learn)) < 1e-9)); assert.ok(o.every(([p]) => p === 0.5), 'two heavy blows: as likely'); assert.ok(d.every(([p]) => p === 0.5));
   const f = g.filter(([, m]) => m === 'b_crack').length / g.length; assert.ok(Math.abs(f - RULES.learn / (1 + RULES.learn)) < 0.1, `${f}`);
-  const c = { maybe: ['elan', 'b_crack'], p: 0.3 }; assert.equal(X.lean(start('duel', 1, 2), c), 'b_crack'); assert.equal(X.lean(start('duel', 1, 1), c), null);
+  const c = { maybe: ['elan', 'b_crack'], p: 0.3 }; assert.equal(X.lean(start('duel', 1, 1), c), 'b_crack'); assert.equal(X.lean(start('duel', 1, 0), c), null);
 });
 
 test('the health of both sides: at most one and a half times Ren’s in the duel, no more than the heroes’ together in the 3 against 3', () => {
@@ -178,11 +178,24 @@ test('what the page foresees happens: every blow of its own as foreseen until a 
   }
 });
 
-test('unknown opponents: a great blow keeps its name, its damage and what stops it until it has been seen in the fight; a surprise never stops the fight', () => {
-  const s = fight('P b_crack|elan P', 'duel', 0), F = foresee(s, [G, hit()]); assert.equal(blows(F, 'E')[0].res, 'doute'); assert.equal(blows(F, 'E')[0].ways, undefined); const c = { i: 0, tgt: 0 }; assert.deepEqual(X.seen(s, c, 'b_crack'), { move: null, heavy: null, guard: null, dodge: null, dmg: null });
-  assert.equal(shape(play(s, [G, hit()])), 'P b_crack perdue'); assert.equal(X.seen(s, c, 'b_crack').guard, false, 'seen once, known'); assert.equal(X.seen(s, c, 'elan').move, null);
-  assert.equal(X.seen(fight('P', 'duel', 1), c, 'b_crack').guard, false); assert.equal(X.seen(fight('P', 'duel', 1), c, 'b_crack').dmg, null); assert.ok(X.seen(fight('P'), c, 'b_crack').dmg > 0);
+test('nobody has watched them: a blow falls there and nothing more, the same whatever it is, whoever gives it and whoever it aims at', () => {
+  const strip = (L) => JSON.stringify([L.run.cells.map((c) => (c.side === 'E' ? c.ev.filter((e) => e.type === 'blow').map((e) => [e.res, e.dmg, e.top, e.ways, e.gauge, e.hid, e.tgt]) : c.ev)), L.run.lost, L.run.q.length, L.done]);
+  for (const g of [hit(), G]) { const a = strip(foresee(fight('P attaque P', 'equipe', 0), [g])); for (const seq of ['P b_crack|elan P', 'P t2@1>2 P', 'P m_cleave@1 P', 'P m_ironfall@2>1 P']) assert.equal(strip(foresee(fight(seq, 'equipe', 0), [g])), a, seq); }
+  const s = fight('P b_crack|elan P', 'duel', 0), e = blows(foresee(s, [G]), 'E')[0]; assert.deepEqual([e.res, e.dmg, e.top, e.ways, e.hid], ['doute', 0, undefined, undefined, 'garde']); assert.equal(X.lean(s, { maybe: ['elan', 'b_crack'], p: 0.9 }), null);
+  assert.equal(shape(play(s, [G, hit()])), 'P b_crack perdue', 'the blow is the true one once it leaves'); assert.equal(refusal(look(fight('P attaque>1 P', 'equipe', 0)), E), null, 'a dodge may be for nothing');
+  assert.equal(shape(play(fight('P elan P', 'duel', 0), [G, hit()])), 'P elan', 'a parry nobody could foresee stops the exchange');
   for (let seed = 1; seed <= 25; seed++) for (const trial of ['duel', 'equipe']) { const f = start(trial, seed, 0); let n = 0; while (!f.over && n++ < 300) play(f, B.BOTS.repond(f)); assert.ok(f.over); }
+});
+
+test('well known: no doubt is left, the page foresees the whole exchange and nothing ever stops it; the same blows as for whoever only watched them', () => {
+  for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= 12; seed++) {
+    const s = start(trial, seed, 2), w = start(trial, seed, 1); assert.deepEqual(s.seq.map((c) => [c.side, c.move, c.tgt]), w.seq.map((c) => [c.side, c.move, c.tgt]));
+    while (!s.over && s.count < 120) { assert.ok(s.seq.every((c) => !c.maybe)); const g = B.BOTS.repond(s), F = foresee(s, g).run.cells; assert.deepEqual(play(s, g).run.cells, F); assert.equal(s.cur, null); }
+  }
+});
+
+test('knowing the opponents is worth it: the same player wins more often watched than unknown, and more again well known', () => {
+  const wins = (scout) => { let n = 0; for (let seed = 1; seed <= 60; seed++) n += B.playOut(start('duel', seed, scout), B.BOTS.flou).win ? 1 : 0; return n / 60; }, [a, b, c] = [0, 1, 2].map(wins); assert.ok(a + 0.1 < b && b + 0.05 < c, `${a} ${b} ${c}`);
 });
 
 test('simulated players: the simple ways lose, answering what comes wins some, thinking nearly always; a duel is not over in a few exchanges', () => {

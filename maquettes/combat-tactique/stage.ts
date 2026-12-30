@@ -272,7 +272,7 @@ export class Stage {
 
   private base(): CamPose {
     const team = this.place === 'equipe', a = window.innerWidth / Math.max(1, window.innerHeight);
-    return { yaw: 0, pitch: rad(3.5), dist: (team ? 16.4 : 12.6) * Math.max(1, 1.62 / Math.max(1, a)), fov: 34, shift: 0, tx: team ? 0.1 : 0, ty: team ? 1.45 : 1.5, tz: -0.6 };
+    return { yaw: 0, pitch: rad(3.5), dist: (team ? 16.4 : 12.6) * Math.max(1, 1.62 / Math.max(team ? 0.7 : 1, a)), fov: 34, shift: 0, tx: team ? 0.1 : 0, ty: team ? 1.45 : 1.5, tz: -0.6 };
   }
   private cameraNow(dt: number): void {
     const P = this.base();

@@ -1,13 +1,15 @@
-/** Simulated players (journal Passes TM9 and TM10): the simple ways that must lose, the one who answers what it sees, those who weigh the exchange at hand, the one who thinks further. They see what a player sees: a doubtful blow is one of its two to them too. */
-import { MOVES } from './data';
-import { actions, alive, comes, foresee, fork, gaugeOf, give, look, maybe, play, type Action, type Ev, type Look, type State } from './rules';
+/** Simulated players (journal Passes TM9 and TM10): the simple ways that must lose, the one who answers what it sees, those who weigh the exchange at hand, the one who thinks further. They see what a player sees: a doubtful blow is one of its two to them too, and one of opponents nobody has watched is any blow. */
+import { MOVES, type FoeDef } from './data';
+import { actions, alive, comes, foresee, fork, gaugeOf, give, hidden, look, maybe, play, type Action, type Ev, type Look, type Place, type State } from './rules';
 
 export type Bot = (s: State) => Action[];
 const weakest = (s: State): number => [...alive(s.E)].sort((a, b) => a.hp - b.hp)[0]?.i ?? 0;
 /** the actions aimed at one opponent only */
 const aimed = (L: Action[], w: number): Action[] => L.filter((a) => a.k !== 'coup' || a.tgt === w || MOVES[a.move].all);
 /** what a blow takes, as far as one can tell: halfway between the two it may be */
-const about = (e: Ev & { type: 'blow' }): number => (e.top === undefined ? e.dmg : (e.dmg + e.top) / 2);
+const about = (s: State, e: Ev & { type: 'blow' }): number => (e.hid ? s.P[e.tgt].max * GUESS[e.hid] : e.top === undefined ? e.dmg : (e.dmg + e.top) / 2);
+/** the share of its health a hero may lose to a blow it knows nothing of, by what it does about it */
+const GUESS = { rien: 0.26, garde: 0.1, esquive: 0.08 };
 /** fills the places one by one */
 const each = (s: State, choose: (L: Look, A: Action[]) => Action): Action[] => { let L = look(s); const out: Action[] = []; while (!L.done) { const a = choose(L, actions(L)); out.push(a); L = give(L, a); } return out; };
 const named = (A: Action[], k: string): Action | undefined => A.find((a) => a.k === k || (a.k === 'coup' && a.move === k));
@@ -19,7 +21,7 @@ export function worth(s: State, L: Look): number {
   for (const c of L.run.cells) {
     if (c.side === 'P' && c.lost) u -= 0.03;
     for (const e of c.ev as Ev[]) {
-      if (e.type === 'blow') { const g = (e.side === 'P' ? s.E : s.P)[e.tgt], d = Math.min(about(e), g.hp) / g.max; u += e.side === 'P' ? (d / s.E.length) * 1.6 + e.gain * 0.02 : (-d / s.P.length) * 1.3; if (e.res === 'parade') u += 0.06; }
+      if (e.type === 'blow') { const g = (e.side === 'P' ? s.E : s.P)[e.tgt], d = Math.min(about(s, e), g.hp) / g.max; u += e.side === 'P' ? (d / s.E.length) * 1.6 + e.gain * 0.02 : (-d / s.P.length) * 1.3; if (e.res === 'parade') u += 0.06; }
       else if (e.type === 'state') { if (e.what === 'break') u += e.side === 'E' ? 0.12 : -0.2; else if (e.what === 'open' && e.side === 'E') u += 0.03; else if (e.what === 'cut') u += 0.04; }
       else if (e.type === 'ko') u += e.side === 'E' ? 0.2 : -0.35;
     }
@@ -39,7 +41,7 @@ export function beam(s: State, wide: number, value: (L: Look, given: Action[]) =
   }
   return done.sort((a, b) => b.u - a.u).slice(0, wide);
 }
-const taken = (L: Look): number => L.run.cells.reduce((u, c) => u + (c.ev as Ev[]).reduce((v, e) => v - (e.type === 'blow' ? (e.side === 'E' ? about(e) : -0.2 * e.dmg) : 0), 0), 0);
+const taken = (L: Look): number => L.run.cells.reduce((u, c) => u + (c.ev as Ev[]).reduce((v, e) => v - (e.type === 'blow' ? (e.side === 'E' ? about(L.s, e) : -0.2 * e.dmg) : 0), 0), 0);
 export const BOTS: Record<string, Bot> = {
   hasard: (s) => { let n = 0; return each(s, (_, A) => A[(dice(s, ++n) >>> 5) % A.length]); },
   martele: (s) => each(s, (_, A) => named(aimed(A, weakest(s)), 'attaque') ?? A[0]),
@@ -61,7 +63,12 @@ const value = (s: State): number => {
 /** a future the player can dream of: each doubtful blow is one of the two, by the chance it is given */
 function dream(s: State, r: number): State {
   const f = fork(s, (Math.imul(r, 2654435761) >>> 0) || 1); let k = r; const roll = (): number => { k = (Math.imul(k ^ 0x9e3779b9, 2246822519) + 40503) >>> 0; return ((k ^ (k >>> 13)) >>> 0) / 4294967296; };
-  const guess = <T extends State['seq'][number]>(c: T): T => (c.side === 'E' && c.maybe ? { ...c, move: maybe(s, c)[roll() < (s.scout >= 2 ? c.p! : 0.5) ? 0 : 1] } : c);
+  const guess = <T extends State['seq'][number]>(c: T): T => (c.side === 'E' && c.maybe ? { ...c, move: maybe(s, c)[roll() < c.p! ? 0 : 1] } : c);
+  if (hidden(s)) {
+    // nothing is known: any blow of its author's, at anyone, from any habit, and no great blow in sight
+    const any = <T,>(l: readonly T[]): T => l[Math.floor(roll() * l.length)], blind = (c: Place): Place => { if (c.side !== 'E') return c; const e = f.E[c.i]; return { ...c, tgt: any(alive(f.P)).i, maybe: undefined, move: any(any((e.def as FoeDef).habit.flatMap((h) => h.seq.filter((x) => x !== 'P'))).split('/')) }; };
+    f.seq = f.seq.map(blind); if (f.cur) f.cur.q = f.cur.q.map(blind); f.charged = f.charged.map(() => null); f.plans = f.plans.map((p) => ({ ...p, charge: null })); for (const e of f.E) e.habit = Math.floor(roll() * 24); return f;
+  }
   f.seq = f.seq.map(guess); if (f.cur) f.cur.q = f.cur.q.map(guess); return f;
 }
 /** the one who thinks: the most promising exchanges, each tried against `n` possible futures of `deep` exchanges */

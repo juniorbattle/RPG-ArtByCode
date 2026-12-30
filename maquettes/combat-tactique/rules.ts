@@ -53,7 +53,7 @@ export type Ev = { t: number } & (
   | { type: 'hold'; side: Side; i: number; k: Hold['k'] }
   /** a hero on guard steps before the one aimed at */
   | { type: 'cover'; i: number; who: number }
-  | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
+  | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; hid?: 'garde' | 'esquive' | 'rien'; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
   | { type: 'state'; side: Side; i: number; what: 'open' | 'cut' | 'break' | 'ward'; move?: string }
   /** a place earned, a place lost */
   | { type: 'bonus'; why: Bonus } | { type: 'lost'; side: Side; i: number }
@@ -76,7 +76,7 @@ export interface State {
   /** the exchange stopped at a place nobody could foresee */
   cur: Run | null;
   /** what the player did in the last exchange, as the opponents saw it; the blows seen in this fight (« opponent:move ») */
-  mood: { garde: boolean; esquive: boolean }; met: string[];
+  mood: { garde: boolean; esquive: boolean };
   /** 0 while it lasts, 1 won, -1 lost */
   over: 0 | 1 | -1;
   log: Ev[] | null; trace: Told[] | null;
@@ -103,7 +103,7 @@ const rnd = (s: State): number => { s.r = (Math.imul(s.r, 1664525) + 1013904223)
 const make = (def: FighterDef, side: Side, i: number, hp: number): Fighter => ({ def, side, i, max: hp, hp, pa: side === 'P' ? RULES.paStart : 0, gauge: 0, gaugeAt: 0, act: null, hold: null, open: 0, broken: 0, ward: 0, habit: 0 });
 const copy = (r: Run): Run => ({ ...r, q: [...r.q], cells: r.cells.map((c) => ({ ...c, ev: [...c.ev] })), used: [...r.used], want: r.want && [...r.want] });
 /** a copy to try a future on: nothing done to it touches the fight (acts, holds, places and plans are never written in place) */
-export const fork = (s: State, r = s.r): State => ({ ...s, r, log: null, trace: null, tally: {}, P: s.P.map((f) => ({ ...f })), E: s.E.map((f) => ({ ...f })), seq: [...s.seq], plans: [...s.plans], charged: [...s.charged], still: [...s.still], met: [...s.met], cur: s.cur && copy(s.cur) });
+export const fork = (s: State, r = s.r): State => ({ ...s, r, log: null, trace: null, tally: {}, P: s.P.map((f) => ({ ...f })), E: s.E.map((f) => ({ ...f })), seq: [...s.seq], plans: [...s.plans], charged: [...s.charged], still: [...s.still], cur: s.cur && copy(s.cur) });
 /** a hero who can act */
 export const able = (f: Fighter): boolean => f.hp > 0 && f.broken <= 0;
 export const alive = (l: Fighter[]): Fighter[] => l.filter((f) => f.hp > 0);
@@ -118,7 +118,7 @@ export function start(trial: Trial | Trial['id'], seed: number, scout: Scout = 1
   const s: State = {
     t: 0, r: (Math.imul(seed, 2654435761) >>> 0) || 1, trial: T, scout, seed,
     P: T.heroes.map((h, i) => make(HEROES[h], 'P', i, HEROES[h].hp)), E: T.foes.map((f, i) => make(FOES[f], 'E', i, Math.round((FOES[f].hp * T.hp) / 10) * 10)),
-    round: 0, seq: [], plans: [], charged: T.foes.map(() => null), still: [], dazed: false, cur: null, mood: { garde: true, esquive: true }, met: [], over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0, longest: 0,
+    round: 0, seq: [], plans: [], charged: T.foes.map(() => null), still: [], dazed: false, cur: null, mood: { garde: true, esquive: true }, over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0, longest: 0,
   };
   plan(s); return s;
 }
@@ -129,7 +129,7 @@ function aim(s: State, e: Fighter): number {
   return [...L].sort((a, b) => (d === 'faible' ? a.hp / a.max - b.hp / b.max : b.hp - a.hp))[0].i;
 }
 /** the opponents' next exchange. One of them leads it, each in turn: its habit gives the order and, for a blow, the two it may be; which one depends on what it has just seen. Two blows at
- *  most, one great one at most; with several opponents the second blow is another's. A great blow charged before lands at its end, and leaves no doubt. */
+ *  most, one great one at most; well known, it leaves no doubt; with several opponents the second blow is another's. A great blow charged before lands at its end, and leaves no doubt. */
 function plan(s: State): void {
   const say = (e: Record<string, unknown>): void => { const ev = { t: s.t, ...e } as Ev; s.log?.push(ev); s.trace?.push(ev); };
   s.plans = s.E.map(() => ({ stance: null, charge: null }));
@@ -137,7 +137,7 @@ function plan(s: State): void {
   const turn = up.length ? [...up].sort((a, b) => ((a.i - s.round + 99 * s.E.length) % s.E.length) - ((b.i - s.round + 99 * s.E.length) % s.E.length)) : [];
   const aims = new Map<number, number>(), of = (e: Fighter): number => { if (!aims.has(e.i)) aims.set(e.i, aim(s, e)); return aims.get(e.i)!; };
   const lean = (id: string): number => { const m = MOVES[id]; return (s.mood.garde && m.pierce) || (s.mood.esquive && (m.undodge || m.weight === 'vif')) ? RULES.learn : !s.mood.garde && !s.mood.esquive && m.weight === 'lourd' ? RULES.bold : 1; };
-  const blow = (e: Fighter, x: string): Place => { const [a, b] = x.split('/'); if (!b) return { side: 'E', i: e.i, move: a, tgt: of(e) }; const p = lean(a) / (lean(a) + lean(b)); return { side: 'E', i: e.i, move: rnd(s) < p ? a : b, tgt: of(e), maybe: [a, b], p }; };
+  const blow = (e: Fighter, x: string): Place => { const [a, b] = x.split('/'); if (!b) return { side: 'E', i: e.i, move: a, tgt: of(e) }; const p = lean(a) / (lean(a) + lean(b)); const move = rnd(s) < p ? a : b, tgt = of(e); return s.scout >= 2 ? { side: 'E', i: e.i, move, tgt } : { side: 'E', i: e.i, move, tgt, maybe: [a, b], p }; };
   let seq: Place[] = [{ side: 'P' }, { side: 'P' }, { side: 'P' }];
   if (due) {
     const other = turn.find((e) => e !== due), big = s.charged[due.i]!;
@@ -213,14 +213,14 @@ function earn(L: Look, why: Bonus): void { const r = L.run; if (r.bonus >= RULES
 function ready(L: Look, f: Fighter, move: string, wait: number, tgt: number, doubt = false): void { const s = L.s; f.act = { move, start: s.t, land: s.t + wait, tgt }; say(L, { type: 'prepare', side: f.side, i: f.i, move, land: s.t + wait, tgt, doubt }); snap(s); s.t += wait; }
 
 /** what a blow is worth to the player's look: the blow itself, or the least of the two it may be */
-type Worth = ReturnType<typeof weigh> & { top?: number; ways?: HitResult[] };
+type Worth = ReturnType<typeof weigh> & { top?: number; ways?: HitResult[]; hid?: 'garde' | 'esquive' | 'rien' };
 function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: Worth = weigh(L.s, f, MOVES[move], g, link), great = heavy(move)): HitResult {
   const { s, run } = L, m = MOVES[move], other = f.side === 'P';
   g.gauge = gaugeOf(s, g); g.gaugeAt = s.t;
   const gain = w.res === 'touche' && other ? Math.min(RULES.paMax - f.pa, (m.gain ?? 0) + (w.crit ? RULES.critGain : 0)) : 0;
   f.pa += gain; g.hp = Math.max(0, g.hp - w.dmg); if (w.crit && g.broken <= 0) g.open--;
   if (other) run.dmg += w.dmg;
-  say(L, { type: 'blow', side: f.side, i: f.i, tgt: g.i, move, res: w.res, dmg: w.dmg, top: w.top, ways: w.ways, crit: w.crit, gain, warded: w.warded, gauge: Math.min(RULES.gauge, g.gauge + w.gauge), link });
+  say(L, { type: 'blow', side: f.side, i: f.i, tgt: g.i, move, res: w.res, dmg: w.dmg, top: w.top, ways: w.ways, hid: w.hid, crit: w.crit, gain, warded: w.warded, gauge: Math.min(RULES.gauge, g.gauge + w.gauge), link });
   const opens = (who: Fighter, n: number): void => { if (who.open < n) { who.open = n; say(L, { type: 'state', side: who.side, i: who.i, what: 'open' }); } };
   if (w.res === 'esquive') { g.hold = null; if (g.side === 'P') opens(f, RULES.dodgeOpen); return w.res; }
   if (w.res === 'parade') { g.hold = null; s.parries++; opens(f, RULES.parryOpen); earn(L, 'parade'); return w.res; }
@@ -270,22 +270,24 @@ function hit(L: Look, f: Fighter, move: string, tgt: number): void {
   let ok = false; for (const g of T) ok = strike(L, f, move, g, link) === 'touche' || ok;
   if (ok) { run.link = link + 1; run.hits++; } else run.link = 0;
 }
-/** the player knows this blow for what it is: its name learnt by scouting, or seen in this fight */
-export const known = (s: State, i: number, move: string): boolean => s.scout >= 1 || !heavy(move) || s.met.includes(`${i}:${move}`);
+/** opponents nobody has watched: a blow will come there, and that is all the player knows, neither whose, nor at whom, nor which */
+export const hidden = (s: State): boolean => s.scout === 0;
 /** the blows this one may be, as the player sees it */
 export const maybe = (s: State, c: { i: number; move: string; maybe?: readonly [string, string] }): readonly string[] => c.maybe ?? [c.move];
 /** an opponent's blow */
 function answer(L: Look, c: Place & { side: 'E' }): void {
-  const { s, run } = L, e = s.E[c.i], can = maybe(s, c), doubt = L.blind && (can.length > 1 || can.some((m) => !known(s, c.i, m)));
+  const { s, run } = L, e = s.E[c.i], can = maybe(s, c), dark = hidden(s), doubt = L.blind && (dark || can.length > 1);
   s.trace?.push({ t: s.t, type: 'beat', n: run.cells.length - 1, side: 'E' });
   let g = s.P[c.tgt]; if (!(g?.hp > 0)) g = alive(s.P).sort((x, y) => y.hp - x.hp)[0];
+  if (L.blind && dark) g = s.P.find((x) => x.hold && able(x)) ?? alive(s.P)[0];
   // a hero on guard takes the blow for the one aimed at
   const by = s.P.find((x) => x.hold?.k === 'garde' && able(x)); if (by && by !== g) { say(L, { type: 'cover', i: by.i, who: g.i }); g = by; }
-  e.hold = null; ready(L, e, doubt ? 'attaque' : c.move, run.last === 'E' ? RULES.quick + 0.15 : RULES.beat, g.i, !!c.maybe); run.last = 'E'; e.act = null;
-  if (!doubt) { strike(L, e, c.move, g, 0); if (!L.blind && heavy(c.move) && !s.met.includes(`${c.i}:${c.move}`)) s.met.push(`${c.i}:${c.move}`); }
+  e.hold = null; ready(L, e, doubt ? 'attaque' : c.move, run.last === 'E' ? RULES.quick + 0.15 : RULES.beat, g.i, dark || !!c.maybe); run.last = 'E'; e.act = null;
+  if (!doubt) { strike(L, e, c.move, g, 0); }
+  else if (dark) strike(L, e, 'attaque', g, 0, { res: 'doute', dmg: 0, gauge: 0, crit: false, warded: g.ward > 0, hid: g.hold?.k ?? 'rien' }, false);
   else {
-    const W = can.map((m) => weigh(s, e, MOVES[m], g)), sure = can.every((m) => known(s, c.i, m)), one = sure && W.every((w) => w.res === W[0].res), low = (f: (w: Worth) => number): number => (sure ? Math.min(...W.map(f)) : 0);
-    strike(L, e, can[0], g, 0, { res: one ? W[0].res : 'doute', dmg: low((w) => w.dmg), top: Math.max(...W.map((w) => w.dmg)), ways: sure ? W.map((w) => w.res) : undefined, gauge: low((w) => w.gauge), crit: false, warded: W[0].warded }, one && can.every(heavy));
+    const W = can.map((m) => weigh(s, e, MOVES[m], g)), one = W.every((w) => w.res === W[0].res), low = (f: (w: Worth) => number): number => Math.min(...W.map(f));
+    strike(L, e, can[0], g, 0, { res: one ? W[0].res : 'doute', dmg: low((w) => w.dmg), top: Math.max(...W.map((w) => w.dmg)), ways: W.map((w) => w.res), gauge: low((w) => w.gauge), crit: false, warded: W[0].warded }, one && can.every(heavy));
   }
   snap(s);
   if (!nextBlow(L)) for (const x of s.P) x.hold = null;
@@ -304,7 +306,7 @@ export function refusal(L: Look, a: Action): Refusal | null {
     return m.cost > p.pa ? 'pa' : null;
   }
   // a guard is for the blow that comes right after, whoever it aims at; a dodge for one's own
-  const n = nextBlow(L, 1); if (!n) return 'rien'; if (a.k === 'esquive' && n.tgt !== p.i) return 'vise';
+  const n = nextBlow(L, 1); if (!n) return 'rien'; if (a.k === 'esquive' && !hidden(s) && n.tgt !== p.i) return 'vise';
   return (a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost) > p.pa ? 'pa' : null;
 }
 /** the blow that comes right after the place at hand */
@@ -349,11 +351,10 @@ function finish(s: State, L: Look): void {
   if (look(s).done) finish(s, flow(open(s, false)));
 }
 
-/** what the player knows of a blow it may be: its name once known, its damage once well known */
-export interface Seen { move: string | null; heavy: boolean | null; guard: boolean | null; dodge: boolean | null; dmg: number | null }
+/** what the player knows of a blow it may be, once the opponents have been watched: its name, what stops it, its damage */
+export interface Seen { move: string; heavy: boolean; guard: boolean; dodge: boolean; dmg: number }
 export function seen(s: State, c: { i: number; tgt: number }, move: string): Seen {
-  const m = MOVES[move], k = known(s, c.i, move), g = s.P[c.tgt]; if (!k) return { move: null, heavy: null, guard: null, dodge: null, dmg: null };
-  return { move, heavy: heavy(move), guard: !m.pierce, dodge: !m.undodge, dmg: s.scout >= 2 || !heavy(move) ? weigh(s, s.E[c.i], m, { ...g, hold: null }).dmg : null };
+  const m = MOVES[move]; return { move, heavy: heavy(move), guard: !m.pierce, dodge: !m.undodge, dmg: weigh(s, s.E[c.i], m, { ...s.P[c.tgt], hold: null }).dmg };
 }
-/** what the player may think of it: the one it will rather be, once the opponents are well known */
-export const lean = (s: State, c: { maybe?: readonly [string, string]; p?: number }): string | null => (s.scout < 2 || !c.maybe || c.p === undefined || Math.abs(c.p - 0.5) < 0.08 ? null : c.maybe[c.p > 0.5 ? 0 : 1]);
+/** the one it will rather be */
+export const lean = (s: State, c: { maybe?: readonly [string, string]; p?: number }): string | null => (hidden(s) || !c.maybe || c.p === undefined || Math.abs(c.p - 0.5) < 0.08 ? null : c.maybe[c.p > 0.5 ? 0 : 1]);
