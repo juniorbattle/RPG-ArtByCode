@@ -9,7 +9,7 @@ import { CALL_WORD, CHAIN_HINTS, CHAIN_SHORT, CHAIN_WHY, moveName, of, type Chai
 /** The interface of the second rules, « les enchaînements » (journal Passe TM8): no seconds to read. An exchange is a sequence of four places read from left to right, the two actions the
  *  player gives and the blows that answer them; under each, what it will do. The commands below fill the first place, then the second, which plays it all. */
 const CSS = `
-.t-seq{display:grid;grid-template-columns:1.25fr 1fr 1.25fr 1fr;gap:.35em;height:5.1em}.t-seq.next{grid-template-columns:1.1fr 1fr 1.1fr 1fr .95fr}
+.t-seq{display:grid;grid-template-columns:1.25fr 1fr 1.25fr 1fr;gap:.35em;height:5.1em}.t-seq.next{grid-template-columns:1.08fr .95fr 1.08fr .95fr 1fr}
 .t-cell{--side:var(--ds-harm-fill);position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;align-items:center;column-gap:.6em;min-width:0;padding:.35em 1.3em .35em 1.5em;background:linear-gradient(90deg,color-mix(in srgb,var(--side) 24%,var(--ds-ink)),color-mix(in srgb,var(--side) 9%,var(--ds-ink)));clip-path:polygon(0 0,calc(100% - .9em) 0,100% 50%,calc(100% - .9em) 100%,0 100%,.9em 50%);transition:filter .15s,opacity .15s}
 .t-cell:first-child{clip-path:polygon(0 0,calc(100% - .9em) 0,100% 50%,calc(100% - .9em) 100%,0 100%);padding-left:.8em}
 .t-cell.p{--side:var(--ds-accent)}.t-cell.none{opacity:.38;filter:saturate(.2)}.t-cell.later{--side:var(--ds-arcane-fill)}
@@ -101,7 +101,7 @@ export class ChainHud extends Hud {
     const put: Array<{ x: number; y: number; w: number }> = [];
     for (const e of s.E) {
       const h = this.over.get(`E${e.i}`)!, P = s.plans[e.i], up = e.hp > 0 && left(s, e).broken <= 0, aim = ready && aiming && s.E.length > 1 && tgt === e.i && e.hp > 0;
-      const text = !up ? '' : P.charge ? 'au prochain' : P.s1 && P.s2 ? 'après 1 et 2' : P.s1 ? 'après ta 1re' : P.s2 ? 'après ta 2e' : P.stance === 'garde' ? 'en garde' : P.stance === 'esquive' ? 'esquive' : '', mvs = P.s2 ?? P.s1 ?? P.charge, big = !!mvs && MOVES[mvs].weight === 'lourd';
+      const text = !up || !ready ? '' : P.charge ? 'au prochain' : P.s1 && P.s2 ? 'après 1 et 2' : P.s1 ? 'après ta 1re' : P.s2 ? 'après ta 2e' : P.stance === 'garde' ? 'en garde' : P.stance === 'esquive' ? 'esquive' : '', mvs = P.s2 ?? P.s1 ?? P.charge, big = !!mvs && MOVES[mvs].weight === 'lourd';
       h.classList.toggle('hide', !text && !aim); if (!text && !aim) continue;
       const sig = `${text}|${big}|${P.stance}`; if (h.dataset.s !== sig) { h.dataset.s = sig; h.innerHTML = `${mvs && text ? icon(big ? 'brk' : 'offensive') : ''}${P.stance === 'garde' || P.stance === 'esquive' ? icon(ST[P.stance].icon) : ''}<span>${text || 'cible'}</span>`; h.classList.toggle('soon', big); }
       h.classList.toggle('aim', aim); const at = this.head(`E${e.i}`), w = h.offsetWidth, x = Math.min(window.innerWidth - w / 2 - 8, Math.max(w / 2 + 8, at.x)); let y = Math.max(at.y - 6, 158 * this.scale);
@@ -136,10 +136,10 @@ export class ChainHud extends Hud {
     const B = L.filter((e) => e.type === 'blow' && e.side === 'P'), dmg = B.reduce((u, e) => u + (e.dmg as number), 0);
     if (B.length) {
       if (B.every((e) => e.res === 'esquive')) sub.push(['h', 'esquivé']);
-      else { sub.push([B.some((e) => e.crit) ? 'g' : '', `${B.some((e) => e.crit) ? 'critique ' : ''}−${dmg}`]); if (B.some((e) => e.res === 'garde')) sub.push(['s', 'gardé']); else if (B.some((e) => e.linked)) sub.push(['g', 'enchaîné']); }
+      else { sub.push([B.some((e) => e.crit) ? 'g' : '', `−${dmg}`]); if (B.some((e) => e.res === 'garde')) sub.push(['s', 'gardé']); else if (B.some((e) => e.linked) && !B.some((e) => e.crit)) sub.push(['g', 'enchaîné']); }
     }
     for (const e of L) { if (e.type === 'ko' && e.side === 'E') sub.push(['g', 'K.O.']); else if (e.type === 'state' && e.side === 'E') { if (e.what === 'break') sub.push(['a', 'rupture']); else if (e.what === 'cut' && !L.some((x) => x.type === 'state' && x.what === 'break')) sub.push(['g', 'efface']); else if (e.what === 'open' && a.k !== 'garde' && a.k !== 'esquive' && e.slot === slot && B.length) sub.push(['g', 'ouvre']); } }
-    const gain = B.reduce((u, e) => u + (e.gain as number), 0); if (gain) sub.push(['g', `+${gain} PA`]);
+    const gain = B.reduce((u, e) => u + (e.gain as number), 0); if (gain) sub.push(['g', `+${gain} PA`]); if (B.some((e) => e.crit)) sub.push(['g', 'critique']);
     if (!sub.length) sub.push(['m', a.k === 'garde' ? 'reçoit le coup qui suit' : a.k === 'esquive' ? 'évite le coup qui suit' : a.k === 'relais' ? 'prend le relais' : 'protège deux échanges']);
     return this.cell('p set', a.k === 'relais' || a.k === 'appel' ? this.portrait(s.P[a.to].def.id) : no, name, sub);
   }
@@ -181,4 +181,3 @@ export class ChainHud extends Hud {
   /** nothing can follow the first action (the fight is won by it): it leaves alone */
   static alone(s: Chain, a: Action): boolean { return !alive(after(s, a).E).length || !actions(s, a).length; }
 }
-export { TUNE, RULES };

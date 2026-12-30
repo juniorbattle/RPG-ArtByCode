@@ -2839,6 +2839,30 @@ Passes TM1 à TM6, HD1 à HD4, « À reprendre » et les principes seulement (50
 - **Règles ajoutées en construisant** : `briefs/combat-tactique.md` § 7, à confirmer par son essai.
 - **Pensée** : la preuve qui joue avec de vraies touches a trouvé moins de défauts que les images regardées une à une ; les deux sont nécessaires.
 
+## Passe TM8 — Son premier essai de la maquette : le rythme haché ; les « enchaînements », deux actions par échange (2026-12-29)
+
+**Son retour**, mot pour mot : « bon il y a de bonnes choses mais je trouve que le rythme du combat est trop cadenace surtout avec ligne de temps qui nous demande d'anticiper et lire l'action adverasire l'idee est bonne mais j'aimerai qqch plus simple ou qui fait du 1 en 2 ... comme tu l'as sans doute evoque des combo d'actions peut etre] ». À la proposition (un choix = deux actions enchaînées, jouées d'un trait, l'ordre des coups au lieu des secondes, l'ancienne version gardée pour comparer) :
+sur « une fois l'enchaînement lancé, tu ne peux plus changer d'avis au milieu », « oui un mauvais choix est une consequence d'une mauvais gestion comme tout jeu tour par tour qui se respecte » ; sur les 34 à 56 choix d'un combat, « exactement... le rythme est vraiment hache alors que je veux de la dynamique et des actions qui amenent a du resultat/consequence » ; puis « Oui on doit trouver un bon milieu ... que ce soit dynamique et stratetique... mais que cela ne casse pas le rythme du combat ». Aucune décision A3.
+
+- [OK] **Les règles** (`maquettes/combat-tactique/chain.ts`, pures, pour N combattants) : un seul arrêt par échange ; ta 1re action, le coup qui y répond, ta 2e action, le coup qui finit. Au plus un
+  coup adverse par place et jamais deux gros. Chaque choix a une suite : deux coups de suite (le second +25 %), un gros coup reçu fait perdre la 2e action, la garde devant un gros coup est une parade et
+  l'ouvre pour 2 coups, l'esquive pour 1, la rupture fait perdre un échange. Détail et raisons : `briefs/combat-tactique.md` § 8.
+- [OK] **L'écran** (`chain-hud.ts`) : la ligne de temps est remplacée par la suite de l'échange, quatre places de gauche à droite, chacune avec ce qu'elle fera ; la 1re action se reprend
+  (Retour, Rond) tant que la 2e n'est pas donnée. Le menu garde « Ligne de temps », le premier essai.
+- [OK] **Joueurs simulés** (40 combats, adversaires observés) : duel, réfléchir 98 %, juger l'échange en cours 93 %, répondre aux coups 57 % ; 3 contre 3, 100 / 78 / 53 % ; hasard, frapper sans arrêt, toujours
+  garder, vider ses compétences : 0 %. Adversaires inconnus : juger l'échange en cours tombe à 45 % en duel et 28 % en équipe, réfléchir reste à 100 %.
+- [OK] **Le rythme** : 17 échanges en duel et 22 en équipe pour celui qui réfléchit ; le même duel (graine 5) joué dans la page : 20 échanges, 56 choix avec les premières règles ; un échange dure à l'écran 1,8 à 2,6 s en médiane. À 6 s de réflexion par échange (hypothèse) :
+  environ 2 min en duel, 2 min 40 en équipe ; le duel est au bas des « 2 et 5 min » demandées.
+- [OK] **Essayé** : six combats entiers dans Chrome, vraies touches ou fausse manette (duel clavier 1280 × 720, duel manette 1920 × 1080 en mouvement réduit, 3 contre 3 clavier et manette 1280 × 720, manette 1920 × 1080, et le premier essai),
+  0 erreur, les mêmes échanges rejoués donnent le même combat ; la page mise à jour jouée depuis ses seuls fichiers, son demandé.
+- [KO] puis corrigé : premiers nombres beaucoup trop faciles (réfléchir 100 % en 8 échanges, le hasard 35 %) ; les noms des actions écrits dans les ronds ; « reprendre » ignoré dans les 220 ms ;
+  l'écran proposait le relais à un combattant en rupture et la règle l'annulait.
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json` ; `dist` sans mot de la maquette. `typecheck`, `build`, `art:validate`, 1323 tests (dont 20 nouveaux, `tests/tactical-chain.test.mjs`).
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille, une personne qui découvre la page.
+- [?] Limite connue : contre des adversaires inconnus, ce qui est proposé en 2e action peut trahir la nature du gros coup qui la précède.
+
+**Pensée** : compter les choix ne suffit pas, c'est le nombre d'arrêts qui hache. Deux décisions prises ensemble, puis leur résultat d'un trait, gardent la réflexion et rendent le mouvement.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2847,7 +2871,7 @@ Passes TM1 à TM6, HD1 à HD4, « À reprendre » et les principes seulement (50
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM7) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` § 7) ;
+- **Le système de combat** (Passes TM1 à TM8) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 7-8 ; depuis son premier essai, deux actions par échange, l'ancienne version au menu) ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),

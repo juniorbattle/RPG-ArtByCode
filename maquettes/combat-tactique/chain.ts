@@ -49,7 +49,7 @@ export const CMOVES: Record<string, { open?: number; erase?: boolean; stun?: boo
   m_aegis: { what: 'Protège cet échange et le suivant.' },
   c_bash: { what: 'Bien plus fort sous une protection.' },
   m_smite: { what: 'Terrible sur un adversaire ouvert ou en rupture.' },
-  // the opponents' great blows: a third to two thirds of a life, never the whole of it
+  // the opponents' great blows: never the whole of a fresh fighter's life
   m_cleave: { dmg: 52, what: 'Ne s’esquive pas.' }, b_crack: { dmg: 40, what: 'Traverse la garde.' }, t2: { dmg: 30, what: 'Traverse la garde.' }, m_ironfall: { dmg: 58, what: 'Le plus lourd de tous.' },
 };
 /** a move with these rules' own numbers over the first ones' (its name, its price and its nature stay) */
@@ -164,7 +164,7 @@ function strike(s: Chain, f: Fighter, move: string, g: Fighter, run: Run, linked
   if (L.broken > 0) return;
   g.gauge += w.gauge;
   if (g.gauge >= RULES.gauge - 1e-9) {
-    g.gauge = 0; L.broken = 2; L.open = 0; g.hold = null; if (g.side === 'E') { s.breaks++; erase(s, g); } g.act = null; run.cut ||= g.side === 'P';
+    g.gauge = 0; L.broken = 2; L.open = 0; g.hold = null; if (g.side === 'E') { s.breaks++; erase(s, g); } g.act = null; if (g.side === 'P') run.cut = false; // the break itself forbids what follows, but a relay
     mark(s, g); say(s, { type: 'state', side: g.side, i: g.i, what: 'break', until: FAR }); return;
   }
   if (w.res !== 'touche') return;
@@ -308,7 +308,8 @@ export function seen(s: Chain, i: number, move: string): Seen {
 export function foresee(s: Chain, pair: readonly [Action | null, Action | null]): Array<Record<string, unknown> & { type: string; slot: Slot }> {
   const f = fork(s);
   // a great blow the player does not know keeps its secret: neither a guard nor a dodge is ruled out
-  if (s.scout < 1) for (const q of f.plans) for (const k of ['s1', 's2'] as const) if (q[k] && MOVES[q[k]!].weight === 'lourd') q[k] = UNKNOWN; f.trace = []; f.log = null; const run = fresh();
+  if (s.scout < 1) for (const q of f.plans) for (const k of ['s1', 's2'] as const) if (q[k] && MOVES[q[k]!].weight === 'lourd') q[k] = UNKNOWN;
+  f.trace = []; f.log = null; const run = fresh();
   beat(f, pair[0], 1, run); if (alive(f.E).length && front(f).hp > 0) beat(f, pair[1], 2, run);
   let slot: Slot = 1; const out: Array<Record<string, unknown> & { type: string; slot: Slot }> = [];
   for (const e of f.trace as unknown as Array<Record<string, unknown> & { type: string }>) { if (e.type === 'beat') slot = e.at as Slot; else if (e.type !== 'snap') out.push({ ...e, slot }); }

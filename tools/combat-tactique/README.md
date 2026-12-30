@@ -13,3 +13,8 @@ Adresse : `essai=duel|equipe`, `reperage=0|1|2`, `graine=<n>`, `calme=1`, `son=0
 - `node tools/combat-tactique/page.mjs play <dossier> duel|equipe keys|pad [graine] [repérage]` : un combat entier dans un navigateur, vraies touches ou fausse manette
   (`W`, `H`, `CALME=1`, `BASE_URL`) ; `page.mjs shots <dossier> "<adresse>" "nom|js"` : des images.
 - `node tools/combat-tactique/publish-page.mjs <dossier>` : la page à publier ; `bundle-check.mjs <dossier>` : la même jouée depuis ses seuls fichiers.
+
+# Les enchaînements (Passe TM8)
+Les secondes règles de la page, celles qu'elle ouvre : `chain.ts`, `chain-bots.ts`, `chain-hud.ts` (`regles=ligne` : le premier essai). Tests : `tests/tactical-chain.test.mjs`.
+- `maquette.mjs --regles=enchainements [--set=TUNE.duel.hp=2.2,CHAIN.link=1.25]` : leurs joueurs simulés ; `page.mjs play` joue ces règles, `REGLES=ligne` les premières.
+- `page.mjs shots <dossier> "essai=duel" "nom|x('attaque','garde')"` : un échange ; `one('attaque')` : la 1re action seule.

@@ -11,14 +11,14 @@ const best = (s: Chain, L: Pair[], v: (p: Pair) => number): Pair => { let top = 
 
 /** what an exchange is worth as it is foreseen: the damage done and taken by share, the openings, the points kept */
 export function worth(s: Chain, p: Pair): number {
-  let u = 0; const pa = front(s).pa;
+  let u = 0;
   for (const e of foresee(s, p)) {
     if (e.type === 'blow') { const g = (e.side === 'P' ? s.E : s.P)[e.tgt as number], d = Math.min(e.dmg as number, g.hp) / g.max; u += e.side === 'P' ? d / s.E.length * 1.6 + (e.gain as number) * 0.02 : -d / s.P.length * 1.3; if (e.res === 'parade') u += 0.05; }
     else if (e.type === 'state') { if (e.what === 'break') u += e.side === 'E' ? 0.12 : -0.2; else if (e.what === 'open' && e.side === 'E') u += 0.03; else if (e.what === 'cut') u += 0.04; }
     else if (e.type === 'ko') u += e.side === 'E' ? 0.2 : -0.35; else if (e.type === 'lost') u -= 0.03;
   }
   for (const a of p) if (a?.k === 'coup') u -= MOVES[a.move].cost * 0.012; else if (a?.k === 'garde') u -= 0.012; else if (a?.k === 'esquive') u -= 0.024;
-  return u - pa * 0;
+  return u;
 }
 const two = (x: string, y: string): ChainBot => (s, L) => { const M = aimed(L, weakest(s)); return M.find((p) => is(p[0], x) && is(p[1], y)) ?? M.find((p) => is(p[0], 'attaque') && is(p[1], 'attaque')) ?? M[0]; };
 export const CHAIN_BOTS: Record<string, ChainBot> = {

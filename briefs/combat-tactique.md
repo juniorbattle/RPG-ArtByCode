@@ -107,3 +107,17 @@ spécification, sans équivalent dans le jeu ; « Attaque » est l'attaque simpl
 - 3 contre 3 : celui qui réfléchit 100 %, jugement flou 88 % ; répondre coup par coup 0 %, les quatre façons simples 0 %.
 - Attaque et élan : 47 à 49 % des choix en duel, 37 à 40 % en équipe.
 - Durée à 4 s par choix (hypothèse, pas une mesure sur une personne) : duel environ 3 min, 3 contre 3 de 3 min 30 à 5 min.
+
+## 8. Les enchaînements (Passe TM8, après son premier essai)
+Son retour : « Oui on doit trouver un bon milieu ... que ce soit dynamique et stratetique... mais que cela ne casse pas le rythme du combat ». Le reste, mot pour mot, est au journal, Passe TM8. Règles : `maquettes/combat-tactique/chain.ts` ; celles du § 7 restent au menu de la page.
+
+**Ce qui change, et pourquoi** (à confirmer par son essai) :
+- Un arrêt par échange, deux actions données ensemble, sans retour une fois lancées : trois arrêts coupaient le mouvement (34 à 56 choix par combat, 17 à 22 échanges maintenant).
+- L'ordre à la place des secondes : ta 1re action, le coup qui y répond, ta 2e, le coup qui finit. Chaque place dit son résultat avant de valider.
+- Au plus un coup adverse par place, jamais deux gros, quel que soit le nombre d'adversaires. Le plus gros coup s'annonce un échange à l'avance.
+- Les effets se comptent en coups et en échanges : ouvert 2 coups (Brèche, parade, Assommoir) ou 1 (esquive), rupture un échange perdu, protection deux échanges.
+- Deux coups qui touchent sans coup reçu entre eux : le second + 25 %. Un gros coup reçu sans garde : la 2e action est perdue, sans coûter de PA.
+- L'équipe agit un échange sur deux (relais ou appel) : sans cette attente, l'appel faisait un tiers des choix. L'équipier frappe s'il entre après un coup qui touche, se garde s'il entre avant un coup.
+- Un PA revient à chaque combattant à la fin de l'échange. Élan, Taille éclair et « attendre » disparaissent : l'échange remplace le temps de préparation.
+
+**Joueurs simulés** (40 combats, adversaires observés) : duel, réfléchir 98 %, répondre aux coups 57 % ; 3 contre 3, 100 % et 53 % ; les quatre façons simples 0 %. À 6 s par échange (hypothèse), environ 2 min en duel et 2 min 40 en équipe.

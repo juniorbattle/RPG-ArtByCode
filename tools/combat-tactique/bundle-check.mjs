@@ -13,9 +13,9 @@ try {
   await page.goto('http://localhost/?son=1&graine=3'); await page.waitForFunction('window.__ready === true', { timeout: 60000 }); await sleep(500);
   await page.keyboard.press('Enter');
   const ready = (n) => page.waitForFunction((k) => window.__tac.ready() && window.__tac.state().count >= k, { timeout: 30000 }, n);
-  for (let i = 0; i < 6; i++) { await ready(i); await sleep(280); await page.keyboard.press('Enter'); }
-  await ready(6); if (png) await page.screenshot({ path: png });
+  for (let i = 0; i < 3; i++) { await ready(i); await sleep(280); await page.keyboard.press('Enter'); if (await page.evaluate(() => window.__tac.first())) { await sleep(280); await page.keyboard.press('Enter'); } }
+  await ready(3); if (png) await page.screenshot({ path: png });
   const s = await page.evaluate(() => ({ count: window.__tac.state().count, foe: window.__tac.state().E[0].hp }));
-  console.log(JSON.stringify(s), [...got].join(' ')); if (!got.has('.webm')) bad.push('no sound file asked for'); if (s.count !== 6) bad.push(`count ${s.count}`);
+  console.log(JSON.stringify(s), [...got].join(' ')); if (!got.has('.webm')) bad.push('no sound file asked for'); if (s.count !== 3) bad.push(`count ${s.count}`);
 } catch (e) { bad.push(e.message); } finally { await b.close(); }
 console.log(bad.length ? `KO ${bad.slice(0, 5).join(' | ')}` : 'OK  the page plays from its own files, no error'); process.exitCode = bad.length ? 1 : 0;

@@ -41,8 +41,8 @@ export const HINTS = {
 export type HintId = keyof typeof HINTS;
 
 /** the second rules, « les enchaînements » (chain.ts, journal Passe TM8) */
-export const CHAIN_WHY = { arret: 'Pas maintenant', pa: 'Pas assez de PA', rien: 'Aucun coup ne suit cette action', attente: 'L’équipe vient d’agir : un échange d’attente', ko: 'Hors de combat', occupe: 'Déjà en action', cible: 'Cible déjà à terre', seul: 'Personne à appeler', rupture: 'En rupture : seule une alliée peut agir', deja: 'Déjà dans l’enchaînement' } as const;
-export const CHAIN_SHORT = { arret: 'impossible', pa: '', rien: 'rien ne suit', attente: 'au prochain tour', ko: 'hors de combat', occupe: 'en action', cible: 'à terre', seul: 'personne', rupture: 'en rupture', deja: 'déjà choisi' } as const;
+export const CHAIN_WHY = { arret: 'Pas maintenant', pa: 'Pas assez de PA', rien: 'Aucun coup ne suit cette action', attente: 'L’équipe vient d’agir : un échange d’attente', ko: 'Hors de combat', occupe: 'Déjà en action', cible: 'Cible déjà à terre', seul: 'Déjà devant', rupture: 'En rupture : seule une alliée peut agir', deja: 'Déjà dans l’enchaînement' } as const;
+export const CHAIN_SHORT = { arret: 'impossible', pa: '', rien: 'rien ne suit', attente: 'au prochain tour', ko: 'hors de combat', occupe: 'en action', cible: 'à terre', seul: 'déjà devant', rupture: 'en rupture', deja: 'déjà choisi' } as const;
 export const CHAIN_HINTS = {
   start: 'Choisis deux actions : elles partent d’un trait. La suite se lit de gauche à droite.',
   second: 'La 2e action complète l’enchaînement et le lance. Après, plus de retour en arrière.',
