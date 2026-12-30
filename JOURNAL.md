@@ -3103,6 +3103,29 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : une phrase au conditionnel passé (« si on adaptait… on aurait ») parle de ce qui aurait pu être, pas d'une demande ; la redire en une ligne avant de construire.
 
+## Passe TM22 — Garde, parade, esquive : une règle chacune (2026-12-30)
+
+**Ses mots**, sur la chance sur 10 et les 3 PA : « oulah non pas utile ca.. il faut retirer ou repenser dans ce cas » ; puis « sinon globalement cela semble plaisant.... consolide juste les regles de parades garde et esquive pour que tout soit coherent avant le grand essai ».
+
+- [OK] **La chance sur 10 est retirée** : une super ou une ultime ne se pare jamais (`RULES.parryGreat`, `Hold.luck` et leurs affichages supprimés).
+- [OK] **Une récompense par défense.** Garde : gratuite, retient une part, tient tous les coups jusqu'à la prochaine action, rend 1 PA, use sa jauge. Parade : 2 PA, arrête un coup léger ou fort, donne une action. Esquive : 2 PA, évite un coup qui vise ce héros, laisse l'adversaire à découvert. La parade ne met plus à découvert.
+
+| Coup adverse | Garde | Parade | Esquive |
+|---|---|---|---|
+| Attaque, Coup fort | oui | oui | oui |
+| Fente (traverse la garde) | non | oui | oui |
+| Brise-garde, Fend-armure (supers) | non | non | oui |
+| Chute de Fer (ultime annoncée) | oui, un quart passe | non | oui |
+| Taille du Nord (super annoncée) | oui, un quart passe | non | non |
+
+- [OK] **Prix de la parade, 3 → 2 PA** : les 3 PA étaient le prix d'une parade qui contre tout. Mesuré en duel observé (joueur qui réfléchit) : à 1 PA elle répond à 59 % des coups et la garde à 5 %, 60 % des duels finis au-dessus de 80 % de vie ; à 2 PA sans mise à découvert, garde 24 %, parade 29 %, esquive 27 %, 30 % de duels presque intacts.
+- [OK] **Écarts corrigés** : une super gardée usait moins la jauge (15) qu'un Coup fort gardé (36), elle use plus (42, `guardGreatGauge` 0,7) ; une défense sans effet contre un coup certain est refusée et dit pourquoi (« Une super ou une ultime ne se pare pas », « Ce coup ne s'esquive pas », « Ce coup traverse la garde »), sauf la garde qui s'interpose pour un autre ; dans le doute elle reste possible et dit « peut-être » ; la garde dit 75 % contre un grand coup annoncé, plus 60 %.
+- [OK] **Mesuré** (victoires, joueur qui voit mal / qui réfléchit) : inconnus 49 / 73 %, observés 69 / 85 %, bien connus 87 / 100 % ; 3 contre 3 observés 58 %, bien connus 100 %, pour celui qui voit mal. En 3 contre 3, la parade répond à la moitié des coups (trois héros la paient tour à tour) : à regarder à son essai. Une même recette répétée gagne 8 % au plus.
+- [OK] **Éprouvé** : 1 318 tests, dont un tableau coup par coup et défense par défense ; 1 687 combats au hasard sans erreur, 1 114 situations sans fuite d’information, 30 combats au hasard à l’écran et 816 touches au hasard sans blocage ; un duel entier à la manette simulée et un 3 contre 3 entier au clavier (bien connus : 43 parades en 35 échanges), rejoués à l’identique.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille. **Le jeu ne change pas** (aucun fichier de `src/`).
+
+**Pensée** : une exception chanceuse (« 1 sur 10 ») n'ajoute pas de choix, elle brouille la règle ; mieux vaut un tableau où chaque défense sait faire une chose que les autres ne font pas.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3111,7 +3134,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM21) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; en TM19, ni super ni ultime ne se pare (revu en TM20 : 1 chance sur 10, la parade arrête légers et forts à 3 PA, la garde ne riposte plus) ; en TM21, l’action « Objets » ouvre un sac commun ; son nouvel essai ensuite) ;
+- **Le système de combat** (Passes TM1 à TM22) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; en TM19, ni super ni ultime ne se pare (revu en TM20 : 1 chance sur 10, la parade arrête légers et forts à 3 PA, la garde ne riposte plus) ; en TM21, l’action « Objets » ouvre un sac commun ; en TM22, garde, parade et esquive ont chacune une règle et une récompense, la chance sur 10 est retirée ; **son grand essai ensuite** ; son nouvel essai ensuite) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

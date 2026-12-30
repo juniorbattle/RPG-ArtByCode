@@ -20,8 +20,6 @@ const cells = (L) => L.run.cells, evs = (L, type) => L.run.cells.flatMap((c) => 
 const shape = (L) => cells(L).map((c) => (c.side === 'P' ? (c.lost ? 'perdue' : c.bonus ?? 'P') : c.erased ? 'effacé' : c.move)).join(' ');
 /** the same fight, the points of a parry in hand */
 const pfight = (...a) => { const s = fight(...a); for (const p of s.P) p.pa = RULES.parryCost; return s; };
-/** with that chance for a parry on a super or an ultimate */
-const odds = (x, f) => { const was = RULES.parryGreat; RULES.parryGreat = x; try { return f(); } finally { RULES.parryGreat = was; } };
 const every = function* (seeds = 12) { for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= seeds; seed++) yield start(trial, seed, seed % 3); };
 
 test('every skill is the game’s, by its name and its price', async () => {
@@ -68,31 +66,41 @@ test('the blows that follow one another hit harder and harder, up to three steps
   const t = fight('P P attaque P'); front(t).pa = 4; assert.deepEqual(blows(play(t, [hit(), E, hit()]), 'P').map((e) => e.link), [0, 1]);
 });
 
-test('a parry is paid, stops a blow light or heavy, and gives one more action, at once, on an opponent open for one blow', () => {
-  assert.equal(RULES.parryCost, 3);
+test('a parry is paid, stops a blow light or heavy, and gives one more action, at once: that is all it gives', () => {
+  assert.equal(RULES.parryCost, RULES.dodgeCost, 'both ways to take nothing cost the same');
   for (const m of ['attaque', 'elan', 't2']) {
     const s = pfight(`P P ${m}`), L = foresee(s, [hit(), Q]); assert.equal(L.done, false, 'a place more to fill'); assert.equal(L.run.q[0].bonus, 'parade');
-    const hp = front(s).hp, P = play(s, [hit(), Q, hit()]); assert.equal(shape(P), `P P ${m} parade`); assert.equal(front(s).hp, hp); assert.equal(s.parries, 1); const last = blows(P, 'P').at(-1); assert.ok(last.crit && last.link === 1); assert.equal(s.E[0].open, 0);
+    const hp = front(s).hp, P = play(s, [hit(), Q, hit()]); assert.equal(shape(P), `P P ${m} parade`); assert.equal(front(s).hp, hp); assert.equal(s.parries, 1); const last = blows(P, 'P').at(-1); assert.ok(!last.crit && last.link === 1); assert.equal(s.E[0].open, 0);
   }
-  const w = pfight('P elan P'); play(w, [Q, hit(), hit()]); assert.equal(front(w).pa, 3, 'three paid, nothing given back but the critical blow it opened'); const none = fight('P elan'); front(none).pa = 2; assert.equal(refusal(look(none), Q), 'pa');
+  const w = pfight('P elan P'); play(w, [Q, hit(), hit()]); assert.equal(front(w).pa, 2, 'two paid, two blows'); const none = fight('P elan'); front(none).pa = 1; assert.equal(refusal(look(none), Q), 'pa');
   // one blow only, and a guard never earns a place by itself
   assert.deepEqual(blows(play(pfight('P attaque attaque'), [Q, hit()]), 'E').map((e) => e.res).slice(0, 1), ['parade']); assert.equal(shape(play(fight('P P attaque'), [hit(), G])), 'P P attaque');
 });
 
-test('a parry may be tried on a super or an ultimate and seldom succeeds: never promised, the odds said, the blow taken whole else', () => {
+test('blow by blow, what a guard, a parry and a dodge do: each has its own reward and what it cannot do, no blow goes without an answer, a cover that can do nothing is refused and says why', () => {
+  // the table the operator was shown: guard, parry, dodge
+  const TABLE = { attaque: [1, 1, 1], elan: [1, 1, 1], t2: [0, 1, 1], b_crack: [0, 0, 1], b_rend: [0, 0, 1], m_ironfall: [1, 0, 1], m_cleave: [1, 0, 0] }, given = new Set(Object.values(FOES).flatMap((f) => f.habit.flatMap((h) => [...h.seq.flatMap((x) => x.split('/')).filter((x) => x !== 'P'), ...(h.charge ? [h.charge] : [])])));
+  assert.deepEqual([...given].sort(), Object.keys(TABLE).sort(), 'every blow an opponent gives');
   for (const m of Object.values(MOVES)) { assert.equal(X.grand(m), m.rank === 'super' || m.rank === 'ultime'); assert.equal(X.parries(m), X.isBlow(m) && !X.grand(m), m.id); }
-  assert.ok(RULES.parryGreat > 0 && RULES.parryGreat <= 0.15);
-  for (const m of ['b_crack', 'b_rend', 'm_cleave', 'm_ironfall']) {
-    const free = blows(play(fight(`P ${m}`), [hit()]), 'E')[0].dmg, F = foresee(pfight(`P ${m}`), [Q]), e = blows(F, 'E')[0]; assert.equal(e.res, 'touche', m); assert.equal(e.dmg, free); assert.equal(e.luck, true); assert.equal(F.done, true, 'nothing promised');
-    assert.equal(blows(foresee(pfight(`P ${m}`), [G]), 'E')[0].luck, undefined); odds(0, () => { const s = pfight(`P ${m}`), x = blows(play(s, [Q]), 'E')[0]; assert.equal(x.res, 'touche'); assert.equal(x.dmg, free); assert.equal(front(s).pa, 1, 'the points are gone'); });
-    odds(1, () => { const s = pfight(`P ${m}`); play(s, [Q]); assert.equal(s.cur.q[0].bonus, 'parade'); assert.equal(front(s).hp, front(s).max); assert.equal(s.parries, 1); play(s, [hit()]); assert.equal(s.cur, null); });
-    odds(1, () => assert.notEqual(blows(play(pfight(`P ${m}`), [G]), 'E')[0].res, 'parade', 'a parry only'));
+  for (const [m, can] of Object.entries(TABLE)) {
+    assert.ok(can.some(Boolean), m); const free = blows(play(pfight(`P ${m}`), [hit()]), 'E')[0].dmg, K = X.seen(fight(`P ${m}`), { i: 0, tgt: 0 }, m); assert.deepEqual([K.guard, K.parry, K.dodge].map(Number), can, 'the icons say the same');
+    [G, Q, E].forEach((a, k) => {
+      const s = pfight(`P ${m}`), no = refusal(look(s), a); assert.equal(no, can[k] ? null : ['traverse', 'impare', 'inesquive'][k], `${m} ${a.k}`); if (no) { assert.ok(W.WHY[no] && W.WHY_SHORT[no]); return; }
+      const pa = front(s).pa, L = play(s, k === 1 ? [a, hit()] : [a]), b = blows(L, 'E')[0], more = blows(L, 'P'); assert.equal(b.res, a.k);
+      assert.ok(k ? b.dmg === 0 && front(s).gauge === 0 : b.dmg > 0 && b.dmg < free / 2 && front(s).gauge > 0, `${m} ${a.k}`);
+      assert.equal(shape(L), `P ${m}${k === 1 ? ' parade' : ''}`, 'a parry gives an action, and it alone'); if (k === 1) assert.ok(!more[0].crit); assert.equal(s.E[0].open, k === 2 ? 1 : 0, 'a dodge leaves open, and it alone'); assert.equal(front(s).pa, Math.max(RULES.floor, pa + [1, -2 + MOVES.attaque.gain, -2][k]), 'a guard gives a point, and it alone');
+    });
   }
-  let n = 0; for (let k = 1; k <= 1500; k++) { const s = pfight('P m_cleave'); s.r = k * 7919; play(s, [Q]); n += s.parries; } assert.ok(Math.abs(n / 1500 - RULES.parryGreat) < 0.03, String(n));
+  // in doubt, or against opponents nobody has watched, all three may be tried; a guard may step in for another even if the blow goes through it
+  for (const a of [G, Q, E]) { assert.equal(refusal(look(pfight('P attaque|b_crack')), a), null); assert.equal(refusal(look(pfight('P b_crack', 'duel', 0)), a), null); }
+  assert.equal(refusal(look(pfight('P t2>1', 'equipe')), { k: 'garde', by: 0 }), null); assert.equal(refusal(look(pfight('P t2>1', 'equipe')), { k: 'garde', by: 1 }), 'traverse');
+  const s = pfight('P b_crack|attaque'), b = blows(play(s, [Q]), 'E')[0]; assert.equal(b.res, 'touche', 'a super taken for a light blow'); assert.equal(front(s).pa, RULES.floor, 'the points are gone');
+  // the heavier the blow held, the more it wears the guard
+  const worn = (m) => { const z = fight(`P ${m}`); play(z, [G]); return front(z).gauge; }; assert.ok(worn('attaque') < worn('elan') && worn('elan') < worn('m_ironfall'));
 });
 
 test('a guard gives no blow back, whatever it has held: that is a parry’s', () => {
-  for (const m of ['attaque', 'elan', 'm_ironfall', 't2']) for (let seed = 1; seed <= 40; seed++) { const s = fight(`P ${m}`); s.r = seed * 7919; const L = play(s, [G]); assert.equal(blows(L, 'P').length, 0, m); assert.equal(s.E[0].hp, s.E[0].max); assert.equal(s.E[0].open, 0); assert.equal(shape(L), `P ${m}`); }
+  for (const m of ['attaque', 'elan', 'm_ironfall']) for (let seed = 1; seed <= 40; seed++) { const s = fight(`P ${m}`); s.r = seed * 7919; const L = play(s, [G]); assert.equal(blows(L, 'P').length, 0, m); assert.equal(s.E[0].hp, s.E[0].max); assert.equal(s.E[0].open, 0); assert.equal(shape(L), `P ${m}`); }
 });
 
 test('a break gives one more action, erases what the opponent still meant, and leaves it out for the whole next exchange', () => {
@@ -119,7 +127,6 @@ test('a guard is for the blow that comes right after, and holds for the two that
   assert.equal(r('P P attaque', G), 'rien'); assert.equal(r('P P attaque', G, 1), null); assert.equal(r('P attaque P', E), null); assert.equal(r('P', E), 'rien');
   const g = fight('P attaque attaque P'); assert.deepEqual(blows(play(g, [G, hit()]), 'E').map((e) => e.res), ['garde', 'garde']);
   const d = fight('P attaque attaque P'); assert.deepEqual(blows(play(d, [E, hit()]), 'E').map((e) => e.res), ['esquive', 'touche']); assert.equal(d.E[0].open, 0, 'open for the one blow that followed');
-  const u = fight('P m_cleave'); front(u).pa = 2; assert.equal(blows(play(u, [E]), 'E')[0].res, 'touche', 'what cannot be dodged');
   const free = blows(play(fight('P attaque'), [hit()]), 'E')[0].dmg, held = blows(play(fight('P attaque'), [G]), 'E')[0].dmg; assert.equal(held, Math.round(free * (1 - HEROES.ren.cut)));
 });
 
@@ -132,7 +139,7 @@ test('the points: two to start, one a plain blow that lands, one more on a criti
 
 test('a guard costs nothing and gives a point once it stops a blow, as a blow that lands: once a guard, none when the blow goes through or never comes, foreseen only when it is certain; a dodge costs two', () => {
   const after = (seq, given, pa = 1, trial = 'duel') => { const s = fight(seq, trial); front(s).pa = pa; const L = play(s, given); return [evs(L, 'gain').length, front(s).pa]; };
-  assert.deepEqual(after('P attaque', [G]), [1, 2]); assert.deepEqual(after('P attaque attaque', [G]), [1, 2]); assert.deepEqual(after('P b_crack', [G]), [0, 1]); assert.deepEqual(after('P attaque', [G], 4), [0, 4]); assert.equal(refusal(Object.assign(look(fight('P attaque'))), G), null);
+  assert.deepEqual(after('P attaque', [G]), [1, 2]); assert.deepEqual(after('P attaque attaque', [G]), [1, 2]); assert.deepEqual(after('P b_crack|attaque', [G]), [0, 1]); assert.deepEqual(after('P attaque', [G], 4), [0, 4]); assert.equal(refusal(Object.assign(look(fight('P attaque'))), G), null);
   const p = fight('P elan'); front(p).pa = 0; const L = play(p, [G]); assert.equal(shape(L), 'P elan'); assert.equal(evs(L, 'gain').length, 1); assert.equal(p.parries, 0);
   assert.equal(evs(foresee(fight('P attaque|elan'), [G]), 'gain').length, 1, 'stopped either way'); assert.equal(evs(foresee(fight('P elan|b_crack'), [G]), 'gain').length, 0); assert.equal(evs(foresee(fight('P attaque', 'duel', 0), [G]), 'gain').length, 0);
   const c = fight('P elan>1 P P', 'equipe'); c.P[2].pa = 0; assert.equal(evs(play(c, [{ k: 'garde', by: 2 }, hit(), hit()]), 'gain')[0].i, 2, 'the one who steps in earns it');
@@ -180,11 +187,11 @@ test('a doubtful blow: the page foresees only what is certain, never which of th
   assert.equal(foresee(pfight('P P elan'), [hit(), Q]).done, false, 'a blow without doubt: its riposte is chosen beforehand'); assert.equal(foresee(pfight('P P elan|b_crack'), [hit(), Q]).done, true, 'a doubtful one: not before it is won');
 });
 
-test('a riposte nobody could foresee stops the exchange for its choice, then it goes on; one hoped for in vain, a place lost: the fight never stops for it', () => odds(0, () => {
+test('a riposte nobody could foresee stops the exchange for its choice, then it goes on; one hoped for in vain, a place lost: the fight never stops for it', () => {
   const s = pfight('P elan|b_crack P', 'equipe'), L = play(s, [Q, hit()]); assert.equal(L.done, false); assert.ok(s.cur); assert.equal(s.count, 1); assert.equal(s.cur.q[0].bonus, 'parade');
-  const F = look(s); assert.equal(F.run.cells.length, 2, 'what is played is played'); assert.equal(F.run.q.length, 2); const M = play(s, [hit('attaque', 0, 1), hit('attaque', 0, 2)]); assert.equal(s.cur, null); assert.equal(s.count, 1); assert.equal(shape(M), 'P elan parade P'); assert.ok(blows(M, 'P')[0].crit);
+  const F = look(s); assert.equal(F.run.cells.length, 2, 'what is played is played'); assert.equal(F.run.q.length, 2); const M = play(s, [hit('attaque', 0, 1), hit('attaque', 0, 2)]); assert.equal(s.cur, null); assert.equal(s.count, 1); assert.equal(shape(M), 'P elan parade P');
   const z = pfight('P b_crack|elan P', 'equipe'), Z = play(z, [Q, hit()]); assert.equal(Z.done, true); assert.equal(shape(Z), 'P b_crack perdue'); assert.deepEqual(cells(Z)[2].miss, hit(), 'the action meant for the place lost is kept for the page');
-}));
+});
 
 test('an opponent answers what it has just seen: a guard calls for what goes through, a dodge for what is quick, a parry for a super, nothing at all for what is heavy; the well known show it', () => {
   // the mood is read from what was really given
@@ -211,7 +218,7 @@ test('every blow of an opponent has an answer: a guard, a dodge, or both', () =>
   for (const f of Object.values(FOES)) for (const h of f.habit) for (const x of [...h.seq.filter((q) => q !== 'P').flatMap((q) => q.split('/')), ...(h.charge ? [h.charge] : [])]) assert.ok(!(MOVES[x].pierce && MOVES[x].undodge), `${f.id}: ${x}`);
 });
 
-test('what the page foresees happens: every blow of its own as foreseen until a doubtful one, the damage within what was said; the same seed gives the same fight; a fork leaves its model alone', () => odds(0, () => {
+test('what the page foresees happens: every blow of its own as foreseen until a doubtful one, the damage within what was said; the same seed gives the same fight; a fork leaves its model alone', () => {
   for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= 10; seed++) {
     const s = start(trial, seed, 1), log = [];
     while (!s.over && s.count < 120) {
@@ -220,16 +227,16 @@ test('what the page foresees happens: every blow of its own as foreseen until a 
     }
     const z = start(trial, seed, 1); for (const g of log) play(z, g); assert.deepEqual(z.P, s.P); assert.deepEqual(z.E, s.E);
   }
-}));
+});
 
-test('nobody has watched them: a blow falls there and nothing more, the same whatever it is, whoever gives it and whoever it aims at', () => odds(0, () => {
+test('nobody has watched them: a blow falls there and nothing more, the same whatever it is, whoever gives it and whoever it aims at', () => {
   const strip = (L) => JSON.stringify([L.run.cells.map((c) => (c.side === 'E' ? c.ev.filter((e) => e.type === 'blow').map((e) => [e.res, e.dmg, e.top, e.ways, e.gauge, e.hid, e.tgt]) : c.ev)), L.run.lost, L.run.q.length, L.done]);
   for (const g of [hit(), G, Q]) { const a = strip(foresee(pfight('P attaque P', 'equipe', 0), [g])); for (const seq of ['P b_crack|elan P', 'P t2@1>2 P', 'P m_cleave@1 P', 'P m_ironfall@2>1 P']) assert.equal(strip(foresee(pfight(seq, 'equipe', 0), [g])), a, seq); }
   const s = pfight('P b_crack|elan P', 'duel', 0), e = blows(foresee(s, [G]), 'E')[0]; assert.deepEqual([e.res, e.dmg, e.top, e.ways, e.hid], ['doute', 0, undefined, undefined, 'garde']); assert.equal(X.lean(s, { maybe: ['elan', 'b_crack'], p: 0.9 }), null);
   assert.equal(shape(play(s, [Q, hit()])), 'P b_crack perdue', 'the blow is the true one once it leaves'); assert.equal(refusal(look(pfight('P attaque>1 P', 'equipe', 0)), E), null, 'a dodge may be for nothing');
   assert.equal(shape(play(pfight('P elan P', 'duel', 0), [Q, hit()])), 'P elan', 'a parry nobody could foresee stops the exchange');
   for (let seed = 1; seed <= 25; seed++) for (const trial of ['duel', 'equipe']) { const f = start(trial, seed, 0); let n = 0; while (!f.over && n++ < 300) play(f, B.BOTS.repond(f)); assert.ok(f.over); }
-}));
+});
 
 test('nobody has watched them: no action tried on one or the other tells whose a blow is, nor who charges; tried on the only one there is, it does', () => {
   // two fights the player cannot tell apart: the same bodies, the blows given by others
@@ -250,12 +257,12 @@ test('opponents nobody has watched are read after five exchanges: from then on t
   } assert.ok(seen > 20, String(seen)); }
 });
 
-test('well known: no doubt is left, the page foresees the whole exchange and nothing ever stops it; the same blows as for whoever only watched them', () => odds(0, () => {
+test('well known: no doubt is left, the page foresees the whole exchange and nothing ever stops it; the same blows as for whoever only watched them', () => {
   for (const trial of ['duel', 'equipe']) for (let seed = 1; seed <= 12; seed++) {
     const s = start(trial, seed, 2), w = start(trial, seed, 1); assert.deepEqual(s.seq.map((c) => [c.side, c.move, c.tgt]), w.seq.map((c) => [c.side, c.move, c.tgt]));
     while (!s.over && s.count < 120) { assert.ok(s.seq.every((c) => !c.maybe)); const g = B.BOTS.repond(s), F = foresee(s, g).run.cells; assert.deepEqual(play(s, g).run.cells, F); assert.equal(s.cur, null); }
   }
-}));
+});
 
 test('the preparation: four places a hero, their own skills or cares as the player likes; what is brought is what the fight offers', () => {
   const kits = (kit) => ({ ren: { kit } }), can = (kit, who = 'ren') => D.fits(who, { kit });
@@ -297,15 +304,15 @@ test('the bag is everyone’s: any hero takes any of its items, what one takes t
   play(s, [hit('baume', 1, 0), hit('baume', 2, 1), hit('fiole', 0, 2)]); assert.deepEqual(s.bag, { ...n, baume: n.baume - 2, fiole: n.fiole - 1 }); assert.deepEqual(D.TRIALS.equipe.bag, n, 'the next fight has its own');
 });
 
-test('the great blow announced an exchange before takes 70 % of the health of whoever it reaches, a guard lets a quarter of it through, a parry seldom answers it, nothing given back is worth as much', () => odds(0, () => {
+test('the great blow announced an exchange before takes 70 % of the health of whoever it reaches, a guard lets a quarter of it through, a parry never answers it, nothing given back is worth as much', () => {
   for (const [m, by] of [['m_cleave', 1], ['m_ironfall', 2]]) for (const i of [0, 1, 2]) {
     const s = pfight(`P ${m}@${by}>${i}`, 'equipe'), max = s.P[i].max, L = play(s, [hit()]); assert.equal(blows(L, 'E')[0].dmg, Math.round(max * 0.7)); assert.equal(s.P[i].hp, max - Math.round(max * 0.7));
-    const z = pfight(`P ${m}@${by}>${i}`, 'equipe'), R = play(z, [{ k: 'garde', by: i }]), e = blows(R, 'E')[0]; assert.equal(e.res, 'garde'); assert.equal(e.dmg, Math.round(max * 0.7 * RULES.guardGreat)); assert.ok(e.dmg < max * 0.2 && z.P[i].broken === 0); const y = pfight(`P ${m}@${by}>${i}`, 'equipe'); assert.equal(blows(play(y, [{ k: 'parade', by: i }]), 'E')[0].res, 'touche');
+    const z = pfight(`P ${m}@${by}>${i}`, 'equipe'), R = play(z, [{ k: 'garde', by: i }]), e = blows(R, 'E')[0]; assert.equal(e.res, 'garde'); assert.equal(e.dmg, Math.round(max * 0.7 * RULES.guardGreat)); assert.ok(e.dmg < max * 0.2 && z.P[i].broken === 0); assert.equal(refusal(look(pfight(`P ${m}@${by}>${i}`, 'equipe')), { k: 'parade', by: i }), 'impare');
     const k = pfight(`P ${m}@${by}>${i}`, 'equipe'); k.P[i].hp = Math.round(max * 0.6); play(k, [hit('attaque', 0, (i + 1) % 3)]); assert.equal(k.P[i].hp, 0, 'and knocks out whoever is already hurt');
   }
   for (const c of Object.values(MOVES).filter((m) => m.care?.hp)) assert.ok(Math.max(c.care.hp, c.care.low ?? 0) < 0.7, c.id);
   for (const id of ['rhosk', 'marek']) for (const st of FOES[id].habit) if (st.charge) assert.ok(MOVES[st.charge].crush, id);
-}));
+});
 
 test('any equipment: no fight without an end, no value out of its bounds, every place can be filled, the same choices give the same fight', () => {
   let r = 77; const d = (n) => ((r = (Math.imul(r, 1103515245) + 12345) >>> 0) >>> 9) % n;
@@ -330,7 +337,7 @@ test('nothing but cares is allowed and does not pay: it never beats a mixed equi
 });
 
 test('knowing the opponents is worth it: the same player wins more often watched than unknown, and more again well known', () => {
-  const wins = (scout) => { let n = 0; for (let seed = 1; seed <= 60; seed++) n += B.playOut(start('duel', seed, scout), B.BOTS.flou).win ? 1 : 0; return n / 60; }, [a, b, c] = [0, 1, 2].map(wins); assert.ok(a + 0.1 < b && b + 0.05 < c, `${a} ${b} ${c}`);
+  const wins = (scout) => { let n = 0; for (let seed = 1; seed <= 150; seed++) n += B.playOut(start('duel', seed, scout), B.BOTS.flou).win ? 1 : 0; return n / 150; }, [a, b, c] = [0, 1, 2].map(wins); assert.ok(a + 0.1 < b && b + 0.05 < c, `${a} ${b} ${c}`);
 });
 
 test('simulated players: the simple ways lose, answering what comes wins some, thinking nearly always; a duel is not over in a few exchanges', () => {

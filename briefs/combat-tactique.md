@@ -145,7 +145,20 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 - **En équipe, chaque place est à qui tu veux.** Plus de front, de réserve, de relais ni d'appel : les six combattants sont en ligne, tous peuvent être visés. Chaque héros a ses PA et ses compétences ; celui qui n'a rien fait regagne 1 PA.
 - **La garde couvre l'équipe** : qui se garde s'interpose et prend le coup, à sa propre garde (Ilse arrête 80 %, Orla 55 %). L'esquive ne vaut que pour soi. L'Égide protège tout le monde trois échanges.
 - **La garde rapporte** (Passe TM13, sa demande) : gratuite, elle donne 1 PA dès qu'elle arrête un coup, comme une attaque qui touche ; l'esquive coûte 2 PA (à 3, le brise-garde n'a plus de réponse). **Elle use** (Passe TM14, sa demande) : un coup gardé remplit la jauge de rupture deux fois plus que s'il était encaissé.
-- **La garde tient, la parade se paie** (Passe TM18, après son essai complet, « la garde qui bloque et riposte tres tres souvent », « parade doit couter 1 AP alors ») : une garde retient sa part de tout coup qui ne la traverse pas, gros ou rapide, et ne riposte jamais (essayé en Passe TM19, retiré en TM20 : « plus besoin car nous avons a present garde et parade distinct »). La parade est une commande à part, 3 PA (Passe TM20) : elle annule un coup léger ou fort et donne une action de plus ; sur une super ou une ultime, 1 chance sur 10 (« les chances de reussite sont tres basses »), sinon le coup est pris en entier. Un PA gagné se montre en carré vert avec un +. Elle couvre l'équipe comme la garde.
+- **Trois défenses, une règle et une récompense chacune** (Passe TM22 ; ses mots : « consolide juste les regles de parades garde et esquive pour que tout soit coherent ») :
+  - **Garde**, gratuite : retient une part du coup (le grand coup annoncé, les trois quarts), tient tous les coups jusqu'à la prochaine action, couvre l'équipe, **rend 1 PA** une fois, et use sa jauge, d'autant plus que le coup est lourd.
+  - **Parade**, 2 PA : arrête un coup léger ou fort, couvre l'équipe, **donne une action**. Jamais une super ni une ultime.
+  - **Esquive**, 2 PA : évite un coup qui vise ce héros, **laisse l'adversaire à découvert** pour un coup.
+  - Une défense sans effet contre un coup certain est refusée et dit pourquoi ; dans le doute, elle dit « peut-être ».
+
+| Coup adverse | Garde | Parade | Esquive |
+|---|---|---|---|
+| Attaque, Coup fort | oui | oui | oui |
+| Fente (traverse la garde) | non | oui | oui |
+| Brise-garde, Fend-armure (supers) | non | non | oui |
+| Chute de Fer (ultime annoncée) | oui, un quart passe | non | oui |
+| Taille du Nord (super annoncée) | oui, un quart passe | non | non |
+
 - **Le coup adverse est incertain** : l'un de deux, montrés ensemble, révélé quand il part. L'écran ne promet que ce qui est sûr. Le très gros coup, lui, s'annonce un échange avant.
 - **L'adversaire apprend** : après une garde il cherche à la traverser, après une esquive ou une parade il frappe vite, si rien ne couvrait il frappe fort.
 - **Une parade réussie sur un coup incertain** arrête l'échange, le temps de choisir la riposte et la suite.
@@ -157,6 +170,6 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 - **Quatre places par héros** : ses compétences ou des soins, autant qu'on veut (Passe TM17, « je veux pas trop fliquer la config » : le tout-soin perd plus souvent de lui-même).
 - **Quatre soins**, 3 PA, ouverts à tous : Remède (25 % de la vie d'un héros), Sursis (soi : 12 %, 40 % sous un tiers de la vie), Veillée d'armes (l'équipe, 3 × 6 %), Second souffle (la jauge −70, 8 % de vie). Impossible en rupture ; un soin prend une place, donc le coup qui suit tombe en entier.
 - **Un sac commun** (Passe TM21), ouvert par l'action « Objets » : aucun PA, une place, un objet de chaque en duel, deux à trois héros. Baume (18 %), Fiole d'élan (2 PA), Sels (jauge vidée ou rupture levée), Huile de lame (+40 %, deux échanges).
-- **Coups annoncés destructeurs** : 70 % de la vie, un K.O. sur un héros entamé. Une parade n'y a qu'une chance sur dix ; gardés, il en passe un quart (Passe TM18). Un encart les annonce pendant les deux échanges : nom, moment, PV en jeu, ce qui les arrête.
+- **Coups annoncés destructeurs** : 70 % de la vie, un K.O. sur un héros entamé. Une parade n'y peut rien ; gardés, il en passe un quart (Passe TM18). Un encart les annonce pendant les deux échanges : nom, moment, PV en jeu, ce qui les arrête.
 
 À confirmer par son essai : l'écart entre un coup à lui et un coup à nous (il en donne moins, ils pèsent plus) ; si le doute se lit bien ; si trois héros sous la main gardent le rythme.

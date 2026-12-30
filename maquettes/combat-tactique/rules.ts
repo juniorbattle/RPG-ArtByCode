@@ -7,18 +7,17 @@ import { FOES, HEROES, MOVES, TRIALS, fits, type FighterDef, type FoeDef, type H
 
 export const RULES = {
   paMax: 4, paStart: 2,
-  /** a guard costs nothing and, once it stops a blow, gives a point as a blow that lands does (once a guard, whatever the blows it holds); a dodge is paid */
-  guardCost: 0, guardGain: 1, dodgeCost: 2,
-  /** a parry is paid: it stops one blow, light or heavy; it may be tried on a super or an ultimate, and succeeds that seldom, the blow taken whole else (the operator's rule, journal Passe TM20) */
-  parryCost: 3, parryGreat: 0.1,
-  /** the share of the great blow announced long before that goes through a guard, and what it adds to the gauge there */
-  guardGreat: 0.25, guardGreatGauge: 0.25,
+  /** three ways to meet a blow, one reward each (journal Passe TM22). A guard costs nothing, lets a part through, holds every blow until the next action and gives a point; a parry is paid,
+   *  stops one blow, light or heavy, never a super nor an ultimate, and gives an action (`earn`); a dodge is paid as much, avoids one blow aimed at oneself and leaves its author open */
+  guardCost: 0, guardGain: 1, parryCost: 2, dodgeCost: 2,
+  /** the share of the great blow announced long before that goes through a guard, and what it adds to the gauge there: more than a strong blow held */
+  guardGreat: 0.25, guardGreatGauge: 0.7,
   /** each blow that lands after another, with none taken between, is this much stronger, up to so many */
   link: 0.25, linkMax: 3,
   /** a critical hit: on an open fighter (counted in blows) or a broken one; the point it gives */
   crit: 1.5, critGain: 1,
-  /** how many blows find it open after a parry, a dodge */
-  parryOpen: 1, dodgeOpen: 1,
+  /** how many blows find it open after a dodge */
+  dodgeOpen: 1,
   /** the places an exchange can earn */
   bonus: 2,
   /** an opponent on guard, before a breaker; a ward's cut, an opponent's and a hero's, how many exchanges it lasts */
@@ -45,7 +44,7 @@ export type Side = 'P' | 'E';
 export interface Act { readonly move: string; readonly start: number; readonly land: number; readonly tgt: number }
 /** the three ways to meet a blow */
 export type Cover = 'garde' | 'parade' | 'esquive';
-export interface Hold { readonly k: Cover; readonly since: number; /** it has given its point */ readonly paid?: boolean; /** a parry that will stop even a super */ readonly luck?: boolean }
+export interface Hold { readonly k: Cover; readonly since: number; /** it has given its point */ readonly paid?: boolean }
 export interface Fighter {
   def: FighterDef; readonly side: Side; readonly i: number;
   max: number; hp: number; pa: number; gauge: number; gaugeAt: number;
@@ -71,7 +70,7 @@ export type Ev = { t: number } & (
   | { type: 'cover'; i: number; who: number }
   /** a guard that stopped a blow gives a point */
   | { type: 'gain'; side: Side; i: number; n: number }
-  | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; hid?: Cover | 'rien'; /** foreseen only: taken whole, unless the parry has its luck */ luck?: boolean; /** foreseen only: what may happen, and is not certain */ risk?: 'ko' | 'rupture'; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
+  | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; hid?: Cover | 'rien'; /** foreseen only: what may happen, and is not certain */ risk?: 'ko' | 'rupture'; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
   | { type: 'state'; side: Side; i: number; what: 'open' | 'cut' | 'break' | 'ward'; move?: string }
   /** a place earned, a place lost */
   | { type: 'bonus'; why: Bonus } | { type: 'lost'; side: Side; i: number }
@@ -192,15 +191,15 @@ function plan(s: State): void {
   }
 }
 
-/** nearly too much for a parry (the operator's rule, journal Passes TM19 and TM20) */
+/** too much for a parry (the operator's rule, journal Passes TM19 and TM22) */
 export const grand = (m: MoveDef): boolean => m.rank === 'super' || m.rank === 'ultime';
-/** a parry stops it for certain */
+/** a parry stops it */
 export const parries = (m: MoveDef): boolean => isBlow(m) && !grand(m);
 /** what a blow does as things stand (the blow itself and what the page foresees share it) */
 export function weigh(s: State, f: Fighter, m: MoveDef, g: Fighter, link = 0): { res: HitResult; dmg: number; gauge: number; crit: boolean; warded: boolean } {
   const down = g.broken > 0, h = down ? null : g.hold;
   if (h?.k === 'esquive' && !m.undodge) return { res: 'esquive', dmg: 0, gauge: 0, crit: false, warded: false };
-  if (h?.k === 'parade' && (parries(m) || h.luck)) return { res: 'parade', dmg: 0, gauge: 0, crit: false, warded: false };
+  if (h?.k === 'parade' && parries(m)) return { res: 'parade', dmg: 0, gauge: 0, crit: false, warded: false };
   let x = 1, res: HitResult = 'touche', y = 1;
   if (m.topple && !down && gaugeOf(s, g) >= RULES.gauge / 2) x *= m.topple;
   if (m.bash && f.ward > 0) x *= m.bash;
@@ -248,7 +247,7 @@ function earn(L: Look, why: Bonus): void { const r = L.run; if (r.bonus >= RULES
 function ready(L: Look, f: Fighter, move: string, wait: number, tgt: number, doubt = false): void { const s = L.s; f.act = { move, start: s.t, land: s.t + wait, tgt }; say(L, { type: 'prepare', side: f.side, i: f.i, move, land: s.t + wait, tgt, doubt }); snap(s); s.t += wait; }
 
 /** what a blow is worth to the player's look: the blow itself, or the least of the two it may be */
-type Worth = ReturnType<typeof weigh> & { top?: number; ways?: HitResult[]; hid?: Cover | 'rien'; risk?: 'ko' | 'rupture'; luck?: boolean };
+type Worth = ReturnType<typeof weigh> & { top?: number; ways?: HitResult[]; hid?: Cover | 'rien'; risk?: 'ko' | 'rupture' };
 /** the point a guard gives when it stops a blow */
 function kept(L: Look, g: Fighter): void { if (g.side !== 'P' || g.hold?.k !== 'garde' || g.hold.paid) return; g.hold = { ...g.hold, paid: true }; const n = Math.min(RULES.paMax - g.pa, RULES.guardGain); if (n > 0) { g.pa += n; say(L, { type: 'gain', side: 'P', i: g.i, n }); } }
 function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: Worth = weigh(L.s, f, MOVES[move], g, link), great = heavy(move)): HitResult {
@@ -257,12 +256,12 @@ function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: 
   const gain = w.res === 'touche' && other ? Math.min(RULES.paMax - f.pa, (m.gain ?? 0) + (w.crit ? RULES.critGain : 0)) : 0;
   f.pa += gain; g.hp = Math.max(0, g.hp - w.dmg); if (w.crit && g.broken <= 0) g.open--;
   if (other) run.dmg += w.dmg;
-  say(L, { type: 'blow', side: f.side, i: f.i, tgt: g.i, move, res: w.res, dmg: w.dmg, top: w.top, ways: w.ways, hid: w.hid, luck: w.luck, risk: w.risk, crit: w.crit, gain, warded: w.warded, gauge: Math.min(RULES.gauge, g.gauge + w.gauge), link });
+  say(L, { type: 'blow', side: f.side, i: f.i, tgt: g.i, move, res: w.res, dmg: w.dmg, top: w.top, ways: w.ways, hid: w.hid, risk: w.risk, crit: w.crit, gain, warded: w.warded, gauge: Math.min(RULES.gauge, g.gauge + w.gauge), link });
   if (w.res === 'garde') kept(L, g);
   if (g.hold?.k === 'parade') g.hold = null;
   const opens = (who: Fighter, n: number): void => { if (who.open < n) { who.open = n; say(L, { type: 'state', side: who.side, i: who.i, what: 'open' }); } };
   if (w.res === 'esquive') { g.hold = null; if (g.side === 'P') opens(f, RULES.dodgeOpen); return w.res; }
-  if (w.res === 'parade') { g.hold = null; s.parries++; opens(f, RULES.parryOpen); earn(L, 'parade'); return w.res; }
+  if (w.res === 'parade') { g.hold = null; s.parries++; earn(L, 'parade'); return w.res; }
   if (g.side === 'P' && w.res === 'touche') { g.hold = null; run.link = 0; if (great && g.ward <= 0) run.lost++; }
   if (w.res === 'doute') run.link = 0;
   if (g.hp <= 0) { run.may = run.may.filter((i) => g.side === 'P' || i !== g.i); g.act = null; g.hold = null; say(L, { type: 'ko', side: g.side, i: g.i }); if (g.side === 'E') { s.charged[g.i] = null; s.plans[g.i] = { stance: null, charge: null }; } return w.res; }
@@ -343,9 +342,7 @@ function answer(L: Look, c: Place & { side: 'E' }): void {
   const veiled = L.blind && dark && !run.one, pose = e.act; if (!veiled) e.hold = null; ready(L, e, doubt ? 'attaque' : c.move, run.last === 'E' ? RULES.quick + 0.15 : RULES.beat, g.i, dark || !!c.maybe); run.last = 'E'; e.act = veiled ? pose : null;
   /** the worst these blows may do on top of what earlier ones may have done */
   const worst = (W: Worth[], low: Worth): Worth => { const m = run.more[g.i], dmg = Math.max(...W.map((w) => w.dmg)), gauge = Math.max(...W.map((w) => w.gauge)); run.more = run.more.map((x, i) => (i === g.i ? { dmg: x.dmg + dmg - low.dmg, gauge: x.gauge + gauge - low.gauge } : x)); return { ...low, risk: low.dmg < g.hp && m.dmg + dmg >= g.hp ? 'ko' : g.broken <= 0 && gaugeOf(s, g) + low.gauge < RULES.gauge && gaugeOf(s, g) + m.gauge + gauge >= RULES.gauge ? 'rupture' : undefined }; };
-  // a parry on a super: seldom, and the player's look never counts on it
-  if (!L.blind && g.hold?.k === 'parade' && grand(MOVES[c.move]) && rnd(s) < RULES.parryGreat) g.hold = { ...g.hold, luck: true };
-  if (!doubt) { const w = weigh(s, e, MOVES[c.move], g); strike(L, e, c.move, g, 0, L.blind ? { ...worst([w], w), luck: (g.hold?.k === 'parade' && grand(MOVES[c.move])) || undefined } : w); }
+  if (!doubt) { const w = weigh(s, e, MOVES[c.move], g); strike(L, e, c.move, g, 0, L.blind ? worst([w], w) : w); }
   else if (dark) strike(L, e, 'attaque', g, 0, { res: 'doute', dmg: 0, gauge: 0, crit: false, warded: g.ward > 0, hid: g.hold?.k ?? 'rien' }, false);
   else {
     const W = can.map((m) => weigh(s, e, MOVES[m], g)), one = W.every((w) => w.res === W[0].res), low = (f: (w: Worth) => number): number => Math.min(...W.map(f));
@@ -357,7 +354,7 @@ function answer(L: Look, c: Place & { side: 'E' }): void {
   snap(s);
 }
 
-export type Refusal = 'arret' | 'pa' | 'rien' | 'vise' | 'ko' | 'cible' | 'rupture' | 'deja' | 'vide' | 'inutile';
+export type Refusal = 'arret' | 'pa' | 'rien' | 'vise' | 'ko' | 'cible' | 'rupture' | 'deja' | 'vide' | 'inutile' | 'traverse' | 'impare' | 'inesquive';
 /** why this action cannot fill the place at hand */
 export function refusal(L: Look, a: Action): Refusal | null {
   const { s, run } = L; if (L.done || s.over) return 'arret';
@@ -372,6 +369,8 @@ export function refusal(L: Look, a: Action): Refusal | null {
   }
   // a guard is for the blow that comes right after, whoever it aims at; a dodge for one's own
   const n = nextBlow(L, 1); if (!n) return 'rien'; if (a.k === 'esquive' && !hidden(s) && n.tgt !== p.i) return 'vise';
+  // a cover that can do nothing against the blow announced; a guard may still take it for another
+  if (!hidden(s)) { const K = maybe(s, n).map((m) => MOVES[m]); if (a.k === 'garde' ? n.tgt === p.i && K.every((m) => m.pierce) : a.k === 'parade' ? !K.some(parries) : K.every((m) => m.undodge)) return a.k === 'garde' ? 'traverse' : a.k === 'parade' ? 'impare' : 'inesquive'; }
   return COVER[a.k] > p.pa ? 'pa' : null;
 }
 /** the blow that comes right after the place at hand */

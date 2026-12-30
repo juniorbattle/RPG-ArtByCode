@@ -8,14 +8,14 @@ export const of = (name: string): string => (/^[AEIOUYÉÈH]/i.test(name) ? `d�
 
 /** the three ways to meet a blow: their names, what each does, in full */
 export const COVERS: Record<Cover, { name: string; what: string }> = {
-  garde: { name: 'Garde', what: 'Gratuite : retient une bonne part du coup, mais remplit ta jauge.' },
-  parade: { name: 'Parade', what: 'Arrête un coup, léger ou fort, et te donne une action de plus. Super ou ultime : 1 chance sur 10.' },
-  esquive: { name: 'Esquive', what: 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' },
+  garde: { name: 'Garde', what: 'Gratuite, elle rapporte 1 PA : retient une bonne part du coup, mais remplit ta jauge.' },
+  parade: { name: 'Parade', what: 'Arrête un coup léger ou fort et te donne une action de plus. Jamais une super ni une ultime.' },
+  esquive: { name: 'Esquive', what: 'Évite un coup qui te vise, même une super, et laisse l’adversaire à découvert.' },
 };
 
 /** why an action cannot be given, whole then on a command's narrow second line */
-export const WHY: Record<Refusal, string> = { arret: 'Pas maintenant', pa: 'Pas assez de PA', rien: 'Aucun coup ne suit cette action', vise: 'Le coup qui suit vise quelqu’un d’autre : une garde ou une parade peut le couvrir', ko: 'Hors de combat', cible: 'Cible déjà à terre', rupture: 'En rupture : quelqu’un d’autre doit agir', deja: 'Déjà dans l’enchaînement', vide: 'Il n’en reste plus', inutile: 'Rien à soigner pour le moment' };
-export const WHY_SHORT: Record<Refusal, string> = { arret: 'impossible', pa: '', rien: 'rien ne suit', vise: 'pas visé', ko: 'hors de combat', cible: 'à terre', rupture: 'en rupture', deja: 'déjà choisi', vide: 'épuisé', inutile: 'inutile' };
+export const WHY: Record<Refusal, string> = { arret: 'Pas maintenant', pa: 'Pas assez de PA', rien: 'Aucun coup ne suit cette action', vise: 'Le coup qui suit vise quelqu’un d’autre : une garde ou une parade peut le couvrir', ko: 'Hors de combat', cible: 'Cible déjà à terre', rupture: 'En rupture : quelqu’un d’autre doit agir', deja: 'Déjà dans l’enchaînement', vide: 'Il n’en reste plus', inutile: 'Rien à soigner pour le moment', traverse: 'Ce coup traverse la garde', impare: 'Une super ou une ultime ne se pare pas', inesquive: 'Ce coup ne s’esquive pas' };
+export const WHY_SHORT: Record<Refusal, string> = { arret: 'impossible', pa: '', rien: 'rien ne suit', vise: 'pas visé', ko: 'hors de combat', cible: 'à terre', rupture: 'en rupture', deja: 'déjà choisi', vide: 'épuisé', inutile: 'inutile', traverse: 'traversée', impare: 'impossible', inesquive: 'impossible' };
 
 /** the hints: each once a fight, at the first moment it is true (hud.ts) */
 export const HINTS = {
@@ -36,7 +36,7 @@ export const HINTS = {
   foeGuard: 'L’adversaire se garde : tes coups portent peu. Feinte et Tourbillon passent mieux.',
   foeDodge: 'L’adversaire esquivera ton 1er coup : commence par une simple attaque, ou couvre-toi.',
   charge: 'Tu as cet échange pour l’empêcher : efface son coup ou brise-le. Sinon, garde-toi au prochain.',
-  great: 'Une super ou une ultime se pare 1 fois sur 10 : empêche-la, ou garde-toi.',
+  great: 'Une super ou une ultime ne se pare pas : empêche-la, ou regarde si elle se garde ou s’esquive.',
   team: 'Chaque action revient à qui tu veux : change de héros avant de la choisir.',
   cover: 'Une garde ou une parade couvre toute l’équipe : qui la fait s’interpose.',
   open: 'Adversaire à découvert : tes prochains coups sont critiques.',

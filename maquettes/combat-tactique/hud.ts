@@ -219,7 +219,9 @@ export class Hud {
     else out.push({ id: 'sac', group: 'do', cls: 'objet', icon: 'support', name: 'Objets', small: 'ouvrir le sac', left: Object.values(bag).reduce((u, n) => u + n, 0), cost: 0, cap: 'bag', digit: 6, does: 'sac', choice: () => null });
     if (this.given.length && !this.bag) out.push({ id: 'annuler', does: 'annuler', group: 'do', cls: 'go', icon: 'exit', name: 'Reprendre', small: 'la dernière', cost: 0, cap: 'undo', choice: () => null });
     const how = (k: Cover, cap: Cmd, small: string): void => { out.push({ id: k, group: 'def', cls: 'def', icon: BY[k], name: COVERS[k].name, small, cost: COVER[k], gain: k === 'garde' ? RULES.guardGain : undefined, cap, choice: () => ({ k, by }) }); };
-    how('garde', 'guard', `retient ${Math.round(p.def.cut * 100)} %`); how('parade', 'parry', 'arrête'); how('esquive', 'dodge', 'évite');
+    // against a blow that may be one of two, a cover that answers one only says so
+    const n = comes(this.at!), K = n && !hidden(this.at!.s) ? maybe(this.at!.s, n).map((m) => seen(this.at!.s, n, m)) : [], some = (f: (k: (typeof K)[number]) => boolean, word: string): string => (K.length > 1 && K.some(f) && !K.every(f) ? 'peut-être' : word);
+    how('garde', 'guard', some((k) => k.guard, `retient ${Math.round(100 * (K.length && K.every((k) => MOVES[k.move].crush) ? 1 - RULES.guardGreat : p.def.cut))} %`)); how('parade', 'parry', some((k) => k.parry, 'arrête')); how('esquive', 'dodge', some((k) => k.dodge, 'évite'));
     return out;
   }
   /** the deck drawn for the choice at hand */
@@ -349,18 +351,18 @@ export class Hud {
     const b = all(c.ev, 'blow')[0], none = c.erased || (!b && x.at !== 'next'), who = all(c.ev, 'cover')[0]?.i ?? c.tgt, sub: Array<[string, string]> = [];
     const like = lean(s, c), can = (x.seen ? [c.move] : [...maybe(s, c)]).sort((p, q) => Number(q === like) - Number(p === like)), K = can.map((m) => seen(s, c, m));
     // what answers it
-    const cant = (k: (typeof K)[number]): string => `<span class="by">${k.guard ? icon(BY.garde) : ''}${icon(BY.parade)}${k.parry ? '' : '<span class="o">10 %</span>'}${k.dodge ? icon(BY.esquive) : ''}</span>`;
+    const cant = (k: (typeof K)[number]): string => `<span class="by">${k.guard ? icon(BY.garde) : ''}${k.parry ? icon(BY.parade) : ''}${k.dodge ? icon(BY.esquive) : ''}</span>`;
     const D = K.map((k) => k.dmg), low = Math.min(...D), top = Math.max(...D), cost = low === top ? `−${low}` : `−${low} à ${top}`;
     if (none) sub.push(['g', 'effacé']);
     else if (!b) sub.push(['h', cost]);
     else if (x.seen) {
-      if (b.res === 'parade') sub.push(['g', 'paré'], ['g', 'à découvert']); else if (b.res === 'esquive') sub.push(['s', 'esquivé']);
+      if (b.res === 'parade') sub.push(['g', 'paré']); else if (b.res === 'esquive') sub.push(['s', 'esquivé']);
       else { sub.push(['h', `−${b.dmg}`]); if (b.res === 'garde') sub.push(['s', 'gardé']); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P')) sub.push(['a', 'ta rupture']); else if (b.warded) sub.push(['s', 'protégé']); else if (heavy(c.move) && b.res === 'touche') sub.push(['h', 'action perdue']); }
     } else {
-      const W = [...new Set(b.ways ?? [b.res])]; if (W.length > 1 || W[0] !== 'touche') sub.push([W.includes('touche') ? 'h' : W.includes('garde') && W.length === 1 ? 's' : 'g', W.map((w) => WAY[w]).join(s.P.length > 1 && innerWidth <= 860 ? '/' : ' ou ')]); if (W.length === 1 && W[0] === 'parade') sub.push(['g', 'à découvert']);
+      const W = [...new Set(b.ways ?? [b.res])]; if (W.length > 1 || W[0] !== 'touche') sub.push([W.includes('touche') ? 'h' : W.includes('garde') && W.length === 1 ? 's' : 'g', W.map((w) => WAY[w]).join(s.P.length > 1 && innerWidth <= 860 ? '/' : ' ou ')]);
       if (W.length === 1 && W[0] === 'garde') { const n = b.top ?? b.dmg; sub.push(['h', n === b.dmg ? `−${n}` : `−${b.dmg} à ${n}`]); }
       if (W.length === 1 && W[0] === 'touche') { sub.push(['h', K.length === 1 ? `−${b.dmg}` : cost]); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (b.warded) sub.push(['s', 'protégé']); else if (K.some((k) => k.heavy)) sub.push(['h', K.every((k) => k.heavy) ? 'coûte une action' : '']); }
-      if (b.luck) sub.unshift(['g', 'paré : 10 %']);
+
       const alarm: [string, string] | null = all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P') ? ['a', 'ta rupture'] : b.risk === 'ko' ? ['h', 'K.O. ?'] : b.risk ? ['a', 'rupture ?'] : null;
       // where a cell is narrow, what matters most takes the line
       if (alarm) { if (s.P.length > 1 && innerWidth <= 1100) sub.length = 0; sub.push(alarm); }
@@ -409,7 +411,7 @@ export class Hud {
     const fresh = this.alarmSig.split('|')[0] !== String(s.round); this.alarmSig = sig; this.run.left = 0; this.combo.classList.remove('on', 'up'); A.className = `t-alarm${g.off ? ' off' : ''}${fresh ? ' new' : ''}`;
     const of = (hold: Cover | null): string => { const p = s.P[g.tgt], w = weigh(s, e, m, { ...p, hold: hold && { k: hold, since: 0 } }); return team && g.soon ? `${Math.round((100 * w.dmg) / p.max)} %` : String(w.dmg); }, whom = team && !g.soon ? s.P[g.tgt].def.name : '';
     const chip = (i: IconName, text: string, ok = true): string => `<span class="${ok ? '' : 'x'}">${icon(i)}${text}</span>`, wipe = [...new Set(s.P.filter((p) => p.hp > 0).flatMap((p) => kitOf(p).filter((x) => MOVES[x].erase)))];
-    A.innerHTML = `<div><b>${m.name}</b><em>${g.off ? 'empêché' : g.soon ? 'au prochain échange' : 'dans cet échange'}</em></div>${g.off ? '<p>Cette action l’arrête.</p>' : `<p>${e.def.name} ${g.soon ? 'le prépare' : 'le lance'}${whom ? ` sur ${whom}` : ''} : <u>−${of(null)}</u>${team && g.soon ? ' de la vie d’un héros' : ` PV sur ${s.P[g.tgt].max}`}${g.soon ? '.<span class="pre"> Pour l’empêcher :</span>' : '.'}</p><div class="how">${wipe.map((x) => chip(iconOf(x), `${moveName(x)} l’efface`)).join('')}${chip('brk', `une rupture l’arrête (jauge ${Math.round(gaugeOf(L.s, L.s.E[g.i]))} %)`)}${g.soon ? '' : `${chip(BY.garde, `garde : −${of('garde')}`)}${m.undodge ? '' : chip(BY.esquive, 'esquive : l’évite')}${chip(BY.parade, 'parade : 1 chance sur 10', false)}`}</div>`}`;
+    A.innerHTML = `<div><b>${m.name}</b><em>${g.off ? 'empêché' : g.soon ? 'au prochain échange' : 'dans cet échange'}</em></div>${g.off ? '<p>Cette action l’arrête.</p>' : `<p>${e.def.name} ${g.soon ? 'le prépare' : 'le lance'}${whom ? ` sur ${whom}` : ''} : <u>−${of(null)}</u>${team && g.soon ? ' de la vie d’un héros' : ` PV sur ${s.P[g.tgt].max}`}${g.soon ? '.<span class="pre"> Pour l’empêcher :</span>' : '.'}</p><div class="how">${wipe.map((x) => chip(iconOf(x), `${moveName(x)} l’efface`)).join('')}${chip('brk', `une rupture l’arrête (jauge ${Math.round(gaugeOf(L.s, L.s.E[g.i]))} %)`)}${g.soon ? '' : `${chip(BY.garde, `garde : −${of('garde')}`)}${m.undodge ? '' : chip(BY.esquive, 'esquive : l’évite')}${chip(BY.parade, 'ne se pare pas', false)}`}</div>`}`;
   }
 
   // ---------------------------------------------------------------- what happens, said large
