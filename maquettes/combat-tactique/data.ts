@@ -87,7 +87,7 @@ export const FOES: Record<string, FoeDef> = {
 export interface Trial { id: 'duel' | 'equipe'; name: string; heroes: readonly string[]; foes: readonly string[]; /** the opponents' damage, and what the heroes' blows weigh on their gauges, against the sheet above */ dmg: number; brk: number; /** the opponents' health */ hp: number }
 export const TRIALS: Record<Trial['id'], Trial> = {
   duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 6, brk: 0.9, hp: 1 },
-  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 9.2, brk: 0.6, hp: 0.78 },
+  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 9.2, brk: 0.6, hp: 0.98 },
 };
 
 /** what the player knows of the opponents (the scouting, § 2 point 10) */

@@ -144,12 +144,12 @@ Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour l
 
 - **En équipe, chaque place est à qui tu veux.** Plus de front, de réserve, de relais ni d'appel : les six combattants sont en ligne, tous peuvent être visés. Chaque héros a ses PA et ses compétences ; celui qui n'a rien fait regagne 1 PA.
 - **La garde couvre l'équipe** : qui se garde s'interpose et prend le coup, à sa propre garde (Ilse arrête 80 %, Orla 55 %). L'esquive ne vaut que pour soi. L'Égide protège tout le monde trois échanges.
-- **La garde rapporte** (Passe TM13, sa demande) : gratuite, elle donne 1 PA dès qu'elle arrête un coup, comme une attaque qui touche ; l'esquive coûte 2 PA (à 3, le brise-garde n'a plus de réponse).
+- **La garde rapporte** (Passe TM13, sa demande) : gratuite, elle donne 1 PA dès qu'elle arrête un coup, comme une attaque qui touche ; l'esquive coûte 2 PA (à 3, le brise-garde n'a plus de réponse). **Elle use** (Passe TM14, sa demande) : un coup rapide gardé remplit la jauge de rupture 2,4 fois plus que s'il était encaissé ; une parade ne la remplit pas.
 - **Le coup adverse est incertain** : l'un de deux, montrés ensemble, révélé quand il part. L'écran ne promet que ce qui est sûr. Le très gros coup, lui, s'annonce un échange avant.
 - **L'adversaire apprend** : après une garde il cherche à la traverser, après une esquive il frappe vite, si rien ne couvrait il frappe fort.
 - **Une parade sur un coup incertain** arrête l'échange, le temps de choisir la riposte et la suite.
-- **Le repérage** (Passe TM12, sa demande) : inconnus, rien n'est annoncé, seulement la place où un coup va tomber (« ? ») et la posture que son corps montre ; observés, les deux coups possibles, leurs dégâts, ce qui les arrête et le plus probable ; bien connus, le coup exact.
-- **Les points de vie** : ×1,5 en duel, à égalité en 3 contre 3. La difficulté vient des coups et du doute, plus des barres.
+- **Le repérage** (Passe TM12, sa demande) : inconnus, rien n'est annoncé, seulement la place où un coup va tomber (« ? ») et la posture que son corps montre ; observés, les deux coups possibles, leurs dégâts, ce qui les arrête et le plus probable ; bien connus, le coup exact. Une rupture ou un K.O. possible est toujours annoncé (« rupture ? », « K.O. ? »), sauf contre des inconnus (Passe TM14).
+- **Les points de vie** : ×1,5 en duel, ×1,2 en 3 contre 3 (Passe TM14 ; à égalité avant). La difficulté vient des coups et du doute, plus des barres.
   **Sa règle (Passe TM11)** : « entre x1,2 - x1,5 environ sauf evenement speciaux ou on peut comprendre une vie consequente d'un ennemie ».
 
 **Ensuite, après son essai (rien de construit)** : des soins utilisables à tout moment, dont le risque est le moment choisi, et des coups annoncés vraiment destructeurs (un K.O. ou une rupture si rien n'est fait), selon sa logique de JRPG (journal, Passe TM12).

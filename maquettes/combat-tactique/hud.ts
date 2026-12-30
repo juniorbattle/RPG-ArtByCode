@@ -1,7 +1,7 @@
 import { icon, type IconName } from '../../src/ui/design/icons';
 import { PAD_CSS } from '../../src/input/glyphs';
 import { MOVES } from './data';
-import { RULES, able, alive, comes, foresee, give, heavy, hidden, isBlow, kitOf, lean, maybe, refusal, seen, type Action, type Cell, type Ev, type Fighter, type Look, type State } from './rules';
+import { RULES, able, alive, comes, foresee, gaugeOf, give, heavy, hidden, isBlow, kitOf, lean, maybe, refusal, seen, type Action, type Cell, type Ev, type Fighter, type Look, type State } from './rules';
 import type { Playback } from './view';
 import type { Cmd, Input } from './input';
 import { HINTS, WHY, WHY_SHORT, moveName, type HintId } from './texts';
@@ -133,7 +133,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n >
 type Of<T extends Ev['type']> = Ev & { type: T };
 const all = <T extends Ev['type']>(L: readonly Ev[], type: T): Of<T>[] => L.filter((e) => e.type === type) as Of<T>[];
 /** how a doubtful blow may end */
-const WAY: Record<string, string> = { touche: 'encaissé', garde: 'gardé', parade: 'paré', esquive: 'évité' };
+const WAY: Record<string, string> = { touche: 'pris', garde: 'gardé', parade: 'paré', esquive: 'évité' };
 /** a place of the strip: played, foreseen, or still to fill */
 type Shown = { c: Cell; at: 'set' | 'hand' | 'next'; /** played or being played: nothing is hidden any more */ seen?: boolean };
 
@@ -286,12 +286,12 @@ export class Hud {
   }
   private lay(s: State, f: State, L: Shown[], wait: number): void {
     this.seq.innerHTML = ''; let k = 0; const later = hidden(s) ? -1 : s.plans.findIndex((q, i) => q.charge && s.E[i].hp > 0), n = L.length + (later >= 0 ? 1 : 0); this.seq.classList.toggle('many', n > 5 || (n > (innerWidth <= 860 ? 3 : 4) && s.P.length > 1)); this.seq.classList.toggle('tight', n > 7);
-    L.forEach((x, i) => { const c = x.c, d = c.side === 'P' ? this.mine(s, c, ++k, x.at, i === wait) : this.theirs(s, c, x, L[i + 1]?.c); if (x.at === 'hand') d.classList.add('now'); this.seq.append(d); });
+    L.forEach((x, i) => { const c = x.c, d = c.side === 'P' ? this.mine(s, c, ++k, x.at, i === wait, f.over === 0 && !f.P.some(able)) : this.theirs(s, c, x, L[i + 1]?.c); if (x.at === 'hand') d.classList.add('now'); this.seq.append(d); });
     if (later >= 0) { const e = s.E[later], w = seen(s, { i: later, tgt: 0 }, s.plans[later].charge!), gone = !f.charged[later]; this.seq.append(this.cell(`later${gone ? ' none' : ''}`, this.portrait(e.def.id, true), moveName(w.move), [gone ? ['g', 'effacé'] : ['m', 'au prochain']])); }
   }
-  private mine(s: State, c: Cell & { side: 'P' }, n: number, at: Shown['at'], wait: boolean): HTMLElement {
+  private mine(s: State, c: Cell & { side: 'P' }, n: number, at: Shown['at'], wait: boolean, down: boolean): HTMLElement {
     const team = s.P.length > 1, a = c.a, L = c.ev, won = c.bonus ? ' won' : '', face = (x: Action | null | undefined): HTMLElement | string => (team && x ? this.portrait(s.P[x.by].def.id) : `<em>${n}</em>`), called = (x: Action): string => (x.k === 'coup' ? moveName(x.move) : x.k === 'garde' ? 'Garde' : 'Esquive');
-    if (c.lost) return this.cell('p none', face(c.miss), c.miss ? called(c.miss) : 'Perdue', [['h', c.miss ? 'action perdue' : 'coup reçu']]);
+    if (c.lost) return this.cell('p none', face(c.miss), c.miss ? called(c.miss) : 'Perdue', [['h', c.miss ? 'action perdue' : down ? 'en rupture' : 'coup reçu']]);
     if (!a) return this.cell(`p${won}${wait || c.bonus ? '' : at === 'next' ? ' none' : ''}`, face(null), c.bonus ? WON[c.bonus] : `Action ${n}`, [['m', c.bonus ? 'une action de plus' : wait ? 'à choisir' : 'ensuite']]);
     if (at === 'next') return this.cell(`p set${won}`, face(a), called(a), [['m', 'ensuite']]);
     const sub: Array<[string, string]> = [], B = all(L, 'blow').filter((e) => e.side === 'P'), dmg = B.reduce((u, e) => u + e.dmg, 0), S = all(L, 'state').filter((e) => e.side === 'E'), link = Math.max(0, ...B.map((e) => (e.res === 'touche' ? e.link : 0)));
@@ -300,7 +300,7 @@ export class Hud {
     if (S.some((e) => e.what === 'break')) sub.push(['a', 'rupture']); else { if (S.some((e) => e.what === 'cut')) sub.push(['g', 'efface']); if (S.some((e) => e.what === 'open')) sub.push(['g', 'ouvre']); }
     if (link) sub.push(['g', `suite ×${(1 + RULES.link * Math.min(RULES.linkMax, link)).toFixed(2).replace('.', ',').replace(/0$/, '')}`]);
     const gain = B.reduce((u, e) => u + e.gain, 0); if (gain) sub.push(['g', `+${gain} PA`]); if (B.some((e) => e.crit)) sub.push(['g', 'critique']);
-    if (!sub.length) sub.push(['m', a.k === 'garde' ? (team ? 'couvre l’équipe' : 'reçoit ce qui suit') : a.k === 'esquive' ? 'évite ce qui suit' : 'protège l’équipe']);
+    if (!sub.length) sub.push(['m', a.k === 'garde' ? (team ? (innerWidth <= 860 ? 'couvre tous' : 'couvre l’équipe') : 'reçoit ce qui suit') : a.k === 'esquive' ? 'évite ce qui suit' : 'protège l’équipe']);
     return this.cell(`p set${won}`, face(a), called(a), sub);
   }
   private theirs(s: State, c: Cell & { side: 'E' }, x: Shown, after: Cell | undefined): HTMLElement {
@@ -316,8 +316,11 @@ export class Hud {
       if (b.res === 'parade') sub.push(['g', 'paré'], ['g', 'à découvert']); else if (b.res === 'esquive') sub.push(['s', 'esquivé']);
       else { sub.push(['h', `−${b.dmg}`]); if (b.res === 'garde') sub.push(['s', 'gardé']); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P')) sub.push(['a', 'ta rupture']); else if (b.warded) sub.push(['s', 'protégé']); else if (heavy(c.move) && b.res === 'touche') sub.push(['h', 'action perdue']); }
     } else {
-      const W = [...new Set(b.ways ?? [b.res])]; if (W.length > 1 || W[0] !== 'touche') sub.push([W.includes('touche') ? 'h' : W.includes('garde') && W.length === 1 ? 's' : 'g', W.map((w) => WAY[w]).join(' ou ')]); if (W.length === 1 && W[0] === 'parade') sub.push(['g', 'à découvert']);
+      const W = [...new Set(b.ways ?? [b.res])]; if (W.length > 1 || W[0] !== 'touche') sub.push([W.includes('touche') ? 'h' : W.includes('garde') && W.length === 1 ? 's' : 'g', W.map((w) => WAY[w]).join(s.P.length > 1 && innerWidth <= 860 ? '/' : ' ou ')]); if (W.length === 1 && W[0] === 'parade') sub.push(['g', 'à découvert']);
       if (W.length === 1 && W[0] === 'touche') { sub.push(['h', K.length === 1 ? `−${b.dmg}` : cost]); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (b.warded) sub.push(['s', 'protégé']); else if (K.some((k) => k.heavy)) sub.push(['h', K.every((k) => k.heavy) ? 'coûte une action' : '']); }
+      const alarm: [string, string] | null = all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P') ? ['a', 'ta rupture'] : b.risk === 'ko' ? ['h', 'K.O. ?'] : b.risk ? ['a', 'rupture ?'] : null;
+      // where a cell is narrow, what matters most takes the line
+      if (alarm) { if (s.P.length > 1 && innerWidth <= 1100) sub.length = 0; sub.push(alarm); }
     }
     const pa = all(c.ev, 'gain').reduce((u, e) => u + e.n, 0); if (pa) sub.push(['g', `+${pa} PA`]);
     const d = this.cell(none ? 'none' : c.maybe && !x.seen ? `may${like ? ' like' : ''}` : '', this.portrait(s.E[c.i].def.id, true), moveName(K[0].move), sub.filter(([, w]) => w), cant(K[0]));
@@ -341,7 +344,7 @@ export class Hud {
       if (m && isBlow(m) && s.E.length > 1 && !m.all) put('', `sur ${s.E[tgt].def.name}`);
       const cost = m ? m.cost : a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost; if (cost) put('g', `${cost} PA`);
       const cover = !no && !hidden(s) && a.k === 'garde' && blow && blow.tgt !== a.by ? s.P[blow.tgt] : null; if (cover) put('s', `s’interpose pour ${cover.def.name}`);
-      put('m', a.k === 'garde' ? 'Gratuite : rapporte 1 PA si elle arrête le coup. Un gros coup paré donne une riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : m!.what);
+      put('m', a.k === 'garde' ? 'Gratuite, +1 PA si elle arrête le coup, mais un coup rapide gardé use ta jauge. Un gros coup paré donne une riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : m!.what);
     }
     const past = s.cur?.cells.length ?? 0, C = L.run.cells.slice(past), B = C.flatMap((c) => all(c.ev, 'blow')), out = B.filter((e) => e.side === 'P').reduce((u, e) => u + e.dmg, 0), E = B.filter((e) => e.side === 'E'), low = E.reduce((u, e) => u + e.dmg, 0), top = E.reduce((u, e) => u + (e.top ?? e.dmg), 0), q = el('sum'), add = box(q);
     if (out) add('g', `En tout −${out}`); if (top) add('h', low === top ? `tu perds ${low}` : `tu perds ${low} à ${top}`); if (q.childElementCount) this.say.append(q);
@@ -377,7 +380,7 @@ export class Hud {
     const say = (id: HintId, when: boolean): boolean => { if (!when || this.hinted.has(id) || this.hintNow) return false; this.hinted.add(id); this.hintNow = id; this.hint.textContent = HINTS[id]; this.hint.parentElement!.classList.add('hinted'); return true; };
     if (s.cur && !this.given.length) { void say('stop', true); return; }
     if (this.given.length) { void (say('bonus', !!next?.bonus) || say('second', true) || say('link', s.count > 0) || say('cover', team && !!comes(this.at!))); return; }
-    void (say('start', true) || say('team', team) || say('dark', hidden(s) && E.length > 0) || (!hidden(s) && (say('doubt', E.some((c) => !!c.maybe)) || say('charge', P.some((x) => x.charge)) || say('heavy', E.some((c) => !c.maybe && heavy(c.move))))) || say('guard', s.count > 0 && E.length > 0) || say('learn', s.count > 2) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
+    void (say('start', true) || say('team', team) || say('dark', hidden(s) && E.length > 0) || (!hidden(s) && (say('doubt', E.some((c) => !!c.maybe)) || say('charge', P.some((x) => x.charge)) || say('heavy', E.some((c) => !c.maybe && heavy(c.move))))) || say('guard', s.count > 0 && E.length > 0) || say('worn', s.P.some((p) => p.hp > 0 && p.broken <= 0 && gaugeOf(s, p) >= RULES.gauge * 0.45)) || say('learn', s.count > 2) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
   }
   /** the player has chosen: the hint goes */
   chosen(): void { this.hintNow = null; this.hint.parentElement?.classList.remove('hinted'); }

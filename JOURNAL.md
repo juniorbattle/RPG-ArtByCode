@@ -2977,6 +2977,26 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : quand se défendre nourrit l'attaque, la garde n'est plus un tour perdu ; il faut alors que l'adversaire sache la percer, sinon elle devient la seule réponse.
 
+## Passe TM14 — Avant son essai complet : la garde use la jauge, et toute la maquette vérifiée (2026-12-30)
+
+**Sa demande**, mot pour mot : sur la garde sans arrêt, « surtout si la jauge de faille prend x1.5 plus... je pense que ceserait une bonne idee » ; sur l'esquive à 2 PA, « Okay cela me va... a consolider tout de meme » ; puis « Cela semble plutot bon, je veux que tu pousses un peu plus l'analyse afin t'assurer que tout est coherent avant de faire notre essai complet concernant cette nouvelle maquette ».
+
+- [OK] **La garde use la jauge** : un coup rapide gardé remplissait déjà la jauge ×1,6, sans que l'écran le dise ; c'est ×2,4 (1,5 fois plus, lecture de sa phrase : `RULES.guardGauge`), et la page le dit (la ligne de la garde, un conseil quand la jauge monte). Une parade ne remplit rien.
+  Mesuré avant / après sur 80 duels bien connus : la recette « garder ou esquiver chaque coup, attaquer sinon » 71 / 25 % ; observés, celui qui lit l'échange 80 / 79 %, répondre aux coups 76 / 71 %. Elle punit la recette, pas le jugement.
+- [OK] **Une fuite d'information, corrigée** : contre des inconnus, à trois, essayer la Feinte sur chacun disait qui allait frapper (la case « ? » s'effaçait pour le bon). L'écran ne dit plus « effacé » que si personne d'autre ne peut frapper. Contrôle : chaque situation comparée à une jumelle que le joueur ne peut pas distinguer, toutes
+  les actions essayées, 2 305 situations, 0 différence (les règles d'avant, au même contrôle : plus de 1 700 écarts, tous à trois contre des inconnus). Une garde donnée pour un coup qui ne vient plus est donnée pour rien, plus jamais « perdue ».
+- [OK] **Aucune rupture, aucun K.O. sans avertissement** (observés, bien connus) : quand deux coups se suivent et que le premier est incertain, 7 ruptures sur 100 combats n'étaient pas annoncées. La case dit « rupture ? » ou « K.O. ? » dès que c'est possible, « ta rupture » quand c'est sûr. Tenu par un test sur des combats entiers.
+- [OK] **La vie à trois suit sa règle** (« entre x1,2 - x1,5 environ », Passe TM11) : les adversaires avaient ×0,95 la vie de l'équipe, ils ont ×1,2 (`TRIALS.equipe.hp` 0,98). Observés, le combat était trop facile.
+- [OK] **L'esquive à 2 PA tient** : chaque coup adverse a au moins une réponse (tenu par un test). Des coups qui traversent la garde, bien connus, 27 à 53 % sont esquivés, 21 à 57 % effacés avant de partir ; un sur quatre environ arrive quand le héros visé n'a pas ses 2 PA : en garder 2 est un vrai choix.
+- [OK] **Les recettes sans réfléchir**, essayées pour la première fois (quatre façons de se couvrir × quatre façons de dépenser) : observés, 35 % au mieux en duel, 0 % à trois. Bien connu en duel, « garder, esquiver ce qui perce, tenir l'Estoc pour l'ouverture » gagne 83 % : c'est jouer juste avec toute l'information, laissé ainsi.
+- Joueurs simulés, état final (40 combats, graines 201 à 240) ; inconnus / observés / bien connus : duel, juger à peu près 45 / 78 / 95 %, réfléchir 55 / 95 / 100 % ; 3 contre 3, juger à peu près 5 / 75 / 100 %, réfléchir 13 / 100 / 100 %.
+- [?] **Le 3 contre 3 contre des inconnus est presque perdu d'avance**, plus encore avec la vie à ×1,2. Mesuré sans l'appliquer : des inconnus qui deviennent « observés » après 5 échanges, 38 % (juger à peu près) et 88 % (lire) à trois, 58 et 78 % en duel. Question posée à l'opérateur ; rien n'est tranché.
+- [OK] **Essayé** : cinq combats entiers dans Chrome, 0 erreur, les mêmes choix rejoués donnent le même combat : duel observé au clavier (10 échanges, gagné), duel bien connu à la manette (8, gagné), 3 contre 3 observé à la manette (19, gagné), bien connu au clavier en 680 × 825 (21, gagné), inconnu au clavier en 680 × 825 (19, perdu). Les alertes regardées à l'écran ; dans une fenêtre étroite, à trois, elles prennent la ligne entière de la case (elles étaient coupées).
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json`.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille.
+
+**Pensée** : une prévision honnête se teste comme un secret. Il faut comparer deux combats que le joueur ne peut pas distinguer, et essayer toutes les actions, pas seulement l'attaque et la garde.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2985,7 +3005,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM13) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; après son essai, les soins et les coups destructeurs) ;
+- **Le système de combat** (Passes TM1 à TM14) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet, reste à savoir si des inconnus se révèlent au fil du combat ; après son essai, les soins et les coups destructeurs) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
