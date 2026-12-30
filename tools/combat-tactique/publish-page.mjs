@@ -17,7 +17,7 @@ if (!src || !style) throw new Error('combat-tactique.html: module script or styl
 const dir = path.join(out, 'assets');
 fs.writeFileSync(path.join(out, 'page.html'), `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Combat tactique : la maquette</title>
-<meta name="claude:search" content="Maquette jouable d’un combat tactique en pixel art, dans une arène la nuit. Un duel et un 3 contre 3 où le temps s’arrête à chaque choix : une ligne de temps commune montre quand chaque coup tombera. Se joue au clavier, à la souris ou à la manette.">
+<meta name="claude:search" content="Maquette jouable d’un combat tactique en pixel art, dans une arène la nuit. Un duel et un 3 contre 3 où le temps s’arrête à chaque échange : tes héros sous la main, des coups adverses incertains, et des actions gagnées ou perdues selon tes choix.">
 <meta name="viewport" content="width=device-width, initial-scale=1"><style>:root{color-scheme:dark}${style}</style></head><body>
 <canvas id="view"></canvas>
 <script type="module" src="${src.replace(/^\.\//, '')}"></script>

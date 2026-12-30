@@ -2886,6 +2886,33 @@ sur « une fois l'enchaînement lancé, tu ne peux plus changer d'avis au milieu
 
 **Pensée** : la variété ne vient pas d'un tirage, elle vient des conséquences. Une place gagnée ou perdue change l'échange en cours sans ajouter une règle à apprendre.
 
+## Passe TM10 — Son troisième essai : les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés (2026-12-29)
+
+**Son retour**, mot pour mot, sur le compte rendu de la Passe TM9 : « en 3x3 avec cette methode on doit pouvoir directemen utiliser les actions de nos 3 personnages heros et tout le monde est ciblable attaquable » ;
+« j'aime beaucoup mais n'oublions pas que cela reste un rpg donc, il y a le facteur enigme et incertitude surtout dans les actions que le rival va utiliser et puis il faut retravailler les points de vie car l'ecart est
+trop grand pour notre heros et ses adversaires... » ; « globalement c'est satisfaisant, je veux juste peaufiner les details pour etre certains que nous soommes definitvement bon ». Branche `claude/combat-peaufinage`.
+
+- [OK] **Les trois héros** : plus de héros « au front », plus de relais ni d'appel (**cela remplace, dans la maquette, « un combattant au front, relais et appel » de sa fiche T1 à T5**). Chaque place se remplit par le héros
+  de son choix ; chacun a ses PA et ses compétences ; qui n'a rien fait en regagne 1. Chaque adversaire peut être visé, chaque héros peut l'être (Vessa vise qui faiblit, Rhosk le plus solide, Marek n'importe qui).
+  Une garde couvre toute l'équipe : qui se garde s'interpose. Une esquive ne vaut que pour soi. L'Égide d'Ilse couvre tout le monde trois échanges, et un gros coup reçu dessous ne coûte plus d'action.
+- [OK] **Le doute** : le plus souvent, le coup adverse est l'un de deux (« Attaque ou Brise-garde »), révélé quand il part. L'écran n'annonce que ce qui est sûr. L'adversaire répond à ce qu'il vient de voir : après une garde, ce qui
+  la traverse est 2,2 fois plus probable ; après une esquive, un coup vif ; si rien ne couvrait, un gros coup (1,5 fois). Le très gros coup reste annoncé un échange avant, sans doute. Le repérage : inconnus, un gros
+  coup reste caché jusqu'à ce qu'on l'ait vu ; observés, les deux noms ; bien connus, les dégâts et le plus probable en doré.
+- [OK] **La riposte imprévue** : une parade gagnée sur un coup incertain arrête l'échange pour choisir l'action gagnée, puis il reprend (`State.cur`). C'est le seul arrêt de plus.
+- [OK] **Les points de vie** : duel, Rhosk 1200 contre Ren 800, ×1,5 (×7,7 avant : 2304 contre 300) ; 3 contre 3, 2310 contre 2430, l'équipe au-dessus (×3,6 avant). Ses coups restent plus lourds que les nôtres un à un (environ 120
+  pour une attaque de Rhosk en duel, 18 pour celle de Ren) : nous donnons 2 à 4 actions par échange, et nos coups montent avec la suite et le critique, lui un ou deux coups souvent arrêtés. À lui montrer.
+- [OK] **Joueurs simulés** (40 combats, graines 101 à 140, adversaires observés ; ils ne connaissent pas le coup caché) : duel, réfléchir 93 %, juger à peu près 78 %, répondre aux coups 70 % ; 3 contre 3, 100 / 73 / 78 % ; hasard,
+  frapper sans arrêt, toujours garder, vider ses compétences : 0 à 3 %. Un duel fait 13 échanges, un combat d'équipe 19 à 26 ; à 6 s par échange (hypothèse), 1 min 35 et 2 min 30 à 3 min 20. Les trois héros servent (42 / 36 / 22 % des
+  actions de qui réfléchit). C'est un peu plus facile qu'à la Passe TM9 en duel (répondre : 48 %) ; un seul nombre à monter si besoin (`TRIALS.duel.dmg`).
+- [OK] **Essayé** : quatre combats entiers dans Chrome, 0 erreur, les mêmes choix rejoués donnent le même combat : duel clavier (12 échanges), duel manette 1920 × 1080 en mouvement réduit (13), 3 contre 3 clavier contre des inconnus (22),
+  3 contre 3 manette (28). Un échange dure à l'écran 2,0 à 2,6 s en médiane. Trouvé là et corrigé : valider juste après avoir changé de héros était ignoré. La page mise à jour jouée depuis ses seuls fichiers.
+- [KO] puis corrigé : la case « Riposte » se voyait avant la parade ; des noms coupés (« Coup puissant » devient « Coup fort ») ; les cartes à l'envers des personnages ; les combattants du fond trop sombres ; l'Égide ne protégeait pas
+  des coups qui traversent la garde et ne servait à rien (l'employer sans cesse : 43 % de victoires, 96 % maintenant).
+- [OK] **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json` ; `dist` sans mot de la maquette. `typecheck` de la maquette, `build`, `art:validate`, tous les tests (23 pour la maquette).
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille, une personne qui découvre la page.
+
+**Pensée** : le doute ne plaît que s'il se lit. Deux coups possibles et une raison de pencher pour l'un, c'est une énigme ; un tirage caché, c'est de la malchance.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -2894,7 +2921,7 @@ sur « une fois l'enchaînement lancé, tu ne peux plus changer d'avis au milieu
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM9) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` § 9 ; depuis son second essai, le nombre d'actions et l'ordre des coups varient, l'ancienne version retirée) ;
+- **Le système de combat** (Passes TM1 à TM10) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés) ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le
 main d’aujourd’hui, une page qui liste ce qu’il faut juger » : **la page est faite** (Passe AU6, remise à jour sur le jeu du 25/12 à la Passe AU8 : 18 cartes et 6 questions),

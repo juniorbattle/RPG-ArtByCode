@@ -1,15 +1,15 @@
 import { BTN, Repeater, edges, navDir, ownPresses, padFamily, type Btn, type Dir, type PadFamily, type PadSnapshot } from '../../src/input/pad';
 import { capOf } from '../../src/input/glyphs';
 /** The mock-up's commands (journal Passe TM7), keyboard and pad: a shortcut only puts the choice forward, « confirm » plays it. Nothing repeats but the arrows. */
-export type Cmd = 'confirm' | 'undo' | 'back' | 'pause' | 'guard' | 'dodge' | 'mate1' | 'mate2' | 'call1' | 'call2' | 'target' | 'target-' | `move${number}` | Dir;
+export type Cmd = 'confirm' | 'undo' | 'back' | 'pause' | 'guard' | 'dodge' | 'hero-' | 'hero' | 'target' | 'target-' | `move${number}` | Dir;
 
-const KEYS: Record<string, Cmd> = { Enter: 'confirm', ' ': 'confirm', Escape: 'pause', Backspace: 'undo', g: 'guard', e: 'dodge', a: 'mate1', z: 'mate2', q: 'call1', s: 'call2', Tab: 'target', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const KEYS: Record<string, Cmd> = { Enter: 'confirm', ' ': 'confirm', Escape: 'pause', Backspace: 'undo', g: 'guard', e: 'dodge', a: 'hero-', z: 'hero', Tab: 'target', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 /** the round button takes the last action back */
-const PAD: Partial<Record<Btn, Cmd>> = { [BTN.A]: 'confirm', [BTN.B]: 'undo', [BTN.X]: 'guard', [BTN.Y]: 'dodge', [BTN.LB]: 'mate1', [BTN.RB]: 'mate2', [BTN.LT]: 'target-', [BTN.RT]: 'target', [BTN.START]: 'pause' };
+const PAD: Partial<Record<Btn, Cmd>> = { [BTN.A]: 'confirm', [BTN.B]: 'undo', [BTN.X]: 'guard', [BTN.Y]: 'dodge', [BTN.LB]: 'hero-', [BTN.RB]: 'hero', [BTN.LT]: 'target-', [BTN.RT]: 'target', [BTN.START]: 'pause' };
 /** the cap a command shows: the key, or the pad's button */
 const CAP: Partial<Record<Cmd, { key: string; btn: Btn }>> = {
   confirm: { key: 'Entrée', btn: BTN.A }, pause: { key: 'Échap', btn: BTN.START }, guard: { key: 'G', btn: BTN.X }, dodge: { key: 'E', btn: BTN.Y },
-  mate1: { key: 'A', btn: BTN.LB }, mate2: { key: 'Z', btn: BTN.RB }, target: { key: 'Tab', btn: BTN.RT }, call1: { key: 'Q', btn: BTN.LS }, call2: { key: 'S', btn: BTN.RS }, back: { key: 'Échap', btn: BTN.B }, undo: { key: 'Retour', btn: BTN.B },
+  'hero-': { key: 'A', btn: BTN.LB }, hero: { key: 'Z', btn: BTN.RB }, target: { key: 'Tab', btn: BTN.RT }, back: { key: 'Échap', btn: BTN.B }, undo: { key: 'Retour', btn: BTN.B },
 };
 export class Input {
   pad: PadFamily | null = null;
@@ -47,7 +47,6 @@ export class Input {
   cap(c: Cmd): string {
     const k = CAP[c]; if (!k) return '';
     if (!this.pad) return c.startsWith('move') ? '' : `<kbd>${k.key}</kbd>`;
-    if (c === 'call1' || c === 'call2') return '';
     const g = capOf(this.pad, k.btn); return `<kbd class="pad ${g.shape}" aria-label="${g.label}">${g.html}</kbd>`;
   }
 }

@@ -1,12 +1,12 @@
 import { icon, type IconName } from '../../src/ui/design/icons';
 import { PAD_CSS } from '../../src/input/glyphs';
-import { MOVES, UNKNOWN } from './data';
-import { RULES, alive, callOf, entry, foresee, front, give, heavy, isBlow, kitOf, refusal, seen, type Action, type Cell, type Ev, type Fighter, type Look, type State } from './rules';
+import { MOVES } from './data';
+import { RULES, able, alive, comes, foresee, give, heavy, isBlow, kitOf, lean, maybe, refusal, seen, type Action, type Cell, type Ev, type Fighter, type Look, type State } from './rules';
 import type { Playback } from './view';
 import type { Cmd, Input } from './input';
-import { CALL_WORD, ENTRY, HINTS, WHY, WHY_SHORT, moveName, of, type HintId } from './texts';
+import { HINTS, WHY, WHY_SHORT, moveName, type HintId } from './texts';
 
-/** The mock-up's interface (journal Passes TM7 to TM9), in the game's own style (« HD-2D Ennobli »: src/ui/design): the cards at the top, the exchange to come above the commands at the
+/** The mock-up's interface (journal Passes TM7 to TM10), in the game's own style (« HD-2D Ennobli »: src/ui/design): the cards at the top, the exchange to come above the commands at the
  *  foot. The exchange reads from left to right, in the order things will happen: the player's places, the opponents' blows, and under each what it will do. A place earned appears as soon
  *  as the action that earns it is under the hand; while the exchange plays, the blows that follow one another are counted large. */
 const CSS = `
@@ -20,14 +20,14 @@ const CSS = `
 .t-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:1em;padding:calc(12px*var(--u)) calc(22px*var(--u)) 3em;background:linear-gradient(to bottom,color-mix(in srgb,var(--ds-ink) 62%,transparent),transparent)}
 .t-side{display:flex;gap:.6em;align-items:flex-start}.t-side.r{justify-content:flex-end}
 .t-card{position:relative;display:grid;grid-template-columns:auto 1fr;column-gap:.6em;align-items:center;width:21em;padding:.45em .7em .5em .5em;background:var(--ds-plate);border:1px solid var(--ds-rim);border-radius:4px;box-shadow:var(--ds-liser);transition:opacity .25s,border-color .2s}
-.t-card.small{width:10.4em}.t-side.team .t-card:not(.small){width:15.5em}.t-side.r.many .t-card{width:11.4em}
+.t-side.many .t-card{width:min(11.4em,15vw)}.t-card>div{min-width:0}.t-side.many .pl{display:none}.t-card.me{border-color:var(--ds-accent);box-shadow:0 0 0 1px var(--ds-accent)}
 .t-card.dead{opacity:.45}.t-card.aim{border-color:var(--ds-harm)}
 .t-medal{display:grid;place-items:center;width:3.6em;height:3.6em;border-radius:50%;border:2px solid var(--side);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--side) 34%,transparent),var(--ds-ink) 78%);overflow:hidden}
-.t-card.small .t-medal,.many .t-medal{width:2.7em;height:2.7em}
+.many .t-medal{width:2.7em;height:2.7em}
 .t-medal canvas,.t-lab canvas,.t-tile canvas{display:block;width:88%;height:88%;image-rendering:pixelated}
 .t-side.l,.t-row.me{--side:var(--ds-accent)}.t-side.r,.t-row.foe{--side:var(--ds-harm-fill)}
 .t-nm{display:flex;align-items:baseline;gap:.5em;font:400 1.18em/1.1 var(--ds-title);white-space:nowrap}.t-nm em{margin-left:auto;font:600 .85em/1 var(--ds-text);font-style:normal}
-.t-card.small .t-nm{font-size:1.05em}
+.many .t-nm{font-size:1.05em}
 .t-hp{position:relative;height:.62em;margin-top:.32em;background:var(--ds-trough);border:1px solid var(--ds-rim)}.t-hp i,.t-hp u{position:absolute;inset:0 auto 0 0;display:block}.t-hp i{background:var(--ds-ivory)}.r .t-hp i{background:var(--ds-harm-fill)}.t-hp u{background:var(--ds-harm-fill);transition:width .6s .25s}.r .t-hp u{background:var(--ds-ivory)}
 .t-meta{display:flex;align-items:center;gap:.5em;margin-top:.35em;min-height:1.25em;font-size:1em;white-space:nowrap}
 .t-pa{display:flex;gap:.36em;align-items:center}.t-pa i{display:block;width:.62em;height:.62em;transform:rotate(45deg);border:1px solid var(--ds-accent);background:color-mix(in srgb,var(--ds-ink) 60%,transparent)}.t-pa i.on{background:linear-gradient(135deg,var(--ds-ivory) 0 28%,var(--ds-accent) 28%)}.t-pa i.kept{background:color-mix(in srgb,var(--ds-accent) 34%,transparent)}
@@ -42,6 +42,7 @@ const CSS = `
 .t-head.aim{border:2px solid var(--ds-accent)}.t-head.aim::before{content:'';width:.55em;height:.55em;border:solid var(--ds-accent);border-width:0 3px 3px 0;transform:translateY(-.15em) rotate(45deg)}
 .t-pop{position:absolute;left:0;top:0;text-align:center;font:700 1.9em/1 var(--ds-text);-webkit-text-stroke:4px color-mix(in srgb,var(--ds-ink) 92%,transparent);paint-order:stroke fill;white-space:nowrap;pointer-events:none}
 .t-pop small{display:block;margin-bottom:.15em;font:600 .56em/1.1 var(--ds-text);letter-spacing:.03em}.t-pop.crit{font-size:2.9em;color:var(--ds-accent)}.t-pop.word{font-size:1.45em}.t-pop.harm{color:var(--ds-harm)}.t-pop.gold{color:var(--ds-accent)}.t-pop.guard{color:var(--ds-guard)}.t-pop.arc{color:var(--ds-arcane)}
+.t-head.mine{border:2px solid var(--ds-ivory)}.t-head.mine::before{content:'';width:.55em;height:.55em;border:solid var(--ds-ivory);border-width:0 3px 3px 0;transform:translateY(-.15em) rotate(45deg)}
 /* the foot */
 .t-foot{position:absolute;left:0;right:0;bottom:0;padding:2.6em calc(22px*var(--u)) calc(10px*var(--u));background:linear-gradient(to top,color-mix(in srgb,var(--ds-ink) 94%,transparent) 0,color-mix(in srgb,var(--ds-ink) 86%,transparent) 78%,transparent 100%)}
 .t-row0{display:flex;justify-content:space-between;gap:1.2em;height:2em;margin-bottom:.35em}
@@ -50,12 +51,14 @@ const CSS = `
 .t-stop span{overflow:hidden;text-overflow:ellipsis;font-size:1.06em}
 .t-stop.run b{background:transparent;color:var(--ds-muted);border:1px solid var(--ds-line)}
 /* the commands */
-.t-deck{display:grid;grid-template-columns:3fr 1.1fr;gap:.55em}.t-deck.team{grid-template-columns:3fr 1.05fr 2.1fr}
-.t-g{display:grid;gap:.4em;grid-auto-rows:3.35em}.t-g.do{grid-template-columns:repeat(3,minmax(0,1fr))}.t-g.team{grid-template-columns:repeat(2,minmax(0,1fr))}
+.t-deck{display:grid;grid-template-columns:3fr 1.1fr;gap:.55em}.t-deck.team{grid-template-columns:2.1fr 3fr 1.05fr}
+.t-g{display:grid;gap:.4em;grid-auto-rows:3.35em}.t-g.do{grid-template-columns:repeat(3,minmax(0,1fr))}.t-g.team{grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;column-gap:.35em}.t-g.team>*{grid-row:1/3}.t-g.team>span{align-self:center;color:var(--ds-muted)}
+.t-hero{display:grid;grid-template-rows:auto auto auto;align-content:center;justify-items:center;gap:.22em;min-width:0;padding:.25em .2em;pointer-events:auto;background:var(--ds-ink);border:1px solid var(--ds-line);border-bottom:4px solid var(--ds-muted);border-radius:4px;opacity:.78}.t-hero .t-mf{display:grid;place-items:center;width:2.7em;height:2.7em;border-radius:50%;border:1px solid var(--ds-muted);background:var(--ds-ink);overflow:hidden}.t-hero canvas{width:88%;height:88%;image-rendering:pixelated}.t-hero b{font:400 1.05em/1 var(--ds-title)}.t-hero small{font-size:1em;line-height:1.15;white-space:nowrap;color:var(--ds-muted)}.t-hero .t-pa{gap:.28em}.t-hero .t-pa b{display:none}
+.t-hero.on{opacity:1;border-color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 24%,var(--ds-ink))}.t-hero.on .t-mf{border-color:var(--ds-accent)}.t-hero.off{filter:saturate(.2)}.t-deck.wait .t-hero{pointer-events:none}
 .t-tile{--tint:var(--ds-harm-fill);position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr 1fr;align-items:center;column-gap:.45em;min-width:0;padding:.2em .5em;text-align:left;pointer-events:auto;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 26%,var(--ds-ink)),color-mix(in srgb,var(--tint) 7%,var(--ds-ink)));border:1px solid color-mix(in srgb,var(--tint) 60%,transparent);border-left:4px solid var(--tint);border-radius:4px}
 .t-tile.ultime{--tint:var(--ds-accent)}.t-tile.super{--tint:var(--ds-arcane-fill)}.t-tile.def{--tint:var(--ds-guard-fill)}.t-tile.go{--tint:var(--ds-heal-fill)}.t-tile.base{--tint:color-mix(in srgb,var(--ds-ivory) 62%,var(--ds-ink))}
 .t-tile>.ds-ic,.t-tile>.t-mf{grid-row:1/3;width:1.35em;height:1.35em;color:color-mix(in srgb,var(--tint) 45%,var(--ds-ivory))}.t-tile>.t-mf{display:grid;place-items:center;width:2.3em;height:2.3em;border-radius:50%;border:1px solid var(--tint);background:var(--ds-ink);overflow:hidden}
-.t-tile>b{grid-column:2/4;font-weight:600;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-tile.cap>b{padding-right:1.6em}.t-g.team .t-tile{column-gap:.35em;padding-left:.35em}.t-g.team .t-tile>.t-mf{width:1.95em;height:1.95em}.t-tile>small{font-size:1em;line-height:1.05;color:color-mix(in srgb,var(--ds-ivory) 80%,var(--ds-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-tile>.t-pa{justify-self:end}
+.t-tile>b{grid-column:2/4;font-weight:600;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-tile.cap>b{padding-right:1.6em}.t-tile>small{font-size:1em;line-height:1.05;color:color-mix(in srgb,var(--ds-ivory) 80%,var(--ds-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-tile>.t-pa{justify-self:end}
 .t-tile.num>b{padding-right:.85em}.t-tile>kbd{position:absolute;right:.3em;top:.25em;font-size:.94em!important}.t-tile>.dg{position:absolute;right:.5em;top:.22em;color:var(--ds-muted)}
 .t-tile.off{filter:saturate(.25);background:var(--ds-ink);border-color:var(--ds-line);border-left-color:var(--ds-muted)}.t-tile.off>*{opacity:.62}
 .t-tile.sel{outline:3px solid var(--ds-accent);outline-offset:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 58%,var(--ds-ink)),color-mix(in srgb,var(--tint) 24%,var(--ds-ink)))}
@@ -68,11 +71,14 @@ const CSS = `
 .t-cell:first-child{clip-path:polygon(0 0,calc(100% - .9em) 0,100% 50%,calc(100% - .9em) 100%,0 100%);padding-left:.8em}
 .t-cell.p{--side:var(--ds-accent)}.t-cell.none{opacity:.42;filter:saturate(.2)}.t-cell.later{--side:var(--ds-arcane-fill)}
 .t-cell>span{grid-row:1/3;display:grid;place-items:center;width:2.05em;height:2.05em;border-radius:50%;border:2px solid var(--side);background:var(--ds-ink);overflow:hidden;font:400 1.5em/1 var(--ds-title);color:var(--ds-accent)}.t-cell>span canvas{width:88%;height:88%;image-rendering:pixelated}.t-cell>span .ds-ic{width:1em;height:1em;color:var(--ds-ivory)}
-.t-cell>span em{font-style:normal}.t-cell>b{font:400 1.18em/1.1 var(--ds-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-cell>b .ds-ic{vertical-align:-.12em;margin-left:.3em}
+.t-cell>span em{font-style:normal}.t-cell>b{font:400 1.18em/1.1 var(--ds-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-cell.like>b{color:var(--ds-accent)}.t-cell>b .ds-ic{vertical-align:-.12em;margin-left:.3em}
 .t-cell>small{font-size:1.02em;line-height:1.12;font-weight:600;max-height:2.26em;overflow:hidden;display:flex;flex-wrap:wrap;column-gap:.65em}.t-cell>small>span{white-space:nowrap}
-.t-seq.many .t-cell{column-gap:.4em;padding:.3em .95em .3em 1.2em}.t-seq.many .t-cell:first-child{padding-left:.6em}.t-seq.many .t-cell>span{width:1.6em;height:1.6em;font-size:1.3em}.t-seq.many .t-cell>b{font-size:1.06em}
-.t-seq.tight .t-cell{grid-template-columns:1fr}.t-seq.tight .t-cell>span{display:none}
+.t-seq.many .t-cell{column-gap:.4em;padding:.3em .95em .3em 1.2em}.t-seq.many .t-cell:first-child{padding-left:.6em}.t-seq.many .t-cell>span{width:1.6em;height:1.6em;font-size:1.3em}.t-seq.many .t-cell>b{font-size:1em}
+.t-cell.to{grid-template-columns:auto 1fr auto}.t-cell>i{grid-column:3;grid-row:1/3;display:grid;place-items:center;width:1.9em;height:1.9em;margin-left:-.2em;border-radius:50%;border:2px solid var(--ds-accent);background:var(--ds-ink);overflow:hidden}.t-cell>i canvas{width:88%;height:88%;image-rendering:pixelated}
+.t-seq.many .t-cell.to{grid-template-columns:auto 1fr}.t-cell>span{grid-column:1}.t-cell>b{grid-column:2;grid-row:1}.t-cell>small{grid-column:2;grid-row:2}.t-seq.tight .t-cell>b,.t-seq.tight .t-cell>small{grid-column:1}.t-seq.many .t-cell>i{grid-column:1;align-self:end;justify-self:end;width:1.35em;height:1.35em;margin:0 -.3em 0 0;border-width:1.5px}
+.t-seq.tight .t-cell{grid-template-columns:1fr}.t-seq.tight .t-cell>span,.t-seq.tight .t-cell>i{display:none}
 .t-cell small .m{font-weight:400;color:color-mix(in srgb,var(--ds-ivory) 74%,var(--ds-muted))}.t-cell .g{color:var(--ds-accent)}.t-cell .h{color:var(--ds-harm)}.t-cell .s{color:var(--ds-guard)}.t-cell .a{color:var(--ds-arcane)}
+.t-cell .or{width:100%;font-weight:400;overflow:hidden;text-overflow:ellipsis}.t-cell.may{background:repeating-linear-gradient(115deg,color-mix(in srgb,var(--side) 27%,var(--ds-ink)) 0 9px,color-mix(in srgb,var(--side) 15%,var(--ds-ink)) 9px 18px)}
 .t-cell .no{position:relative;display:inline-grid;margin-left:.3em}.t-cell .no .ds-ic{margin:0}.t-cell .no::after{content:'';position:absolute;left:-10%;top:45%;width:120%;height:2px;background:var(--ds-harm);transform:rotate(-45deg)}
 .t-cell.set{background:linear-gradient(90deg,color-mix(in srgb,var(--side) 38%,var(--ds-ink)),color-mix(in srgb,var(--side) 16%,var(--ds-ink)))}.t-cell.now{background:linear-gradient(90deg,color-mix(in srgb,var(--side) 58%,var(--ds-ink)),color-mix(in srgb,var(--side) 30%,var(--ds-ink)))}.t-cell.past{opacity:.45}
 @keyframes t-won{0%{filter:brightness(2.4)}100%{filter:none}}.t-cell.won{--side:var(--ds-heal-fill);animation:t-won .45s ease-out}.t-cell.won>span,.t-cell.won>b{color:color-mix(in srgb,var(--ds-heal-fill) 35%,var(--ds-ivory))}html.cdt-reduced .t-cell.won{animation:none}
@@ -104,7 +110,7 @@ ${PAD_CSS}
 #tac kbd.pad{min-width:28px;line-height:26px}
 `;
 
-export interface Tile { id: string; group: 'do' | 'def' | 'team'; cls: string; icon: IconName | null; face?: string; name: string; small: string; cost: number; cap: Cmd | null; digit?: number; choice: (tgt: number) => Action | null }
+export interface Tile { id: string; group: 'do' | 'def'; cls: string; icon: IconName; name: string; small: string; cost: number; cap: Cmd | null; digit?: number; choice: (tgt: number) => Action | null }
 const ICON: Record<string, IconName> = { attaque: 'offensive', elan: 'swords', k_sunder: 'open', m_shoulder: 'open', k_feint: 'boost', t3: 'brk', b_daze: 'brk', c_topple: 'brk', t4: 'crown', m_smite: 'crown', m_aegis: 'ward', c_bash: 'ward' };
 const el = (cls: string, html = ''): HTMLDivElement => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 const gems = (n: number): string => `<span class="t-pa">${[0, 1, 2, 3].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>${n}</b></span>`;
@@ -114,8 +120,10 @@ const WON = { parade: 'Riposte', rupture: 'Rupture : +1', ko: 'K.O. : +1' } as c
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n > 1 ? many : one}`;
 type Of<T extends Ev['type']> = Ev & { type: T };
 const all = <T extends Ev['type']>(L: readonly Ev[], type: T): Of<T>[] => L.filter((e) => e.type === type) as Of<T>[];
+/** how a doubtful blow may end */
+const WAY: Record<string, string> = { touche: 'encaissé', garde: 'gardé', parade: 'paré', esquive: 'évité' };
 /** a place of the strip: played, foreseen, or still to fill */
-type Shown = { c: Cell; at: 'set' | 'hand' | 'next' };
+type Shown = { c: Cell; at: 'set' | 'hand' | 'next'; /** played or being played: nothing is hidden any more */ seen?: boolean };
 
 export class Hud {
   readonly root = el(''); private play = el('t-play off'); private top = el('t-top'); private heads = el('t-heads'); private foot = el('t-foot'); private hint = el('t-hint'); private combo = el('t-combo', '<b></b><span></span><small></small>');
@@ -123,9 +131,11 @@ export class Hud {
   private cards = new Map<string, HTMLElement>(); private over = new Map<string, HTMLElement>(); private tilesEl: HTMLElement[] = []; tiles: Tile[] = []; private sig = ''; private seqSig = '';
   private pops: Array<{ e: HTMLElement; key: string; t: number; n: number; h: number }> = []; private scale = 1; private hinted = new Set<HintId>(); private hintNow: HintId | null = null;
   /** the actions given for this exchange, the exchange as they make it; the one being played, which place it has reached */
-  given: Action[] = []; at: Look | null = null; private playing: Cell[] | null = null; private planned: State | null = null; private now = -1;
+  given: Action[] = []; at: Look | null = null; private playing: Cell[] | null = null; private left: State['seq'] = []; private planned: State | null = null; private now = -1;
   /** the blows landed in a row, their damage; how long the counter stays */
   private run = { n: 0, dmg: 0, left: 0 }; last = '';
+  /** the hero whose commands are shown */
+  who = 0; onHero: (i: number) => void = () => {};
   onHover: (i: number) => void = () => {}; onClick: (i: number) => void = () => {};
   constructor(private input: Input, private face: (who: string) => HTMLCanvasElement | null, private head: (key: string, up?: number) => { x: number; y: number }) {
     this.root.id = 'tac'; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
@@ -141,48 +151,53 @@ export class Hud {
 
   /** the fighters of a trial */
   build(s: State): void {
-    this.cards.clear(); this.over.clear(); this.top.innerHTML = ''; this.heads.innerHTML = ''; this.seq.innerHTML = ''; this.pops = []; this.hinted.clear(); this.chosen(); this.given = []; this.at = null; this.playing = null; this.run = { n: 0, dmg: 0, left: 0 }; this.last = ''; this.combo.className = 't-combo'; this.refresh();
-    const L = el(`t-side l${s.P.length > 1 ? ' team' : ''}`), R = el(`t-side r${s.E.length > 1 ? ' many' : ''}`); this.top.append(L, R);
+    this.cards.clear(); this.over.clear(); this.top.innerHTML = ''; this.heads.innerHTML = ''; this.seq.innerHTML = ''; this.pops = []; this.hinted.clear(); this.chosen(); this.given = []; this.at = null; this.playing = null; this.run = { n: 0, dmg: 0, left: 0 }; this.last = ''; this.combo.className = 't-combo'; this.who = 0; this.refresh();
+    const L = el(`t-side l${s.P.length > 1 ? ' many' : ''}`), R = el(`t-side r${s.E.length > 1 ? ' many' : ''}`); this.top.append(L, R);
     for (const f of [...s.P, ...s.E]) {
       const c = el('t-card', '<div class="t-medal"></div><div><div class="t-nm"><span></span><em></em></div><div class="t-hp"><u></u><i></i></div><div class="t-gauge" title="Rupture"><i></i></div><div class="t-meta"></div></div><div class="t-tag hide"></div>');
       c.querySelector('.t-medal')!.append(this.portrait(f.def.id, f.side === 'E')); c.querySelector('.t-nm span')!.textContent = f.def.name;
-      this.cards.set(`${f.side}${f.i}`, c); (f.side === 'P' ? L : R).append(c);
-      if (f.side === 'E') { const h = el('t-head hide'); this.over.set(`E${f.i}`, h); this.heads.append(h); }
+      this.cards.set(`${f.side}${f.i}`, c); if (f.side === 'P') L.prepend(c); else R.append(c); // on the left as they stand: the one nearest the middle last
+      const h = el('t-head hide'); this.over.set(`${f.side}${f.i}`, h); this.heads.append(h);
     }
   }
-  /** a choice opens, after these actions */
-  open(s: State, given: Action[]): void { this.given = given; this.at = foresee(s, given); this.playing = null; this.planned = null; this.tiles = this.commands(s); this.sig = ''; }
-  /** the exchange leaves: as it was foreseen, then as it turns out */
-  leave(s: State, cells: Cell[]): void { this.playing = cells; this.planned = s; this.now = -1; this.at = null; this.given = []; this.run = { n: 0, dmg: 0, left: 0 }; this.sum = { dmg: 0, got: 0, hits: 0, words: [] }; this.seqSig = ''; }
+  /** a choice opens, after these actions, for this hero */
+  open(s: State, given: Action[], who: number): void { this.given = given; this.at = foresee(s, given); this.who = who; this.playing = null; this.planned = null; this.tiles = this.commands(); this.sig = ''; }
+  /** the exchange leaves; `left`: the places still to come, when it stops before its end */
+  leave(s: State, cells: Cell[], left: State['seq']): void { if (!s.cur) { this.run = { n: 0, dmg: 0, left: 0 }; this.sum = { dmg: 0, got: 0, hits: 0, words: [] }; this.now = -1; } this.playing = cells; this.left = left; this.planned = s; this.at = null; this.given = []; this.seqSig = ''; }
   private sum = { dmg: 0, got: 0, hits: 0, words: [] as string[] };
 
-  /** the commands of the one in front, all of them: what cannot be done says why */
-  commands(s: State): Tile[] {
-    const L = this.at!, f = L.s, p = front(f), out: Tile[] = [], how = entry(L);
-    kitOf(p).forEach((id, i) => { const m = MOVES[id]; out.push({ id, group: 'do', cls: m.ward ? 'def' : m.rank, icon: ICON[id] ?? 'offensive', name: m.name, small: m.gain ? `+${m.gain} PA` : m.ward ? 'protège' : `${Math.round(m.dmg * p.def.atk)} dégâts`, cost: m.cost, cap: null, digit: i + 1, choice: (tgt) => ({ k: 'coup', move: id, tgt }) }); });
+  /** the hero's commands, all of them: what cannot be done says why */
+  commands(): Tile[] {
+    const p = this.at!.s.P[this.who], by = p.i, out: Tile[] = [];
+    kitOf(p).forEach((id, i) => { const m = MOVES[id]; out.push({ id, group: 'do', cls: m.ward ? 'def' : m.rank, icon: ICON[id] ?? 'offensive', name: m.name, small: m.ward ? 'protège' : `${Math.round(m.dmg * p.def.atk)} dégâts${m.gain ? `, +${m.gain} PA` : ''}`, cost: m.cost, cap: null, digit: i + 1, choice: (tgt) => ({ k: 'coup', by, move: id, tgt }) }); });
     if (this.given.length) out.push({ id: 'annuler', group: 'do', cls: 'go', icon: 'exit', name: 'Reprendre', small: 'la dernière', cost: 0, cap: 'undo', choice: () => null });
-    out.push({ id: 'garde', group: 'def', cls: 'def', icon: 'defensive', name: 'Garde', small: 'contre un coup', cost: RULES.guardCost, cap: 'guard', choice: () => ({ k: 'garde' }) });
-    out.push({ id: 'esquive', group: 'def', cls: 'def', icon: 'dodge', name: 'Esquive', small: 'évite un coup', cost: RULES.dodgeCost, cap: 'dodge', choice: () => ({ k: 'esquive' }) });
-    const mates = s.P.filter((x) => x.i !== s.front);
-    mates.forEach((x, n) => out.push({ id: `relais${n}`, group: 'team', cls: 'go', icon: null, face: x.def.id, name: `${x.def.name} entre`, small: ENTRY[how], cost: 0, cap: n ? 'mate2' : 'mate1', choice: () => ({ k: 'relais', to: x.i }) }));
-    mates.forEach((x, n) => { const m = MOVES[callOf(x)]; out.push({ id: `appel${n}`, group: 'team', cls: m.rank === 'technique' ? '' : m.rank, icon: null, face: x.def.id, name: `${x.def.name} frappe`, small: CALL_WORD[m.id] ?? m.name, cost: m.cost, cap: n ? 'call2' : 'call1', choice: (tgt) => ({ k: 'appel', to: x.i, tgt }) }); });
+    out.push({ id: 'garde', group: 'def', cls: 'def', icon: 'defensive', name: 'Garde', small: this.at!.s.P.length > 1 ? 'couvre l’équipe' : 'contre un coup', cost: RULES.guardCost, cap: 'guard', choice: () => ({ k: 'garde', by }) });
+    out.push({ id: 'esquive', group: 'def', cls: 'def', icon: 'dodge', name: 'Esquive', small: 'évite un coup', cost: RULES.dodgeCost, cap: 'dodge', choice: () => ({ k: 'esquive', by }) });
     return out;
   }
   /** the deck drawn for the choice at hand */
   private draw(s: State): void {
     this.deck.innerHTML = ''; this.deck.classList.toggle('team', s.P.length > 1); this.tilesEl = [];
-    const G = { do: el('t-g do'), def: el('t-g def'), team: el('t-g team') }, L = this.at!, aim = alive(L.s.E)[0]?.i ?? 0;
+    const G = { do: el('t-g do'), def: el('t-g def') }, L = this.at!, aim = alive(L.s.E)[0]?.i ?? 0;
     this.tiles.forEach((t, i) => {
-      const a = t.choice(aim), no = a ? refusal(L, a) : null, who = a?.k === 'appel' ? L.s.P[a.to] : front(L.s), why = no === 'pa' ? `${who.pa} sur ${t.cost}` : no ? WHY_SHORT[no] : t.small, cap = t.cap ? this.input.cap(t.cap) : '';
+      const a = t.choice(aim), no = a ? refusal(L, a) : null, who = L.s.P[this.who], why = no === 'pa' ? `${who.pa} sur ${t.cost}` : no ? WHY_SHORT[no] : t.small, cap = t.cap ? this.input.cap(t.cap) : '';
       const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = `t-tile ${t.cls}${no ? ' off' : ''}${cap ? ' cap' : t.digit && !this.input.pad ? ' num' : ''}`; b.setAttribute('aria-disabled', String(!!no)); b.dataset.id = t.id;
-      b.innerHTML = `${t.icon ? icon(t.icon) : '<span class="t-mf"></span>'}<b></b><small></small>${t.group === 'team' && t.cost ? `<span class="t-pa one">${t.cost}<i class="on"></i></span>` : price(t.cost)}${cap || (t.digit && !this.input.pad ? `<span class="dg">${t.digit}</span>` : '')}`;
-      b.querySelector('b')!.textContent = t.name; b.querySelector('small')!.textContent = why; if (t.face) b.querySelector('.t-mf')!.append(this.portrait(t.face));
+      b.innerHTML = `${icon(t.icon)}<b></b><small></small>${price(t.cost)}${cap || (t.digit && !this.input.pad ? `<span class="dg">${t.digit}</span>` : '')}`;
+      b.querySelector('b')!.textContent = t.name; b.querySelector('small')!.textContent = why;
       b.addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) this.onHover(i); }); b.addEventListener('click', () => this.onClick(i));
       G[t.group].append(b); this.tilesEl.push(b);
     });
-    this.deck.append(G.do, G.def); if (s.P.length > 1) this.deck.append(G.team);
+    if (s.P.length > 1) {
+      const T = el('t-g team', `<span>${this.input.cap('hero-')}</span>`);
+      for (const f of [...L.s.P].reverse()) {
+        const b = document.createElement('button'), up = able(f); b.type = 'button'; b.tabIndex = -1; b.className = `t-hero${f.i === this.who ? ' on' : ''}${up ? '' : ' off'}`; b.dataset.hero = String(f.i);
+        b.innerHTML = `<span class="t-mf"></span><b>${f.def.name}</b>${up ? gems(f.pa) : `<small>${f.hp > 0 ? 'en rupture' : 'K.O.'}</small>`}`; b.querySelector('.t-mf')!.append(this.portrait(f.def.id)); b.addEventListener('click', () => this.onHero(f.i)); T.append(b);
+      }
+      T.insertAdjacentHTML('beforeend', `<span>${this.input.cap('hero')}</span>`); this.deck.append(T);
+    }
+    this.deck.append(G.do, G.def);
   }
-  private keysFor(s: State, last: boolean): void { this.keys.innerHTML = `<span>${this.input.pad ? 'Croix directionnelle' : 'Flèches'} choisir</span><span>${this.input.cap('confirm')} ${last ? 'lancer' : 'valider'}</span>${s.E.length > 1 ? `<span>${this.input.cap('target')} cible</span>` : ''}<span>${this.input.cap('pause')} pause</span>`; }
+  private keysFor(s: State, last: boolean): void { this.keys.innerHTML = `<span>${this.input.pad ? 'Croix directionnelle' : 'Flèches'} choisir</span><span>${this.input.cap('confirm')} ${last ? 'lancer' : 'valider'}</span>${s.P.length > 1 ? `<span>${this.input.cap('hero')} héros</span>` : ''}${s.E.length > 1 ? `<span>${this.input.cap('target')} cible</span>` : ''}<span>${this.input.cap('pause')} pause</span>`; }
   /** the tile a direction leads to, by the boxes on the screen */
   step(i: number, d: 'up' | 'down' | 'left' | 'right'): number {
     const from = this.tilesEl[i]?.getBoundingClientRect(); if (!from) return 0;
@@ -193,20 +208,20 @@ export class Hud {
 
   // ---------------------------------------------------------------- every frame
   frame(pb: Playback, dt: number, c: { ready: boolean; sel: number; tgt: number }): void {
-    const s = pb.shown, live = pb.live, ready = c.ready && !!this.at, sig = `${ready}|${live.count}|${live.round}|${this.input.pad}|${JSON.stringify(this.given)}`;
+    const s = pb.shown, live = pb.live, ready = c.ready && !!this.at, sig = `${ready}|${live.count}|${live.round}|${this.input.pad}|${JSON.stringify(this.given)}|${this.who}|${!!live.cur}`;
     if (sig !== this.sig) { this.sig = sig; if (ready) this.draw(live); this.deck.classList.toggle('wait', !ready); this.say.dataset.s = ''; }
     this.tilesEl.forEach((e, i) => e.classList.toggle('sel', ready && i === c.sel));
-    const a = ready && this.tiles[c.sel] ? this.tiles[c.sel].choice(c.tgt) : null, no = a ? refusal(this.at!, a) : null, aiming = !!a && 'tgt' in a;
-    for (const f of [...s.P, ...s.E]) this.card(pb, f, ready && aiming && c.tgt === f.i && s.E.length > 1);
+    const a = ready && this.tiles[c.sel] ? this.tiles[c.sel].choice(c.tgt) : null, no = a ? refusal(this.at!, a) : null, aiming = a?.k === 'coup' && !MOVES[a.move].all && isBlow(MOVES[a.move]);
+    for (const f of [...s.P, ...s.E]) this.card(pb, f, ready && aiming && f.side === 'E' && c.tgt === f.i && s.E.length > 1, ready && s.P.length > 1 && f.side === 'P' && f.i === this.who);
     if (ready) this.strip(live, a, no, c.tgt); else if (this.playing) this.played();
     this.scale = this.u(); this.headsOf(s, ready, c.tgt, aiming); this.count(dt);
     for (const p of this.pops) { p.t += dt; const h = this.head(p.key), k = p.t / 0.95, u = this.scale, y = Math.max(h.y + 74 * u, 236 * u) - p.n * 34 * u - 40 * u * (1 - Math.pow(1 - Math.min(1, k), 3)); p.e.style.transform = `translate(${h.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; p.e.style.opacity = String(k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3)); if (k >= 1) p.e.remove(); }
     this.pops = this.pops.filter((p) => p.t < 0.95);
     if (ready) this.hints(live);
   }
-  private card(pb: Playback, f: Fighter, aim: boolean): void {
-    const e = this.cards.get(`${f.side}${f.i}`)!, s = pb.shown, lead = f.side === 'E' || f.i === s.front, g = pb.gauge(f), team = s.E.length > 1;
-    e.classList.toggle('small', !lead); e.classList.toggle('dead', f.hp <= 0); e.classList.toggle('aim', aim); e.style.order = f.side === 'P' ? (lead ? '0' : String(1 + f.i)) : '0';
+  private card(pb: Playback, f: Fighter, aim: boolean, me: boolean): void {
+    const e = this.cards.get(`${f.side}${f.i}`)!, s = pb.shown, g = pb.gauge(f), team = s.E.length > 1;
+    e.classList.toggle('me', me); e.classList.toggle('dead', f.hp <= 0); e.classList.toggle('aim', aim);
     e.querySelector('.t-nm em')!.textContent = f.hp > 0 ? String(f.hp) : 'K.O.'; const w = `${(100 * f.hp) / f.max}%`; for (const q of ['i', 'u']) (e.querySelector(`.t-hp ${q}`) as HTMLElement).style.width = w;
     const G = e.querySelector('.t-gauge') as HTMLElement; G.classList.toggle('hot', g >= 0.7); (G.firstElementChild as HTMLElement).style.width = `${(g * 100).toFixed(0)}%`;
     const meta = e.querySelector('.t-meta') as HTMLElement, P = f.side === 'E' ? s.plans[f.i] : null, n = P ? s.seq.filter((c) => c.side === 'E' && c.i === f.i).length : 0;
@@ -216,10 +231,15 @@ export class Hud {
     tag.classList.toggle('hide', !st); if (st) { tag.textContent = st[0]; tag.style.setProperty('--tc', `var(--ds-${st[1]})`); }
   }
   private headsOf(s: State, ready: boolean, tgt: number, aiming: boolean): void {
-    const put: Array<{ x: number; y: number; w: number }> = [];
+    const put: Array<{ x: number; y: number; w: number }> = [], q = ready ? this.at!.run.q : [];
+    for (const p of s.P) {
+      const h = this.over.get(`P${p.i}`)!, mine = ready && s.P.length > 1 && p.i === this.who, hit = s.P.length > 1 && p.hp > 0 && q.some((c) => c.side === 'E' && !c.gone && c.tgt === p.i), busy = (!mine && !hit) || this.pops.some((x) => x.key === `P${p.i}`); h.classList.toggle('hide', busy); if (busy) continue;
+      const sig = `${hit}|${mine}`; if (h.dataset.s !== sig) { h.dataset.s = sig; h.innerHTML = `${hit ? icon('offensive') : ''}<span>${hit ? 'en danger' : p.def.name}</span>`; h.classList.toggle('mine', mine); }
+      const at = this.head(`P${p.i}`); h.style.transform = `translate(${at.x.toFixed(1)}px,${Math.max(at.y - 6, 158 * this.scale).toFixed(1)}px) translate(-50%,-100%)`;
+    }
     for (const e of s.E) {
-      const h = this.over.get(`E${e.i}`)!, P = s.plans[e.i], up = e.hp > 0 && e.broken <= 0, aim = ready && aiming && s.E.length > 1 && tgt === e.i && e.hp > 0, own = s.seq.filter((c) => c.side === 'E' && c.i === e.i) as Array<{ move: string }>;
-      const big = P.charge ? true : own.some((c) => heavy(c.move)), text = !up || !ready ? '' : P.charge ? 'au prochain' : own.length ? (big ? 'gros coup' : plural(own.length, 'coup')) : P.stance === 'garde' ? 'en garde' : P.stance === 'esquive' ? 'esquive' : '';
+      const h = this.over.get(`E${e.i}`)!, P = s.plans[e.i], up = e.hp > 0 && e.broken <= 0, aim = ready && aiming && s.E.length > 1 && tgt === e.i && e.hp > 0, own = q.filter((c) => c.side === 'E' && c.i === e.i && !c.gone) as Array<State['seq'][number] & { side: 'E' }>;
+      const sure = own.filter((c) => !c.maybe), big = P.charge ? true : sure.some((c) => heavy(c.move)), text = !up || !ready ? '' : P.charge ? 'au prochain' : own.length ? (big ? 'gros coup' : own.length > sure.length ? 'coup incertain' : plural(own.length, 'coup')) : P.stance === 'garde' ? 'en garde' : P.stance === 'esquive' ? 'esquive' : '';
       const busy = (!text && !aim) || this.pops.some((p) => p.key === `E${e.i}`); h.classList.toggle('hide', busy); if (busy) continue;
       const sig = `${text}|${big}|${P.stance}`; if (h.dataset.s !== sig) { h.dataset.s = sig; h.innerHTML = `${text && (own.length || P.charge) ? icon(big ? 'brk' : 'offensive') : ''}${text && (P.stance === 'garde' || P.stance === 'esquive') ? icon(ST[P.stance].icon) : ''}<span>${text || 'cible'}</span>`; h.classList.toggle('soon', big); }
       h.classList.toggle('aim', aim); const at = this.head(`E${e.i}`), w = h.offsetWidth, x = Math.min(window.innerWidth - w / 2 - 8, Math.max(w / 2 + 8, at.x)); let y = Math.max(at.y - 6, 158 * this.scale);
@@ -233,67 +253,85 @@ export class Hud {
     const d = el(`t-cell ${cls}`, '<span></span><b></b><small></small>'), sp = d.querySelector('span')!; if (typeof face === 'string') sp.innerHTML = face; else sp.append(face);
     d.querySelector('b')!.textContent = name; if (after) d.querySelector('b')!.insertAdjacentHTML('beforeend', after); const q = d.querySelector('small')!; sub.forEach(([c, t]) => { const x = document.createElement('span'); if (c) x.className = c; x.textContent = t; q.append(x); }); return d;
   }
-  /** the strip while choosing: what is given, what is under the hand, what is still to come */
+  private next(c: State['seq'][number]): Cell { return c.side === 'P' ? { side: 'P', bonus: c.bonus, a: null, lost: false, ev: [] } : { side: 'E', i: c.i, move: c.move, tgt: c.tgt, maybe: c.maybe, p: c.p, erased: !!c.gone, ev: [] }; }
+  /** the strip while choosing: what has been played when the exchange has stopped, what is given, what is under the hand, what is still to come */
   private strip(s: State, a: Action | null, no: ReturnType<typeof refusal>, tgt: number): void {
-    const sig = `${s.round}|${s.count}|${JSON.stringify(this.given)}|${JSON.stringify(a)}|${no}|${this.input.pad}`; if (sig === this.seqSig) return; this.seqSig = sig;
-    const base = this.at!, L = a && !no ? give(base, a) : base, n = base.run.cells.length, now: Shown[] = L.run.cells.map((c, i) => ({ c, at: i < n ? 'set' : i === n ? 'hand' : 'set' }));
-    for (const c of L.done ? [] : L.run.q) now.push({ at: 'next', c: c.side === 'P' ? { side: 'P', bonus: c.bonus, a: null, lost: false, ev: [] } : { side: 'E', i: c.i, move: c.move, erased: !!c.gone, ev: [] } });
+    const sig = `${s.round}|${s.count}|${JSON.stringify(this.given)}|${JSON.stringify(a)}|${no}|${this.input.pad}|${!!s.cur}`; if (sig === this.seqSig) return; this.seqSig = sig;
+    const base = this.at!, L = a && !no ? give(base, a) : base, n = base.run.cells.length, past = s.cur?.cells.length ?? 0, now: Shown[] = L.run.cells.map((c, i) => ({ c, at: i === n ? 'hand' : 'set', seen: i < past }));
+    for (const c of L.done ? [] : L.run.q) now.push({ at: 'next', c: this.next(c) });
     // places lost to come, on the first of the player's still to fill
     let lost = L.done ? 0 : L.run.lost; for (const x of now) if (x.at === 'next' && x.c.side === 'P' && lost > 0) { lost--; x.c.lost = true; }
-    this.lay(s, L.s, now, a && !no ? -1 : n); this.header(s, L, now); this.words(s, a, no, tgt, L); this.keysFor(s, L.done);
+    this.lay(s, L.s, now, a && !no ? -1 : n); [...this.seq.children].forEach((c, i) => c.classList.toggle('past', i < past));
+    this.header(s, L, now); this.words(s, a, no, tgt, L); this.keysFor(s, L.done);
   }
-  /** the strip while it plays */
+  /** the strip while it plays: what it was thought to be, then, place by place, what it is */
   private played(): void {
-    const s = this.planned!, sig = `joue|${s.round}`; if (sig !== this.seqSig) { this.seqSig = sig; this.lay(s, s, this.playing!.map((c) => ({ c, at: 'set' })), -1); this.stop.className = 't-stop run'; this.stop.innerHTML = '<b>Enchaînement</b>'; this.say.innerHTML = ''; this.keys.innerHTML = ''; }
+    const s = this.planned!, sig = `joue|${s.round}|${this.now}`; if (sig === this.seqSig) return; this.seqSig = sig;
+    this.lay(s, s, [...this.playing!.map((c, i): Shown => (i <= this.now ? { c, at: 'set', seen: true } : { at: 'next', c: c.side === 'P' ? { ...c, a: c.a ?? c.miss ?? null, lost: false, ev: [] } : { ...c, erased: false, ev: [] } })), ...this.left.filter((c) => c.side === 'E' || !c.bonus || this.now >= this.playing!.length - 1).map((c): Shown => ({ at: 'next', c: this.next(c) }))], -1);
+    this.stop.className = 't-stop run'; this.stop.innerHTML = '<b>Enchaînement</b>'; this.say.innerHTML = ''; this.keys.innerHTML = '';
     [...this.seq.children].forEach((c, i) => { c.classList.toggle('now', i === this.now); c.classList.toggle('past', i < this.now); });
   }
   private lay(s: State, f: State, L: Shown[], wait: number): void {
-    this.seq.innerHTML = ''; let k = 0; const later = s.plans.findIndex((q) => q.charge), n = L.length + (later >= 0 ? 1 : 0); this.seq.classList.toggle('many', n > 5); this.seq.classList.toggle('tight', n > 7);
-    L.forEach((x, i) => { const c = x.c, d = c.side === 'P' ? this.mine(s, c, ++k, x.at, i === wait) : this.theirs(s, c, x.at, L[i + 1]?.c); if (x.at === 'hand') d.classList.add('now'); this.seq.append(d); });
-    if (later >= 0) { const e = s.E[later], move = s.plans[later].charge!, w = seen(s, later, move), gone = !f.charged[later]; this.seq.append(this.cell(`later${gone ? ' none' : ''}`, this.portrait(e.def.id, true), w.move ? moveName(w.move) : 'Très gros coup', [gone ? ['g', 'effacé'] : ['m', 'au prochain']])); }
+    this.seq.innerHTML = ''; let k = 0; const later = s.plans.findIndex((q, i) => q.charge && s.E[i].hp > 0), n = L.length + (later >= 0 ? 1 : 0); this.seq.classList.toggle('many', n > 5 || (n > 4 && s.P.length > 1)); this.seq.classList.toggle('tight', n > 7);
+    L.forEach((x, i) => { const c = x.c, d = c.side === 'P' ? this.mine(s, c, ++k, x.at, i === wait) : this.theirs(s, c, x, L[i + 1]?.c); if (x.at === 'hand') d.classList.add('now'); this.seq.append(d); });
+    if (later >= 0) { const e = s.E[later], w = seen(s, { i: later, tgt: 0 }, s.plans[later].charge!), gone = !f.charged[later]; this.seq.append(this.cell(`later${gone ? ' none' : ''}`, this.portrait(e.def.id, true), w.move ? moveName(w.move) : 'Très gros coup', [gone ? ['g', 'effacé'] : ['m', 'au prochain']])); }
   }
   private mine(s: State, c: Cell & { side: 'P' }, n: number, at: Shown['at'], wait: boolean): HTMLElement {
-    const no = `<em>${n}</em>`, a = c.a, L = c.ev, won = c.bonus ? ' won' : '';
-    if (c.lost) return this.cell('p none', no, 'Perdue', [['h', 'coup reçu']]);
-    if (!a) return this.cell(`p${won}${wait || c.bonus ? '' : at === 'next' ? ' none' : ''}`, no, c.bonus ? WON[c.bonus] : `Action ${n}`, [['m', c.bonus ? 'une action de plus' : wait ? 'à choisir' : 'ensuite']]);
-    const sub: Array<[string, string]> = [], name = a.k === 'coup' ? moveName(a.move) : a.k === 'garde' ? 'Garde' : a.k === 'esquive' ? 'Esquive' : a.k === 'relais' ? `${s.P[a.to].def.name} entre` : moveName(callOf(s.P[a.to]));
-    const B = all(L, 'blow').filter((e) => e.side === 'P'), dmg = B.reduce((u, e) => u + e.dmg, 0), S = all(L, 'state').filter((e) => e.side === 'E'), link = Math.max(0, ...B.map((e) => (e.res === 'touche' ? e.link : 0)));
+    const team = s.P.length > 1, a = c.a, L = c.ev, won = c.bonus ? ' won' : '', face = (x: Action | null | undefined): HTMLElement | string => (team && x ? this.portrait(s.P[x.by].def.id) : `<em>${n}</em>`), called = (x: Action): string => (x.k === 'coup' ? moveName(x.move) : x.k === 'garde' ? 'Garde' : 'Esquive');
+    if (c.lost) return this.cell('p none', face(c.miss), c.miss ? called(c.miss) : 'Perdue', [['h', c.miss ? 'action perdue' : 'coup reçu']]);
+    if (!a) return this.cell(`p${won}${wait || c.bonus ? '' : at === 'next' ? ' none' : ''}`, face(null), c.bonus ? WON[c.bonus] : `Action ${n}`, [['m', c.bonus ? 'une action de plus' : wait ? 'à choisir' : 'ensuite']]);
+    if (at === 'next') return this.cell(`p set${won}`, face(a), called(a), [['m', 'ensuite']]);
+    const sub: Array<[string, string]> = [], B = all(L, 'blow').filter((e) => e.side === 'P'), dmg = B.reduce((u, e) => u + e.dmg, 0), S = all(L, 'state').filter((e) => e.side === 'E'), link = Math.max(0, ...B.map((e) => (e.res === 'touche' ? e.link : 0)));
     if (B.length) { if (B.every((e) => e.res === 'esquive')) sub.push(['h', 'esquivé']); else { sub.push([B.some((e) => e.crit) ? 'g' : '', `−${dmg}`]); if (B.some((e) => e.res === 'garde')) sub.push(['s', 'gardé']); } }
     if (all(L, 'ko').some((e) => e.side === 'E')) sub.push(['g', 'K.O.']);
     if (S.some((e) => e.what === 'break')) sub.push(['a', 'rupture']); else { if (S.some((e) => e.what === 'cut')) sub.push(['g', 'efface']); if (S.some((e) => e.what === 'open')) sub.push(['g', 'ouvre']); }
     if (link) sub.push(['g', `suite ×${(1 + RULES.link * Math.min(RULES.linkMax, link)).toFixed(2).replace('.', ',').replace(/0$/, '')}`]);
     const gain = B.reduce((u, e) => u + e.gain, 0); if (gain) sub.push(['g', `+${gain} PA`]); if (B.some((e) => e.crit)) sub.push(['g', 'critique']);
-    if (!sub.length) sub.push(['m', a.k === 'garde' ? 'reçoit ce qui suit' : a.k === 'esquive' ? 'évite ce qui suit' : a.k === 'relais' ? 'prend le relais' : 'protège deux échanges']);
-    return this.cell(`p set${won}`, a.k === 'relais' || a.k === 'appel' ? this.portrait(s.P[a.to].def.id) : no, name, sub);
+    if (!sub.length) sub.push(['m', a.k === 'garde' ? (team ? 'couvre l’équipe' : 'reçoit ce qui suit') : a.k === 'esquive' ? 'évite ce qui suit' : 'protège l’équipe']);
+    return this.cell(`p set${won}`, face(a), called(a), sub);
   }
-  private theirs(s: State, c: Cell & { side: 'E' }, at: Shown['at'], after: Cell | undefined): HTMLElement {
-    const k = seen(s, c.i, c.move), hid = c.move === UNKNOWN, b = all(c.ev, 'blow')[0], sub: Array<[string, string]> = [];
-    if (c.erased || (!b && at !== 'next')) sub.push(['g', 'effacé']);
-    else if (!b) sub.push(['h', k.dmg === null ? 'dégâts inconnus' : `−${k.dmg}`]);
-    else if (b.res === 'parade') sub.push(['g', hid ? 'paré ?' : 'paré'], ['g', hid ? 'à découvert ?' : 'à découvert']); else if (b.res === 'esquive') sub.push(['s', hid ? 'esquivé ?' : 'esquivé']);
-    else { sub.push(['h', k.dmg === null && hid ? 'dégâts inconnus' : `−${b.dmg}`]); if (b.res === 'garde') sub.push(['s', 'gardé']); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P')) sub.push(['a', 'ta rupture']); else if (k.heavy && b.res === 'touche') sub.push(['h', after ? 'coûte une action' : 'coûte la prochaine action']); }
-    const cant = `${k.guard === false ? `<span class="no" title="Traverse la garde">${icon('defensive')}</span>` : ''}${k.dodge === false ? `<span class="no" title="Ne s’esquive pas">${icon('dodge')}</span>` : ''}`;
-    return this.cell(c.erased || (!b && at !== 'next') ? 'none' : '', this.portrait(s.E[c.i].def.id, true), k.move ? moveName(k.move) : 'Gros coup', sub, cant);
+  private theirs(s: State, c: Cell & { side: 'E' }, x: Shown, after: Cell | undefined): HTMLElement {
+    const b = all(c.ev, 'blow')[0], none = c.erased || (!b && x.at !== 'next'), who = all(c.ev, 'cover')[0]?.i ?? c.tgt, sub: Array<[string, string]> = [];
+    const like = lean(s, c), can = (x.seen ? [c.move] : [...maybe(s, c)]).sort((p, q) => Number(q === like) - Number(p === like)), K = can.map((m) => (x.seen ? { ...seen(s, c, m), move: m, heavy: heavy(m) } : seen(s, c, m)));
+    const cant = (k: (typeof K)[number]): string => `${k.guard === false ? `<span class="no" title="Traverse la garde">${icon('defensive')}</span>` : ''}${k.dodge === false ? `<span class="no" title="Ne s’esquive pas">${icon('dodge')}</span>` : ''}`, name = (k: (typeof K)[number]): string => (k.move ? moveName(k.move) : 'inconnu');
+    const D = K.map((k) => k.dmg), low = Math.min(...D.map((d) => d ?? Infinity)), top = Math.max(...D.map((d) => d ?? 0)), cost = low === Infinity ? 'gros dégâts' : D.some((d) => d === null) ? `−${low} ou plus` : low === top ? `−${low}` : `−${low} à ${top}`;
+    if (none) sub.push(['g', 'effacé']);
+    else if (!b) sub.push(['h', K.some((k) => !k.move) ? 'dégâts inconnus' : cost]);
+    else if (x.seen) {
+      if (b.res === 'parade') sub.push(['g', 'paré'], ['g', 'à découvert']); else if (b.res === 'esquive') sub.push(['s', 'esquivé']);
+      else { sub.push(['h', `−${b.dmg}`]); if (b.res === 'garde') sub.push(['s', 'gardé']); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P')) sub.push(['a', 'ta rupture']); else if (b.warded) sub.push(['s', 'protégé']); else if (heavy(c.move) && b.res === 'touche') sub.push(['h', 'action perdue']); }
+    } else if (!b.ways && b.res === 'doute') sub.push(['h', 'effet inconnu']);
+    else {
+      const W = [...new Set(b.ways ?? [b.res])]; if (W.length > 1 || W[0] !== 'touche') sub.push([W.includes('touche') ? 'h' : W.includes('garde') && W.length === 1 ? 's' : 'g', W.map((w) => WAY[w]).join(' ou ')]); if (W.length === 1 && W[0] === 'parade') sub.push(['g', 'à découvert']);
+      if (W.length === 1 && W[0] === 'touche') { sub.push(['h', K.length === 1 && K[0].dmg !== null ? `−${b.dmg}` : cost]); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (b.warded) sub.push(['s', 'protégé']); else if (K.some((k) => k.heavy)) sub.push(['h', K.every((k) => k.heavy) ? (after ? 'coûte une action' : 'coûte la prochaine action') : '']); }
+    }
+    const title = K[0].move ? name(K[0]) : c.maybe ? 'Coup inconnu' : 'Très gros coup';
+    const d = this.cell(none ? 'none' : c.maybe && !x.seen ? `may${like ? ' like' : ''}` : '', this.portrait(s.E[c.i].def.id, true), title, sub.filter(([, w]) => w), cant(K[0]));
+    if (K[1] && !none) d.querySelector('small')!.insertAdjacentHTML('afterbegin', `<span class="or">ou ${name(K[1])}${cant(K[1])}</span>`);
+    if (s.P.length > 1 && !none) { const i = document.createElement('i'); i.append(this.portrait(s.P[who].def.id)); d.classList.add('to'); d.append(i); }
+    return d;
   }
   private header(s: State, L: Look, now: Shown[]): void {
-    const H = this.stop, n = this.at!.run.cells.filter((c) => c.side === 'P').length + 1, more = now.filter((x) => x.at === 'next' && x.c.side === 'P' && !x.c.lost).length, p = front(this.at!.s);
-    H.className = 't-stop'; H.innerHTML = '<b></b><span></span>'; H.querySelector('b')!.textContent = `Action ${n}`;
-    H.querySelector('span')!.textContent = p.broken > 0 ? `${p.def.name} est en rupture : seule une alliée peut agir.` : `${p.def.name} a la main${L.done ? ' : la dernière, elle lance tout.' : more ? `, puis encore ${plural(more, 'action')}.` : '.'}${!this.given.length && this.last ? ` Échange précédent : ${this.last}.` : ''}`; void s;
+    const H = this.stop, base = this.at!, n = base.run.cells.filter((c) => c.side === 'P').length + 1, more = now.filter((x) => x.at === 'next' && x.c.side === 'P' && !x.c.lost).length, p = base.s.P[this.who], here = base.run.q[0], won = here?.side === 'P' ? here.bonus : undefined, rest = L.done ? ' : la dernière, elle lance tout.' : more ? `, puis encore ${plural(more, 'action')}.` : '.';
+    H.className = 't-stop'; H.innerHTML = '<b></b><span></span>'; H.querySelector('b')!.textContent = won ? WON[won] : `Action ${n}`;
+    H.querySelector('span')!.textContent = `${won ? 'Une action de plus' : s.P.length > 1 ? 'À qui tu veux' : `${p.def.name} a la main`}${rest}${!this.given.length && !s.cur && this.last ? ` Échange précédent : ${this.last}.` : ''}`;
   }
   /** the choice under the hand, then what the whole exchange gives so far */
   private words(s: State, a: Action | null, no: ReturnType<typeof refusal>, tgt: number, L: Look): void {
     this.say.innerHTML = ''; const box = (to: HTMLElement) => (cls: string, text: string): void => { const b = document.createElement('span'); if (cls) b.className = cls; b.textContent = text; to.append(b); }, put = box(this.say);
-    const m = a?.k === 'coup' ? MOVES[a.move] : a?.k === 'appel' ? MOVES[callOf(s.P[a.to])] : null;
+    const m = a?.k === 'coup' ? MOVES[a.move] : null, team = s.P.length > 1, blow = comes(this.at!);
     if (!a) put('m', 'Reprend la dernière action donnée : rien n’est encore joué.');
     else {
-      put('n', a.k === 'relais' ? `${s.P[a.to].def.name} entre` : a.k === 'appel' ? `${s.P[a.to].def.name} : ${m!.name}` : a.k === 'garde' ? 'Garde' : a.k === 'esquive' ? 'Esquive' : m!.name);
+      put('n', `${team ? `${s.P[a.by].def.name} : ` : ''}${m ? m.name : a.k === 'garde' ? 'Garde' : 'Esquive'}`);
       if (no) put('h', WHY[no]);
       if (m && isBlow(m) && s.E.length > 1 && !m.all) put('', `sur ${s.E[tgt].def.name}`);
-      const cost = m ? m.cost : a.k === 'garde' ? RULES.guardCost : a.k === 'esquive' ? RULES.dodgeCost : 0; if (cost) put('g', `${cost} PA${a.k === 'appel' ? ` ${of(s.P[a.to].def.name)}` : ''}`);
-      put('m', a.k === 'garde' ? 'Arrête un coup vif, pare un gros coup : une parade donne une riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : a.k === 'relais' ? 'Après un coup qui touche, l’alliée frappe aussitôt. Sinon elle se garde.' : m!.what);
+      const cost = m ? m.cost : a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost; if (cost) put('g', `${cost} PA`);
+      const cover = !no && a.k === 'garde' && blow && blow.tgt !== a.by ? s.P[blow.tgt] : null; if (cover) put('s', `s’interpose pour ${cover.def.name}`);
+      put('m', a.k === 'garde' ? 'Arrête un coup vif, pare un gros coup : une parade donne une riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : m!.what);
     }
-    const E = L.run.cells.flatMap((c) => c.ev), B = all(E, 'blow'), out = B.filter((e) => e.side === 'P').reduce((u, e) => u + e.dmg, 0), got = B.filter((e) => e.side === 'E').reduce((u, e) => u + e.dmg, 0), q = el('sum'), add = box(q);
-    if (out) add('g', `En tout −${out}`); if (got) add('h', B.some((e) => e.side === 'E' && e.move === UNKNOWN && e.dmg) ? 'tu perds des PV' : `tu perds ${got}`); if (q.childElementCount) this.say.append(q);
+    const past = s.cur?.cells.length ?? 0, C = L.run.cells.slice(past), B = C.flatMap((c) => all(c.ev, 'blow')), out = B.filter((e) => e.side === 'P').reduce((u, e) => u + e.dmg, 0), E = B.filter((e) => e.side === 'E'), low = E.reduce((u, e) => u + e.dmg, 0), top = E.reduce((u, e) => u + (e.top ?? e.dmg), 0), q = el('sum'), add = box(q);
+    const plain = C.every((c) => c.side === 'P' || c.erased || (s.scout >= 2 ? true : maybe(s, c).every((k) => !heavy(k))));
+    if (out) add('g', `En tout −${out}`); if (top) add('h', !plain ? (low ? `tu perds ${low} ou plus` : 'tu risques des PV') : low === top ? `tu perds ${low}` : `tu perds ${low} à ${top}`); if (q.childElementCount) this.say.append(q);
   }
 
   // ---------------------------------------------------------------- what happens, said large
@@ -309,21 +347,23 @@ export class Hud {
       if (e.res === 'parade') this.pop(to, 'word gold', 'Parade !'); else if (e.res === 'esquive') this.pop(to, 'word guard', 'Esquive'); else this.pop(to, e.crit ? 'crit' : e.side === 'E' ? 'harm' : '', String(e.dmg), e.crit ? 'Critique' : e.res === 'garde' ? 'Garde' : '');
       if (e.gain) this.pop(`${e.side}${e.i}`, 'word gold', `+${e.gain} PA`);
       if (e.side === 'P') { if (e.res === 'touche') { if (!e.link && R.n) { if (!(MOVES[e.move].all && R.n === 1)) { R.n = 0; R.dmg = 0; } } if (!MOVES[e.move].all || !R.n || e.link >= R.n) R.n = e.link + 1; R.dmg += e.dmg; T.hits++; if (R.n > 1) this.tally(e.crit ? 'critique' : ''); } T.dmg += e.dmg; }
-      else { T.got += e.dmg; if (e.res === 'touche') { const was = R.n; R.n = 0; R.dmg = 0; if (heavy(e.move)) this.tally(was > 1 ? 'le gros coup arrête ta suite' : 'une action perdue', true); } }
+      else { T.got += e.dmg; if (e.res === 'touche') { const was = R.n; R.n = 0; R.dmg = 0; if (heavy(e.move) && !e.warded) this.tally(was > 1 ? 'le gros coup arrête ta suite' : 'une action perdue', true); } }
     } else if (e.type === 'bonus') { if (e.why === 'parade') T.words.push('parade'); this.tally(`${e.why === 'parade' ? 'Riposte !' : e.why === 'rupture' ? 'Rupture !' : 'K.O. !'} : une action de plus`); }
     else if (e.type === 'lost') this.pop(`P${e.i}`, 'word harm', 'Action perdue');
-    else if (e.type === 'state') { const k = `${e.side}${e.i}`; if (e.what === 'break') { this.pop(k, 'word arc', 'Rupture !'); if (e.side === 'E') T.words.push('rupture'); } else if (e.what === 'cut') this.pop(k, 'word gold', 'Coup effacé'); else if (e.what === 'ward' && e.side === 'P') this.pop(k, 'word guard', 'Protection'); else if (e.what === 'open') this.pop(k, 'word gold', 'À découvert'); }
-    else if (e.type === 'switch') this.pop(`P${e.to}`, 'word gold', e.how === 'ko' ? 'Prend la relève' : e.how === 'frappe' ? 'Entre en frappant' : e.how === 'garde' ? 'Entre en garde' : 'Prend la place');
+    else if (e.type === 'state') { const k = `${e.side}${e.i}`; if (e.what === 'break') { this.pop(k, 'word arc', 'Rupture !'); if (e.side === 'E') T.words.push('rupture'); } else if (e.what === 'cut') this.pop(k, 'word gold', 'Coup effacé'); else if (e.what === 'ward' && e.side === 'P') e.move && this.pop(k, 'word guard', 'Protection'); else if (e.what === 'open') this.pop(k, 'word gold', 'À découvert'); }
+    else if (e.type === 'cover') this.pop(`P${e.i}`, 'word guard', 'S’interpose');
+    else if (e.type === 'prepare') { if (e.side === 'E' && e.doubt) this.pop(`E${e.i}`, heavy(e.move) ? 'word harm' : 'word', moveName(e.move)); }
     else if (e.type === 'ko') { this.pop(`${e.side}${e.i}`, 'word harm', 'K.O.'); if (e.side === 'E') T.words.push('K.O.'); }
     this.last = [T.dmg ? `−${T.dmg}` : '', ...new Set(T.words), T.got ? `${T.got} PV perdus` : ''].filter(Boolean).join(', ');
   }
   /** the hint of the moment: one at a time, each once a fight, gone at the next choice */
   private hints(s: State): void {
     if (this.hintNow) return;
-    const E = s.seq.filter((c) => c.side === 'E') as Array<{ move: string }>, P = s.plans.filter((_, i) => s.E[i].hp > 0), next = this.at!.run.q.find((c) => c.side === 'P') as { bonus?: string } | undefined, stance = (k: string): boolean => P.some((q) => q.stance === k);
+    const q = this.at!.run.q, E = q.filter((c) => c.side === 'E') as Array<State['seq'][number] & { side: 'E' }>, P = s.plans.filter((_, i) => s.E[i].hp > 0), next = q.find((c) => c.side === 'P') as { bonus?: string } | undefined, stance = (k: string): boolean => P.some((x) => x.stance === k), team = s.P.length > 1;
     const say = (id: HintId, when: boolean): boolean => { if (!when || this.hinted.has(id) || this.hintNow) return false; this.hinted.add(id); this.hintNow = id; this.hint.textContent = HINTS[id]; this.hint.parentElement!.classList.add('hinted'); return true; };
-    if (this.given.length) { void (say('bonus', !!next?.bonus) || say('second', true) || say('link', s.count > 0) || say('team', s.P.length > 1 && s.count > 2)); return; }
-    void (say('start', true) || say('charge', P.some((q) => q.charge)) || say('heavy', E.some((c) => heavy(c.move))) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
+    if (s.cur && !this.given.length) { void say('stop', true); return; }
+    if (this.given.length) { void (say('bonus', !!next?.bonus) || say('second', true) || say('link', s.count > 0) || say('cover', team && !!comes(this.at!))); return; }
+    void (say('start', true) || say('team', team) || say('doubt', E.some((c) => !!c.maybe)) || say('charge', P.some((x) => x.charge)) || say('heavy', E.some((c) => !c.maybe && heavy(c.move))) || say('learn', s.count > 2) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
   }
   /** the player has chosen: the hint goes */
   chosen(): void { this.hintNow = null; this.hint.parentElement?.classList.remove('hinted'); }

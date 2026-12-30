@@ -1,14 +1,14 @@
 import { fontsReady, installDesign } from '../../src/ui/design/system';
 import { icon } from '../../src/ui/design/icons';
 import { SCOUTS, TRIALS, type Scout, type Trial } from './data';
-import { alive, fork, front, give, play as run, refusal, start, type Action, type State } from './rules';
+import { able, alive, fork, give, look, play as run, refusal, start, type Action, type State } from './rules';
 import { Stage } from './stage';
 import { Playback } from './view';
 import { Hud } from './hud';
 import { Input, type Cmd } from './input';
 import { clock } from './texts';
 
-/** The tactical fight's mock-up (journal Passes TM7 to TM9; briefs/combat-tactique.md): a page of its own, /combat-tactique.html on the development server, no part of the game nor of its
+/** The tactical fight's mock-up (journal Passes TM7 to TM10; briefs/combat-tactique.md): a page of its own, /combat-tactique.html on the development server, no part of the game nor of its
  *  build. It reads src/ and changes nothing of it; it keeps nothing in the browser. Address: `essai=duel|equipe` starts at once, `reperage=0|1|2`, `graine=<n>`, `calme=1` the
  *  reduced motion, `son=0`. `window.__tac` drives it for the proofs. */
 const q = new URLSearchParams(location.search), driven = navigator.webdriver;
@@ -19,12 +19,13 @@ const black = document.createElement('div'); black.className = 't-black'; black.
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
-const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'L’ordre se lit de gauche à droite', 'et change à chaque échange : regarde où tombent ses coups.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}</ul>`;
+const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Son coup est l’un des deux affichés :', 'tu ne sais lequel qu’au moment où il part. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('swords', 'À trois,', 'chaque action revient à qui tu veux, et une garde couvre toute l’équipe.')}</ul>`;
 
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();
   const input = new Input(), stage = new Stage(canvas), hud = new Hud(input, (w) => stage.face(w), (k, up) => stage.head(k, up)); stage.lift = 0.3; hud.root.append(black);
   let sel = 0, tgt = 0, ready = false, readyAt = 0, page: Page | null = null;
+  let who = 0; hud.onHero = (i) => { if (ready && !page) hero(i); };
   hud.onHover = (i) => { if (ready && !page) sel = i; }; hud.onClick = (i) => { if (ready && !page) { sel = i; if (performance.now() - readyAt > 250) commit(); } };
   const calm = (): void => { stage.reduced = opt.calm; document.documentElement.classList.toggle('cdt-reduced', opt.calm); }; calm();
   await stage.load((_, k) => (black.querySelector('i') as HTMLElement).style.setProperty('--p', k.toFixed(2)));
@@ -38,27 +39,31 @@ async function boot(): Promise<void> {
 
   // ---------------------------------------------------------------- the fight
   let s: State | null = null, pb: Playback | null = null, spent = 0, ended = false, seed = Number(q.get('graine')) || 0;
-  /** the next place to fill, after these actions: the hand stays where it was when that can be done again, else on the plain attack */
-  const pick = (given: Action[]): void => {
-    if (!s) return; const was = hud.tiles[sel]?.id; hud.open(s, given); ready = true; readyAt = performance.now(); const L = hud.at!, up = alive(L.s.E); if (!(L.s.E[tgt]?.hp > 0)) tgt = up[0]?.i ?? 0;
+  /** the next place to fill, after these actions, by the hero at hand if they can act: the hand stays where it was when that can be done again, else on the plain attack */
+  const pick = (given: Action[], to = who): void => {
+    if (!s) return; const was = hud.tiles[sel]?.id, P = given.reduce((L, a) => give(L, a), look(s)).s.P; who = P[to] && able(P[to]) ? to : P.find(able)?.i ?? to;
+    hud.open(s, given, who); ready = true; readyAt = performance.now(); pb!.acting = s.P.length > 1 ? who : -1; const L = hud.at!, up = alive(L.s.E); if (!(L.s.E[tgt]?.hp > 0)) tgt = up[0]?.i ?? 0;
     const can = (id: string | undefined): number => hud.tiles.findIndex((t) => { const a = t.id === id ? t.choice(tgt) : null; return !!a && !refusal(L, a); });
     sel = [was, 'attaque', ...hud.tiles.map((t) => t.id)].map(can).find((i) => i >= 0) ?? 0;
   };
-  const undo = (): void => { if (ready && hud.given.length) { hud.chosen(); pick(hud.given.slice(0, -1)); } };
+  /** another hero takes the hand; the next one is the one on the right on the screen, nearer the middle */
+  const hero = (to: number): void => { if (!s || !hud.at || to === who || !hud.at.s.P[to] || !able(hud.at.s.P[to])) return; hud.chosen(); const at = readyAt; pick(hud.given, to); readyAt = at; };
+  const next = (by: number): void => { const L = (hud.at?.s ?? s)?.P.filter(able).map((p) => p.i) ?? []; if (L.length > 1) hero(L[(L.indexOf(who) - by + L.length) % L.length]); };
+  const undo = (): void => { if (ready && hud.given.length) { hud.chosen(); pick(hud.given.slice(0, -1), hud.given.at(-1)!.by); } };
   /** the action under the hand is given; the one that fills the last place plays the exchange */
   const commit = (): void => {
     const t = hud.tiles[sel]; if (!t || !ready || !s || !pb || !hud.at) return;
     const a = t.choice(tgt); if (!a) { undo(); return; }
     if (refusal(hud.at, a)) { hud.refuse(sel); stage.onSound({ type: 'refuse', who: 'ren' }); return; }
     hud.chosen(); const given = [...hud.given, a]; if (!give(hud.at, a).done) { pick(given); return; }
-    const was = fork(s); ready = false; hud.leave(was, run(s, given).run.cells); pb.take();
+    const was = fork(s); ready = false; pb.acting = -1; const L = run(s, given); hud.leave(was, L.run.cells, s.cur ? [...s.cur.q] : []); pb.take();
   };
   const play = async (id: Trial['id']): Promise<void> => {
     black.querySelector('.t-load')?.remove(); black.classList.remove('off'); await wait(opt.calm ? 60 : 280);
     close(); opt.trial = id; const T = TRIALS[id]; seed = Number(q.get('graine')) || 1 + Math.floor(Math.random() * 99999);
     await stage.cast(id, T.heroes, T.foes);
     s = start(T, seed, opt.scout); pb = new Playback(s, stage, { name: (f) => f.def.name, skip: () => `Passer ${input.cap('confirm')}` }); pb.onTold = (e) => hud.told(e);
-    pb.take(); hud.build(s); hud.show(true); spent = 0; ended = false; ready = false; tgt = 0; Object.assign(window, { __tac: api });
+    pb.take(); hud.build(s); hud.show(true); spent = 0; ended = false; ready = false; tgt = who = 0; Object.assign(window, { __tac: api });
     void sound(id === 'duel' ? 'duel' : 'rival');
     black.classList.add('off');
   };
@@ -73,6 +78,7 @@ async function boot(): Promise<void> {
     if (c === 'undo') { undo(); return; }
     if (c === 'confirm') { if (!fresh) commit(); }
     else if (c === 'up' || c === 'down' || c === 'left' || c === 'right') sel = hud.step(sel, c);
+    else if (c === 'hero' || c === 'hero-') next(c === 'hero' ? 1 : -1);
     else if (c === 'target') turn(1); else if (c === 'target-') turn(-1);
     else {
       const i = hud.tiles.findIndex((t) => (c.startsWith('move') ? t.digit === Number(c.slice(4)) : t.cap === c));
@@ -142,7 +148,7 @@ async function boot(): Promise<void> {
     const S = s!, win = S.over > 0;
     open1(() => ({
       head: `<h1>${win ? 'Victoire' : 'Défaite'}</h1><p class="c">${TRIALS[opt.trial].name}, adversaires ${SCOUTS[opt.scout].name.toLowerCase()}. Combat n° ${seed}.</p>
-<div class="t-figs"><div><b>${clock(spent)}</b><span>durée</span></div><div><b>${S.count}</b><span>échanges</span></div><div><b>${S.parries}</b><span>parades</span></div><div><b>${S.breaks}</b><span>ruptures</span></div><div><b>${S.longest}</b><span>plus longue suite</span></div></div>`,
+<div class="t-figs"><div><b>${clock(spent)}</b><span>durée</span></div><div><b>${S.count}</b><span>échanges</span></div><div><b>${S.parries}</b><span>parade${S.parries > 1 ? 's' : ''}</span></div><div><b>${S.breaks}</b><span>rupture${S.breaks > 1 ? 's' : ''}</span></div><div><b>${S.longest}</b><span>plus longue suite</span></div></div>`,
       groups: [{ items: [{ html: '<b>Rejouer</b>', act: () => void play(opt.trial) }, { html: `<b>Essayer ${opt.trial === 'duel' ? 'le 3 contre 3' : 'le duel'}</b>`, act: () => void play(opt.trial === 'duel' ? 'equipe' : 'duel') }, { html: '<b>Revenir au début</b>', act: () => void leave() }] }],
     }), null);
   }
@@ -169,7 +175,7 @@ async function boot(): Promise<void> {
   const loop = (t: number): void => { requestAnimationFrame(loop); if (api.held || !stage.cap.shouldRender(t)) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); stage.render(); };
   const api = {
     held: false, step: (secs: number, draw = true) => { for (let k = 0; k < secs - 1e-6; k += 1 / 60) step(1 / 60); if (draw) stage.render(); },
-    state: () => s, ready: () => ready, playback: () => pb, front: () => (s ? front(s).def.id : null), sel: () => hud.tiles[sel]?.id ?? null, given: () => hud.given, tgt: () => tgt, aimAt: (i: number) => { tgt = i; }, commit: () => commit(), undo: () => undo(), hover: (i: number) => { sel = i; }, page: () => page?.el.textContent ?? null, stage, hud, play,
+    state: () => s, ready: () => ready, playback: () => pb, who: () => who, hero: (i: number) => hero(i), sel: () => hud.tiles[sel]?.id ?? null, given: () => hud.given, tgt: () => tgt, aimAt: (i: number) => { tgt = i; }, commit: () => commit(), undo: () => undo(), hover: (i: number) => { sel = i; }, page: () => page?.el.textContent ?? null, stage, hud, play,
   };
   Object.assign(window, { __tac: api });
   requestAnimationFrame(loop);

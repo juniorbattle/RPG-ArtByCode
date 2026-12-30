@@ -1,7 +1,7 @@
-// Simulated players on the mock-up's own rules (maquettes/combat-tactique/rules.ts, journal Passe TM9), Node alone.
+// Simulated players on the mock-up's own rules (maquettes/combat-tactique/rules.ts, journal Passes TM9 and TM10), Node alone.
 //   node tools/combat-tactique/maquette.mjs [--trials=duel,equipe] [--bots=hasard,martele,garde,competences,repond,flou,lecteur,reflechi] [--games=40] [--from=1] [--scout=1]
-//     [--set=RULES.link=0.25,FOES.rhosk.hp=640,MOVES.t4.dmg=84,TRIALS.equipe.hp=1.8] [--n=4] [--deep=3] [--wide=7] [--jobs=8] [--moves] [--json=f]
-// per trial and bot: won, exchanges, actions given an exchange and how many had 1, 2, 3 or 4, the length at 4, 6 and 8 s an exchange, the shares of each action, parries, breaks, the longest chain.
+//     [--set=RULES.link=0.25,FOES.rhosk.hp=640,MOVES.t4.dmg=84,TRIALS.equipe.dmg=8] [--n=4] [--deep=3] [--wide=7] [--jobs=8] [--moves] [--json=f]
+// per trial and bot: won, exchanges, actions given an exchange and how many had 1, 2, 3 or 4, the length at 4, 6 and 8 s an exchange, the shares of each action, parries, breaks, the longest chain, the stops in the middle of an exchange, each hero's share.
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -56,7 +56,7 @@ if (process.send) {
     for (const x of R) { for (const [k, v] of Object.entries(x.tally)) tot[k] = (tot[k] ?? 0) + v; for (const [k, v] of Object.entries(x.sizes)) size[k] = (size[k] ?? 0) + v; }
     const all = Object.values(tot).reduce((a, b) => a + b, 0), ex = Object.values(size).reduce((a, b) => a + b, 0);
     c.sum = { win: mean(R.map((x) => +x.win)), n, t, acts: all / ex, parries: mean(R.map((x) => x.parries)), breaks: mean(R.map((x) => x.breaks)), hp: mean(R.filter((x) => x.win).map((x) => x.hp)) };
-    console.log(`${c.trial.padEnd(7)} ${c.bot.padEnd(12)} gagne ${pc(c.sum.win).padStart(5)} · ${n.toFixed(0).padStart(3)} échanges · ${(all / ex).toFixed(1)} actions (${[1, 2, 3, 4, 5].map((k) => `${k}: ${pc((size[k] ?? 0) / ex)}`).join(', ')}) · à 4/6/8 s ${mn(n * 4 + t / 1.6)} / ${mn(n * 6 + t / 1.6)} / ${mn(n * 8 + t / 1.6)} · parades ${c.sum.parries.toFixed(1)} · ruptures ${c.sum.breaks.toFixed(1)} · suite ${mean(R.map((x) => x.longest)).toFixed(1)} · vie gardée ${pc(c.sum.hp)}`);
+    console.log(`${c.trial.padEnd(7)} ${c.bot.padEnd(12)} gagne ${pc(c.sum.win).padStart(5)} · ${n.toFixed(0).padStart(3)} échanges · ${(all / ex).toFixed(1)} actions (${[0, 1, 2, 3, 4, 5].map((k) => `${k}: ${pc((size[k] ?? 0) / ex)}`).join(', ')}) · à 4/6/8 s ${mn(n * 4 + t / 1.6)} / ${mn(n * 6 + t / 1.6)} / ${mn(n * 8 + t / 1.6)} · parades ${c.sum.parries.toFixed(1)} · ruptures ${c.sum.breaks.toFixed(1)} · suite ${mean(R.map((x) => x.longest)).toFixed(1)} · vie gardée ${pc(c.sum.hp)} · arrêts ${mean(R.map((x) => x.stops)).toFixed(1)}${R[0].by.length > 1 ? ` · héros ${R[0].by.map((_, i) => pc(mean(R.map((x) => x.by[i] / x.acts)))).join(' ')}` : ''}`);
     if (arg('moves', '')) console.log('        ', Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pc(v / all)}`).join(' · '));
   }
   if (arg('json', '')) fs.writeFileSync(arg('json'), JSON.stringify(cells));

@@ -1,5 +1,5 @@
 import { MOVES } from './data';
-import { RULES, alive, front, gaugeOf, isBlow, type Ev, type Fighter, type State, type Told } from './rules';
+import { RULES, alive, gaugeOf, isBlow, type Ev, type Fighter, type State, type Told } from './rules';
 import type { Pose, Stage } from './stage';
 import { moveName } from './texts';
 
@@ -10,7 +10,7 @@ const PACE = { base: 2.1, far: 3.4, near: 1.5 };
 /** a run-up starts this long before its blow (s of the line) */
 export const RUN = 0.5;
 /** the moment left to see an impact (s of the screen) */
-const HOLD = { blow: 0.26, crit: 0.4, break: 0.55, ko: 0.9, sign: 0.12, switch: 0.3 };
+const HOLD = { blow: 0.26, crit: 0.4, break: 0.55, ko: 0.9, sign: 0.12, reveal: 0.16 };
 
 export class Playback {
   shown: State; clock = 0; hold = 0;
@@ -87,28 +87,26 @@ export class Playback {
 
   private tell(e: Ev, shown = false): void {
     const S = this.stage;
-    if (e.type === 'prepare') { S.sign(this.unit(e.side, e.i), 'prepare', e.move); if (e.call) S.callIn(this.unit('P', e.i), true, this.bench()); if (e.side === 'E' && isBlow(MOVES[e.move]) && MOVES[e.move].weight === 'lourd') S.onSound({ type: 'sequenceStart', who: 'marek' }); }
+    if (e.type === 'prepare') { S.sign(this.unit(e.side, e.i), 'prepare', e.move); if (e.side === 'E' && e.doubt) this.hold = Math.max(this.hold, HOLD.reveal); if (e.side === 'E' && isBlow(MOVES[e.move]) && MOVES[e.move].weight === 'lourd') S.onSound({ type: 'sequenceStart', who: 'marek' }); }
     else if (e.type === 'blow') {
       const other = e.side === 'P' ? 'E' : 'P', ko = this.queue.some((q) => q.type === 'ko' && Math.abs(q.t - e.t) < 1e-9 && q.side === other && q.i === e.tgt), key = `${e.side}${e.i}@${e.t.toFixed(4)}>${e.tgt}`;
-      const b = { from: this.unit(e.side, e.i), to: this.unit(other, e.tgt), move: e.move, res: e.res, crit: e.crit, ko: ko && !shown, last: this.queue.some((q) => q.type === 'end') };
+      const b = { from: this.unit(e.side, e.i), to: this.unit(other, e.tgt), move: e.move, res: e.res as Exclude<typeof e.res, 'doute'>, crit: e.crit, ko: ko && !shown, last: this.queue.some((q) => q.type === 'end') };
       if (!shown) S.blow(b, this.ahead.has(key));
       this.hold = Math.max(this.hold, ko ? HOLD.ko : e.crit || e.res === 'parade' ? HOLD.crit : HOLD.blow);
     } else if (e.type === 'state') {
       const key = this.unit(e.side, e.i);
       if (e.what === 'break') { S.sign(key, 'break'); this.hold = Math.max(this.hold, HOLD.break); }
-      else if (e.what === 'ward') { S.sign(key, 'ward', e.move ?? 'm_hide', e.t + 999, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
+      else if (e.what === 'ward' && e.move) { S.sign(key, 'ward', e.move, e.t + 999, e.t); this.hold = Math.max(this.hold, HOLD.sign); }
       else if (e.what === 'cut') { S.sign(key, 'cut'); this.hold = Math.max(this.hold, HOLD.sign); }
-    } else if (e.type === 'switch') { S.seats(e.to, this.live.P.map((f) => f.i).filter((i) => i !== e.to)); S.sign(this.unit('P', e.to), 'enter'); this.hold = Math.max(this.hold, HOLD.switch); }
+    } else if (e.type === 'cover') { S.cover(this.unit('P', e.i), this.unit('P', e.who)); S.sign(this.unit('P', e.i), 'enter'); this.covering = e.i; }
     this.onTold(e);
   }
-  bench(): number[] { return this.shown.P.map((f) => f.i).filter((i) => i !== this.shown.front); }
 
   /** each fighter's pose at this clock */
   private poses(): void {
     const s = this.shown, t = this.clock, over = this.live.over && !this.queue.length ? this.live.over : 0;
     for (const f of [...s.P, ...s.E]) {
       const u = this.stage.units.get(this.unit(f.side, f.i)); if (!u) continue;
-      const lead = f.side === 'P' && f.i === s.front, resting = f.side === 'P' && !lead;
       let p: Pose = { k: 'stand' };
       if (f.hp <= 0) p = { k: 'down' };
       else if (over && (over > 0) === (f.side === 'P')) p = { k: 'win' };
@@ -116,19 +114,18 @@ export class Playback {
       else if (f.act) {
         const e = this.nextOf(f.side, f.i), cine = e && this.cined.has(`${f.side}${f.i}@${e.t.toFixed(4)}>${e.tgt}`), run = isBlow(MOVES[f.act.move]) ? Math.max(0, Math.min(1, 1 - (f.act.land - t) / RUN)) : 0;
         const many = MOVES[f.act.move].all ? alive(s.E)[0]?.i ?? 0 : f.act.tgt;
-        p = { k: 'prepare', move: f.act.move, run: cine ? 0 : run, tgt: f.side === 'P' ? this.unit('E', s.E[many]?.hp > 0 ? many : alive(s.E)[0]?.i ?? 0) : this.unit('P', s.front) };
+        p = { k: 'prepare', move: f.act.move, run: cine ? 0 : run, tgt: f.side === 'P' ? this.unit('E', s.E[many]?.hp > 0 ? many : alive(s.E)[0]?.i ?? 0) : this.unit('P', f.act.tgt) };
       } else if (f.hold) p = { k: f.hold.k === 'garde' ? 'guard' : 'dodge' };
       u.pose = p;
       if (f.hp > 0) u.downAt = -1; else if (u.downAt < 0) u.downAt = this.stage.time - 2;
-      u.dimTo = f.hp <= 0 ? 0.55 : resting && !f.act ? 0.5 : 1;
-      if (resting && u.homeX === undefined) u.homeX = u.x;
-      // a call over: the ally goes back to the reserve
-      if (resting && !f.act && this.called.has(f.i)) { this.called.delete(f.i); if (f.hp > 0) this.stage.callIn(u.key, false, this.bench()); }
-      if (resting && f.act) this.called.add(f.i);
+      u.dimTo = f.hp <= 0 ? 0.55 : this.acting >= 0 && f.side === 'P' && f.i !== this.acting ? 0.72 : 1;
+      if (this.covering === f.i && f.side === 'P' && !f.hold && !u.after) { this.covering = -1; this.stage.cover(null); }
       if (u.ward && (f.ward <= 0 || f.hp <= 0)) { u.ward = u.ward.end === null ? { ...u.ward, end: t } : t - u.ward.end > 0.5 ? null : u.ward; }
     }
   }
-  private called = new Set<number>();
+  /** the hero who has stepped before another */
+  private covering = -1;
+  /** the one whose command is under the hand while a choice is open */
+  acting = -1;
   gauge(f: Fighter): number { return Math.min(1, gaugeOf(this.shown, f, Math.max(this.clock, f.gaugeAt)) / RULES.gauge); }
-  frontUnit(): string { return this.unit('P', front(this.shown).i); }
 }

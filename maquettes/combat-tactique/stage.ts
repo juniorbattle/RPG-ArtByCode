@@ -58,10 +58,10 @@ const CHAR = 1.42, FIGURE = 2.75;
 const NIGHT_MOON = new THREE.Color(0.27, 0.37, 0.58), rad = THREE.MathUtils.degToRad;
 const MOON_DIR = new THREE.Vector3(Math.sin(rad(4)) * Math.cos(rad(6.5)), Math.sin(rad(6.5)), -Math.cos(rad(4)) * Math.cos(rad(6.5))).normalize();
 const smooth = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
-/** where each stands: the front and the reserve, the opponents */
+/** where each stands: the heroes on the left, the opponents on the right, all of them within reach */
 export const PLACES = {
-  duel: { front: [-2.2, 0], bench: [] as number[][], foes: [[2.2, 0]] },
-  equipe: { front: [-1.75, 0.15], bench: [[-4.7, -1.15], [-6.25, 0.1]], foes: [[1.95, 0.45], [4.25, -1.3], [7.3, 0.1]] },
+  duel: { heroes: [[-2.2, 0]], foes: [[2.2, 0]] },
+  equipe: { heroes: [[-2.0, 0.55], [-4.1, -1.25], [-6.6, 0.3]], foes: [[2.0, 0.55], [4.1, -1.25], [6.6, 0.3]] },
 };
 export type PlaceId = keyof typeof PLACES;
 
@@ -173,7 +173,7 @@ export class Stage {
     this.place = place; this.units.clear(); this.clear();
     const add = (who: string, side: Side, i: number): void => {
       const n = pairs.findIndex((p) => p[side === 'P' ? 0 : 1] === who), seat: Seat = side === 'P' ? 'ren' : 'marek', key = `${side}${i}`;
-      const [x, z] = side === 'E' ? PLACES[place].foes[i] : i === 0 ? PLACES[place].front : PLACES[place].bench[i - 1];
+      const [x, z] = PLACES[place][side === 'E' ? 'foes' : 'heroes'][i];
       const actor: Actor = { id: (side === 'P' ? 10 : 20) + i, spec: seat, role: 'fighter', detail: 'hero', pos: new THREE.Vector3(x, 0, z), facing: 'side', dir: 'side', flip: side === 'P', anim: 'idle.0' as Anim, t: 0, speed: 0, tint: [1, 1, 1], scale: 1, height: 1.95, radius: 0.4 };
       this.units.set(key, { key, who, side, i, actor, seat, set: casts[n], x, z, homeX: x, homeZ: z, off: 0, knock: 0, flash: 0, pose: { k: 'stand' }, after: null, downAt: -1, dim: 1, dimTo: 1, lit: null, ward: null, hop: 0 });
     };
@@ -186,13 +186,11 @@ export class Stage {
     for (const s of this.slots) { s.dur = 0; s.src.scale = s.src.targetScale = 0; }
   }
 
-  /** the reserve and the front change places: each walks to its own */
-  seats(front: number, bench: number[]): void {
+  /** a hero steps before the one it covers; without one, everybody goes back to its own place */
+  cover(key: string | null, who = ''): void {
     const P = PLACES[this.place];
-    for (const u of this.units.values()) if (u.side === 'P') { const [x, z] = u.i === front ? P.front : P.bench[bench.indexOf(u.i)] ?? P.front; u.homeX = x; u.homeZ = z; }
+    for (const u of this.units.values()) { const [x, z] = P[u.side === 'E' ? 'foes' : 'heroes'][u.i]; if (u.key === key) { const g = this.units.get(who)!; u.homeX = g.homeX + (u.side === 'P' ? 1.05 : -1.05); u.homeZ = g.homeZ + 0.25; } else { u.homeX = x; u.homeZ = z; } }
   }
-  /** an ally called from the reserve runs in beside the front, then back */
-  callIn(key: string, on: boolean, bench: number[]): void { const u = this.units.get(key)!, P = PLACES[this.place]; if (on) { u.homeX = P.front[0] - 1.95; u.homeZ = P.front[1] - 0.8; } else { const [x, z] = P.bench[bench.indexOf(u.i)] ?? P.front; u.homeX = x; u.homeZ = z; } }
 
   /** how far a body has to go so that its frame's blade reaches its target (m) */
   private reach(u: Unit, clip: string): number { return (u.set.set.reach[`${u.seat}/${clip}`] ?? 20) * PIXEL_WORLD * CHAR; }
@@ -249,7 +247,7 @@ export class Stage {
     const host: CineHost = {
       scene: this.scene, camera: this.camera, fighters,
       show: (a, seat, frame) => { a.tint = [...a.tint] as [number, number, number]; at(seat).set.sheets.show(a, at(seat).seat, frame); },
-      world: (v) => { this.arena.group.visible = v; this.sky.visible = v; this.particles.group.visible = v; if (this.stands) this.stands.group.visible = v; this.alone = !v; },
+      world: (v) => { this.arena.group.visible = v; this.sky.visible = v; this.particles.group.visible = v; if (this.stands) this.stands.group.visible = v; this.alone = !v; if (!v) f.actor.pos.z = g.actor.pos.z = 0.1; },
       shadeLift: (k) => { for (const c of this.casts.values()) c.sprites.liftShade(k); },
       play: (id, on, by) => {
         const r = RECIPES[id] ?? recipeOf(id); if (!r) return;
@@ -260,9 +258,9 @@ export class Stage {
       palette: (a, w) => { const P = FX_PALETTES[recipeOf(a)?.element ?? (w === 'ren' ? 'gold' : 'fire')]; return { edge: P.edge, light: P.light }; },
       sound: (e) => this.onSound(e), portrait: (seat) => this.face(at(seat).who),
       skillName: () => o.name, fighterName: () => o.fighter, place: () => o.place, skipLine: () => o.skip,
-      basePose: () => this.base(), home: (seat) => at(seat).homeX, lunge: (seat) => Math.max(0, Math.abs(at('ren').homeX - at('marek').homeX) - this.reach(at(seat), 'skillOff.2') - 0.12), floor: (seat) => at(seat).actor.pos.x,
+      basePose: () => this.base(), home: (seat) => (seat === 'ren' ? -2.1 : 2.1), lunge: (seat) => Math.max(0, 4.2 - this.reach(at(seat), 'skillOff.2') - 0.12), floor: (seat) => at(seat).actor.pos.x,
       settle: (s, off, struck, knock) => { at(s).off = off; at(struck).knock = -knock; },
-      catchUp: () => { if (m.tier === 'ultra') { f.off = 0; g.off = 0; f.x = f.homeX; g.x = g.homeX; } told(); f.after = null; g.after = null; },
+      catchUp: () => { if (m.tier === 'ultra') for (const u of [f, g]) { u.off = 0; u.x = u.homeX; u.z = u.actor.pos.z = u.homeZ; } told(); f.after = null; g.after = null; },
       tier: () => (MOVES[move].rank === 'ultime' ? 4 : 3),
     };
     this.cine = new CineRun(m, host, this.reduced, this.backdrop);
@@ -328,7 +326,7 @@ export class Stage {
     let g: [number, number, number] = [1, 1, 1];
     if (u.lit) { u.lit.t += dt * this.fxScale; g = eclatTint(u.lit.shape, u.lit.element, u.lit.t, this.reduced) ?? g; if (u.lit.t > 1.5) u.lit = null; }
     for (const seat of ['ren', 'marek'] as Seat[]) if (this.seatOf[seat] === u.key) { const w = this.guards.tint(seat); if (w) g = [g[0] * w[0], g[1] * w[1], g[2] * w[2]]; }
-    const f = u.flash; a.tint = [(1 + 0.35 * f) * g[0] * u.dim, (1 + 0.3 * f) * g[1] * u.dim, (1 + 0.22 * f) * g[2] * u.dim];
+    const f = u.flash, back = Math.abs(a.pos.x) > 2.6 ? 1 + 0.5 * Math.min(1, (Math.abs(a.pos.x) - 2.6) / 1.2) : 1; a.tint = [(1 + 0.35 * f) * g[0] * u.dim * back, (1 + 0.3 * f) * g[1] * u.dim * back, (1 + 0.22 * f) * g[2] * u.dim * back];
     if (p.k === 'broken' && !u.after) a.tint = [a.tint[0] * 0.8, a.tint[1] * 0.78, a.tint[2] * 0.95];
     u.set.sheets.show(a, u.seat, frame);
   }

@@ -122,7 +122,9 @@ Son retour : « Oui on doit trouver un bon milieu ... que ce soit dynamique et s
 
 **Joueurs simulés** (40 combats, adversaires observés) : duel, réfléchir 98 %, répondre aux coups 57 % ; 3 contre 3, 100 % et 53 % ; les quatre façons simples 0 %. À 6 s par échange (hypothèse), environ 2 min en duel et 2 min 40 en équipe.
 
-## 9. Des échanges qui varient (Passe TM9, après son second essai) : les règles d'aujourd'hui
+## 9. Des échanges qui varient (Passe TM9, après son second essai) 
+(Le front, le relais, l'appel, les points de vie et les chiffres de cette section sont remplacés par le § 10.)
+
 Son retour : « doit-on se limiter a 2 actions fixes ou cela peut il varier » ; l'ordre « pourrait aussis varie au lieu d'avoir un a la suite » ; les conséquences, « il faut le valoriser a fond » ; « on peut se debaresser de l'ancienne version » (le tout au journal, Passe TM9). Règles : `maquettes/combat-tactique/rules.ts`, nombres et habitudes : `data.ts`.
 
 **Ce qui change, et pourquoi** (à confirmer par son essai) :
@@ -136,3 +138,16 @@ Son retour : « doit-on se limiter a 2 actions fixes ou cela peut il varier » ;
 - Une surprise d'un adversaire inconnu ne se devine plus à l'écran ; elle peut faire perdre l'action prévue ensuite.
 
 **Joueurs simulés** (40 duels, 24 combats d'équipe, adversaires observés) : duel, réfléchir 95 %, répondre aux coups 48 % ; 3 contre 3, 100 % et 88 % ; les quatre façons simples 0 %. Adversaires inconnus : réfléchir 68 % et 81 %. À 6 s par échange (hypothèse), environ 2 min 30 en duel, 2 min 20 à 4 min en équipe.
+
+## 10. Trois héros, du doute, des forces proches (Passe TM10, après son troisième essai) : les règles d'aujourd'hui
+Son retour, mot pour mot, est au journal (Passe TM10). Le § 9 reste vrai pour les places, l'ordre, les actions gagnées ou perdues et la suite de coups ; voici ce qui change.
+
+- **En équipe, chaque place est à qui tu veux.** Plus de front, de réserve, de relais ni d'appel : les six combattants sont en ligne, tous peuvent être visés. Chaque héros a ses PA et ses compétences ; celui qui n'a rien fait regagne 1 PA.
+- **La garde couvre l'équipe** : qui se garde s'interpose et prend le coup, à sa propre garde (Ilse arrête 80 %, Orla 55 %). L'esquive ne vaut que pour soi. L'Égide protège tout le monde trois échanges.
+- **Le coup adverse est incertain** : l'un de deux, montrés ensemble, révélé quand il part. L'écran ne promet que ce qui est sûr. Le très gros coup, lui, s'annonce un échange avant.
+- **L'adversaire apprend** : après une garde il cherche à la traverser, après une esquive il frappe vite, si rien ne couvrait il frappe fort.
+- **Une parade sur un coup incertain** arrête l'échange, le temps de choisir la riposte et la suite.
+- **Le repérage** : inconnus, les gros coups restent cachés tant qu'on ne les a pas vus ; observés, les deux noms et ce qui les arrête ; bien connus, les dégâts et le plus probable.
+- **Les points de vie** : ×1,5 en duel, à égalité en 3 contre 3. La difficulté vient des coups et du doute, plus des barres.
+
+À confirmer par son essai : l'écart entre un coup à lui et un coup à nous (il en donne moins, ils pèsent plus) ; si le doute se lit bien ; si trois héros sous la main gardent le rythme.
