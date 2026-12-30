@@ -3047,6 +3047,25 @@ doit apporter une certitude... je pense ... ».
 
 **Pensée** : avant de poser une limite, mesurer tous les équipements et pas un seul ; ici le combat punissait déjà tout seul ce que j'interdisais.
 
+## Passe TM18 — La garde tient, la parade se paie ; le grand coup s'annonce en clair (2026-12-30)
+
+**Ses mots**, après son essai complet (duel, adversaires observés, combat n° 17463, gagné en 10 échanges avec environ 15 PV perdus sur 800) : « OK J'AI FINI LE TEST, c'est tres tres prometteur, bon je constate des points comme la garde qui bloque et riposte tres tres souvent... sinon l'information sur la preparation du rival avant le lancement de sa comp. ultime est pas totalement claire » ; « toutes mes gardes ont bloque toutes attaques et j'ai risposte » ; pendant le travail : « parade doit couter 1 AP alors ».
+
+- [OK] **La cause** : une garde gratuite devenait d'elle-même une parade sur tout gros coup : 0 dégât, 0 jauge, une action de plus et deux critiques. Le grand coup à 70 % était un cadeau. Joueur simulé qui réfléchit, adversaires observés : 96 % de duels gagnés, 67 % en gardant plus de 80 % de sa vie.
+- [KO] **Ma mesure de TM17 ne le voyait pas** : « toujours se garder » y frappait au coup simple, et je regardais les victoires, pas la vie qui reste.
+- [OK] **Garde et parade séparées** (`k: 'parade'`, touche R, gâchette gauche). La garde, gratuite, +1 PA : retient sa part (60 % pour Ren) de tout coup qui ne la traverse pas, remplit sa jauge deux fois plus vite que le coup pris, ne riposte jamais. La parade, 1 PA (sa règle) : annule un gros coup et donne la riposte ; contre tout autre coup, le coup est pris en entier et le PA perdu. L'esquive ne change pas.
+- [OK] **Le grand coup annoncé** : ni la parade ni (Taille du Nord) l'esquive ne l'arrêtent ; gardé, il en passe un quart (−140 PV sur 800 au lieu de −560). L'empêcher reste le mieux : Feinte, Assommoir, rupture.
+- [OK] **L'adversaire répond aux trois** : après une garde il traverse, après une parade ou une esquive il frappe vite.
+- [OK] **L'annonce** : un encart rouge pendant les deux échanges, son nom, « au prochain échange » puis « dans cet échange », les PV en jeu, ce qui l'arrête (avec la jauge de l'adversaire) et ce qu'il en reste gardé ; il passe au vert dès que l'action sous la main l'empêche. Le corps de l'adversaire se recharge de lumière tant qu'il prépare. En duel l'encart est en haut, à trois au sol, au-dessus des actions. Rien n'est dit d'adversaires inconnus.
+- [OK] **Chaque coup montre ce qui l'arrête** (bouclier, lames croisées, esquive) au lieu de ce qui ne l'arrête pas.
+- [OK] **Recalé** : dégâts adverses 6,6 → 6 en duel, 10 → 6,6 à trois. Observés, joueur qui réfléchit : 85 % de victoires, 28 % en gardant plus de 80 % de sa vie (67 % avant), environ une parade par duel (deux avant) ; juger à peu près : 84 % en duel, environ 60 % à trois. Recettes sans réfléchir : 0 % en duel, 8 % à trois.
+- [OK] **Équipements** : juger à peu près, les 70 équipements de quatre places, la Feinte reste la plus utile (62 % avec, 49 % sans) ; un joueur qui réfléchit gagne 71 à 86 % avec chacun des neuf essayés, sans Feinte et tout-soin compris (essais faits avant le dernier réglage, à 6,2 de dégâts).
+- [OK] **Éprouvé** : 36 tests de la maquette, 1 315 en tout ; 4 300 combats au hasard, 0 erreur, tous finis (379 échanges au plus, avec des joueurs simulés qui ne cherchent pas à gagner) ; 0 fuite d'information (1 222 états) ; à l'écran 63 combats et 1 392 actions par l'interface (1280 × 720 et 680 × 825), 861 touches et clics au hasard, rien ; deux combats entiers, duel au clavier et 3 contre 3 à la manette simulée, 0 erreur (le détail d'un coup gardé et deux libellés repris ensuite, vus à l'image). Un premier passage des touches au hasard, lancé pendant tous les autres essais, a signalé deux fois une erreur du périphérique audio de Chrome ; pas revue au passage suivant.
+- [?] **Bien connus reste facile** : le coup exact est donné, la parade n'est plus un pari ; le joueur qui réfléchit gagne 100 % et garde 87 % de sa vie. À l'opérateur : récompense voulue, ou à durcir.
+- [?] Non vérifié : une vraie manette, Safari, le son à l'oreille. **Le jeu ne change pas** : rien de touché dans `src/`, `index.html`, `vite.config.ts` ni `package.json`.
+
+**Pensée** : un taux de victoire ne dit pas si un combat est trop facile ; regarder aussi la vie qui reste, et simuler une personne qui se garde ET frappe bien.
+
 ## À reprendre (par priorité)
 
 > Élaguée le 09/12 (Passe AR3, chantier AU-09) : **seul l'ouvert reste**, une ligne par chose ; ce qui est fait vit dans sa passe (index en
@@ -3055,7 +3074,7 @@ doit apporter une certitude... je pense ... ».
 
 ### 1. L'essai de l'opérateur
 
-- **Le système de combat** (Passes TM1 à TM17) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; son essai complet ensuite) ;
+- **Le système de combat** (Passes TM1 à TM18) : la maquette est jouable, https://claude.ai/artifact/Uwj9cavmRP8r7EZ1YqCNLL (`briefs/combat-tactique.md` §§ 9 et 10 ; depuis son troisième essai, les trois héros sous la main, le doute sur les coups adverses, les points de vie rapprochés ; en TM12, inconnu / observé / bien connu refaits ; en TM14, la garde use la jauge et la maquette est vérifiée avant son essai complet ; en TM15, des inconnus se lisent après 5 échanges ; en TM16, la préparation, les quatre soins, l'objet et les coups annoncés à 70 % ; en TM17, aucune limite de soins, et la maquette éprouvée sur tous les équipements ; en TM18, après son essai complet, la garde qui ne riposte plus, la parade à 1 PA et l’annonce du grand coup ; son nouvel essai ensuite, et sa réponse sur « Bien connus », trop facile) ;
   au contrôle (Passe TM10, contrôle) : le repérage compte peu en duel, les joueurs simulés voient les coups cachés, la carte « Se garde » cache un coup, le duel est court ;
   ensuite son essai, les règles adaptées, puis la suite du § 6.1 et le jeu.
 Le plus gros de ce qui reste : presque tout est construit, prouvé et fusionné sans avoir été joué par lui. AU-01 « Un essai guidé sur le

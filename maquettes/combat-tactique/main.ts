@@ -21,7 +21,7 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 /** what the heroes bring, kept from one fight to the next as long as the page is open */
 const load: Record<string, Gear> = basic();
 const li = (i: Parameters<typeof icon>[0], b: string, x: string): string => `<li>${icon(i)}<span><b>${b}</b> ${x}</span></li>`;
-const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. Un gros coup encaissé en coûte une.')}${li('heal', 'Avant de te battre, prépare-toi :', 'par héros, quatre places de compétences ou de soins, et un objet.')}</ul>`;
+const INTRO = `<ul>${li('swords', 'Remplis tes places,', 'une, deux ou trois : la dernière lance tout, d’un trait.')}${li('open', 'Plus tu connais l’adversaire, plus tu vois ses coups :', 'rien du tout, deux possibilités, ou le coup exact. Il s’adapte à ce que tu viens de faire.')}${li('defensive', 'Bien jouer rapporte des actions :', 'une parade, une rupture ou un K.O. en donne une de plus. La garde tient, la parade est un pari sur un gros coup.')}${li('heal', 'Avant de te battre, prépare-toi :', 'par héros, quatre places de compétences ou de soins, et un objet.')}</ul>`;
 
 async function boot(): Promise<void> {
   installDesign(null); await fontsReady();
@@ -40,12 +40,15 @@ async function boot(): Promise<void> {
   stage.onSound = (e) => snd?.duelEvent(e);
 
   // ---------------------------------------------------------------- the fight
+  /** seconds before the body that charges its great blow glows again */
+  let aura = 0;
   let s: State | null = null, pb: Playback | null = null, spent = 0, ended = false, seed = Number(q.get('graine')) || 0;
   /** the next place to fill, after these actions, by the hero at hand if they can act: the hand stays where it was when that can be done again, else on the plain attack */
   const pick = (given: Action[], to = who): void => {
     if (!s) return; const was = hud.tiles[sel]?.id, P = given.reduce((L, a) => give(L, a), look(s)).s.P; who = P[to] && able(P[to]) ? to : P.find(able)?.i ?? to;
     hud.open(s, given, who); ready = true; readyAt = performance.now(); pb!.acting = s.P.length > 1 ? who : -1; const L = hud.at!, up = alive(L.s.E); if (!(L.s.E[tgt]?.hp > 0)) tgt = up[0]?.i ?? 0;
     // a care goes first to whoever is the worse for wear
+    if (!given.length) { aura = 0; const g = hud.great(s, L); if (g) stage.onSound({ type: 'sequenceStart', who: 'marek' }); }
     if (!given.length) hud.ally = alive(L.s.P).reduce((b, p) => (p.hp / p.max < b.hp / b.max ? p : b)).i; else if (!(L.s.P[hud.ally]?.hp > 0)) hud.ally = who;
     const can = (id: string | undefined): number => hud.tiles.findIndex((t) => { const a = t.id === id ? t.choice(tgt, hud.ally) : null; return !!a && !refusal(L, a); });
     sel = [was, 'attaque', ...hud.tiles.map((t) => t.id)].map(can).find((i) => i >= 0) ?? 0;
@@ -200,6 +203,7 @@ async function boot(): Promise<void> {
         if (!ready && !ended && pb.idle && pb.clock >= s.t - 1e-9) { if (s.over) { ended = true; over = 1.5; } else pick([]); }
       }
       stage.closerTo = ready ? 0 : opt.trial === 'duel' ? 0.5 : 0.8; stage.leanTo = ready ? 0 : 0.15;
+      if (ready && !page) { aura -= dt; const g = aura <= 0 && hud.at ? hud.great(s, hud.at) : null; if (aura <= 0) aura = 1.7; if (g && !g.off) stage.sign(`E${g.i}`, 'prepare', g.move); }
       hud.frame(pb, held ? 0 : dt, { ready: ready && !page, sel, tgt });
     }
     // an ultimate's cinematic has the whole screen

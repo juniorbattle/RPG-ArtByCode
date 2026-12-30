@@ -9,6 +9,10 @@ export const RULES = {
   paMax: 4, paStart: 2,
   /** a guard costs nothing and, once it stops a blow, gives a point as a blow that lands does (once a guard, whatever the blows it holds); a dodge is paid */
   guardCost: 0, guardGain: 1, dodgeCost: 2,
+  /** a parry is a wager, paid: it answers a great blow and nothing else; a quick one, one that goes through or the one announced long before are taken whole */
+  parryCost: 1,
+  /** the share of the great blow announced long before that goes through a guard, and what it adds to the gauge there */
+  guardGreat: 0.25, guardGreatGauge: 0.25,
   /** each blow that lands after another, with none taken between, is this much stronger, up to so many */
   link: 0.25, linkMax: 3,
   /** a critical hit: on an open fighter (counted in blows) or a broken one; the point it gives */
@@ -20,7 +24,7 @@ export const RULES = {
   /** an opponent on guard, before a breaker; a ward's cut, an opponent's and a hero's, how many exchanges it lasts */
   foeGuard: 0.4, foeBreaker: 0.75, ward: 0.5, shield: 0.6, wardFor: 2, shieldFor: 3,
   /** what a guarded blow adds to the guard's own gauge against the same blow taken, the player's and an opponent's: a guard is free, holding it blow after blow ends in a break */
-  guardGauge: 2.4, foeGauge: 1.2,
+  guardGauge: 2, foeGauge: 1.2,
   /** a gauge: full it breaks; it empties with the seconds */
   gauge: 100, decay: 1.2,
   /** the points a hero starts an exchange with at least; what one who did nothing in it earns */
@@ -39,7 +43,9 @@ export const RULES = {
 
 export type Side = 'P' | 'E';
 export interface Act { readonly move: string; readonly start: number; readonly land: number; readonly tgt: number }
-export interface Hold { readonly k: 'garde' | 'esquive'; readonly since: number; /** it has given its point */ readonly paid?: boolean }
+/** the three ways to meet a blow */
+export type Cover = 'garde' | 'parade' | 'esquive';
+export interface Hold { readonly k: Cover; readonly since: number; /** it has given its point */ readonly paid?: boolean }
 export interface Fighter {
   def: FighterDef; readonly side: Side; readonly i: number;
   max: number; hp: number; pa: number; gauge: number; gaugeAt: number;
@@ -65,7 +71,7 @@ export type Ev = { t: number } & (
   | { type: 'cover'; i: number; who: number }
   /** a guard that stopped a blow gives a point */
   | { type: 'gain'; side: Side; i: number; n: number }
-  | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; hid?: 'garde' | 'esquive' | 'rien'; /** foreseen only: what may happen, and is not certain */ risk?: 'ko' | 'rupture'; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
+  | { type: 'blow'; side: Side; i: number; tgt: number; move: string; res: HitResult; dmg: number; top?: number; ways?: HitResult[]; hid?: Cover | 'rien'; /** foreseen only: what may happen, and is not certain */ risk?: 'ko' | 'rupture'; crit: boolean; gain: number; warded: boolean; gauge: number; link: number }
   | { type: 'state'; side: Side; i: number; what: 'open' | 'cut' | 'break' | 'ward'; move?: string }
   /** a place earned, a place lost */
   | { type: 'bonus'; why: Bonus } | { type: 'lost'; side: Side; i: number }
@@ -92,7 +98,7 @@ export interface State {
   /** the exchange stopped at a place nobody could foresee */
   cur: Run | null;
   /** what the player did in the last exchange, as the opponents saw it */
-  mood: { garde: boolean; esquive: boolean };
+  mood: Record<Cover, boolean>;
   /** 0 while it lasts, 1 won, -1 lost */
   over: 0 | 1 | -1;
   log: Ev[] | null; trace: Told[] | null;
@@ -100,7 +106,7 @@ export interface State {
   count: number; tally: Record<string, number>; parries: number; breaks: number; longest: number;
 }
 /** an action: which hero gives it */
-export type Action = { k: 'coup'; by: number; move: string; tgt: number } | { k: 'garde'; by: number } | { k: 'esquive'; by: number };
+export type Action = { k: 'coup'; by: number; move: string; tgt: number } | { k: Cover; by: number };
 /** a place as it was played or foreseen; `miss`: the action meant for a place lost */
 export type Cell = { side: 'P'; bonus?: Bonus; a: Action | null; lost: boolean; miss?: Action; ev: Ev[] } | { side: 'E'; i: number; move: string; tgt: number; maybe?: readonly [string, string]; p?: number; erased: boolean; ev: Ev[] };
 interface Want { n?: number; bonus?: Bonus; a: Action }
@@ -138,7 +144,7 @@ export function start(trial: Trial | Trial['id'], seed: number, scout: Scout = 1
   const s: State = {
     t: 0, r: (Math.imul(seed, 2654435761) >>> 0) || 1, trial: T, scout, seed, load,
     P: T.heroes.map((h, i) => make(hero(h), 'P', i, HEROES[h].hp)), E: T.foes.map((f, i) => make(FOES[f], 'E', i, Math.round((FOES[f].hp * T.hp) / 10) * 10)),
-    round: 0, seq: [], plans: [], charged: T.foes.map(() => null), still: [], dazed: false, cur: null, mood: { garde: true, esquive: true }, over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0, longest: 0,
+    round: 0, seq: [], plans: [], charged: T.foes.map(() => null), still: [], dazed: false, cur: null, mood: { garde: true, parade: true, esquive: true }, over: 0, log: [], trace: null, count: 0, tally: {}, parries: 0, breaks: 0, longest: 0,
   };
   plan(s); return s;
 }
@@ -156,7 +162,7 @@ function plan(s: State): void {
   const up = s.E.filter((e) => e.hp > 0 && e.broken <= 0 && !s.still.includes(e.i)), due = up.find((e) => s.charged[e.i]);
   const turn = up.length ? [...up].sort((a, b) => ((a.i - s.round + 99 * s.E.length) % s.E.length) - ((b.i - s.round + 99 * s.E.length) % s.E.length)) : [];
   const aims = new Map<number, number>(), of = (e: Fighter): number => { if (!aims.has(e.i)) aims.set(e.i, aim(s, e)); return aims.get(e.i)!; };
-  const lean = (id: string): number => { const m = MOVES[id]; return (s.mood.garde && m.pierce) || (s.mood.esquive && (m.undodge || m.weight === 'vif')) ? RULES.learn : !s.mood.garde && !s.mood.esquive && m.weight === 'lourd' ? RULES.bold : 1; };
+  const lean = (id: string): number => { const m = MOVES[id], M = s.mood; return (M.garde && m.pierce) || (M.esquive && m.undodge) || ((M.esquive || M.parade) && m.weight === 'vif') ? RULES.learn : !M.garde && !M.parade && !M.esquive && m.weight === 'lourd' ? RULES.bold : 1; };
   const blow = (e: Fighter, x: string): Place => { const [a, b] = x.split('/'); if (!b) return { side: 'E', i: e.i, move: a, tgt: of(e) }; const p = lean(a) / (lean(a) + lean(b)); const move = rnd(s) < p ? a : b, tgt = of(e); return s.scout >= 2 ? { side: 'E', i: e.i, move, tgt } : { side: 'E', i: e.i, move, tgt, maybe: [a, b], p }; };
   let seq: Place[] = [{ side: 'P' }, { side: 'P' }, { side: 'P' }];
   if (due) {
@@ -183,11 +189,13 @@ function plan(s: State): void {
   }
 }
 
+/** a parry answers it */
+export const parries = (m: MoveDef): boolean => m.weight === 'lourd' && !m.pierce && !m.crush;
 /** what a blow does as things stand (the blow itself and what the page foresees share it) */
 export function weigh(s: State, f: Fighter, m: MoveDef, g: Fighter, link = 0): { res: HitResult; dmg: number; gauge: number; crit: boolean; warded: boolean } {
   const down = g.broken > 0, h = down ? null : g.hold;
   if (h?.k === 'esquive' && !m.undodge) return { res: 'esquive', dmg: 0, gauge: 0, crit: false, warded: false };
-  if (h?.k === 'garde' && g.side === 'P' && !m.pierce && m.weight === 'lourd') return { res: 'parade', dmg: 0, gauge: 0, crit: false, warded: false };
+  if (h?.k === 'parade' && parries(m)) return { res: 'parade', dmg: 0, gauge: 0, crit: false, warded: false };
   let x = 1, res: HitResult = 'touche', y = 1;
   if (m.topple && !down && gaugeOf(s, g) >= RULES.gauge / 2) x *= m.topple;
   if (m.bash && f.ward > 0) x *= m.bash;
@@ -196,7 +204,7 @@ export function weigh(s: State, f: Fighter, m: MoveDef, g: Fighter, link = 0): {
   x *= (1 + RULES.link * Math.min(RULES.linkMax, link)) * (1 + (f.boost?.x ?? 0));
   const crit = (down || g.open > 0) && res === 'touche'; if (crit) x *= RULES.crit;
   const cut = res !== 'garde' ? 1 : g.side === 'P' ? 1 - g.def.cut : m.breaker ? RULES.foeBreaker : RULES.foeGuard;
-  if (m.crush) return { res, dmg: Math.round(g.max * m.crush * (warded ? 1 - RULES.shield : 1)), gauge: down ? 0 : m.gauge * f.def.brk * (warded ? 1 - RULES.shield : 1), crit, warded };
+  if (m.crush) { const z = warded ? 1 - RULES.shield : 1, held = res === 'garde'; return { res, dmg: Math.round(g.max * m.crush * z * (held ? RULES.guardGreat : 1)), gauge: down ? 0 : m.gauge * f.def.brk * z * (held ? RULES.guardGreatGauge : 1), crit, warded }; }
   return { res, dmg: Math.round(m.dmg * f.def.atk * (f.side === 'E' ? s.trial.dmg : 1) * x * cut * (crit ? m.exploit ?? 1 : 1)), gauge: down ? 0 : m.gauge * f.def.brk * x * y * (f.side === 'P' ? s.trial.brk : 1), crit, warded };
 }
 
@@ -235,7 +243,7 @@ function earn(L: Look, why: Bonus): void { const r = L.run; if (r.bonus >= RULES
 function ready(L: Look, f: Fighter, move: string, wait: number, tgt: number, doubt = false): void { const s = L.s; f.act = { move, start: s.t, land: s.t + wait, tgt }; say(L, { type: 'prepare', side: f.side, i: f.i, move, land: s.t + wait, tgt, doubt }); snap(s); s.t += wait; }
 
 /** what a blow is worth to the player's look: the blow itself, or the least of the two it may be */
-type Worth = ReturnType<typeof weigh> & { top?: number; ways?: HitResult[]; hid?: 'garde' | 'esquive' | 'rien'; risk?: 'ko' | 'rupture' };
+type Worth = ReturnType<typeof weigh> & { top?: number; ways?: HitResult[]; hid?: Cover | 'rien'; risk?: 'ko' | 'rupture' };
 /** the point a guard gives when it stops a blow */
 function kept(L: Look, g: Fighter): void { if (g.side !== 'P' || g.hold?.k !== 'garde' || g.hold.paid) return; g.hold = { ...g.hold, paid: true }; const n = Math.min(RULES.paMax - g.pa, RULES.guardGain); if (n > 0) { g.pa += n; say(L, { type: 'gain', side: 'P', i: g.i, n }); } }
 function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: Worth = weigh(L.s, f, MOVES[move], g, link), great = heavy(move)): HitResult {
@@ -245,12 +253,13 @@ function strike(L: Look, f: Fighter, move: string, g: Fighter, link: number, w: 
   f.pa += gain; g.hp = Math.max(0, g.hp - w.dmg); if (w.crit && g.broken <= 0) g.open--;
   if (other) run.dmg += w.dmg;
   say(L, { type: 'blow', side: f.side, i: f.i, tgt: g.i, move, res: w.res, dmg: w.dmg, top: w.top, ways: w.ways, hid: w.hid, risk: w.risk, crit: w.crit, gain, warded: w.warded, gauge: Math.min(RULES.gauge, g.gauge + w.gauge), link });
-  if (w.res === 'garde' || w.res === 'parade') kept(L, g);
+  if (w.res === 'garde') kept(L, g);
+  if (g.hold?.k === 'parade') g.hold = null;
   const opens = (who: Fighter, n: number): void => { if (who.open < n) { who.open = n; say(L, { type: 'state', side: who.side, i: who.i, what: 'open' }); } };
   if (w.res === 'esquive') { g.hold = null; if (g.side === 'P') opens(f, RULES.dodgeOpen); return w.res; }
   if (w.res === 'parade') { g.hold = null; s.parries++; opens(f, RULES.parryOpen); earn(L, 'parade'); return w.res; }
   if (g.side === 'P' && w.res === 'touche') { g.hold = null; run.link = 0; if (great && g.ward <= 0) run.lost++; }
-  if (w.res === 'doute') { run.link = 0; if (w.ways?.every((x) => x === 'garde' || x === 'parade')) kept(L, g); }
+  if (w.res === 'doute') run.link = 0;
   if (g.hp <= 0) { run.may = run.may.filter((i) => g.side === 'P' || i !== g.i); g.act = null; g.hold = null; say(L, { type: 'ko', side: g.side, i: g.i }); if (g.side === 'E') { s.charged[g.i] = null; s.plans[g.i] = { stance: null, charge: null }; } return w.res; }
   if (g.broken > 0) return w.res;
   g.gauge += w.gauge;
@@ -275,12 +284,14 @@ function erase(L: Look, g: Fighter): void {
   run.q = run.q.map((c) => (c.side === 'E' && c.i === g.i ? { ...c, gone: true } : c)); s.charged[g.i] = null; s.plans[g.i] = { ...s.plans[g.i], charge: null }; g.act = null;
   say(L, { type: 'state', side: 'E', i: g.i, what: 'cut' });
 }
+/** what each way to meet a blow costs */
+export const COVER: Record<Cover, number> = { get garde() { return RULES.guardCost; }, get parade() { return RULES.parryCost; }, get esquive() { return RULES.dodgeCost; } };
 /** the place to fill, filled */
 function act(L: Look, a: Action): Look {
   const { s, run } = L, c = run.q.shift() as Place & { side: 'P' }, p = s.P[a.by], wait = run.last === 'P' ? RULES.quick : RULES.beat; run.cells.push({ side: 'P', bonus: c.bonus, a, lost: false, ev: [] });
   s.trace?.push({ t: s.t, type: 'beat', n: run.cells.length - 1, side: 'P' }); p.hold = null; run.last = 'P';
   const was = { broken: s.E.map((e) => e.broken > 0), hp: s.E.map((e) => e.hp > 0) };
-  if (a.k !== 'coup') { p.pa -= a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost; p.hold = { k: a.k, since: s.t }; say(L, { type: 'hold', side: 'P', i: p.i, k: a.k }); s.t += 0.15; }
+  if (a.k !== 'coup') { p.pa -= COVER[a.k]; p.hold = { k: a.k, since: s.t }; say(L, { type: 'hold', side: 'P', i: p.i, k: a.k }); s.t += 0.15; }
   else {
     const m = MOVES[a.move]; if (m.rank !== 'base') run.used.push(`${p.i}${a.move}`);
     ready(L, p, a.move, wait, a.tgt); p.act = null; p.pa -= m.cost;
@@ -321,8 +332,8 @@ function answer(L: Look, c: Place & { side: 'E' }): void {
   s.trace?.push({ t: s.t, type: 'beat', n: run.cells.length - 1, side: 'E' });
   let g = s.P[c.tgt]; if (!(g?.hp > 0)) g = alive(s.P).sort((x, y) => y.hp - x.hp)[0];
   if (L.blind && dark) g = s.P.find((x) => x.hold && able(x)) ?? alive(s.P)[0];
-  // a hero on guard takes the blow for the one aimed at
-  const by = s.P.find((x) => x.hold?.k === 'garde' && able(x)); if (by && by !== g) { say(L, { type: 'cover', i: by.i, who: g.i }); g = by; }
+  // a hero on guard, or about to parry, takes the blow for the one aimed at
+  const by = s.P.find((x) => x.hold && x.hold.k !== 'esquive' && able(x)); if (by && by !== g) { say(L, { type: 'cover', i: by.i, who: g.i }); g = by; }
   // which body has struck is not said either, unless it can be one only
   const veiled = L.blind && dark && !run.one, pose = e.act; if (!veiled) e.hold = null; ready(L, e, doubt ? 'attaque' : c.move, run.last === 'E' ? RULES.quick + 0.15 : RULES.beat, g.i, dark || !!c.maybe); run.last = 'E'; e.act = veiled ? pose : null;
   /** the worst these blows may do on top of what earlier ones may have done */
@@ -354,7 +365,7 @@ export function refusal(L: Look, a: Action): Refusal | null {
   }
   // a guard is for the blow that comes right after, whoever it aims at; a dodge for one's own
   const n = nextBlow(L, 1); if (!n) return 'rien'; if (a.k === 'esquive' && !hidden(s) && n.tgt !== p.i) return 'vise';
-  return (a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost) > p.pa ? 'pa' : null;
+  return COVER[a.k] > p.pa ? 'pa' : null;
 }
 /** the blow that comes right after the place at hand */
 export const comes = (L: Look): (Place & { side: 'E' }) | null => nextBlow(L, 1);
@@ -363,7 +374,7 @@ export function actions(L: Look): Action[] {
   const s = L.s, out: Action[] = [], foes = alive(s.E).map((e) => e.i), add = (a: Action): void => { if (!refusal(L, a)) out.push(a); };
   for (const p of s.P) if (able(p)) {
     for (const move of kitOf(p)) { const m = MOVES[move]; for (const tgt of m.care ? (m.care.who === 'allie' ? alive(s.P).map((x) => x.i) : [p.i]) : !isBlow(m) || m.all ? foes.slice(0, 1) : foes) add({ k: 'coup', by: p.i, move, tgt }); }
-    add({ k: 'garde', by: p.i }); add({ k: 'esquive', by: p.i });
+    for (const k of ['garde', 'parade', 'esquive'] as const) add({ k, by: p.i });
   }
   return out;
 }
@@ -391,7 +402,7 @@ export function play(s: State, given: readonly Action[]): Look {
 function finish(s: State, L: Look): void {
   const tell = (e: Record<string, unknown>): void => { const ev = { t: s.t, ...e } as Ev; s.log?.push(ev); s.trace?.push(ev); };
   const done = L.run.cells.flatMap((c) => (c.side === 'P' && c.a ? [c.a] : []));
-  s.t += RULES.breath; s.round++; s.dazed = L.run.lost > 0; if (done.length) s.mood = { garde: done.some((a) => a.k === 'garde'), esquive: done.some((a) => a.k === 'esquive') };
+  s.t += RULES.breath; s.round++; s.dazed = L.run.lost > 0; if (done.length) s.mood = { garde: done.some((a) => a.k === 'garde'), parade: done.some((a) => a.k === 'parade'), esquive: done.some((a) => a.k === 'esquive') };
   if (!alive(s.E).length || !alive(s.P).length) { s.over = alive(s.P).length ? 1 : -1; tell({ type: 'end', win: s.over > 0 }); snap(s); return; }
   for (const f of [...s.P, ...s.E]) { if (f.side === 'P') { f.hold = null;
     if (f.hp > 0 && f.regen) { const hp = Math.min(f.max - f.hp, Math.round(f.max * f.regen.x)); f.hp += hp; f.regen = f.regen.n > 1 ? { ...f.regen, n: f.regen.n - 1 } : null; if (hp) tell({ type: 'care', side: 'P', i: f.i, by: f.i, move: 'm_prayer', hp, gauge: 0, pa: 0, raised: false, first: false, tick: true }); }
@@ -403,9 +414,9 @@ function finish(s: State, L: Look): void {
 }
 
 /** what the player knows of a blow it may be, once the opponents have been watched: its name, what stops it, its damage */
-export interface Seen { move: string; heavy: boolean; guard: boolean; dodge: boolean; dmg: number }
+export interface Seen { move: string; heavy: boolean; guard: boolean; parry: boolean; dodge: boolean; dmg: number }
 export function seen(s: State, c: { i: number; tgt: number }, move: string): Seen {
-  const m = MOVES[move]; return { move, heavy: heavy(move), guard: !m.pierce, dodge: !m.undodge, dmg: weigh(s, s.E[c.i], m, { ...s.P[c.tgt], hold: null }).dmg };
+  const m = MOVES[move]; return { move, heavy: heavy(move), guard: !m.pierce, parry: parries(m), dodge: !m.undodge, dmg: weigh(s, s.E[c.i], m, { ...s.P[c.tgt], hold: null }).dmg };
 }
 /** the one it will rather be */
 export const lean = (s: State, c: { maybe?: readonly [string, string]; p?: number }): string | null => (hidden(s) || !c.maybe || c.p === undefined || Math.abs(c.p - 0.5) < 0.08 ? null : c.maybe[c.p > 0.5 ? 0 : 1]);

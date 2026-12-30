@@ -57,8 +57,8 @@ try {
     if (pad) await page.evaluateOnNewDocument(fakePad);
     await page.goto(`${BASE}combat-tactique.html?graine=${seed}&reperage=${scout}${calm ? '&calme=1' : ''}`, { waitUntil: 'load' });
     await ready(); await sleep(500);
-    const BTN = { confirm: 0, guard: 2, dodge: 3, 'hero-': 4, hero: 5, 'target-': 6, target: 7, pause: 9, undo: 1, up: 12, down: 13, left: 14, right: 15 };
-    const KEY = { confirm: 'Enter', guard: 'KeyG', dodge: 'KeyE', 'hero-': 'KeyA', hero: 'KeyZ', target: 'Tab', pause: 'Escape', undo: 'Backspace', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+    const BTN = { confirm: 0, guard: 2, dodge: 3, 'hero-': 4, hero: 5, parry: 6, target: 7, pause: 9, undo: 1, up: 12, down: 13, left: 14, right: 15 };
+    const KEY = { confirm: 'Enter', guard: 'KeyG', parry: 'KeyR', dodge: 'KeyE', 'hero-': 'KeyA', hero: 'KeyZ', target: 'Tab', pause: 'Escape', undo: 'Backspace', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
     const press = async (c) => { if (pad) { await page.evaluate(async (k) => { const beat = () => new Promise((r) => { let n = 6; const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); }); window.__padSet(k, true); await beat(); window.__padSet(k, false); await beat(); }, BTN[c]); } else { await page.keyboard.press(c.startsWith('move') ? `Digit${c.slice(4)}` : KEY[c]); await sleep(40); } };
     const shot = (name) => page.screenshot({ path: path.join(out, `${id}-${dev}-${W}${calm ? '-calme' : ''}-${name}.png`) });
     // the start page: the fight chosen, then « Commencer » (the control in focus when the page opens)

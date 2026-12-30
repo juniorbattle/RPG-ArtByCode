@@ -1,10 +1,10 @@
 import { icon, type IconName } from '../../src/ui/design/icons';
 import { PAD_CSS } from '../../src/input/glyphs';
 import { MOVES } from './data';
-import { RULES, able, alive, comes, foresee, gaugeOf, give, heavy, hidden, isBlow, kitOf, lean, maybe, refusal, seen, type Action, type Cell, type Ev, type Fighter, type Look, type State } from './rules';
+import { COVER, RULES, able, alive, comes, foresee, gaugeOf, give, heavy, hidden, isBlow, kitOf, lean, maybe, refusal, seen, weigh, type Action, type Cell, type Cover, type Ev, type Fighter, type Look, type State } from './rules';
 import type { Playback } from './view';
 import type { Cmd, Input } from './input';
-import { HINTS, WHY, WHY_SHORT, moveName, type HintId } from './texts';
+import { COVERS, HINTS, WHY, WHY_SHORT, moveName, type HintId } from './texts';
 
 /** The mock-up's interface (journal Passes TM7 to TM10), in the game's own style (« HD-2D Ennobli »: src/ui/design): the cards at the top, the exchange to come above the commands at the
  *  foot. The exchange reads from left to right, in the order things will happen: the player's places, the opponents' blows, and under each what it will do. A place earned appears as soon
@@ -79,7 +79,7 @@ const CSS = `
 .t-seq.tight .t-cell{grid-template-columns:1fr}.t-seq.tight .t-cell>span,.t-seq.tight .t-cell>i{display:none}
 .t-cell small .m{font-weight:400;color:color-mix(in srgb,var(--ds-ivory) 74%,var(--ds-muted))}.t-cell .g{color:var(--ds-accent)}.t-cell .v{color:var(--ds-heal)}.t-cell .h{color:var(--ds-harm)}.t-cell .s{color:var(--ds-guard)}.t-cell .a{color:var(--ds-arcane)}
 .t-cell .or{width:100%;font-weight:400;overflow:hidden;text-overflow:ellipsis}.t-cell.may{background:repeating-linear-gradient(115deg,color-mix(in srgb,var(--side) 27%,var(--ds-ink)) 0 9px,color-mix(in srgb,var(--side) 15%,var(--ds-ink)) 9px 18px)}
-.t-cell .no{position:relative;display:inline-grid;margin-left:.3em}.t-cell .no .ds-ic{margin:0}.t-cell .no::after{content:'';position:absolute;left:-10%;top:45%;width:120%;height:2px;background:var(--ds-harm);transform:rotate(-45deg)}
+.t-cell .by{margin-left:.35em;color:var(--ds-guard);font-size:.92em}.t-cell .by .ds-ic{margin:0 .12em 0 0!important}
 .t-cell.set{background:linear-gradient(90deg,color-mix(in srgb,var(--side) 38%,var(--ds-ink)),color-mix(in srgb,var(--side) 16%,var(--ds-ink)))}.t-cell.now{background:linear-gradient(90deg,color-mix(in srgb,var(--side) 58%,var(--ds-ink)),color-mix(in srgb,var(--side) 30%,var(--ds-ink)))}.t-cell.past{opacity:.45}
 @keyframes t-won{0%{filter:brightness(2.4)}100%{filter:none}}.t-cell.won{--side:var(--ds-heal-fill);animation:t-won .45s ease-out}.t-cell.won>span,.t-cell.won>b{color:color-mix(in srgb,var(--ds-heal-fill) 35%,var(--ds-ivory))}html.cdt-reduced .t-cell.won{animation:none}
 .t-say{display:flex;align-items:center;gap:.9em;height:1.75em;margin:.35em 0 .4em;overflow:hidden;white-space:nowrap}
@@ -91,6 +91,14 @@ const CSS = `
 .t-combo.on{opacity:1}.t-top:has(.many)~.t-combo{top:calc(104px*var(--u));font-size:.78em}.t-combo::before{content:'';position:absolute;inset:-.9em -4.5em;z-index:-1;background:radial-gradient(50% 50%,color-mix(in srgb,var(--ds-ink) 78%,transparent),transparent)}
 .t-combo b{font:400 3em/1 var(--ds-title);color:var(--ds-accent)}.t-combo span{margin-top:.12em;font-size:2.1em}.t-combo small{margin-top:.35em;font:600 1.05em/1.2 var(--ds-text);color:var(--ds-ivory);white-space:nowrap}.t-combo.cut b{color:var(--ds-harm)}
 @keyframes t-up{0%{transform:translateX(-50%) scale(calc(var(--k,1)*1.35))}100%{transform:translateX(-50%) scale(var(--k,1))}}.t-combo.up{animation:t-up .22s ease-out}html.cdt-reduced .t-combo.up{animation:none}
+/* a great blow on its way: what it is, when it falls, what stops it */
+.t-alarm{position:absolute;left:50%;top:calc(12px*var(--u));width:min(40em,calc(100vw - 46em));transform:translateX(-50%);padding:.45em .9em .55em;text-align:center;background:color-mix(in srgb,var(--ds-harm-fill) 34%,var(--ds-ink));border:2px solid var(--ds-harm);border-radius:5px;box-shadow:0 0 1.6em color-mix(in srgb,var(--ds-harm-fill) 60%,transparent);transition:opacity .2s}
+.t-alarm b{font:400 1.55em/1.1 var(--ds-title);color:var(--ds-ivory)}.t-alarm em{display:inline-block;margin-left:.6em;padding:.05em .55em;font:600 1em/1.35 var(--ds-text);color:var(--ds-ink);background:var(--ds-harm);border-radius:3px;vertical-align:.18em;white-space:nowrap}.t-alarm p{margin:.15em 0 0;line-height:1.25}.t-alarm p u{text-decoration:none;font-weight:700;color:var(--ds-harm)}
+.t-alarm .how{display:flex;justify-content:center;flex-wrap:wrap;gap:.2em .9em;font-weight:600}.t-alarm .how span{display:flex;align-items:center;gap:.3em}.t-alarm .how .x{color:var(--ds-muted);font-weight:400}.t-alarm .how .ds-ic{color:var(--ds-accent)}.t-alarm .how .x .ds-ic{color:var(--ds-muted)}
+.t-alarm.off{border-color:var(--ds-heal);background:color-mix(in srgb,var(--ds-heal-fill) 30%,var(--ds-ink));box-shadow:none}.t-alarm.off em{background:var(--ds-heal)}
+@keyframes t-alarm{0%{transform:translateX(-50%) scale(1.12);filter:brightness(1.8)}100%{transform:translateX(-50%);filter:none}}.t-alarm.new{animation:t-alarm .4s ease-out}html.cdt-reduced .t-alarm.new{animation:none}
+.t-foot>.t-alarm{top:auto;bottom:calc(100% - 2.2em);width:min(52em,calc(100vw - 1.5em));padding:.3em .8em .4em}.t-foot>.t-alarm p{display:inline;margin-left:.7em}.t-foot>.t-alarm>div:first-child{display:inline}.t-foot>.t-alarm .pre{display:none}.t-foot>.t-alarm b{font-size:1.35em}.t-foot>.t-alarm .how{margin-top:.15em}
+.t-g.def{grid-auto-rows:minmax(0,1fr);height:7.1em}.t-g.def .t-tile{grid-template-columns:auto auto 1fr auto auto;grid-template-rows:1fr}.t-g.def .t-tile>.ds-ic{grid-row:1}.t-g.def .t-tile>b{grid-column:2;padding:0}.t-g.def .t-tile>small{grid-column:3}.t-g.def .t-tile>.t-pa{grid-column:4}.t-g.def .t-tile>kbd{grid-column:5;position:static}.t-deck.team .t-g.def small{display:none}.t-deck.team .t-g.def .t-tile>.t-pa{justify-self:end}@media (max-width:1100px){.t-g.def small{display:none}.t-g.def .t-tile>.t-pa{justify-self:end}}
 /* the hint */
 .t-hint{display:none;align-items:center;min-width:0;padding:0 .8em;color:var(--ds-ivory);background:color-mix(in srgb,var(--ds-accent) 20%,var(--ds-ink));border:1px solid var(--ds-accent);border-radius:3px;font-size:1.04em;line-height:1.1}.t-row0.hinted .t-hint{display:flex}.t-row0.hinted .t-keys,.t-row0.hinted .t-stop span{display:none}.t-row0.hinted{justify-content:flex-start;gap:.7em}
 /* a narrow window */
@@ -140,6 +148,8 @@ const el = (cls: string, html = ''): HTMLDivElement => { const d = document.crea
 const gems = (n: number): string => `<span class="t-pa">${[0, 1, 2, 3].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>${n}</b></span>`;
 export const price = (n: number): string => (n ? `<span class="t-pa" data-n="${n}" aria-label="${n} PA">${'<i class="on"></i>'.repeat(n)}</span>` : '');
 const ST: Record<string, { icon: IconName; text: string }> = { garde: { icon: 'defensive', text: 'Se garde' }, esquive: { icon: 'dodge', text: 'Esquive le 1er coup' }, ward: { icon: 'ward', text: 'Se protège' } };
+/** the drawing of each way to meet a blow, on the commands and on the blows it answers */
+const BY: Record<Cover, IconName> = { garde: 'defensive', parade: 'swords', esquive: 'dodge' };
 const WON = { parade: 'Riposte', rupture: 'Rupture : +1', ko: 'K.O. : +1' } as const;
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n > 1 ? many : one}`;
 type Of<T extends Ev['type']> = Ev & { type: T };
@@ -151,6 +161,7 @@ type Shown = { c: Cell; at: 'set' | 'hand' | 'next'; /** played or being played:
 
 export class Hud {
   readonly root = el(''); private play = el('t-play off'); private top = el('t-top'); private heads = el('t-heads'); private foot = el('t-foot'); private hint = el('t-hint'); private combo = el('t-combo', '<b></b><span></span><small></small>');
+  private alarm = el('t-alarm hide'); private alarmSig = '';
   private stop = el('t-stop'); private seq = el('t-seq'); private say = el('t-say'); private deck = el('t-deck'); private keys = el('t-keys');
   private cards = new Map<string, HTMLElement>(); private over = new Map<string, HTMLElement>(); private tilesEl: HTMLElement[] = []; tiles: Tile[] = []; private sig = ''; private seqSig = '';
   private pops: Array<{ e: HTMLElement; key: string; t: number; n: number; h: number }> = []; private scale = 1; private hinted = new Set<HintId>(); private read = false; private hintNow: HintId | null = null;
@@ -163,7 +174,7 @@ export class Hud {
   onHover: (i: number) => void = () => {}; onClick: (i: number) => void = () => {};
   constructor(private input: Input, private face: (who: string) => HTMLCanvasElement | null, private head: (key: string, up?: number) => { x: number; y: number }) {
     this.root.id = 'tac'; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
-    const row0 = el('t-row0'); row0.append(this.stop, this.hint, this.keys); this.foot.append(row0, this.seq, this.say, this.deck); this.play.append(this.heads, this.top, this.combo, this.foot); this.root.append(this.play); document.body.append(this.root);
+    const row0 = el('t-row0'); row0.append(this.stop, this.hint, this.keys); this.foot.append(row0, this.seq, this.say, this.deck); this.play.append(this.heads, this.top, this.combo, this.alarm, this.foot); this.root.append(this.play); document.body.append(this.root);
     const size = (): void => { document.documentElement.style.setProperty('--u', Math.max(1, Math.min(1.7, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3)); };
     size(); addEventListener('resize', () => { size(); this.sig = ''; });
   }
@@ -195,8 +206,8 @@ export class Hud {
     const p = this.at!.s.P[this.who], by = p.i, out: Tile[] = [];
     kitOf(p).forEach((id, i) => { const m = MOVES[id]; out.push({ id, group: 'do', cls: toneOf(id), icon: iconOf(id), left: m.uses ? p.uses : undefined, name: m.name, small: m.ward ? 'protège' : m.care ? m.short! : `${Math.round(m.dmg * p.def.atk)} dégâts`, more: m.gain ? `, +${m.gain} PA` : undefined, cost: m.cost, cap: null, digit: i + 1, choice: (tgt, ally = by) => ({ k: 'coup', by, move: id, tgt: !m.care ? tgt : m.care.who === 'allie' ? ally : by }) }); });
     if (this.given.length) out.push({ id: 'annuler', group: 'do', cls: 'go', icon: 'exit', name: 'Reprendre', small: 'la dernière', cost: 0, cap: 'undo', choice: () => null });
-    out.push({ id: 'garde', group: 'def', cls: 'def', icon: 'defensive', name: 'Garde', small: this.at!.s.P.length > 1 ? 'pour l’équipe' : 'contre un coup', more: `, +${RULES.guardGain} PA`, cost: RULES.guardCost, cap: 'guard', choice: () => ({ k: 'garde', by }) });
-    out.push({ id: 'esquive', group: 'def', cls: 'def', icon: 'dodge', name: 'Esquive', small: 'évite un coup', cost: RULES.dodgeCost, cap: 'dodge', choice: () => ({ k: 'esquive', by }) });
+    const how = (k: Cover, cap: Cmd, small: string): void => { out.push({ id: k, group: 'def', cls: 'def', icon: BY[k], name: COVERS[k].name, small, cost: COVER[k], cap, choice: () => ({ k, by }) }); };
+    how('garde', 'guard', `retient ${Math.round(p.def.cut * 100)} %`); how('parade', 'parry', 'un pari'); how('esquive', 'dodge', 'évite');
     return out;
   }
   /** the deck drawn for the choice at hand */
@@ -237,7 +248,7 @@ export class Hud {
     this.tilesEl.forEach((e, i) => e.classList.toggle('sel', ready && i === c.sel));
     const a = ready && this.tiles[c.sel] ? this.tiles[c.sel].choice(c.tgt, this.ally) : null, no = a ? refusal(this.at!, a) : null, tended = a?.k === 'coup' && s.P.length > 1 && MOVES[a.move].care?.who === 'allie' ? a.tgt : -1, aiming = a?.k === 'coup' && !MOVES[a.move].all && isBlow(MOVES[a.move]);
     for (const f of [...s.P, ...s.E]) this.card(pb, f, ready && (f.side === 'P' ? tended === f.i : aiming && c.tgt === f.i && s.E.length > 1), ready && s.P.length > 1 && f.side === 'P' && f.i === this.who);
-    if (ready) this.strip(live, a, no, c.tgt); else if (this.playing) this.played();
+    if (!ready) this.warn(live, null); if (ready) this.strip(live, a, no, c.tgt); else if (this.playing) this.played();
     this.scale = this.u(); this.headsOf(s, ready, c.tgt, aiming); this.count(dt);
     for (const p of this.pops) { p.t += dt; const h = this.head(p.key), k = p.t / 0.95, u = this.scale, y = Math.max(h.y + 74 * u, 236 * u) - p.n * 34 * u - 40 * u * (1 - Math.pow(1 - Math.min(1, k), 3)); p.e.style.transform = `translate(${h.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; p.e.style.opacity = String(k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3)); if (k >= 1) p.e.remove(); }
     this.pops = this.pops.filter((p) => p.t < 0.95);
@@ -250,7 +261,7 @@ export class Hud {
     const G = e.querySelector('.t-gauge') as HTMLElement; G.classList.toggle('hot', g >= 0.7); (G.firstElementChild as HTMLElement).style.width = `${(g * 100).toFixed(0)}%`;
     const meta = e.querySelector('.t-meta') as HTMLElement, P = f.side === 'E' ? s.plans[f.i] : null, n = P ? s.seq.filter((c) => c.side === 'E' && c.i === f.i).length : 0;
     const then = n && P?.stance && !hidden(s) ? (team ? `, ${plural(n, 'coup')}` : ', puis frappe') : '';
-    const wait = RULES.read - s.count + (s.cur ? 1 : 0), idea = !P || f.hp <= 0 ? null : hidden(s) && !P.stance && f.broken <= 0 && !s.still.includes(f.i) ? (wait > 0 ? { icon: 'open' as IconName, text: team ? `Jeu lu dans ${wait}` : `Son jeu se lit dans ${plural(wait, 'échange')}` } : null) : P.stance ? { icon: ST[P.stance].icon, text: `${(team || then) && P.stance !== 'ward' ? (P.stance === 'garde' ? (team && then ? 'Garde' : 'Se garde') : 'Esquive') : team && then ? 'Protégé' : ST[P.stance].text}${then}` } : P.charge ? { icon: 'brk' as IconName, text: team ? 'Prépare' : 'Prépare un très gros coup' } : n ? { icon: 'offensive' as IconName, text: team ? plural(n, 'coup') : n > 1 ? 'Frappe deux fois' : 'Frappe une fois' } : { icon: 'moon' as IconName, text: f.broken > 0 || s.still.includes(f.i) ? 'Hors jeu' : 'Observe' };
+    const wait = RULES.read - s.count + (s.cur ? 1 : 0), idea = !P || f.hp <= 0 ? null : hidden(s) && !P.stance && f.broken <= 0 && !s.still.includes(f.i) ? (wait > 0 ? { icon: 'open' as IconName, text: team ? `Jeu lu dans ${wait}` : `Son jeu se lit dans ${plural(wait, 'échange')}` } : null) : P.stance ? { icon: ST[P.stance].icon, text: `${(team || then) && P.stance !== 'ward' ? (P.stance === 'garde' ? (team && then ? 'Garde' : 'Se garde') : 'Esquive') : team && then ? 'Protégé' : ST[P.stance].text}${then}` } : P.charge ? { icon: 'brk' as IconName, text: team ? 'Prépare' : `Prépare ${moveName(P.charge)}` } : n ? { icon: 'offensive' as IconName, text: team ? plural(n, 'coup') : n > 1 ? 'Frappe deux fois' : 'Frappe une fois' } : { icon: 'moon' as IconName, text: f.broken > 0 || s.still.includes(f.i) ? 'Hors jeu' : 'Observe' };
     const sig = idea ? idea.text : `${f.pa}`; if (meta.dataset.s !== sig) { meta.dataset.s = sig; meta.innerHTML = f.side === 'P' ? `${gems(f.pa)}<span class="pl">PA</span>` : idea ? `<span class="t-plan">${icon(idea.icon)}${idea.text}</span>` : ''; }
     const tag = e.querySelector('.t-tag') as HTMLElement, st = f.hp <= 0 ? null : f.broken > 0 ? ['Rupture', 'arcane'] : f.open > 0 ? [`À découvert : ${plural(f.open, 'coup')}`, 'accent'] : f.ward > 0 ? ['Protection', 'guard'] : f.boost ? [`Renfort : ${plural(f.boost.n, 'échange')}`, 'accent'] : f.regen ? [`Se soigne : ${plural(f.regen.n, 'échange')}`, 'heal'] : null;
     tag.classList.toggle('hide', !st); if (st) { const [a, z] = st[0].split(' : '); if (tag.dataset.s !== st[0]) { tag.dataset.s = st[0]; tag.innerHTML = z ? `${a}<u> : ${z}</u>` : a; } tag.style.setProperty('--tc', `var(--ds-${st[1]})`); }
@@ -287,7 +298,7 @@ export class Hud {
     // places lost to come, on the first of the player's still to fill
     let lost = L.done ? 0 : L.run.lost; for (const x of now) if (x.at === 'next' && x.c.side === 'P' && lost > 0) { lost--; x.c.lost = true; }
     this.lay(s, L.s, now, a && !no ? -1 : n); [...this.seq.children].forEach((c, i) => c.classList.toggle('past', i < past));
-    this.header(s, L, now); this.words(s, a, no, tgt, L); this.keysFor(s, L.done);
+    this.warn(s, L); this.header(s, L, now); this.words(s, a, no, tgt, L); this.keysFor(s, L.done);
   }
   /** the strip while it plays: what it was thought to be, then, place by place, what it is */
   private played(): void {
@@ -299,10 +310,10 @@ export class Hud {
   private lay(s: State, f: State, L: Shown[], wait: number): void {
     this.seq.innerHTML = ''; let k = 0; const later = hidden(s) ? -1 : s.plans.findIndex((q, i) => q.charge && s.E[i].hp > 0), n = L.length + (later >= 0 ? 1 : 0); this.seq.classList.toggle('many', n > 5 || (n > (innerWidth <= 860 ? 3 : 4) && s.P.length > 1)); this.seq.classList.toggle('tight', n > 7);
     L.forEach((x, i) => { const c = x.c, d = c.side === 'P' ? this.mine(s, c, ++k, x.at, i === wait, f.over === 0 && !f.P.some(able), !!x.seen || !hidden(s) || !L.slice(0, i).some((y) => y.c.side === 'E' && !y.seen)) : this.theirs(s, c, x, L[i + 1]?.c); if (x.at === 'hand') d.classList.add('now'); this.seq.append(d); });
-    if (later >= 0) { const e = s.E[later], w = seen(s, { i: later, tgt: 0 }, s.plans[later].charge!), gone = !f.charged[later]; this.seq.append(this.cell(`later${gone ? ' none' : ''}`, this.portrait(e.def.id, true), moveName(w.move), [gone ? ['g', 'effacé'] : ['m', 'au prochain']])); }
+    if (later >= 0) { const e = s.E[later], w = seen(s, { i: later, tgt: 0 }, s.plans[later].charge!), gone = !f.charged[later]; this.seq.append(this.cell(`later${gone ? ' none' : ''}`, this.portrait(e.def.id, true), moveName(w.move), gone ? [['g', 'effacé']] : [['h', s.P.length > 1 ? `−${Math.round(MOVES[w.move].crush! * 100)} %` : `−${w.dmg}`], ['m', 'au prochain']])); }
   }
   private mine(s: State, c: Cell & { side: 'P' }, n: number, at: Shown['at'], wait: boolean, down: boolean, sure: boolean): HTMLElement {
-    const team = s.P.length > 1, a = c.a, L = c.ev, won = c.bonus ? ' won' : '', face = (x: Action | null | undefined): HTMLElement | string => (team && x ? this.portrait(s.P[x.by].def.id) : `<em>${n}</em>`), called = (x: Action): string => (x.k === 'coup' ? moveName(x.move) : x.k === 'garde' ? 'Garde' : 'Esquive');
+    const team = s.P.length > 1, a = c.a, L = c.ev, won = c.bonus ? ' won' : '', face = (x: Action | null | undefined): HTMLElement | string => (team && x ? this.portrait(s.P[x.by].def.id) : `<em>${n}</em>`), called = (x: Action): string => (x.k === 'coup' ? moveName(x.move) : COVERS[x.k].name);
     if (c.lost) return this.cell('p none', face(c.miss), c.miss ? called(c.miss) : 'Perdue', [['h', c.miss ? 'action perdue' : down ? 'en rupture' : 'coup reçu']]);
     if (!a) return this.cell(`p${won}${wait || c.bonus ? '' : at === 'next' ? ' none' : ''}`, face(null), c.bonus ? WON[c.bonus] : `Action ${n}`, [['m', c.bonus ? 'une action de plus' : wait ? 'à choisir' : 'ensuite']]);
     if (at === 'next') return this.cell(`p set${won}`, face(a), called(a), [['m', 'ensuite']]);
@@ -315,7 +326,7 @@ export class Hud {
     if (S.some((e) => e.what === 'break')) sub.push(['a', 'rupture']); else { if (S.some((e) => e.what === 'cut')) sub.push(['g', 'efface']); if (S.some((e) => e.what === 'open')) sub.push(['g', 'ouvre']); }
     if (link) sub.push(['g', `suite ×${(1 + RULES.link * Math.min(RULES.linkMax, link)).toFixed(2).replace('.', ',').replace(/0$/, '')}`]);
     const gain = B.reduce((u, e) => u + e.gain, 0); if (gain) sub.push(['g', `+${gain} PA`]); if (B.some((e) => e.crit)) sub.push(['g', 'critique']);
-    if (!sub.length) sub.push(['m', a.k === 'garde' ? (team ? (innerWidth <= 860 ? 'couvre tous' : 'couvre l’équipe') : 'reçoit ce qui suit') : a.k === 'esquive' ? 'évite ce qui suit' : 'protège l’équipe']);
+    if (!sub.length) sub.push(['m', a.k === 'garde' ? (team ? (innerWidth <= 860 ? 'couvre tous' : 'couvre l’équipe') : 'reçoit ce qui suit') : a.k === 'parade' ? 'pari sur ce qui suit' : a.k === 'esquive' ? 'évite ce qui suit' : 'protège l’équipe']);
     const d = this.cell(`p set${won}`, face(a), called(a), sub);
     if (team && M && M.care!.who === 'allie' && (a as { tgt: number }).tgt !== a.by) { const i = document.createElement('i'); i.append(this.portrait(s.P[(a as { tgt: number }).tgt].def.id)); d.classList.add('to'); d.append(i); }
     return d;
@@ -325,7 +336,8 @@ export class Hud {
     if (hidden(s) && !x.seen) return this.cell(`dark${c.erased ? ' none' : ''}`, '<em>?</em>', '', [['m', c.erased ? 'effacé' : '']]);
     const b = all(c.ev, 'blow')[0], none = c.erased || (!b && x.at !== 'next'), who = all(c.ev, 'cover')[0]?.i ?? c.tgt, sub: Array<[string, string]> = [];
     const like = lean(s, c), can = (x.seen ? [c.move] : [...maybe(s, c)]).sort((p, q) => Number(q === like) - Number(p === like)), K = can.map((m) => seen(s, c, m));
-    const cant = (k: (typeof K)[number]): string => `${k.guard === false ? `<span class="no" title="Traverse la garde">${icon('defensive')}</span>` : ''}${k.dodge === false ? `<span class="no" title="Ne s’esquive pas">${icon('dodge')}</span>` : ''}`;
+    // what answers it
+    const cant = (k: (typeof K)[number]): string => `<span class="by">${k.guard ? icon(BY.garde) : ''}${k.parry ? icon(BY.parade) : ''}${k.dodge ? icon(BY.esquive) : ''}</span>`;
     const D = K.map((k) => k.dmg), low = Math.min(...D), top = Math.max(...D), cost = low === top ? `−${low}` : `−${low} à ${top}`;
     if (none) sub.push(['g', 'effacé']);
     else if (!b) sub.push(['h', cost]);
@@ -334,6 +346,7 @@ export class Hud {
       else { sub.push(['h', `−${b.dmg}`]); if (b.res === 'garde') sub.push(['s', 'gardé']); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P')) sub.push(['a', 'ta rupture']); else if (b.warded) sub.push(['s', 'protégé']); else if (heavy(c.move) && b.res === 'touche') sub.push(['h', 'action perdue']); }
     } else {
       const W = [...new Set(b.ways ?? [b.res])]; if (W.length > 1 || W[0] !== 'touche') sub.push([W.includes('touche') ? 'h' : W.includes('garde') && W.length === 1 ? 's' : 'g', W.map((w) => WAY[w]).join(s.P.length > 1 && innerWidth <= 860 ? '/' : ' ou ')]); if (W.length === 1 && W[0] === 'parade') sub.push(['g', 'à découvert']);
+      if (W.length === 1 && W[0] === 'garde') { const n = b.top ?? b.dmg; sub.push(['h', n === b.dmg ? `−${n}` : `−${b.dmg} à ${n}`]); }
       if (W.length === 1 && W[0] === 'touche') { sub.push(['h', K.length === 1 ? `−${b.dmg}` : cost]); if (all(c.ev, 'ko').some((e) => e.side === 'P')) sub.push(['h', 'K.O.']); else if (b.warded) sub.push(['s', 'protégé']); else if (K.some((k) => k.heavy)) sub.push(['h', K.every((k) => k.heavy) ? 'coûte une action' : '']); }
       const alarm: [string, string] | null = all(c.ev, 'state').some((e) => e.what === 'break' && e.side === 'P') ? ['a', 'ta rupture'] : b.risk === 'ko' ? ['h', 'K.O. ?'] : b.risk ? ['a', 'rupture ?'] : null;
       // where a cell is narrow, what matters most takes the line
@@ -356,15 +369,32 @@ export class Hud {
     const m = a?.k === 'coup' ? MOVES[a.move] : null, team = s.P.length > 1, blow = comes(this.at!);
     if (!a) put('m', 'Reprend la dernière action donnée : rien n’est encore joué.');
     else {
-      put('n', `${team ? `${s.P[a.by].def.name} : ` : ''}${m ? m.name : a.k === 'garde' ? 'Garde' : 'Esquive'}`);
+      put('n', `${team ? `${s.P[a.by].def.name} : ` : ''}${m ? m.name : COVERS[(a as { k: Cover }).k].name}`);
       if (no) put('h', WHY[no]);
       if (m && isBlow(m) && s.E.length > 1 && !m.all) put('', `sur ${s.E[tgt].def.name}`); if (m && team && m.care?.who === 'allie' && a.k === 'coup') { const g = s.P[a.tgt]; put('v', `pour ${g.i === a.by ? 'soi' : g.def.name}`); }
-      const cost = m ? m.cost : a.k === 'garde' ? RULES.guardCost : RULES.dodgeCost; if (cost) put('g', `${cost} PA`); if (m?.uses && !no) put('g', `encore ${this.at!.s.P[a.by].uses}, aucun PA`);
-      const cover = !no && !hidden(s) && a.k === 'garde' && blow && blow.tgt !== a.by ? s.P[blow.tgt] : null; if (cover) put('s', `s’interpose pour ${cover.def.name}`);
-      put('m', a.k === 'garde' ? 'Gratuite, +1 PA si elle arrête un coup. Un rapide use ta jauge, un gros est paré : riposte.' : a.k === 'esquive' ? 'Évite le coup et laisse l’adversaire à découvert pour 1 coup.' : m!.what);
+      const cost = m ? m.cost : COVER[(a as { k: Cover }).k]; if (cost) put('g', `${cost} PA`); if (m?.uses && !no) put('g', `encore ${this.at!.s.P[a.by].uses}, aucun PA`);
+      const cover = !no && !hidden(s) && (a.k === 'garde' || a.k === 'parade') && blow && blow.tgt !== a.by ? s.P[blow.tgt] : null; if (cover) put('s', `s’interpose pour ${cover.def.name}`);
+      put('m', a.k === 'coup' ? m!.what : COVERS[a.k].what);
     }
     const past = s.cur?.cells.length ?? 0, C = L.run.cells.slice(past), B = C.flatMap((c) => all(c.ev, 'blow')), out = B.filter((e) => e.side === 'P').reduce((u, e) => u + e.dmg, 0), E = B.filter((e) => e.side === 'E'), low = E.reduce((u, e) => u + e.dmg, 0), top = E.reduce((u, e) => u + (e.top ?? e.dmg), 0), q = el('sum'), add = box(q);
     if (out) add('g', `En tout −${out}`); if (top) add('h', low === top ? `tu perds ${low}` : `tu perds ${low} à ${top}`); if (q.childElementCount) this.say.append(q);
+  }
+
+  /** the great blow on its way, as it stands after these actions: charged now for the next exchange, or due in this one */
+  great(s: State, L: Look): { i: number; move: string; tgt: number; soon: boolean; off: boolean } | null {
+    if (hidden(s)) return null; const i = s.plans.findIndex((p, k) => !!p.charge && s.E[k].hp > 0);
+    if (i >= 0) return { i, move: s.plans[i].charge!, tgt: 0, soon: true, off: !L.s.charged[i] };
+    const big = (c: State['seq'][number] | Cell): boolean => c.side === 'E' && !!MOVES[c.move].crush, c = (s.cur?.q ?? s.seq).find(big); if (c?.side !== 'E') return null;
+    const was = L.run.cells.find(big), to = L.run.q.find(big), e = L.s.E[c.i];
+    return { i: c.i, move: c.move, tgt: c.tgt, soon: false, off: was?.side === 'E' ? was.erased : (to?.side === 'E' && !!to.gone) || e.hp <= 0 || e.broken > 0 };
+  }
+  private warn(s: State, L: Look | null): void {
+    const g = L && this.great(s, L), A = this.alarm; if (!g || !L) { this.alarmSig = ''; A.classList.add('hide'); return; }
+    const e = s.E[g.i], home = s.P.length > 1 || innerWidth <= 1100 ? this.foot : this.play; if (A.parentElement !== home) home.append(A); const m = MOVES[g.move], team = s.P.length > 1, sig = `${s.round}|${g.i}|${g.off}|${g.tgt}|${Math.round(gaugeOf(L.s, L.s.E[g.i]))}`; if (sig === this.alarmSig) return;
+    const fresh = this.alarmSig.split('|')[0] !== String(s.round); this.alarmSig = sig; this.run.left = 0; this.combo.classList.remove('on', 'up'); A.className = `t-alarm${g.off ? ' off' : ''}${fresh ? ' new' : ''}`;
+    const of = (hold: Cover | null): string => { const p = s.P[g.tgt], w = weigh(s, e, m, { ...p, hold: hold && { k: hold, since: 0 } }); return team && g.soon ? `${Math.round((100 * w.dmg) / p.max)} %` : String(w.dmg); }, whom = team && !g.soon ? s.P[g.tgt].def.name : '';
+    const chip = (i: IconName, text: string, ok = true): string => `<span class="${ok ? '' : 'x'}">${icon(i)}${text}</span>`, wipe = [...new Set(s.P.filter((p) => p.hp > 0).flatMap((p) => kitOf(p).filter((x) => MOVES[x].erase)))];
+    A.innerHTML = `<div><b>${m.name}</b><em>${g.off ? 'empêché' : g.soon ? 'au prochain échange' : 'dans cet échange'}</em></div>${g.off ? '<p>Cette action l’arrête.</p>' : `<p>${e.def.name} ${g.soon ? 'le prépare' : 'le lance'}${whom ? ` sur ${whom}` : ''} : <u>−${of(null)}</u>${team && g.soon ? ' de la vie d’un héros' : ` PV sur ${s.P[g.tgt].max}`}${g.soon ? '.<span class="pre"> Pour l’empêcher :</span>' : '.'}</p><div class="how">${wipe.map((x) => chip(iconOf(x), `${moveName(x)} l’efface`)).join('')}${chip('brk', `une rupture l’arrête (jauge ${Math.round(gaugeOf(L.s, L.s.E[g.i]))} %)`)}${g.soon ? '' : `${chip(BY.garde, `garde : −${of('garde')}`)}${m.undodge ? '' : chip(BY.esquive, 'esquive : l’évite')}`}</div>`}`;
   }
 
   // ---------------------------------------------------------------- what happens, said large
@@ -399,7 +429,7 @@ export class Hud {
     const say = (id: HintId, when: boolean): boolean => { if (!when || this.hinted.has(id) || this.hintNow) return false; this.hinted.add(id); this.hintNow = id; this.hint.textContent = HINTS[id]; this.hint.parentElement!.classList.add('hinted'); return true; };
     if (s.cur && !this.given.length) { void say('stop', true); return; }
     if (this.given.length) { void (say('bonus', !!next?.bonus) || say('second', true) || say('link', s.count > 0) || say('cover', team && !!comes(this.at!))); return; }
-    void (say('read', this.read) || say('start', true) || say('team', team) || say('dark', hidden(s) && E.length > 0) || (!hidden(s) && (say('doubt', E.some((c) => !!c.maybe)) || say('charge', P.some((x) => x.charge)) || say('heavy', E.some((c) => !c.maybe && heavy(c.move))))) || say('guard', s.count > 0 && E.length > 0) || say('worn', s.P.some((p) => p.hp > 0 && p.broken <= 0 && gaugeOf(s, p) >= RULES.gauge * 0.45)) || say('learn', s.count > 2) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('low', s.P.some((p) => p.hp > 0 && p.hp < p.max * 0.45) && s.P.some((p) => able(p) && kitOf(p).some((m) => !!MOVES[m].care?.hp))) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
+    void (say('read', this.read) || say('start', true) || say('team', team) || say('dark', hidden(s) && E.length > 0) || (!hidden(s) && (say('doubt', E.some((c) => !!c.maybe)) || say('charge', P.some((x) => x.charge)) || say('great', E.some((c) => !c.maybe && !!MOVES[c.move].crush)) || say('heavy', E.some((c) => !c.maybe && heavy(c.move) && !MOVES[c.move].pierce && !MOVES[c.move].crush)))) || say('guard', s.count > 0 && E.length > 0) || say('worn', s.P.some((p) => p.hp > 0 && p.broken <= 0 && gaugeOf(s, p) >= RULES.gauge * 0.45)) || say('learn', s.count > 2) || say('foeGuard', stance('garde')) || say('foeDodge', stance('esquive')) || say('order', s.count > 1) || say('low', s.P.some((p) => p.hp > 0 && p.hp < p.max * 0.45) && s.P.some((p) => able(p) && kitOf(p).some((m) => !!MOVES[m].care?.hp))) || say('open', s.E.some((e) => e.hp > 0 && e.open > 0)));
   }
   /** the player has chosen: the hint goes */
   chosen(): void { this.hintNow = null; this.hint.parentElement?.classList.remove('hinted'); }

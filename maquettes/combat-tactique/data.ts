@@ -3,7 +3,7 @@
  *  src/combat/autoData.ts and the French table); « Attaque » is the game's simple attack, « Coup fort » an opponent's strong plain blow, the mock-up's own. The damages and the
  *  gauges are the mock-up's, tuned by tools/combat-tactique/maquette.mjs; they are not the game's. */
 
-/** how a blow weighs: a quick one is stopped by a guard, a heavy one is parried by it, and costs an action to whoever takes it */
+/** how a blow weighs: a guard holds both, a parry answers a heavy one only, and a heavy one costs an action to whoever takes it */
 export type Weight = 'vif' | 'lourd';
 export type Rank = 'base' | 'technique' | 'super' | 'ultime' | 'objet';
 /** what a care or an item does, to oneself, to one of the heroes, or to all of them: health given back (a share of the whole, `low` under a third of it), a little at the end of each of
@@ -62,11 +62,11 @@ export const MOVES: Record<string, MoveDef> = Object.fromEntries([
   M({ id: 'huile', name: 'Huile de lame', rank: 'objet', cost: 0, uses: 1, dmg: 0, gauge: 0, weight: 'vif', care: { who: 'allie', boost: 0.4 }, short: '+40 % de dégâts', what: 'Les coups d’un héros frappent bien plus fort, deux échanges.' }),
   // the opponents'
   M({ id: 'elan', name: 'Coup fort', rank: 'base', cost: 0, dmg: 29, gauge: 18, weight: 'lourd', what: 'Un gros coup sans détour.' }),
-  M({ id: 'm_cleave', name: 'Taille du Nord', rank: 'super', cost: 3, dmg: 0, crush: 0.7, gauge: 60, weight: 'lourd', undodge: true, breaker: true, what: 'Enlève 70 % de la vie. Ne s’esquive pas.' }),
+  M({ id: 'm_cleave', name: 'Taille du Nord', rank: 'super', cost: 3, dmg: 0, crush: 0.7, gauge: 60, weight: 'lourd', undodge: true, breaker: true, what: 'Enlève 70 % de la vie. Ni esquive, ni parade.' }),
   M({ id: 'b_crack', name: 'Brise-garde', rank: 'super', cost: 3, dmg: 40, gauge: 30, weight: 'lourd', pierce: true, what: 'Traverse la garde.' }),
   M({ id: 'm_hide', name: 'Peau d’ours', rank: 'technique', cost: 2, dmg: 0, gauge: 0, weight: 'vif', ward: true, what: 'Le protège deux échanges.' }),
   M({ id: 't2', name: 'Fente', rank: 'technique', cost: 2, dmg: 30, gauge: 14, weight: 'lourd', pierce: true, what: 'Traverse la garde.' }),
-  M({ id: 'm_ironfall', name: 'Chute de Fer', rank: 'ultime', cost: 4, dmg: 0, crush: 0.7, gauge: 60, weight: 'lourd', breaker: true, what: 'Enlève 70 % de la vie.' }),
+  M({ id: 'm_ironfall', name: 'Chute de Fer', rank: 'ultime', cost: 4, dmg: 0, crush: 0.7, gauge: 60, weight: 'lourd', breaker: true, what: 'Enlève 70 % de la vie. Pas de parade.' }),
   M({ id: 'm_bulwark', name: 'Porte de Fer', rank: 'technique', cost: 2, dmg: 0, gauge: 0, weight: 'vif', ward: true, what: 'Le protège deux échanges.' }),
   M({ id: 'b_rend', name: 'Fend-armure', rank: 'super', cost: 3, dmg: 36, gauge: 26, weight: 'lourd', pierce: true, what: 'Traverse la garde.' }),
 ].map((m) => [m.id, m]));
@@ -114,8 +114,8 @@ export const FOES: Record<string, FoeDef> = {
 
 export interface Trial { id: 'duel' | 'equipe'; name: string; heroes: readonly string[]; foes: readonly string[]; /** the opponents' damage, and what the heroes' blows weigh on their gauges, against the sheet above */ dmg: number; brk: number; /** the opponents' health */ hp: number }
 export const TRIALS: Record<Trial['id'], Trial> = {
-  duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 6.6, brk: 0.9, hp: 1 },
-  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 10, brk: 0.6, hp: 0.98 },
+  duel: { id: 'duel', name: 'Duel', heroes: ['ren'], foes: ['rhosk'], dmg: 6, brk: 0.9, hp: 1 },
+  equipe: { id: 'equipe', name: '3 contre 3', heroes: ['ren', 'orla', 'ilse'], foes: ['vessa', 'rhosk', 'marek'], dmg: 6.6, brk: 0.6, hp: 0.98 },
 };
 
 /** what the player knows of the opponents (the scouting, § 2 point 10) */
